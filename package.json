@@ -53,7 +53,7 @@
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",
     "@electric-sql/pglite": "^0.5.17",
-    "@hookform/resolvers": "^5.9.1",
+    "@hookform/resolvers": "^7.0.9",
     "@modelcontextprotocol/server": "^2.4.0",
     "@simplewebauthn/browser": "^14.0.0",
     "@simplewebauthn/server": "^14.1.0",
