@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Database } from "@/lib/db/client";
-import type { GuestActor, UserActor } from "@/lib/security/authorization";
+import {
+  AuthorizationError,
+  type GuestActor,
+  type UserActor,
+} from "@/lib/security/authorization";
 import type { GroupBalances } from "@/modules/balances/service";
 import type { GroupSummary } from "@/modules/groups/service";
 
@@ -20,6 +24,12 @@ const reads = vi.hoisted(() => ({
   loadBalancesForGroups: vi.fn(),
   getUserPreferredCurrency: vi.fn(),
   loadTransactionPage: vi.fn(),
+  authorizeGroup: vi.fn(),
+}));
+
+vi.mock("@/lib/security/authorization", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/security/authorization")>()),
+  authorizeGroup: reads.authorizeGroup,
 }));
 
 vi.mock("@/modules/groups/service", () => ({
@@ -130,6 +140,12 @@ beforeEach(() => {
     OLD_LISBON,
   ]);
   reads.getUserPreferredCurrency.mockResolvedValue("EUR");
+  reads.authorizeGroup.mockImplementation(async (_actor, groupId: string) => ({
+    groupId,
+    participantId: `${groupId}-me`,
+    group: { name: groupId },
+  }));
+  reads.loadTransactionPage.mockResolvedValue({ rows: [], cursor: null });
   reads.loadBalancesForGroups.mockImplementation(
     async (groups: readonly GroupSummary[]) =>
       new Map(groups.map((one) => [one.id, owed(one)])),
@@ -180,6 +196,64 @@ describe("searchPalette's reads", () => {
 
     expect(balancesReadFor()).toEqual([["lisbon", "flat", "book"]]);
     expect(results.groups.map((one) => one.id)).not.toContain("old-lisbon");
+  });
+
+  it("from Home, searches the transactions of each open group, never an archived one's", async () => {
+    reads.loadTransactionPage.mockImplementation(
+      async (access: { groupId: string }) => ({
+        rows: access.groupId === "flat" ? [{ kind: "expense", id: "e1" }] : [],
+        cursor: null,
+      }),
+    );
+
+    const results = await search("architecte");
+
+    expect(
+      reads.authorizeGroup.mock.calls.map((call) => call[1]).sort(),
+    ).toEqual(["book", "flat", "lisbon"]);
+    expect(results.entries).toEqual([
+      {
+        groupId: "flat",
+        groupName: "flat",
+        self: "flat-me",
+        rows: [{ kind: "expense", id: "e1" }],
+      },
+    ]);
+  });
+
+  it("from Home, skips a group that refuses the reader rather than failing", async () => {
+    reads.authorizeGroup.mockImplementation(async (_actor, groupId: string) => {
+      if (groupId === "lisbon") throw new AuthorizationError();
+      return { groupId, participantId: "me", group: { name: groupId } };
+    });
+    reads.loadTransactionPage.mockResolvedValue({
+      rows: [{ kind: "expense", id: "e1" }],
+      cursor: null,
+    });
+
+    const results = await search("dinner");
+
+    expect(results.entries.map((one) => one.groupId).sort()).toEqual([
+      "book",
+      "flat",
+    ]);
+  });
+
+  it("from Home, keeps the list short: a few rows a group, a few more in all", async () => {
+    const rows = Array.from({ length: 3 }, (_, i) => ({
+      kind: "expense",
+      id: `e${i}`,
+    }));
+    reads.loadTransactionPage.mockResolvedValue({ rows, cursor: null });
+
+    const results = await search("dinner");
+
+    expect(
+      results.entries.reduce((total, one) => total + one.rows.length, 0),
+    ).toBe(8);
+    for (const call of reads.loadTransactionPage.mock.calls) {
+      expect(call[1]).toMatchObject({ limit: 3 });
+    }
   });
 
   it("lists no groups for a guest and reads nobody's", async () => {

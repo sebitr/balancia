@@ -321,10 +321,11 @@ function PaletteBody({
       })),
     });
   }
-  const entries = needle === "" ? null : results?.entries;
-  if (entries && entries.rows.length > 0) {
+  const entryGroups = needle === "" ? [] : (results?.entries ?? []);
+  for (const entries of entryGroups) {
+    if (entries.rows.length === 0) continue;
     sections.push({
-      key: "entries",
+      key: `entries-${entries.groupId}`,
       heading: t("transactionsIn", { group: entries.groupName }),
       options: entries.rows.map((row) => ({
         kind: "entry",

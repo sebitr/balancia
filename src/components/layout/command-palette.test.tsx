@@ -120,7 +120,7 @@ function row(overrides: Partial<RowView>): RowView {
 const EMPTY: PaletteResults = {
   groups: [LISBON, BOOK_CLUB],
   people: [],
-  entries: null,
+  entries: [],
 };
 
 const DINNER: PaletteResults = {
@@ -133,24 +133,26 @@ const DINNER: PaletteResults = {
       groupName: "Book club",
     },
   ],
-  entries: {
-    groupId: "g1",
-    groupName: "Lisbon, March",
-    self: "p-me",
-    rows: [
-      row({}),
-      row({
-        kind: "settlement",
-        id: "s1",
-        title: "Jonas paid Amélie",
-        amount: "12000",
-        category: null,
-        payers: ["p-jonas"],
-        payerNames: ["Jonas"],
-        split: null,
-      }),
-    ],
-  },
+  entries: [
+    {
+      groupId: "g1",
+      groupName: "Lisbon, March",
+      self: "p-me",
+      rows: [
+        row({}),
+        row({
+          kind: "settlement",
+          id: "s1",
+          title: "Jonas paid Amélie",
+          amount: "12000",
+          category: null,
+          payers: ["p-jonas"],
+          payerNames: ["Jonas"],
+          split: null,
+        }),
+      ],
+    },
+  ],
 };
 
 function answer(byQuery: Record<string, PaletteResults>) {
@@ -160,7 +162,7 @@ function answer(byQuery: Record<string, PaletteResults>) {
       data: byQuery[query.trim().toLowerCase()] ?? {
         groups: [],
         people: [],
-        entries: null,
+        entries: [],
       },
     }),
   );
@@ -468,7 +470,7 @@ describe("CommandPalette", () => {
   });
 
   it("searches a guest's one group, with no list of groups and no settings", async () => {
-    answer({ "": { groups: [], people: [], entries: null } });
+    answer({ "": { groups: [], people: [], entries: [] } });
     renderPalette({ isGuest: true });
     const dialog = await openWithKeys("Search this group");
 
