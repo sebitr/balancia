@@ -1316,92 +1316,92 @@
       "lead": "",
       "createAccount": "",
       "readSource": "",
-      "reassurance": "",
-      "haveAccount": "",
+      "reassurance": "Konto utan kostnad och inget kort behövs. Eller klona källkoden och kör allt själv.",
+      "haveAccount": "Har du redan ett konto?",
       "trust": {
-        "noAds": "",
-        "noPaywall": "",
-        "guests": ""
+        "noAds": "Inga annonser",
+        "noPaywall": "Inget bakom betalvägg",
+        "guests": "Gäster behöver inget konto"
       },
-      "tryDemo": ""
+      "tryDemo": "Prova demon"
     },
     "demo": {
-      "groupName": "",
-      "groupMeta": "",
-      "live": "",
-      "expenseName": "",
-      "changeHint": "",
-      "amountAriaLabel": "",
-      "paidBy": "",
-      "split": "",
-      "splitModeAriaLabel": "",
+      "groupName": "Helg i Lissabon",
+      "groupMeta": "{count, plural, one {# person} other {# personer}} · {currency}",
+      "live": "Live",
+      "expenseName": "Middag på Ramiro",
+      "changeHint": "ändra vad du vill nedan",
+      "amountAriaLabel": "Utgiftsbelopp",
+      "paidBy": "Betalades av",
+      "split": "Fördelning",
+      "splitModeAriaLabel": "Fördelningsmetod",
       "modes": {
-        "equal": "",
-        "shares": "",
-        "percentage": ""
+        "equal": "Lika",
+        "shares": "Andelar",
+        "percentage": "Procent"
       },
       "people": {
         "sam": {
-          "name": ""
+          "name": "Sam"
         },
         "mina": {
-          "name": ""
+          "name": "Mina"
         },
         "theo": {
-          "name": ""
+          "name": "Théo"
         },
         "ada": {
-          "name": ""
+          "name": "Ada"
         }
       },
       "splitNotes": {
-        "empty": "",
-        "equalExact": "",
-        "equalRemainder": "",
-        "shares": "",
-        "percentage": ""
+        "empty": "Ange ett belopp för att se fördelningen.",
+        "equalExact": "{total} ÷ 4 blir exakt {share} per person.",
+        "equalRemainder": "{total} ÷ 4 ger {count, plural, one {# cent} other {# cent}} över. De går till {names}, och delbeloppen blir ändå exakt lika med totalsumman.",
+        "shares": "Sam: 3 andelar, Mina: 2, Théo: 2, Ada: 1 — {allocations}.",
+        "percentage": "40 / 25 / 25 / 10 — {allocations}."
       },
-      "balancesTitle": "",
-      "totalSpent": "",
-      "paidAmount": "",
-      "getsBack": "",
-      "owes": "",
-      "settledUp": "",
-      "settledIn": "",
-      "everyoneSettled": "",
-      "transfer": ""
+      "balancesTitle": "Så ligger alla till",
+      "totalSpent": "{amount} spenderat",
+      "paidAmount": "betalade {amount}",
+      "getsBack": "får tillbaka",
+      "owes": "är skyldig",
+      "settledUp": "i balans",
+      "settledIn": "Reglerat genom {count, plural, one {# återbetalning} other {# återbetalningar}}",
+      "everyoneSettled": "Alla ligger i balans",
+      "transfer": "{from} betalar {to} {amount}"
     },
     "features": {
-      "eyebrow": "",
-      "title": "",
+      "eyebrow": "Vad appen gör",
+      "title": "Det som brukar gå fel. Här fungerar det.",
       "items": {
         "splits": {
-          "title": "",
-          "body": ""
+          "title": "Fördelningar som alltid går jämnt upp",
+          "body": "Lika delar, exakta belopp, procent eller andelar. Belopp lagras i hela minsta valutaenheter, så summan av delarna blir alltid exakt rätt."
         },
         "payers": {
-          "title": "",
-          "body": ""
+          "title": "Flera betalare, utan krångel",
+          "body": "Om två personer delar på en räkning registrerar du den en gång. Salden bygger på vem som faktiskt betalade vad."
         },
         "currency": {
-          "title": "",
-          "body": ""
+          "title": "Flera valutor på två sätt",
+          "body": "Håll saldot separat för varje valuta eller räkna om allt till en basvaluta med en kurs som låses när du registrerar utgiften."
         },
         "passkeys": {
-          "title": "",
-          "body": ""
+          "title": "Passnycklar och gästlänkar",
+          "body": "Logga in med en passnyckel eller ett lösenord. Bjud in personer utan konto via en länk som du kan återkalla."
         },
         "receipts": {
-          "title": "",
-          "body": ""
+          "title": "Kvitton som hålls privata",
+          "body": "Bifoga foton eller PDF-filer. De sparas i din egen lagring och skyddas med behörighetskontroll – aldrig i en offentlig mapp."
         },
         "recurring": {
-          "title": "",
-          "body": ""
+          "title": "Återkommande utgifter",
+          "body": "Hyra, abonnemang och den gemensamma internetfakturan. De skapas enligt schemat och gruppens egen tidszon."
         },
         "repayments": {
-          "title": "",
-          "body": ""
+          "title": "Inkomster och återbetalningar, inte bara utgifter",
+          "body": "Lägg till en inkomst – en återbetald deposition, en återbetalning eller en gemensam utbetalning – och fördela den på samma fyra sätt, enligt ett schema om den återkommer. Återbetalningar hålls åtskilda från utgifter, och appen räknar ut vilka som reglerar gruppens saldo."
         }
       }
     },
