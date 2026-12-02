@@ -171,7 +171,7 @@ describe("searchPaletteAction", () => {
     ]);
     // Nothing typed, nothing else listed.
     expect(result.data?.people).toEqual([]);
-    expect(result.data?.entries).toBeNull();
+    expect(result.data?.entries).toEqual([]);
   });
 
   it("finds a group by its name, and never somebody else's", async () => {
@@ -196,13 +196,14 @@ describe("searchPaletteAction", () => {
       query: "dinner",
       groupId: lisbon.groupId,
     });
-    expect(dinner.data?.entries).toMatchObject({
+    expect(dinner.data?.entries).toHaveLength(1);
+    expect(dinner.data?.entries[0]).toMatchObject({
       groupId: lisbon.groupId,
       groupName: "Lisbon, March",
       self: lisbon.ownerParticipantId,
     });
     // Only this group's: the book club's dinner is not here.
-    expect(dinner.data?.entries?.rows.map((row) => row.title)).toEqual([
+    expect(dinner.data?.entries[0]?.rows.map((row) => row.title)).toEqual([
       "Dinner at Trattoria",
     ]);
 
@@ -210,7 +211,7 @@ describe("searchPaletteAction", () => {
       query: "jonas paid amélie",
       groupId: lisbon.groupId,
     });
-    expect(repayment.data?.entries?.rows).toEqual([
+    expect(repayment.data?.entries[0]?.rows).toEqual([
       expect.objectContaining({
         kind: "settlement",
         title: "Jonas paid Amélie",
@@ -218,16 +219,32 @@ describe("searchPaletteAction", () => {
     ]);
   });
 
-  it("searches no transactions outside a group", async () => {
-    const { reader } = await seed();
+  it("searches the reader's groups for transactions from Home, and nobody else's", async () => {
+    const { reader, lisbon, book } = await seed();
     cookieActor.value = reader;
 
     const result = await searchPaletteAction({
       query: "dinner",
       groupId: null,
     });
+
     expect(result.ok).toBe(true);
-    expect(result.data?.entries).toBeNull();
+    const byGroup = new Map(
+      result.data?.entries.map((entries) => [
+        entries.groupId,
+        entries.rows.map((row) => row.title),
+      ]),
+    );
+    expect(byGroup.get(lisbon.groupId)).toEqual(["Dinner at Trattoria"]);
+    expect(byGroup.get(book.groupId)).toEqual(["Dinner before the meeting"]);
+    // Nothing from a group the reader is not in.
+    expect(byGroup.size).toBe(2);
+
+    const nothing = await searchPaletteAction({
+      query: "architecte",
+      groupId: null,
+    });
+    expect(nothing.data?.entries).toEqual([]);
   });
 
   it("finds people in the reader's groups, the current group's first, and leaves out the reader, anybody removed and strangers", async () => {
@@ -350,7 +367,7 @@ describe("searchPaletteAction", () => {
     });
     expect(result.data?.groups).toEqual([]);
     expect(result.data?.people.map((person) => person.id)).toEqual([amelie]);
-    expect(result.data?.entries?.self).toBe(jonas);
+    expect(result.data?.entries[0]?.self).toBe(jonas);
 
     const elsewhere = await searchPaletteAction({
       query: "amélie",

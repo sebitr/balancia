@@ -2,7 +2,12 @@ import "server-only";
 import { and, asc, desc, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { getDb, type Database } from "@/lib/db/client";
 import { participants } from "@/lib/db/schema";
-import type { Actor, GroupAccess } from "@/lib/security/authorization";
+import {
+  authorizeGroup,
+  AuthorizationError,
+  type Actor,
+  type GroupAccess,
+} from "@/lib/security/authorization";
 import {
   NO_FILTER,
   searchNeedle,
@@ -44,10 +49,14 @@ import { listGroupsForUser } from "@/modules/groups/service";
  * stated, whose groups are all read as before, because the currency every
  * position is converted into then depends on all of them.
  *
- * Transactions come from the group the reader is in and from no other. A
- * search from Home would be a page of the list per group the reader belongs
- * to, on every keystroke, to answer what typing the group's name and opening
- * it answers in two.
+ * Inside a group the transactions come from that group and no other: typing
+ * a name there is a search of what is in front of the reader. From Home there
+ * is no group in front of them, so the search goes to their groups instead —
+ * a short page of each, for at most `PALETTE_LIMITS.searchedGroups` of them and
+ * `PALETTE_LIMITS.entriesAcrossGroups` rows in all, which is one small read
+ * per group on a pause in typing, not on every key. Without it a search for
+ * "architect" from Home found nothing, though the transaction was one tap
+ * away in a group the reader belongs to.
  */
 
 /**
@@ -58,6 +67,12 @@ export const PALETTE_LIMITS = {
   groups: 6,
   people: 5,
   entries: 5,
+  /** From Home: how many of the reader's groups are searched for entries. */
+  searchedGroups: 12,
+  /** From Home: rows taken from each group that has any. */
+  entriesPerGroup: 3,
+  /** From Home: rows in all, across the groups, so the palette stays short. */
+  entriesAcrossGroups: 8,
 } as const;
 
 /** Longer than any group's or person's name; a search, not a payload. */
@@ -72,7 +87,7 @@ export interface PalettePerson {
   readonly groupName: string;
 }
 
-/** The current group's transactions that match, as the list draws them. */
+/** One group's transactions that match, as the list draws them. */
 export interface PaletteEntries {
   readonly groupId: string;
   readonly groupName: string;
@@ -84,8 +99,12 @@ export interface PaletteEntries {
 export interface PaletteResults {
   readonly groups: readonly NavigationGroup[];
   readonly people: readonly PalettePerson[];
-  /** Null outside a group, and for an empty query. */
-  readonly entries: PaletteEntries | null;
+  /**
+   * The transactions that match, a group at a time: the current group's when
+   * the screen belongs to one, otherwise the reader's groups' that have any.
+   * Empty for an empty query.
+   */
+  readonly entries: readonly PaletteEntries[];
 }
 
 export interface PaletteSearchOptions {
@@ -99,7 +118,8 @@ export interface PaletteSearchOptions {
  *
  * `access` is the group the screen belongs to, already verified by the caller
  * through `authorizeGroup` — the one group whose transactions are searched,
- * and whose people come first. Null outside a group.
+ * and whose people come first. Null outside a group, where the reader's groups
+ * are searched instead.
  *
  * An empty query lists the groups and nothing else: people and transactions
  * are too many to offer before anything has been typed, and the actions the
@@ -133,34 +153,86 @@ export async function searchPalette(
   ).slice(0, PALETTE_LIMITS.groups);
 
   if (needle === "") {
-    return { groups: matching, people: [], entries: null };
+    return { groups: matching, people: [], entries: [] };
   }
 
-  const [people, page] = await Promise.all([
+  const [people, entries] = await Promise.all([
     findPeople(actor, access, groups, needle, options.db ?? getDb()),
     access
-      ? loadTransactionPage(access, {
-          filter: { ...NO_FILTER, query },
-          limit: PALETTE_LIMITS.entries,
-          dateText: options.dateText,
-          db: options.db,
-        })
-      : null,
+      ? searchGroupEntries(access, query, PALETTE_LIMITS.entries, options)
+      : searchAcrossGroups(actor, groups, query, options),
   ]);
 
-  return {
-    groups: matching,
-    people,
-    entries:
-      access && page
-        ? {
-            groupId: access.groupId,
-            groupName: access.group.name,
-            self: access.participantId,
-            rows: page.rows,
-          }
-        : null,
-  };
+  return { groups: matching, people, entries };
+}
+
+async function searchGroupEntries(
+  access: GroupAccess,
+  query: string,
+  limit: number,
+  options: PaletteSearchOptions,
+): Promise<PaletteEntries[]> {
+  const page = await loadTransactionPage(access, {
+    filter: { ...NO_FILTER, query },
+    limit,
+    dateText: options.dateText,
+    db: options.db,
+  });
+  if (page.rows.length === 0) return [];
+  return [
+    {
+      groupId: access.groupId,
+      groupName: access.group.name,
+      self: access.participantId,
+      rows: page.rows,
+    },
+  ];
+}
+
+/**
+ * The transactions matching `query` in the reader's own groups, for a screen
+ * that is not in one.
+ *
+ * Each group is authorized as any other request for it would be; one that
+ * refuses (a key pinned to a single group, a membership that ended a moment
+ * ago) is simply not searched. Groups come in the order the reader's list has
+ * them, and the rows are cut after a few from each so that one busy group does
+ * not push every other out of a short list.
+ */
+async function searchAcrossGroups(
+  actor: Actor,
+  groups: readonly { readonly id: string }[],
+  query: string,
+  options: PaletteSearchOptions,
+): Promise<PaletteEntries[]> {
+  if (actor.kind !== "user") return [];
+
+  const found = await Promise.all(
+    groups.slice(0, PALETTE_LIMITS.searchedGroups).map(async (one) => {
+      try {
+        const access = await authorizeGroup(actor, one.id, { db: options.db });
+        return await searchGroupEntries(
+          access,
+          query,
+          PALETTE_LIMITS.entriesPerGroup,
+          options,
+        );
+      } catch (error) {
+        if (error instanceof AuthorizationError) return [];
+        throw error;
+      }
+    }),
+  );
+
+  let room: number = PALETTE_LIMITS.entriesAcrossGroups;
+  const kept: PaletteEntries[] = [];
+  for (const entries of found.flat()) {
+    if (room <= 0) break;
+    const rows = entries.rows.slice(0, room);
+    room -= rows.length;
+    kept.push({ ...entries, rows });
+  }
+  return kept;
 }
 
 /**

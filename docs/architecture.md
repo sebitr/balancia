@@ -253,7 +253,8 @@ reads every active group's rows in one batch and skips archived groups, whose
 figures nothing shows. That overview is itself computed once per render
 (`loadHomeOverviewOnce`), so Home and the sidebar beside it share one; the
 command palette reads only the groups whose name matches
-(`loadPositionsAmong`); and a device whose window was last below `lg` is drawn
+(`loadPositionsAmong`) and, for transactions, searches the group it is in or,
+from Home, a short page of each open group's; and a device whose window was last below `lg` is drawn
 without the sidebar's list and the group header's counts, which it never shows
 (`src/components/layout/narrow-window.ts`).
 
