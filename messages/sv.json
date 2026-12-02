@@ -1724,91 +1724,91 @@
           "other": ""
         },
         "offline": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Fungerar appen offline?",
+          "balancia": "Delvis. Utgifter och inkomster kan registreras utan nät och skickas när anslutningen återkommer. Redigering och återbetalningar kräver anslutning.",
+          "other": "Kontrollera hur de aktuella Splitwise-apparna fungerar offline."
         }
       },
       "sections": {
         "privacy": {
-          "title": "",
-          "body1": "",
-          "body2": ""
+          "title": "Integritet och kontroll",
+          "body1": "Med en egen Balancia-installation väljer administratören server, lagring, domän, e-postleverantör och alla valfria integrationer. Appen behöver inga externa tjänster för att fungera, och telemetri är avstängd från början. Kategoriförslag beräknas lokalt utan att utgifter skickas till någon AI-tjänst. Detsamma gäller kvittotolkning, om inte administratören aktiverar tolkning på servern och användaren väljer att göra det. Fotot skickas då till den leverantör administratören valt, vilket kan vara en modell på egen maskinvara.",
+          "body2": "Kontrollen innebär också ansvar: någon måste installera uppdateringar, konfigurera HTTPS, skydda hemligheter, hålla koll på instansen och testa säkerhetskopiorna. Splitwise sköter det arbetet, och företagets integritetspolicy styr hur tjänsten och dess leverantörer hanterar det du anger."
         },
         "migration": {
-          "title": "",
-          "step1": "",
-          "step2": "",
-          "step3": "",
-          "step4": "",
-          "note": ""
+          "title": "Flytta från Splitwise till Balancia",
+          "step1": "Exportera Splitwise-gruppen som en CSV-fil eller hämta kontots JSON-säkerhetskopia om din plan omfattar den.",
+          "step2": "Öppna importfunktionen i Balancia-gruppen dit uppgifterna ska läggas.",
+          "step3": "Ladda upp filen och granska förhandsvisningen av personerna, utgifterna och återbetalningarna som kommer att skapas.",
+          "step4": "Koppla de importerade personerna till gruppens deltagare och bekräfta.",
+          "note": "Balancia sparar ett fingeravtryck av det som importerats. Om du kör samma fil igen skapas inga dubbletter. Andelarna importeras som exakta belopp, men den ursprungliga fördelningsmetoden och historiska valutakurser återskapas inte."
         },
         "cost": {
-          "title": "",
-          "body1": "",
-          "body2": ""
+          "title": "Vad kostar det?",
+          "body1": "Balancia kostar inget – ingen licensavgift, prenumeration eller låst funktion – vare sig på den driftade instansen eller på din egen server.",
+          "body2": "En egen installation medför ändå kostnader: server, lagring, säkerhetskopior, domän, eventuellt e-postutskick och tiden det tar att sköta allt. Om du bara vill dela på en middag i kväll är den driftade instansen enklare. Egen drift lönar sig när kontrollen är värd underhållet."
         }
       },
       "faq": {
         "free": {
-          "question": "",
-          "answer": ""
+          "question": "Är Balancia ett kostnadsfritt alternativ till Splitwise?",
+          "answer": "Ja. Balancia har ingen betalnivå. Alla funktioner, även grupper med flera valutor, kvitton, återkommande utgifter och export, finns på ett kostnadsfritt konto och i källkoden med öppen källkod."
         },
         "importing": {
-          "question": "",
-          "answer": ""
+          "question": "Kan jag importera mina Splitwise-grupper till Balancia?",
+          "answer": "Ja. Balancia läser en CSV-export av en Splitwise-grupp eller en JSON-säkerhetskopia av ett konto. Du får förhandsgranska alla personer, utgifter och återbetalningar som ska skapas. Om samma fil importeras igen uppstår inga dubbletter."
         },
         "limits": {
-          "question": "",
-          "answer": ""
+          "question": "Finns det en gräns för hur många utgifter jag kan lägga till i Balancia?",
+          "answer": "Nej. Balancia har ingen betalplan, så det finns inget kostnadsfritt utrymme som kan ta slut."
         },
         "apps": {
-          "question": "",
-          "answer": ""
+          "question": "Finns Balancia som app för iPhone eller Android?",
+          "answer": "Balancia är en progressiv webbapp. Den körs i webbläsaren på iPhone, iPad, Android och dator och kan läggas till på hemskärmen, men finns inte i App Store eller Play Butik. Om inbyggda appar är viktigast finns de för Splitwise."
         },
         "accounts": {
-          "question": "",
-          "answer": ""
+          "question": "Behöver mina vänner ett Balancia-konto?",
+          "answer": "Nej. Bara den som skapar gruppen behöver ett konto. Alla andra kan gå med via en gästlänk som går att återkalla och sedan lägga till utgifter, registrera återbetalningar och bifoga kvitton."
         }
       },
       "sources": {
-        "intro": "",
-        "terms": "",
-        "privacy": "",
-        "pro": "",
-        "export": ""
+        "intro": "Kolumnen om Splitwise bygger på Splitwises egna sidor, granskade {date}:",
+        "terms": "Användarvillkor",
+        "privacy": "Integritetspolicy",
+        "pro": "Sidan om Splitwise Pro",
+        "export": "Vägledning för export"
       },
-      "trademark": ""
+      "trademark": "Splitwise är ett varumärke som tillhör Splitwise Inc. Balancia är inte knutet till, godkänt eller sponsrat av Splitwise Inc. Jämförelsen ska hjälpa användare att välja modell för drift och dataägande, inte antyda att produkterna har samma funktioner."
     },
     "tricount": {
-      "name": "",
+      "name": "tricount",
       "meta": {
-        "title": "",
-        "description": ""
+        "title": "Alternativ till tricount: gratis, öppen källkod, fullständig export · Balancia",
+        "description": "Balancia är ett kostnadsfritt alternativ med öppen källkod till tricount. Alla grupper kan exporteras som JSON, CSV och Excel. Gäster går med i webbläsaren utan konto, och du kan drifta tjänsten själv."
       },
-      "eyebrow": "",
-      "title": "",
-      "titleAccent": "",
-      "lead": "",
+      "eyebrow": "Alternativ till tricount",
+      "title": "Balancia jämfört med tricount:",
+      "titleAccent": "ett alternativ med öppen källkod där du tar med dig dina data.",
+      "lead": "Balancia är ett kostnadsfritt alternativ med öppen källkod till tricount. Båda tjänsterna håller reda på gemensamma utgifter och räknar ut hur ni reglerar saldot. tricount är en driftad mobilapp från bunq. Balancia kan användas kostnadsfritt på en driftad instans eller köras på egen server, och alla grupper kan exporteras som JSON, CSV och Excel.",
       "verdict": {
-        "balancia": "",
-        "other": ""
+        "balancia": "du vill kunna ta med dig posterna i återanvändbara format, läsa källkoden, förvara databasen och kvittona på en server du själv väljer, låta gäster delta utan konto eller bestämma exakt hur valutorna balanseras.",
+        "other": "du vill ha en inbyggd mobilapp, en driftad tjänst som inte kräver administration, mer heltäckande offlinestöd eller betalningsförfrågningar via banken där det erbjuds."
       },
       "rows": {
         "operator": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Vem driver tjänsten?",
+          "balancia": "Använd den kostnadsfria driftade instansen eller kör tjänsten på din egen server.",
+          "other": "bunq B.V. äger och driver appen och tjänsten."
         },
         "openSource": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Har den öppen källkod?",
+          "balancia": "Ja. Hela appen publiceras under AGPL-3.0-or-later.",
+          "other": "Källkod och egen drift erbjuds inte. Villkoren begränsar kopiering av tjänsten."
         },
         "price": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Är den kostnadsfri?",
+          "balancia": "Ja. Ingen betalnivå och inga annonser, vare sig på den driftade instansen eller på din egen server.",
+          "other": "Ja. tricount beskriver appen som kostnadsfri, utan annonser eller daglig gräns. Hjälpcentret säger att Premium har lagts ned."
         },
         "data": {
           "question": "",
