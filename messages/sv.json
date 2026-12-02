@@ -1013,163 +1013,163 @@
         "updated": "ändrade en inkomst",
         "deleted": "tog bort en inkomst",
         "restored": "återställde en inkomst",
-        "generated": ""
+        "generated": "lade till en inkomst automatiskt"
       }
     },
     "actionsNamed": {
       "participant": {
-        "created": "",
-        "updated": "",
-        "removed": "",
-        "restored": ""
+        "created": "lade till {name} i gruppen",
+        "updated": "uppdaterade uppgifterna om {name}",
+        "removed": "tog bort {name} från gruppen",
+        "restored": "lade tillbaka {name} i gruppen"
       },
       "guest_link": {
-        "created": "",
-        "revoked": ""
+        "created": "skickade en personlig länk till {name}",
+        "revoked": "återkallade den personliga länken för {name}"
       },
       "reminder": {
-        "sent": ""
+        "sent": "skickade en påminnelse till {name}"
       }
     },
     "actionsYou": {
       "guest_link": {
-        "created": "",
-        "revoked": ""
+        "created": "skickade en personlig länk till dig",
+        "revoked": "återkallade din personliga länk"
       },
       "reminder": {
-        "sent": ""
+        "sent": "skickade en påminnelse till dig"
       }
     },
     "repaymentRecorded": {
-      "between": "",
-      "toYou": "",
-      "yours": "",
-      "theirs": "",
-      "theirsToYou": ""
+      "between": "registrerade {from}s återbetalning på {amount} till {to}",
+      "toYou": "registrerade {from}s återbetalning på {amount} till dig",
+      "yours": "registrerade din återbetalning på {amount} till {to}",
+      "theirs": "registrerade deras återbetalning på {amount} till {to}",
+      "theirsToYou": "registrerade deras återbetalning på {amount} till dig"
     },
-    "withAmount": "",
-    "repaymentWas": "",
-    "participantRenamed": "",
-    "groupCreated": "",
+    "withAmount": "{action}: {description} ({amount})",
+    "repaymentWas": "{line} (var {before})",
+    "participantRenamed": "bytte namn från {before} till {name}",
+    "groupCreated": "skapade gruppen ”{name}”",
     "groupChanged": {
-      "renamed": "",
-      "timezone": "",
-      "fields": ""
+      "renamed": "bytte namn på gruppen från ”{before}” till ”{name}”",
+      "timezone": "ställde in gruppens tidszon till {timezone}",
+      "fields": "uppdaterade gruppen: {fields}"
     },
     "groupFields": {
-      "name": "",
-      "description": "",
-      "timezone": "",
-      "icon": ""
+      "name": "namnet",
+      "description": "beskrivningen",
+      "timezone": "tidszonen",
+      "icon": "ikonen"
     },
     "expenseChanged": {
-      "amount": "",
-      "renamed": "",
-      "fields": ""
+      "amount": "ändrade beloppet för ”{description}” från {before} till {after}",
+      "renamed": "bytte namn från ”{before}” till ”{description}”",
+      "fields": "redigerade ”{description}”: {fields}"
     },
     "expenseFields": {
-      "description": "",
-      "amount": "",
-      "direction": "",
-      "date": "",
-      "category": "",
-      "payers": "",
-      "split": "",
-      "notes": ""
+      "description": "beskrivningen",
+      "amount": "beloppet",
+      "direction": "typen",
+      "date": "datumet",
+      "category": "kategorin",
+      "payers": "vem som betalade",
+      "split": "fördelningen",
+      "notes": "anteckningarna"
     },
-    "importCompleted": "",
+    "importCompleted": "{imported, plural, =0 {importerade inget från ”{file}”} one {importerade # post från ”{file}”} other {importerade # poster från ”{file}”}}{failed, plural, =0 {} one {, # kunde inte importeras} other {, # kunde inte importeras}}",
     "repaymentEdited": {
-      "between": "",
-      "toYou": "",
-      "yours": "",
-      "theirs": "",
-      "theirsToYou": ""
+      "between": "ändrade {from}s återbetalning på {amount} till {to}",
+      "toYou": "ändrade {from}s återbetalning på {amount} till dig",
+      "yours": "ändrade din återbetalning på {amount} till {to}",
+      "theirs": "ändrade deras återbetalning på {amount} till {to}",
+      "theirsToYou": "ändrade deras återbetalning på {amount} till dig"
     },
     "repaymentDeleted": {
-      "between": "",
-      "toYou": "",
-      "yours": "",
-      "theirs": "",
-      "theirsToYou": ""
+      "between": "tog bort {from}s återbetalning på {amount} till {to}",
+      "toYou": "tog bort {from}s återbetalning på {amount} till dig",
+      "yours": "tog bort din återbetalning på {amount} till {to}",
+      "theirs": "tog bort deras återbetalning på {amount} till {to}",
+      "theirsToYou": "tog bort deras återbetalning på {amount} till dig"
     },
     "repaymentRestored": {
-      "between": "",
-      "toYou": "",
-      "yours": "",
-      "theirs": "",
-      "theirsToYou": ""
+      "between": "återställde {from}s återbetalning på {amount} till {to}",
+      "toYou": "återställde {from}s återbetalning på {amount} till dig",
+      "yours": "återställde din återbetalning på {amount} till {to}",
+      "theirs": "återställde deras återbetalning på {amount} till {to}",
+      "theirsToYou": "återställde deras återbetalning på {amount} till dig"
     },
     "convertedToRepayment": {
-      "between": "",
-      "toYou": "",
-      "yours": "",
-      "theirs": "",
-      "theirsToYou": "",
-      "plain": ""
+      "between": "omvandlade ”{description}” till {from}s återbetalning på {amount} till {to}",
+      "toYou": "omvandlade ”{description}” till {from}s återbetalning på {amount} till dig",
+      "yours": "omvandlade ”{description}” till din återbetalning på {amount} till {to}",
+      "theirs": "omvandlade ”{description}” till deras återbetalning på {amount} till {to}",
+      "theirsToYou": "omvandlade ”{description}” till deras återbetalning på {amount} till dig",
+      "plain": "omvandlade ”{description}” till en återbetalning"
     },
     "convertedToExpense": {
-      "full": "",
-      "plain": ""
+      "full": "omvandlade en återbetalning på {before} till ”{description}” ({amount})",
+      "plain": "omvandlade en återbetalning till ”{description}”"
     },
-    "today": "",
-    "yesterday": "",
-    "you": "",
+    "today": "I dag",
+    "yesterday": "I går",
+    "you": "Du",
     "self": {
       "actions": {
         "expense": {
-          "created": "",
-          "updated": "",
-          "deleted": "",
-          "restored": ""
+          "created": "lade till en utgift",
+          "updated": "ändrade en utgift",
+          "deleted": "tog bort en utgift",
+          "restored": "återställde en utgift"
         },
         "settlement": {
-          "created": "",
-          "updated": "",
-          "deleted": "",
-          "restored": ""
+          "created": "registrerade en återbetalning",
+          "updated": "ändrade en återbetalning",
+          "deleted": "tog bort en återbetalning",
+          "restored": "återställde en återbetalning"
         },
         "member": {
-          "added": "",
-          "removed": "",
-          "role_changed": ""
+          "added": "lade till någon i gruppen",
+          "removed": "tog bort någon från gruppen",
+          "role_changed": "ändrade någons roll"
         },
         "participant": {
-          "created": "",
-          "updated": "",
-          "removed": "",
-          "restored": ""
+          "created": "lade till någon i gruppen",
+          "updated": "uppdaterade någons uppgifter",
+          "removed": "tog bort någon från gruppen",
+          "restored": "lade tillbaka någon i gruppen"
         },
         "guest_link": {
-          "created": "",
-          "revoked": "",
-          "redeemed": ""
+          "created": "skickade en personlig länk till någon",
+          "revoked": "återkallade en personlig länk",
+          "redeemed": "öppnade sin personliga länk"
         },
         "recurring": {
-          "created": "",
-          "updated": "",
-          "deleted": "",
-          "restored": "",
-          "generated": "",
-          "paused": "",
-          "resumed": ""
+          "created": "lade till en återkommande utgift",
+          "updated": "ändrade en återkommande utgift",
+          "deleted": "tog bort en återkommande utgift",
+          "restored": "återställde en återkommande utgift",
+          "generated": "lade till en utgift automatiskt",
+          "paused": "pausade en återkommande utgift",
+          "resumed": "återupptog en återkommande utgift"
         },
         "import": {
-          "completed": ""
+          "completed": "slutförde en import"
         },
         "group": {
-          "created": "",
-          "updated": "",
-          "archived": "",
-          "unarchived": ""
+          "created": "skapade gruppen",
+          "updated": "uppdaterade gruppen",
+          "archived": "arkiverade gruppen",
+          "unarchived": "tog ut gruppen ur arkivet"
         },
         "reminder": {
-          "sent": ""
+          "sent": "skickade en påminnelse"
         },
         "income": {
-          "created": "",
-          "updated": "",
-          "deleted": "",
-          "restored": "",
+          "created": "lade till en inkomst",
+          "updated": "ändrade en inkomst",
+          "deleted": "tog bort en inkomst",
+          "restored": "återställde en inkomst",
           "generated": ""
         }
       },
