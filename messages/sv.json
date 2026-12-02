@@ -2039,23 +2039,23 @@
   "resetPassword": {
     "metaTitle": "Ange ett nytt lösenord",
     "title": "Ange ett nytt lösenord",
-    "subtitle": "",
-    "password": "",
-    "passwordHint": "",
-    "confirmPassword": "",
-    "submit": "",
-    "doneTitle": "",
-    "doneBody": "",
-    "goToSignIn": "",
-    "noTokenTitle": "",
-    "noTokenBody": "",
-    "askAgain": ""
+    "subtitle": "Välj lösenordet för ditt konto. Du loggas ut från alla enheter och dina API-nycklar slutar fungera.",
+    "password": "Nytt lösenord",
+    "passwordHint": "Minst 10 tecken.",
+    "confirmPassword": "Bekräfta lösenordet",
+    "submit": "Spara det nya lösenordet",
+    "doneTitle": "Lösenordet har ändrats",
+    "doneBody": "Ditt nya lösenord är klart. Du har loggats ut från alla enheter, och dina API-nycklar har återkallats.",
+    "goToSignIn": "Gå till inloggningen",
+    "noTokenTitle": "Länken är ofullständig",
+    "noTokenBody": "Den här sidan behöver länken från återställningsmeddelandet. Be om en ny länk och öppna den från inkorgen.",
+    "askAgain": "Be om en ny länk"
   },
   "invite": {
-    "metaTitle": ""
+    "metaTitle": "Du har blivit inbjuden"
   },
   "joinGroup": {
-    "metaTitle": ""
+    "metaTitle": "Gå med i en grupp"
   },
   "linkPreview": {
     "groupTitle": "",
