@@ -1636,92 +1636,92 @@
         "import": "Importera en CSV-export eller JSON-säkerhetskopia från Splitwise",
         "export": "Exportera valfri grupp som JSON, CSV eller en Excel-arbetsbok",
         "receipts": "Bifoga foton eller PDF-kvitton som skyddas med behörighetskontroll",
-        "assistants": "",
-        "selfHost": ""
+        "assistants": "Anslut Claude, ChatGPT eller en annan AI-assistent via MCP för att fråga om saldon och registrera utgifter",
+        "selfHost": "Drifta själv med Docker Compose och PostgreSQL"
       }
     }
   },
   "compare": {
     "common": {
-      "checked": "",
-      "shortAnswer": "",
-      "chooseBalancia": "",
-      "chooseOther": "",
-      "tableTitle": "",
-      "question": "",
-      "faqTitle": "",
-      "sourcesTitle": "",
-      "alsoSee": ""
+      "checked": "Kontrollerat mot {name}s egna sidor den {date}. {name} kan ändra produkt och priser; sidorna som listas sist är den aktuella källan till information om erbjudandet.",
+      "shortAnswer": "Kort svar",
+      "chooseBalancia": "Välj Balancia om",
+      "chooseOther": "Välj {name} om",
+      "tableTitle": "Balancia och {name} sida vid sida",
+      "question": "Fråga",
+      "faqTitle": "Vanliga frågor",
+      "sourcesTitle": "Källor och varumärken",
+      "alsoSee": "Se även"
     },
     "splitwise": {
-      "name": "",
+      "name": "Splitwise",
       "meta": {
-        "title": "",
-        "description": ""
+        "title": "Alternativ till Splitwise: gratis, öppen källkod och egen drift · Balancia",
+        "description": "Balancia är ett kostnadsfritt alternativ med öppen källkod till Splitwise: ingen betalnivå, gäster går med utan konto, Splitwise-historik kan importeras och köras på egen server."
       },
-      "eyebrow": "",
-      "title": "",
-      "titleAccent": "",
-      "lead": "",
+      "eyebrow": "Alternativ till Splitwise",
+      "title": "Balancia jämfört med Splitwise:",
+      "titleAccent": "ett alternativ med öppen källkod som du kan drifta själv.",
+      "lead": "Balancia är ett kostnadsfritt alternativ med öppen källkod till Splitwise. Båda räknar ut vem som är skyldig vem när en grupp delar kostnader. Skillnaden ligger i modellen: Splitwise är en tjänst som leverantören sköter och har betalnivån Pro. Balancia har ingen betalnivå, låter gäster gå med utan konto och kan köras på en egen server.",
       "verdict": {
-        "balancia": "",
-        "other": ""
+        "balancia": "du vill ha alla funktioner utan prenumeration, låta gäster gå med via länk i stället för att registrera sig, hantera flera valutor exakt, exportera allt eller hålla hela tjänsten på en server du själv sköter.",
+        "other": "du vill ha en etablerad tjänst som leverantören sköter, med inbyggda appar för iOS och Android eller import av korttransaktioner, och helst slippa tänka på var den körs."
       },
       "rows": {
         "operator": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Vem driver tjänsten?",
+          "balancia": "Använd Balancias kostnadsfria värdtjänst eller kör appen på din egen server.",
+          "other": "Splitwise Inc. tillhandahåller och driver tjänsten."
         },
         "openSource": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Har tjänsten öppen källkod?",
+          "balancia": "Ja. Hela appen publiceras under licensen AGPL-3.0-or-later.",
+          "other": "Splitwise erbjuder varken källkod eller en version för egen drift på sina tjänstesidor."
         },
         "price": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Finns det en betalnivå?",
+          "balancia": "Nej. Alla funktioner finns i källkoden. Balancias värdtjänst har ingen betalplan, inga annonser och ingen gräns för antalet utgifter.",
+          "other": "Ja. Splitwise Pro är en betalprenumeration. Enligt deras sida tillkommer bland annat obegränsat antal utgifter, valutaväxling, kvittoskanning, diagram och en annonsfri upplevelse."
         },
         "data": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Var lagras gruppens uppgifter?",
+          "balancia": "På den Balancia-instans du valt. Den som sköter egen drift kontrollerar PostgreSQL-databasen och kvittolagringen.",
+          "other": "I tjänsten som Splitwise driver och hos deras tjänsteleverantörer, enligt integritetspolicyn."
         },
         "guests": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Kan någon delta utan att registrera sig?",
+          "balancia": "Ja, via en länk som kan återkallas och gäller en deltagare i en grupp.",
+          "other": "Vanligtvis kräver Splitwise att deltagarna har konton."
         },
         "splits": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Vilka fördelningsmetoder stöds?",
+          "balancia": "Lika delar, exakta belopp, procent och viktade andelar. Flera personer kan betala samma transaktion.",
+          "other": "Splitwise stöder delade räkningar och ojämn fördelning. Kontrollera tjänstens aktuella information för vad som ingår i respektive plan."
         },
         "currency": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Hur hanteras valutor?",
+          "balancia": "Håll saldot separat för varje valuta eller räkna om till en basvaluta med en kurs som låses för varje utgift.",
+          "other": "Splitwise listar valutaväxling till aktuell kurs som en Pro-funktion."
         },
         "importIn": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Kan jag flytta över en Splitwise-grupp?",
+          "balancia": "Ja. Balancia importerar en CSV-export av en grupp eller kontots JSON-säkerhetskopia. Du får förhandsgranska innan något sparas, och om filen körs igen skapas inga dubbletter.",
+          "other": "Splitwise-grupper kan exporteras som CSV, vilket är ett format Balancia kan läsa."
         },
         "exportOut": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Kan jag ta med mig mina uppgifter?",
+          "balancia": "Ja. Alla grupper kan utan kostnad exporteras som JSON, CSV och Excel.",
+          "other": "En grupp kan exporteras som CSV. Enligt Splitwises hjälp kräver den fullständiga säkerhetskopian av kontot i JSON en Pro-prenumeration."
         },
         "receipts": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Var lagras kvittona?",
+          "balancia": "Foton och PDF-filer lagras på instansen. Behörigheten kontrolleras för varje begäran.",
+          "other": "De lagras och behandlas som en del av tjänsten som Splitwise driver."
         },
         "apps": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Finns det inbyggda appar?",
+          "balancia": "Nej. Balancia är en installerbar webbapp (PWA) som körs i webbläsaren på iPhone, Android och dator.",
+          "other": "Ja. Splitwise finns som webbapp och appar för iOS och Android."
         },
         "offline": {
           "question": "Fungerar appen offline?",
