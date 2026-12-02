@@ -1969,76 +1969,76 @@
     "signIn": "Logga in",
     "reasons": {
       "invalid": {
-        "title": "",
-        "body": ""
+        "title": "Inbjudningslänken fungerar inte längre",
+        "body": "Länken kan ha återkallats, ersatts av en ny eller gått ut. Be personen som bjöd in dig att skicka en ny länk."
       },
       "claimed": {
-        "title": "",
-        "body": ""
+        "title": "Länken har omvandlats till ett konto",
+        "body": "Personen som fick länken har nu ett konto och gruppen finns där. Logga in för att öppna gruppen – länken används inte längre."
       },
       "rateLimited": {
-        "title": "",
-        "body": ""
+        "title": "För många försök",
+        "body": "Den här instansen begränsar hur ofta inbjudningslänkar kan öppnas från samma adress. Vänta några minuter och försök igen."
       },
       "unavailable": {
-        "title": "",
-        "body": ""
+        "title": "Något gick fel",
+        "body": "Det går inte att kontrollera inbjudan just nu. Försök igen om en liten stund."
       },
       "expired": {
-        "title": "",
-        "body": ""
+        "title": "Länken har gått ut",
+        "body": "Gruppen angav ett utgångsdatum för länken och det har passerat. Be någon i gruppen att skicka en ny länk."
       },
       "revoked": {
-        "title": "",
-        "body": ""
+        "title": "Länken har inaktiverats",
+        "body": "Länken har återkallats eller ersatts av en nyare. Be någon i gruppen om den aktuella länken."
       }
     }
   },
   "register": {
-    "metaTitle": "",
-    "closedTitle": "",
-    "closedBody": "",
-    "goToSignIn": "",
-    "title": "",
-    "subtitle": "",
-    "name": "",
-    "guestNameHint": "",
-    "email": "",
-    "password": "",
-    "passwordHint": "",
-    "confirmPassword": "",
-    "submit": "",
-    "haveAccount": "",
-    "signIn": "",
-    "checkEmailTitle": "",
-    "checkEmailBody": "",
-    "backToSignIn": "",
+    "metaTitle": "Skapa konto",
+    "closedTitle": "Registreringen är stängd",
+    "closedBody": "Den här Balancia-instansen tar inte emot nya registreringar. Be administratören om ett konto eller öppna en inbjudningslänk som någon har delat med dig.",
+    "goToSignIn": "Gå till inloggningen",
+    "title": "Skapa ditt konto",
+    "subtitle": "Du kan lägga till en passnyckel senare i kontoinställningarna.",
+    "name": "Namn",
+    "guestNameHint": "Namnet som gruppen redan använder för dig.",
+    "email": "E-postadress",
+    "password": "Lösenord",
+    "passwordHint": "Minst 10 tecken. Använd inte ditt namn, din e-postadress eller ett vanligt lösenord.",
+    "confirmPassword": "Bekräfta lösenordet",
+    "submit": "Skapa konto",
+    "haveAccount": "Har du redan ett konto?",
+    "signIn": "Logga in",
+    "checkEmailTitle": "Kontrollera din e-post",
+    "checkEmailBody": "Vi har skickat en bekräftelselänk till <email></email>. Öppna den för att slutföra kontoregistreringen.",
+    "backToSignIn": "Tillbaka till inloggningen",
     "validation": {
-      "name": "",
-      "email": "",
-      "passwordMin": "",
-      "passwordMax": "",
-      "passwordCommon": "",
-      "passwordPersonal": "",
-      "mismatch": ""
+      "name": "Ange ditt namn",
+      "email": "Ange en giltig e-postadress",
+      "passwordMin": "Använd minst 10 tecken",
+      "passwordMax": "Lösenordet är för långt",
+      "passwordCommon": "Det här är ett av de vanligaste lösenorden. Välj ett annat.",
+      "passwordPersonal": "Använd inte ditt namn eller din e-postadress i lösenordet.",
+      "mismatch": "Lösenorden stämmer inte överens"
     },
-    "createFailed": ""
+    "createFailed": "Det gick inte att skapa kontot."
   },
   "forgotPassword": {
-    "metaTitle": "",
-    "title": "",
-    "subtitle": "",
-    "email": "",
-    "submit": "",
-    "sentTitle": "",
-    "sentBody": "",
-    "backToSignIn": "",
-    "unavailableTitle": "",
-    "unavailableBody": ""
+    "metaTitle": "Återställ lösenord",
+    "title": "Har du glömt lösenordet?",
+    "subtitle": "Ange e-postadressen för ditt konto, så skickar vi en länk där du kan välja ett nytt lösenord.",
+    "email": "E-postadress",
+    "submit": "Skicka länken",
+    "sentTitle": "Kontrollera din e-post",
+    "sentBody": "Om <email></email> är kopplad till ett konto skickar vi en länk för att välja ett nytt lösenord. Länken gäller i en timme.",
+    "backToSignIn": "Tillbaka till inloggningen",
+    "unavailableTitle": "Det går inte att återställa lösenordet",
+    "unavailableBody": "Den här instansen har ingen konfigurerad e-postserver och kan därför inte skicka en återställningslänk. Be administratören att ange ett nytt lösenord åt dig."
   },
   "resetPassword": {
-    "metaTitle": "",
-    "title": "",
+    "metaTitle": "Ange ett nytt lösenord",
+    "title": "Ange ett nytt lösenord",
     "subtitle": "",
     "password": "",
     "passwordHint": "",
