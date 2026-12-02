@@ -1772,8 +1772,14 @@ export function AddEntryForm({
     rate,
   ]);
 
-  /** Switching split method seeds sensible values instead of empty fields. */
+  /**
+   * Switching split method seeds sensible values instead of empty fields.
+   *
+   * Choosing the method already chosen is not a switch: what was typed stays,
+   * since pressing the active tab again reset 2 / 1 / 1 shares to 1 / 1 / 1.
+   */
   const changeMethod = (next: SplitMethod) => {
+    if (next === method) return;
     setMethod(next);
     setByItem(false);
     if (next === "exact" && totalMinor.ok) {

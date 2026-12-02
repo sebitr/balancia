@@ -771,6 +771,30 @@ describe("the split sheet", () => {
     expect(split.getByLabelText("Your shares")).toBeInTheDocument();
   });
 
+  it("keeps what was typed when the chosen method is pressed again", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await enterAmount(user, "30.00");
+    await openSplit(user);
+
+    const split = sheet("Payment and split");
+    await user.click(split.getByRole("button", { name: "Shares" }));
+    const yours = split.getByLabelText("Your shares");
+    await user.clear(yours);
+    await user.type(yours, "2");
+
+    await user.click(split.getByRole("button", { name: "Shares" }));
+    expect(split.getByLabelText("Your shares")).toHaveValue("2");
+
+    await user.click(split.getByRole("button", { name: "Percent" }));
+    const percent = split.getByLabelText("Your percentage");
+    await user.clear(percent);
+    await user.type(percent, "50");
+
+    await user.click(split.getByRole("button", { name: "Percent" }));
+    expect(split.getByLabelText("Your percentage")).toHaveValue("50");
+  });
+
   it("prints an exact amount once, in the field it was typed into", async () => {
     const user = userEvent.setup();
     renderForm();
