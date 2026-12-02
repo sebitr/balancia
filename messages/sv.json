@@ -1901,72 +1901,72 @@
           "answer": "Ja. Balancia är en progressiv webbapp: den körs i webbläsaren på iPhone, iPad, Android och dator och kan läggas till på hemskärmen. Den finns inte i App Store eller Play Butik."
         },
         "accounts": {
-          "question": "",
-          "answer": ""
+          "question": "Behöver deltagarna ett konto?",
+          "answer": "Nej. Bara den som skapar gruppen behöver ett konto. Alla andra går med via en gästlänk som går att återkalla, direkt i webbläsaren utan att installera något."
         }
       },
       "sources": {
-        "intro": "",
-        "features": "",
-        "help": "",
-        "premium": "",
-        "requests": "",
-        "privacy": "",
-        "terms": ""
+        "intro": "Kolumnen om tricount bygger på tricounts egna sidor, granskade {date}:",
+        "features": "Funktionsöversikt",
+        "help": "Hjälp om utgifter och valutor",
+        "premium": "Information om Premium och export",
+        "requests": "Hjälp om betalningsförfrågningar",
+        "privacy": "Integritetspolicy",
+        "terms": "Villkor"
       },
-      "trademark": ""
+      "trademark": "tricount är ett varumärke som tillhör dess ägare. Balancia är inte knutet till, godkänt eller sponsrat av tricount eller bunq B.V. Jämförelsen ska hjälpa användare att välja modell för drift och dataägande, inte antyda att produkterna har samma funktioner."
     }
   },
   "notFound": {
-    "title": "",
-    "body": "",
-    "goToGroups": ""
+    "title": "Sidan hittades inte",
+    "body": "Sidan finns inte eller så saknar du åtkomst till den.",
+    "goToGroups": "Gå till dina grupper"
   },
   "errorBoundary": {
-    "title": "",
-    "body": "",
-    "reference": "",
-    "goToGroups": ""
+    "title": "Något gick fel",
+    "body": "Sidan kunde inte visas. Inget av det du gjorde har sparats.",
+    "reference": "Referens: {digest}",
+    "goToGroups": "Gå till dina grupper"
   },
   "offline": {
-    "metaTitle": "",
-    "title": "",
-    "body": "",
-    "note": "",
-    "retry": "",
-    "groupsTitle": "",
-    "noGroups": ""
+    "metaTitle": "Offline",
+    "title": "Du är offline",
+    "body": "Balancia kan inte nå din server. Saldon och historik är otillgängliga tills anslutningen fungerar igen.",
+    "note": "Utgifter som du lägger till nu sparas på den här enheten och skickas så snart du är online igen.",
+    "retry": "Försök igen",
+    "groupsTitle": "Lägg till en utgift i",
+    "noGroups": "Ingen grupp är tillgänglig offline på den här enheten ännu. Öppna en grupps formulär för att lägga till utgifter medan du är online, så finns den här nästa gång."
   },
   "outbox": {
-    "stripOffline": "",
-    "stripWaiting": "",
-    "stripSyncing": "",
-    "stripBlocked": "",
-    "sheetTitle": "",
-    "sheetBody": "",
-    "synced": "",
-    "blockedNoAccess": "",
-    "blockedArchived": "",
-    "blockedRefused": "",
-    "discard": "",
-    "notSavedTitle": "",
-    "notSavedBody": ""
+    "stripOffline": "Du är offline. Gruppen visar hur den såg ut när du senast hade anslutning.",
+    "stripWaiting": "{count, plural, one {# post väntar på synkning} other {# poster väntar på synkning}}",
+    "stripSyncing": "{count, plural, one {Synkar # post…} other {Synkar # poster…}}",
+    "stripBlocked": "{count, plural, one {# post kunde inte sparas} other {# poster kunde inte sparas}}",
+    "sheetTitle": "Väntar på synkning",
+    "sheetBody": "De här posterna sparas på enheten tills servern går att nå. De påverkar ännu inte gruppens saldon.",
+    "synced": "{count, plural, one {# post har synkats} other {# poster har synkats}}",
+    "blockedNoAccess": "Du har inte längre åtkomst till gruppen, så posten kan inte sparas.",
+    "blockedArchived": "Gruppen har arkiverats, så posten kan inte sparas.",
+    "blockedRefused": "Servern avvisade posten. Någon kan ha tagits bort från gruppen.",
+    "discard": "Kasta",
+    "notSavedTitle": "Inget har sparats för den här gruppen ännu",
+    "notSavedBody": "Öppna gruppens formulär för att lägga till en post medan du har anslutning. Därefter fungerar det offline."
   },
   "share": {
-    "metaTitle": "",
-    "title": "",
-    "subtitle": "",
-    "emptyTitle": "",
-    "emptyBody": "",
-    "toGroups": "",
-    "nothingReadable": "",
-    "failed": "",
-    "noGroups": ""
+    "metaTitle": "Lägg till i en grupp",
+    "title": "Vilken grupp gäller det?",
+    "subtitle": "Formuläret öppnas med det du delade redan ifyllt.",
+    "emptyTitle": "Inget delades",
+    "emptyBody": "Dela ett kvitto, en bokningsbekräftelse eller ett meddelande från en annan app, så skapar Balancia ett utkast åt dig.",
+    "toGroups": "Gå till dina grupper",
+    "nothingReadable": "Det du delade visar inte vad som köptes, så formuläret öppnas tomt.",
+    "failed": "Det gick inte att registrera det. Prova en annan grupp eller öppna gruppen och lägg till posten själv.",
+    "noGroups": "Du är inte med i någon grupp ännu. Skapa en, så visas den här."
   },
   "joinError": {
-    "metaTitle": "",
-    "home": "",
-    "signIn": "",
+    "metaTitle": "Inbjudningslänk",
+    "home": "Gå till startsidan",
+    "signIn": "Logga in",
     "reasons": {
       "invalid": {
         "title": "",
