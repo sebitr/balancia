@@ -1489,153 +1489,153 @@
       }
     },
     "selfHosting": {
-      "eyebrow": "",
-      "title": "",
-      "body": "",
-      "bodyAnalytics": "",
-      "exportBody": "",
-      "guide": "",
+      "eyebrow": "Din instans, dina data",
+      "title": "Ingen annan står mellan dig och dina pengar.",
+      "body": "Balancia är fri programvara under licensen AGPL-3.0-or-later. Den körs med en Docker Compose-fil, PostgreSQL och en bakgrundsprocess och kräver inga externa tjänster. Telemetrin finns bara för att förbättra verktyget, är avstängd som standard vid egen drift och innehåller aldrig personuppgifter eller belopp.",
+      "bodyAnalytics": "Balancia är fri programvara under licensen AGPL-3.0-or-later. Den körs med en Docker Compose-fil, PostgreSQL och en bakgrundsprocess och kräver inga externa tjänster. Telemetrin innehåller aldrig personuppgifter eller belopp. På den här instansen har administratören aktiverat anonyma räkningar för offentliga sidor och inloggningsskärmar: vilka som öppnas, vilka knappar som trycks och hur snabbt sidorna läses in. Inga sidor inne i appen räknas.",
+      "exportBody": "Det är lika enkelt att lämna som att komma igång: varje grupp kan exporteras som CSV, Excel eller JSON från inställningarna. Vid egen drift ligger databasen och kvittona på lagringsenheter du själv kontrollerar.",
+      "guide": "Guide för egen drift",
       "install": {
-        "title": "",
-        "copy": "",
-        "copied": "",
+        "title": "Hela installationen",
+        "copy": "Kopiera",
+        "copied": "Kopierat",
         "steps": {
-          "1": "",
-          "2": ""
+          "1": "Hämtar den enda fil som installerar Balancia.",
+          "2": "Konfigurerar installationen, frågar vad som ska aktiveras och startar allt."
         }
       },
       "facts": {
-        "license": "",
-        "runtime": "",
-        "runtimeValue": "",
-        "services": "",
-        "servicesValue": "",
-        "telemetry": "",
-        "telemetryValue": ""
+        "license": "Licens",
+        "runtime": "Körtidsmiljö",
+        "runtimeValue": "PostgreSQL 18, en bakgrundsprocess",
+        "services": "Externa tjänster",
+        "servicesValue": "Inga krävs",
+        "telemetry": "Telemetri",
+        "telemetryValue": "Avstängd som standard vid egen drift"
       },
-      "licenseNote": ""
+      "licenseNote": "AGPL ställer ett krav: om du kör en ändrad version som nättjänst måste du erbjuda användarna källkoden. Det skyddar dem som anförtrott din instans sin ekonomiska historik."
     },
     "status": {
-      "eyebrow": "",
-      "title": "",
-      "body": "",
-      "link": ""
+      "eyebrow": "Projektets läge",
+      "title": "Ung programvara med öppna kort.",
+      "body": "Allt på den här sidan finns i källkoden i dag. Det som är klart, delvis klart eller inte påbörjat beskrivs uttryckligen – även sådant som ännu inte är byggt.",
+      "link": "Läs implementeringsstatusen"
     },
     "faq": {
-      "eyebrow": "",
-      "title": "",
+      "eyebrow": "Frågor",
+      "title": "Innan du skapar ett konto.",
       "items": {
         "free": {
-          "question": "",
-          "answer": ""
+          "question": "Är tjänsten verkligen kostnadsfri?",
+          "answer": "Ja. Ett konto på den här instansen kostar inget och inga funktioner är låsta. Programvaran är fri under licensen AGPL-3.0-or-later, så du kan också köra en egen kopia utan att vara beroende av den här instansen."
         },
         "accounts": {
-          "question": "",
-          "answer": ""
+          "question": "Behöver personerna jag delar utgifter med ett konto?",
+          "answer": "Nej. Bjud in dem med en länk som går att återkalla. Gäster kan visa gruppen, lägga till och redigera utgifter, reglera saldon och ladda upp kvitton, men de kan inte hantera personer, länkar eller själva gruppen."
         },
         "sharing": {
-          "question": "",
-          "answer": ""
+          "question": "Hur delar jag en utgift mellan flera personer?",
+          "answer": "Ange beloppet, välj vem som betalade och vilka som ska dela på utgiften. Du kan fördela den lika, ange exakta belopp eller välja procent eller andelar. Saldona uppdateras automatiskt."
         },
         "unequal": {
-          "question": "",
-          "answer": ""
+          "question": "Kan jag dela en utgift ojämnt?",
+          "answer": "Ja. Ange ett exakt belopp för varje person, välj procent eller använd viktade andelar, till exempel tre andelar för en person och två för en annan. Balancia ser alltid till att summan stämmer exakt."
         },
         "export": {
-          "question": "",
-          "answer": ""
+          "question": "Kan jag exportera mina uppgifter?",
+          "answer": "Varje grupp kan laddas ned som JSON med hela historiken och exakt lagrade belopp, som CSV eller som en Excel-arbetsbok. Exporten finns på gruppens inställningssida."
         },
         "currency": {
-          "question": "",
-          "answer": ""
+          "question": "Vad händer när olika valutor används?",
+          "answer": "Håll saldot separat för varje valuta eller räkna om till en basvaluta med en kurs som låses när utgiften registreras. Historiska utgifter räknas då aldrig om i efterhand. Dagskurser kan hämtas från Europeiska centralbankens publicerade kurser; det är avstängt som standard."
         },
         "privacy": {
-          "question": "",
-          "answer": ""
+          "question": "Skickas information om mina utgifter någonstans?",
+          "answer": "Nej. Telemetri innehåller aldrig personuppgifter eller belopp och är avstängd som standard vid egen drift. Kategoriförslag beräknas lokalt utan AI-tjänst. Valfria integrationer skickar nätverksförfrågningar först när administratören aktiverar dem. Om du själv ansluter en AI-assistent ser den bara det du ger den åtkomst till. Balancia anropar ingen AI-tjänst om inte administratören aktiverat kvittotolkning på servern och du väljer att använda den."
         },
         "splitwise": {
-          "question": "",
-          "answer": ""
+          "question": "Kan jag importera uppgifter från Splitwise?",
+          "answer": "Ja. Balancia kan läsa en CSV-export av en Splitwise-grupp eller en JSON-säkerhetskopia. Du får granska importen innan utgifter, återbetalningar, valutor och personer läggs till. Andelarna bevaras som exakta belopp, men den ursprungliga fördelningsmetoden och historiska valutakurser återskapas inte."
         },
         "openSource": {
-          "question": "",
-          "answer": ""
+          "question": "Har Balancia öppen källkod?",
+          "answer": "Ja. Balancias källkod finns offentligt på github.com/sebitr/balancia under licensen AGPL-3.0-or-later. Där kan alla granska, kontrollera och förbättra programvaran."
         },
         "selfHost": {
-          "question": "",
-          "answer": ""
+          "question": "Är det svårt att drifta Balancia själv?",
+          "answer": "Det krävs två kommandon: hämta installationsskriptet och kör det. Skriptet frågar vad som ska aktiveras och startar PostgreSQL, databasmigreringarna, appen och bakgrundsprocessen med Docker Compose. Dokumentationen innehåller exempel på omvänd proxy med Caddy, Traefik och nginx."
         },
         "devices": {
-          "question": "",
-          "answer": ""
+          "question": "Fungerar Balancia på iPhone och Android?",
+          "answer": "Ja. Balancia fungerar i en modern webbläsare på dator, iPhone, iPad och Android. Du kan också lägga till den progressiva webbappen på hemskärmen så att den öppnas som en vanlig app. Den distribueras inte via App Store eller Play Butik."
         },
         "assistants": {
-          "question": "",
-          "answer": ""
+          "question": "Kan jag använda Balancia med Claude, ChatGPT eller en annan AI-assistent?",
+          "answer": "Ja. Balancia har en MCP-server, så Claude, ChatGPT och andra assistenter med stöd för egna anslutningar kan lägga till den via en adress och öppna Balancias inloggningssida där du trycker på Tillåt. Inget ska installeras och ingen nyckel ska kopieras. Du väljer skrivskyddad åtkomst eller åtkomst för att göra ändringar och om anslutningen gäller alla grupper eller bara en. Du kan koppla från den under Inställningar när du vill. Assistenten agerar som du men ser aldrig betalningsuppgifter eller e-postadresser. Balancia anropar ingen AI-tjänst om inte administratören aktiverat kvittotolkning på servern och du väljer att använda den. Vilka abonnemang tillåter egna anslutningar bestäms av respektive assistentleverantör."
         },
         "comparison": {
-          "question": "",
-          "answer": ""
+          "question": "Hur skiljer sig Balancia från Splitwise och tricount?",
+          "answer": "Balancia är ett alternativ med öppen källkod till Splitwise och tricount som du kan drifta själv. Gäster kan delta utan konto, appen kan installeras som progressiv webbapp, den har fyra fördelningsmetoder och stöd för flera valutor samt import från Splitwise. Tjänsternas funktioner och erbjudanden kan ändras."
         }
       }
     },
     "cta": {
-      "title": "",
-      "titleAccent": "",
-      "body": "",
-      "createAccount": "",
-      "haveAccount": "",
-      "contributorBody": "",
-      "contribute": "",
-      "registrationClosed": "",
-      "tryDemo": ""
+      "title": "Börja med kvällens middag.",
+      "titleAccent": "Ta hand om resan senare.",
+      "body": "Det tar bara någon minut att skapa en grupp, och deltagarna behöver inga konton.",
+      "createAccount": "Skapa ditt konto",
+      "haveAccount": "Jag har redan ett konto →",
+      "contributorBody": "Vill du hellre bygga än registrera dig? Felrapporter och ändringsförslag välkomnas.",
+      "contribute": "Bidra på GitHub",
+      "registrationClosed": "Registreringen är stängd på den här instansen. Be administratören om ett konto eller använd en gästinbjudningslänk om du har fått en.",
+      "tryDemo": "Prova demon först →"
     },
     "footer": {
-      "taglineLine1": "",
-      "taglineLine2": "",
-      "compareIt": "",
-      "runIt": "",
-      "buildIt": "",
-      "trustIt": "",
+      "taglineLine1": "Gemensamma utgifter,",
+      "taglineLine2": "rättvist fördelade.",
+      "compareIt": "Jämför",
+      "runIt": "Drifta",
+      "buildIt": "Bygg vidare",
+      "trustIt": "Lita på",
       "links": {
-        "selfHosting": "",
-        "environment": "",
-        "backup": "",
-        "migration": "",
-        "architecture": "",
-        "assistants": "",
-        "development": "",
-        "contributing": "",
-        "status": "",
-        "security": "",
-        "license": "",
-        "receiptScanning": "",
-        "source": "",
-        "splitwise": "",
-        "tricount": ""
+        "selfHosting": "Egen drift",
+        "environment": "Miljövariabler",
+        "backup": "Säkerhetskopiering och återställning",
+        "migration": "Datamigrering",
+        "architecture": "Arkitektur",
+        "assistants": "AI-assistenter (MCP)",
+        "development": "Utveckling",
+        "contributing": "Bidra",
+        "status": "Implementeringsstatus",
+        "security": "Säkerhet",
+        "license": "Licensen AGPL-3.0",
+        "receiptScanning": "Kvittoavläsning",
+        "source": "Källkod på GitHub",
+        "splitwise": "Alternativ till Splitwise",
+        "tricount": "Alternativ till tricount"
       },
-      "bottomTagline": "",
-      "bottomLicense": ""
+      "bottomTagline": "Balancia – gemensamma utgifter, rättvist fördelade.",
+      "bottomLicense": "AGPL-3.0-or-later. Ändrade versioner som körs som nättjänst måste erbjuda källkoden."
     },
     "seo": {
-      "alternateName": "",
-      "applicationSubCategory": "",
-      "operatingSystem": "",
-      "description": "",
-      "offerDescription": "",
-      "keywords": "",
-      "audience": "",
+      "alternateName": "Balancia – gemensamma utgifter, rättvist fördelade",
+      "applicationSubCategory": "Delning av gemensamma utgifter",
+      "operatingSystem": "Webbläsare, kan driftsättas själv med Docker",
+      "description": "Balancia är kostnadsfri programvara med öppen källkod för att dela utgifter i en grupp. Den hanterar lika fördelning, exakta belopp, procent och andelar, flera betalare för samma räkning, flera valutor, återkommande utgifter, inkomster och återbetalningar. Tjänsten kan användas med ett kostnadsfritt konto på Balancias värdtjänst eller köras på en egen server under licensen AGPL-3.0-or-later.",
+      "offerDescription": "Kostnadsfritt konto på den driftade instansen. Ingen betalnivå och inga låsta funktioner.",
+      "keywords": "dela utgifter med vänner, dela resekostnader, dela utgifter med sambor, alternativ till Splitwise med öppen källkod, egen utgiftsdelning, gruppens semesterkostnader, gemensamma hushållsräkningar",
+      "audience": "Grupper som delar kostnader: vänner på resa, sambor, par, familjer, föreningar och lag samt personer som vill drifta sina verktyg själva",
       "features": {
-        "splits": "",
-        "payers": "",
-        "currency": "",
-        "recurring": "",
-        "income": "",
-        "settlements": "",
-        "guests": "",
-        "import": "",
-        "export": "",
-        "receipts": "",
+        "splits": "Dela en räkning lika, med exakta belopp, procent eller andelar",
+        "payers": "Registrera flera personer som betalat samma räkning",
+        "currency": "Dela resekostnader i flera valutor",
+        "recurring": "Återkommande utgifter som hyra, räkningar och abonnemang",
+        "income": "Registrera inkomster, återbetalningar och gemensamma utbetalningar, inte bara utgifter",
+        "settlements": "Reglera saldot med tydligt beräknade förslag på återbetalningar",
+        "guests": "Bjud in personer utan konto via gästlänkar som kan återkallas",
+        "import": "Importera en CSV-export eller JSON-säkerhetskopia från Splitwise",
+        "export": "Exportera valfri grupp som JSON, CSV eller en Excel-arbetsbok",
+        "receipts": "Bifoga foton eller PDF-kvitton som skyddas med behörighetskontroll",
         "assistants": "",
         "selfHost": ""
       }
