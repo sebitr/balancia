@@ -1357,7 +1357,7 @@
       "splitNotes": {
         "empty": "Ange ett belopp för att se fördelningen.",
         "equalExact": "{total} ÷ 4 blir exakt {share} per person.",
-        "equalRemainder": "{total} ÷ 4 ger {count, plural, one {# cent} other {# cent}} över. De går till {names}, och delbeloppen blir ändå exakt lika med totalsumman.",
+        "equalRemainder": "{total} ÷ 4 ger {count, plural, one {# cent} other {# cent}} över. Den går till {names}, och delbeloppen blir ändå exakt lika med totalsumman.",
         "shares": "Sam: 3 andelar, Mina: 2, Théo: 2, Ada: 1 — {allocations}.",
         "percentage": "40 / 25 / 25 / 10 — {allocations}."
       },
