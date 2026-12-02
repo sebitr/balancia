@@ -16,6 +16,7 @@ import { guardSignUp } from "@/lib/security/signup-guard";
 import {
   AuthError,
   changePassword,
+  setFirstPassword,
   deleteAccount,
   registerUser,
   requestEmailChange,
@@ -325,6 +326,39 @@ export async function changePasswordAction(
       parsed.data.newPassword,
       { currentSessionToken: await readSessionCookie() },
     );
+    revalidatePath("/settings/security");
+  });
+}
+
+/**
+ * The first password on an account that signed up without one.
+ *
+ * No current password to ask for, so the rate limit is the same one
+ * `changePasswordAction` uses, keyed by account: the policy check and the hash
+ * are real work, and a borrowed session should not be a way to burn it.
+ */
+export async function setFirstPasswordAction(
+  input: unknown,
+): Promise<ActionResult> {
+  const parsed = z
+    .object({ newPassword: z.string().min(10, "passwordMin").max(512) })
+    .safeParse(input);
+  if (!parsed.success) {
+    return validationError(parsed.error.issues[0]?.message);
+  }
+
+  return runAction("auth.setFirstPassword", async () => {
+    const user = await getCurrentUser();
+    if (!user) {
+      throw new AuthError("Sign in to set a password.", "signInRequired");
+    }
+    const limit = await consumeRateLimit("passwordChange", user.userId);
+    if (!limit.allowed) {
+      throw new RateLimitedError(limit.retryAfterSeconds);
+    }
+    await setFirstPassword(user.userId, parsed.data.newPassword, {
+      currentSessionToken: await readSessionCookie(),
+    });
     revalidatePath("/settings/security");
   });
 }

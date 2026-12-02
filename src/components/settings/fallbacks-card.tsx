@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { ConfirmSheet } from "./confirm-sheet";
 import {
   changePasswordAction,
+  setFirstPasswordAction,
   unlinkAppleAction,
 } from "@/modules/auth/actions";
 import { APPLE_START_PATH } from "@/modules/auth/apple-paths";
@@ -23,10 +24,11 @@ import { cn } from "@/lib/utils";
  * kind of thing: a second way into the account for the day the first one is
  * not to hand.
  *
- * A password that does not exist yet cannot be changed here. `changePassword`
- * has nothing to check a request against, so a passkey-only account is sent
- * down the reset path instead, which proves the address before it sets
- * anything. That is a link rather than a pill, because it leaves the screen.
+ * A password that does not exist yet has no current one to ask for, so the
+ * same pill opens a form with a single field and `setFirstPasswordAction`
+ * behind it. It was a link to `/forgot-password` once, which turns a signed-in
+ * reader away to the dashboard and has nothing to mail on an instance with no
+ * mail server: an account that signed up with a passkey could never add one.
  */
 export function FallbacksCard({
   hasPassword,
@@ -49,28 +51,41 @@ export function FallbacksCard({
             {hasPassword ? t("passwordHelp") : t("passwordNotSet")}
           </p>
         </div>
-        {hasPassword ? (
-          <Pill onClick={() => setChanging((open) => !open)}>
-            {changing ? t("cancel") : t("change")}
-          </Pill>
-        ) : (
-          <Pill asLink href="/forgot-password">
-            {t("passwordSet")}
-          </Pill>
-        )}
+        <Pill onClick={() => setChanging((open) => !open)}>
+          {changing
+            ? t("cancel")
+            : hasPassword
+              ? t("change")
+              : t("passwordSet")}
+        </Pill>
       </div>
 
-      {changing && <PasswordForm onDone={() => setChanging(false)} />}
+      {changing && (
+        <PasswordForm
+          hasPassword={hasPassword}
+          onDone={() => setChanging(false)}
+        />
+      )}
 
       {appleEnabled && <AppleRow linked={appleLinked} />}
     </section>
   );
 }
 
-/** Current and new, in the order the reader will type them. */
-function PasswordForm({ onDone }: { onDone: () => void }) {
+/**
+ * Current and new, in the order the reader will type them. An account with no
+ * password yet has no current one, so it gets the new field alone.
+ */
+function PasswordForm({
+  hasPassword,
+  onDone,
+}: {
+  hasPassword: boolean;
+  onDone: () => void;
+}) {
   const t = useTranslations("userSettings");
   const tErrors = useTranslations("auth.errors");
+  const router = useRouter();
   const fieldId = useId();
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
@@ -80,15 +95,18 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
     event.preventDefault();
     setBusy(true);
     try {
-      const result = await changePasswordAction({
-        currentPassword: current,
-        newPassword: next,
-      });
+      const result = hasPassword
+        ? await changePasswordAction({
+            currentPassword: current,
+            newPassword: next,
+          })
+        : await setFirstPasswordAction({ newPassword: next });
       if (!result.ok) {
         toast.error(result.error ?? tErrors("generic"));
         return;
       }
-      toast.success(t("passwordChanged"));
+      toast.success(t(hasPassword ? "passwordChanged" : "passwordWasSet"));
+      router.refresh();
       setCurrent("");
       setNext("");
       onDone();
@@ -102,16 +120,18 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
       onSubmit={submit}
       className="space-y-2.5 border-t border-border px-4 py-3.5"
     >
-      <Input
-        id={`${fieldId}-current`}
-        type="password"
-        autoComplete="current-password"
-        value={current}
-        onChange={(event) => setCurrent(event.target.value)}
-        aria-label={t("passwordCurrent")}
-        placeholder={t("passwordCurrent")}
-        className="h-10 rounded-xl"
-      />
+      {hasPassword && (
+        <Input
+          id={`${fieldId}-current`}
+          type="password"
+          autoComplete="current-password"
+          value={current}
+          onChange={(event) => setCurrent(event.target.value)}
+          aria-label={t("passwordCurrent")}
+          placeholder={t("passwordCurrent")}
+          className="h-10 rounded-xl"
+        />
+      )}
       <Input
         id={`${fieldId}-new`}
         type="password"
@@ -124,11 +144,13 @@ function PasswordForm({ onDone }: { onDone: () => void }) {
       />
       <Button
         type="submit"
-        disabled={busy || current.length === 0 || next.length < 10}
+        disabled={
+          busy || (hasPassword && current.length === 0) || next.length < 10
+        }
         className="h-10 w-full rounded-xl text-sm"
       >
         {busy && <Loader2 aria-hidden="true" className="animate-spin" />}
-        {t("passwordSave")}
+        {t(hasPassword ? "passwordSave" : "passwordSaveFirst")}
       </Button>
       <p className="text-xs text-muted-foreground">{t("passwordPolicy")}</p>
     </form>
