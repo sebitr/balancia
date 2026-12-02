@@ -1406,86 +1406,86 @@
       }
     },
     "useCases": {
-      "eyebrow": "",
-      "title": "",
-      "intro": "",
+      "eyebrow": "För vem passar den?",
+      "title": "Om pengar ofta flyttas mellan samma personer är det här för er.",
+      "intro": "Sex vanliga situationer. Var och en visar en annan del av Balancia.",
       "items": {
         "trip": {
-          "title": "",
-          "body": ""
+          "title": "Planera en resa med vänner",
+          "body": "Flyg som bokades för flera månader sedan, en deposition för ett hus som en person lade ut, middagar betalda med kortet som råkade vara närmast och hälften i en annan valuta. Lägg till varje kostnad när den uppstår. Balancia håller reda på valutorna och föreslår sedan återbetalningar som reglerar hela resan när ni kommer hem."
         },
         "flat": {
-          "title": "",
-          "body": ""
+          "title": "Dela bostad",
+          "body": "Hyra, el, internet och veckohandling – månad efter månad. Lägg upp de återkommande utgifterna en gång, så dyker de upp enligt schemat. Om någon flyttar mitt i månaden kan ni fördela kostnaden med exakta belopp."
         },
         "partner": {
-          "title": "",
-          "body": ""
+          "title": "Dela levnadskostnader med en partner",
+          "body": "Två olika inkomster och en hälftenvar-fördelning som aldrig kändes rätt. Fördela i stället den gemensamma potten med procent eller andelar – 60/40 eller tre andelar mot två – så följer varje utgift fördelningen utan att ni behöver diskutera den varje gång."
         },
         "event": {
-          "title": "",
-          "body": ""
+          "title": "Bröllop, svensexa eller gemensam present",
+          "body": "En eller två personer står för de stora bokningarna medan ett dussin andra ska betala sin del. Gäster går med i gruppen via en länk, så ingen behöver skapa ett konto för en enda helg. När lokalen betalar tillbaka depositionen registreras den som en inkomst och minskar allas skuld."
         },
         "ownership": {
-          "title": "",
-          "body": ""
+          "title": "Något ni äger tillsammans",
+          "body": "En bil som syskon delar, en båt mellan vänner eller ett fritidshus i familjen. Försäkring och underhåll återkommer. Hyr ni ut huset registreras inkomsten och fördelas på samma sätt som utgifterna. Kvitton är kopplade till utgiften de hör till."
         },
         "club": {
-          "title": "",
-          "body": ""
+          "title": "En förening, ett lag eller ett band",
+          "body": "Utrustning och planhyror kostar, medan medlemsavgifter och spelningar ger inkomster. Registrera båda i samma grupp, fördela utbetalningar efter andelar om de inte är lika och exportera året som en Excel-arbetsbok till den som sköter bokföringen."
         }
       }
     },
     "comparison": {
-      "eyebrow": "",
-      "title": "",
-      "body": "",
+      "eyebrow": "Byter du från Splitwise?",
+      "title": "Ta med dig gruppen.",
+      "body": "Ladda upp en CSV-export eller JSON-säkerhetskopia från Splitwise. Balancia visar exakt vad som kommer att skapas innan något sparas. Samma fil kan köras igen utan att skapa dubbletter. Du behöver inte börja med en tom grupp.",
       "steps": {
-        "upload": "",
-        "preview": "",
-        "map": ""
+        "upload": "Ladda upp exportfilen du redan har.",
+        "preview": "Granska förhandsvisningen – varje grupp, person och utgift som kommer att skapas.",
+        "map": "Koppla personerna till konton och importera."
       },
-      "link": "",
-      "compareLink": "",
-      "beforeLabel": "",
-      "afterLabel": "",
+      "link": "Så fungerar importen",
+      "compareLink": "Balancia och Splitwise sida vid sida",
+      "beforeLabel": "Det du är van vid",
+      "afterLabel": "Med Balancia",
       "rows": {
         "hosting": {
-          "before": "",
-          "after": ""
+          "before": "Din historik finns på ett företags servrar.",
+          "after": "Den finns på en server som du eller någon du litar på sköter."
         },
         "features": {
-          "before": "",
-          "after": ""
+          "before": "Användbara funktioner hamnar bakom en uppgradering.",
+          "after": "Alla funktioner finns i källkoden under AGPL-3.0."
         },
         "accounts": {
-          "before": "",
-          "after": ""
+          "before": "Alla måste registrera sig för att kunna vara med i en grupp.",
+          "after": "Gäster går med via en länk som du kan återkalla."
         },
         "export": {
-          "before": "",
-          "after": ""
+          "before": "Export av dina data kommer i andra hand.",
+          "after": "Alla grupper kan laddas ned som JSON, CSV eller Excel."
         }
       }
     },
     "assistants": {
-      "eyebrow": "",
-      "title": "",
-      "body": "",
+      "eyebrow": "AI-assistenter",
+      "title": "Säg vad du betalade. Låt assistenten sköta inmatningen.",
+      "body": "Lägg till Balancia i Claude, ChatGPT eller en annan assistent med stöd för MCP, den öppna standarden för att ansluta verktyg till AI. Fråga sedan med egna ord vem som är skyldig vem, eller be assistenten registrera middagen du just betalade. Inget behöver installeras och ingen nyckel ska kopieras: klistra in en adress och tryck på Tillåt.",
       "control": {
-        "access": "",
-        "scope": "",
-        "disconnect": ""
+        "access": "Välj skrivskyddad åtkomst eller åtkomst för att även göra ändringar. Skrivskyddat är valt från början.",
+        "scope": "Välj alla grupper eller bara den grupp som anslutningen gäller.",
+        "disconnect": "Koppla från den under Inställningar när du vill. Åtkomsten upphör direkt."
       },
-      "link": "",
+      "link": "Så ansluter du en assistent",
       "chat": {
-        "you": "",
-        "assistant": "",
-        "ask": "",
-        "answer": "",
-        "add": "",
-        "added": "",
-        "caption": ""
+        "you": "Du",
+        "assistant": "Assistent",
+        "ask": "Vem är skyldig vem i Helg i Lissabon?",
+        "answer": "Théo är skyldig Sam 42,50 € och Ada är skyldig Mina 18,00 €. De två betalningarna reglerar hela gruppens saldo.",
+        "add": "Jag betalade 63,90 € för middag på Taberna. Dela med Mina.",
+        "added": "Klart. Middag på Taberna, 63,90 € betalat av dig och fördelat lika med Mina, 31,95 € var.",
+        "caption": "Ett exempel. Din assistent kan formulera sig på sitt eget sätt."
       }
     },
     "selfHosting": {
