@@ -214,6 +214,8 @@ export function SplitSheet({
    */
   const [edited, setEdited] = useState<ReadonlySet<string>>(() => new Set());
   const chooseMethod = (next: SplitMethod) => {
+    // The method already chosen: nothing changes, so nothing is forgotten.
+    if (next === method) return;
     setEdited(new Set());
     onMethodChange(next);
   };
