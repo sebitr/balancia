@@ -1170,152 +1170,152 @@
           "updated": "ändrade en inkomst",
           "deleted": "tog bort en inkomst",
           "restored": "återställde en inkomst",
-          "generated": ""
+          "generated": "lade till en inkomst automatiskt"
         }
       },
       "actionsNamed": {
         "participant": {
-          "created": "",
-          "updated": "",
-          "removed": "",
-          "restored": ""
+          "created": "lade till {name} i gruppen",
+          "updated": "uppdaterade uppgifterna om {name}",
+          "removed": "tog bort {name} från gruppen",
+          "restored": "lade tillbaka {name} i gruppen"
         },
         "guest_link": {
-          "created": "",
-          "revoked": ""
+          "created": "skickade en personlig länk till {name}",
+          "revoked": "återkallade den personliga länken för {name}"
         },
         "reminder": {
-          "sent": ""
+          "sent": "skickade en påminnelse till {name}"
         }
       },
       "repaymentRecorded": {
-        "between": "",
-        "toYou": "",
-        "yours": ""
+        "between": "registrerade {from}s återbetalning på {amount} till {to}",
+        "toYou": "registrerade {from}s återbetalning på {amount} till dig",
+        "yours": "registrerade din återbetalning på {amount} till {to}"
       },
       "repaymentEdited": {
-        "between": "",
-        "toYou": "",
-        "yours": ""
+        "between": "ändrade {from}s återbetalning på {amount} till {to}",
+        "toYou": "ändrade {from}s återbetalning på {amount} till dig",
+        "yours": "ändrade din återbetalning på {amount} till {to}"
       },
       "repaymentDeleted": {
-        "between": "",
-        "toYou": "",
-        "yours": ""
+        "between": "tog bort {from}s återbetalning på {amount} till {to}",
+        "toYou": "tog bort {from}s återbetalning på {amount} till dig",
+        "yours": "tog bort din återbetalning på {amount} till {to}"
       },
       "repaymentRestored": {
-        "between": "",
-        "toYou": "",
-        "yours": ""
+        "between": "återställde {from}s återbetalning på {amount} till {to}",
+        "toYou": "återställde {from}s återbetalning på {amount} till dig",
+        "yours": "återställde din återbetalning på {amount} till {to}"
       },
-      "participantRenamed": "",
-      "groupCreated": "",
+      "participantRenamed": "bytte namn från {before} till {name}",
+      "groupCreated": "skapade gruppen ”{name}”",
       "groupChanged": {
-        "renamed": "",
-        "timezone": "",
-        "fields": ""
+        "renamed": "bytte namn på gruppen från ”{before}” till ”{name}”",
+        "timezone": "ställde in gruppens tidszon till {timezone}",
+        "fields": "uppdaterade gruppen: {fields}"
       },
       "expenseChanged": {
-        "amount": "",
-        "renamed": "",
-        "fields": ""
+        "amount": "ändrade beloppet för ”{description}” från {before} till {after}",
+        "renamed": "bytte namn från ”{before}” till ”{description}”",
+        "fields": "redigerade ”{description}”: {fields}"
       },
-      "left": "",
-      "joinedWithGroupLink": "",
-      "claimedPersonalLink": "",
-      "importCompleted": "",
+      "left": "lämnade gruppen",
+      "joinedWithGroupLink": "gick med via gruppens länk",
+      "claimedPersonalLink": "omvandlade sin personliga länk till ett konto",
+      "importCompleted": "{imported, plural, =0 {importerade inget från ”{file}”} one {importerade # post från ”{file}”} other {importerade # poster från ”{file}”}}{failed, plural, =0 {} one {, # kunde inte importeras} other {, # kunde inte importeras}}",
       "convertedToRepayment": {
-        "between": "",
-        "toYou": "",
-        "yours": "",
-        "plain": ""
+        "between": "omvandlade ”{description}” till {from}s återbetalning på {amount} till {to}",
+        "toYou": "omvandlade ”{description}” till {from}s återbetalning på {amount} till dig",
+        "yours": "omvandlade ”{description}” till din återbetalning på {amount} till {to}",
+        "plain": "omvandlade ”{description}” till en återbetalning"
       },
       "convertedToExpense": {
-        "full": "",
-        "plain": ""
+        "full": "omvandlade en återbetalning på {before} till ”{description}” ({amount})",
+        "plain": "omvandlade en återbetalning till ”{description}”"
       }
     }
   },
   "recurring": {
     "saved": {
-      "added": "",
-      "addedLast": "",
-      "firstOn": "",
-      "plain": ""
+      "added": "{count, plural, one {{description} har lagts till} other {{description} har lagts till # gånger, med början {from}}}. Nästa tillfälle är {next}.",
+      "addedLast": "{count, plural, one {{description} har lagts till} other {{description} har lagts till # gånger, med början {from}}}. Det var sista gången.",
+      "firstOn": "{description} har sparats. Den läggs till första gången {date}.",
+      "plain": "{description} har sparats."
     },
     "updated": {
-      "next": "",
-      "paused": "",
-      "ended": ""
+      "next": "{description} har uppdaterats från och med {date}. Poster som redan lagts till påverkas inte.",
+      "paused": "{description} har uppdaterats och är fortfarande pausad. Poster som redan lagts till påverkas inte.",
+      "ended": "{description} har uppdaterats. Det finns inga fler datum; poster som redan lagts till påverkas inte."
     },
     "schedule": {
-      "daily": "",
-      "weekly": "",
-      "monthly": "",
-      "monthlyWeekday": "",
-      "yearly": "",
+      "daily": "{count, plural, one {Varje dag} other {Med # dagars mellanrum}}",
+      "weekly": "{count, plural, one {Varje vecka på {weekday}} other {Med # veckors mellanrum, på {weekday}}}",
+      "monthly": "{count, plural, one {Varje månad den {day, selectordinal, one {#} two {#} few {#} other {#}}} other {Var # månad den {day, selectordinal, one {#} two {#} few {#} other {#}}}}",
+      "monthlyWeekday": "{count, plural, one {Varje månad {week} {weekday}} other {Var # månad {week} {weekday}}}",
+      "yearly": "{count, plural, one {Varje år den {date}} other {Var # år den {date}}}",
       "week": {
-        "1": "",
-        "2": "",
-        "3": "",
-        "4": "",
-        "last": ""
+        "1": "första",
+        "2": "andra",
+        "3": "tredje",
+        "4": "fjärde",
+        "last": "sista"
       }
     }
   },
   "settleUp": {
-    "title": "",
-    "recordRepayment": "",
-    "clearsGroup": "",
-    "clearsCurrency": "",
-    "betweenOthers": "",
-    "settledUp": "",
-    "paysSentence": "",
-    "recordFor": "",
-    "remindPerson": "",
-    "remindedWhen": "",
-    "allSettledTitle": "",
-    "allSettledDescription": "",
-    "lastSettled": "",
-    "backToGroup": "",
-    "iPaid": "",
-    "iWasPaid": "",
-    "recordForThem": "",
-    "heroOwing": "",
-    "heroReceiving": "",
-    "heroBalance": "",
-    "personStillOwesYou": "",
-    "barYou": "",
-    "notYourConcern": "",
-    "payBack": "",
-    "personRepaysYou": "",
-    "youPayBack": "",
-    "paysBack": "",
-    "remindShort": "",
-    "seeTransactions": "",
-    "howRepaymentsWork": "",
-    "eachCurrencyApart": ""
+    "title": "Reglera saldot",
+    "recordRepayment": "Registrera en återbetalning",
+    "clearsGroup": "{count, plural, one {# återbetalning reglerar gruppens saldo} other {# återbetalningar reglerar gruppens saldo}}",
+    "clearsCurrency": "{count, plural, one {# återbetalning reglerar saldot i den här valutan} other {# återbetalningar reglerar saldot i den här valutan}}",
+    "betweenOthers": "Mellan andra",
+    "settledUp": "I balans",
+    "paysSentence": "{from} betalar {to}",
+    "recordFor": "Registrera {from}s återbetalning till {to}",
+    "remindPerson": "Påminn {name}",
+    "remindedWhen": "Påmindes {when}",
+    "allSettledTitle": "Gruppens saldo är reglerat",
+    "allSettledDescription": "Alla återbetalningar är registrerade. Nya utgifter börjar från noll.",
+    "lastSettled": "Senaste återbetalningarna",
+    "backToGroup": "Tillbaka till gruppen",
+    "iPaid": "Jag betalade {name}",
+    "iWasPaid": "Jag fick betalt",
+    "recordForThem": "Registrera åt dem",
+    "heroOwing": "Du är skyldig",
+    "heroReceiving": "Du får tillbaka",
+    "heroBalance": "Ditt saldo",
+    "personStillOwesYou": "{name} är fortfarande skyldig dig det här",
+    "barYou": "Din del",
+    "notYourConcern": "Berör inte dig",
+    "payBack": "Betala tillbaka till {name}",
+    "personRepaysYou": "{name} betalar tillbaka till dig",
+    "youPayBack": "Du betalar tillbaka till {name}",
+    "paysBack": "{from} betalar tillbaka till {to}",
+    "remindShort": "Påminn",
+    "seeTransactions": "Visa transaktionerna",
+    "howRepaymentsWork": "En återbetalning flyttar saldon mellan två personer. Den räknas inte som en grupputgift, och Balancia flyttar aldrig pengarna själv.",
+    "eachCurrencyApart": "Varje valuta regleras separat"
   },
   "marketing": {
     "meta": {
-      "title": "",
-      "description": ""
+      "title": "Balancia · Dela gemensamma utgifter – gratis och med öppen källkod",
+      "description": "Balancia är kostnadsfri programvara med öppen källkod för att dela utgifter med vänner, sambor, par, familjer, föreningar och lag – på en driftad tjänst eller egen server."
     },
     "header": {
-      "home": "",
-      "navigation": "",
-      "github": "",
-      "signIn": "",
-      "createAccount": ""
+      "home": "Balancias startsida",
+      "navigation": "Huvudnavigation",
+      "github": "GitHub",
+      "signIn": "Logga in",
+      "createAccount": "Skapa konto"
     },
     "hero": {
-      "eyebrow": "",
-      "titleLine1": "",
-      "titleLine2": "",
-      "titleAccent": "",
-      "lead": "",
-      "createAccount": "",
-      "readSource": "",
+      "eyebrow": "Gemensamma utgifter på din egen server",
+      "titleLine1": "Alla betalade",
+      "titleLine2": "något.",
+      "titleAccent": "Balancia räknar ut resten.",
+      "lead": "Middag, hyra, resan som ingen gjorde ett kalkylblad för. Lägg till det du betalat, så visar Balancia exakt hur var och en ligger till – i valutan de betalade med och på en server du själv kontrollerar.",
+      "createAccount": "Skapa ditt konto",
+      "readSource": "Läs källkoden",
       "reassurance": "Konto utan kostnad och inget kort behövs. Eller klona källkoden och kör allt själv.",
       "haveAccount": "Har du redan ett konto?",
       "trust": {
