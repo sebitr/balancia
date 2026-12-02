@@ -89,9 +89,9 @@
     "alreadyInstalledDescription": "Öppna appen från hemskärmen för att köra den i helskärm."
   },
   "money": {
-    "getsBack": "får tillbaka",
-    "owes": "är skyldig",
-    "settledUp": "har jämnat ut det",
+    "getsBack": "att få tillbaka",
+    "owes": "att betala",
+    "settledUp": "i balans",
     "settledUpBadge": "I balans",
     "settled": "Reglerad",
     "approximately": "≈ {amount}"
