@@ -1811,94 +1811,94 @@
           "other": "Ja. tricount beskriver appen som kostnadsfri, utan annonser eller daglig gräns. Hjälpcentret säger att Premium har lagts ned."
         },
         "data": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Var finns gruppens uppgifter?",
+          "balancia": "På den Balancia-instans du valt. Den som sköter egen drift kontrollerar PostgreSQL-databasen och lagringen av kvitton.",
+          "other": "I tjänsten som drivs av bunq och hos dess leverantörer, enligt tricounts integritetspolicy."
         },
         "link": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Kan man dela en grupp via länk?",
+          "balancia": "Ja. En länk som kan återkallas och gäller en deltagare i en grupp. Inget konto eller någon installation behövs.",
+          "other": "Ja. Hjälpen beskriver hur man öppnar en delad länk i mobilen och går med via appen."
         },
         "splits": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Vilka fördelningsmetoder stöds?",
+          "balancia": "Lika delar, exakta belopp, procent och viktade andelar. Flera personer kan betala samma transaktion.",
+          "other": "Lika fördelning, eller ojämn fördelning där belopp eller andelar anges för varje person."
         },
         "currency": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Hur hanteras valutor?",
+          "balancia": "Håll saldot separat för varje valuta eller räkna om med en kurs du väljer och låser för varje utgift.",
+          "other": "En tricount har en standardvaluta. Utgifter i andra valutor räknas om till den med dagens växelkurs."
         },
         "income": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Stöds inkomster och återkommande poster?",
+          "balancia": "Ja. Inkomster, återbetalningar och utbetalningar fördelas som utgifter, och både utgifter och inkomster kan återkomma enligt ett schema.",
+          "other": "Utgifter, överföringar och inkomster finns dokumenterade, men inte återkommande poster."
         },
         "exportOut": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Kan uppgifterna exporteras i ett format som går att återanvända?",
+          "balancia": "Ja. Alla grupper kan när som helst exporteras som JSON, CSV och Excel.",
+          "other": "Hjälpcentret anger att CSV- och PDF-export hörde till Premium-funktionerna som tagits bort. Integritetspolicyn beskriver fortfarande rätten till dataportabilitet."
         },
         "receipts": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Går det att bifoga kvitton?",
+          "balancia": "Ja. Foton och PDF-filer lagras på instansen och varje begäran kontrolleras mot behörigheten.",
+          "other": "Ja. Foton, inklusive kvitton, lagras och behandlas av den driftade tjänsten."
         },
         "apps": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Finns det inbyggda appar?",
+          "balancia": "Nej. Balancia är en installerbar webbapp (PWA) som körs i webbläsaren på iPhone, Android och dator.",
+          "other": "Ja. tricount distribueras som en mobilapp."
         },
         "offline": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Fungerar den offline?",
+          "balancia": "Delvis. Utgifter och inkomster kan registreras utan nät och skickas när anslutningen återkommer. Redigering och återbetalningar kräver anslutning.",
+          "other": "Ja. tricount uppger att utgifter kan läggas till utan täckning och synkas senare."
         },
         "money": {
-          "question": "",
-          "balancia": "",
-          "other": ""
+          "question": "Flyttar tjänsten pengar?",
+          "balancia": "Nej. Den registrerar återbetalningar men är varken en bank eller en betaltjänst.",
+          "other": "Betalningsförfrågningar och bankanslutningar erbjuds på olika villkor beroende på land. Hjälpen listar Nederländerna, Tyskland, Frankrike och Belgien."
         }
       },
       "sections": {
         "both": {
-          "title": "",
-          "body1": "",
-          "body2": ""
+          "title": "Det här gör båda bra",
+          "body1": "Båda hanterar vardagens behov: lägga till personer, registrera utgifter, fördela ojämnt när det känns rättvisare, visa saldon, registrera återbetalningar, hantera en annan valuta och spara ett foto av kvittot. Båda passar bra för resor, delat boende, par eller evenemang.",
+          "body2": "tricount har en mer utvecklad mobilupplevelse och bättre offlinestöd än Balancia, där offlinefunktionen begränsas till att lägga till utgifter och inkomster. Balancia passar bättre för grupper som vill kunna driftsätta och granska programvaran, kontrollera beräkningarna och exportera allt i format som andra verktyg kan läsa."
         },
         "leave": {
-          "title": "",
-          "body1": "",
-          "body2": ""
+          "title": "Ta med dig dina uppgifter",
+          "body1": "I Balancia är det alltid möjligt att ta med sig uppgifterna, utan uppgradering. Alla grupper kan när som helst laddas ned som JSON med hela historiken och de lagrade beloppen exakt bevarade, som CSV för andra dataverktyg eller som en Excel-arbetsbok. Kvitton laddas tills vidare ned ett i taget. Vid egen drift har du själv databasen och kvittolagringen.",
+          "body2": "Detta är en konkret skillnad mot tricount enligt den dokumentation som finns i dag. Hjälpcentret listar CSV- och PDF-export bland funktionerna som försvann med Premium, och integritetspolicyn nämner dataportabilitet utan att ange ett återanvändbart exportformat i appen. Om det är viktigt att kunna flytta uppgifterna bör du fråga tricounts support om formatet innan du registrerar flera års historik."
         },
         "privacy": {
-          "title": "",
-          "body1": "",
-          "body2": ""
+          "title": "Integritet och kontroll",
+          "body1": "Med en egen Balancia-installation väljer administratören server, lagring, domän, e-postleverantör och alla valfria integrationer. Appen behöver inga externa tjänster för att fungera, och telemetri är avstängd från början. Kategoriförslag beräknas lokalt utan att utgifter skickas till någon AI-tjänst. Detsamma gäller kvittotolkning, om inte administratören aktiverar tolkning på servern och användaren väljer att göra det. Fotot skickas då till den leverantör administratören valt, vilket kan vara en modell på egen maskinvara.",
+          "body2": "tricount ägs och drivs av bunq. Integritetspolicyn beskriver de ekonomiska uppgifter, identifieringsuppgifter, enhetsdata och användningsdata som tjänsten använder samt hur leverantörerna behandlar dem. I gengäld behöver ingen i gruppen sköta server, databas, uppdateringar eller säkerhetskopior."
         },
         "migration": {
-          "title": "",
-          "body1": "",
-          "body2": ""
+          "title": "Flytta från tricount till Balancia",
+          "body1": "Balancia kan inte importera tricount-data. Fråga tricounts support vilken maskinläsbar kopia av uppgifterna som går att få ut innan du planerar en flytt.",
+          "body2": "Innan ett kompatibelt exportformat finns innebär en flytt att du manuellt återskapar personer, ingående saldon och utgifter. Behåll originalet tills du har kontrollerat att saldona i den nya gruppen stämmer."
         }
       },
       "faq": {
         "free": {
-          "question": "",
-          "answer": ""
+          "question": "Är Balancia ett kostnadsfritt alternativ till tricount?",
+          "answer": "Ja. Balancia är kostnadsfritt på den driftade instansen och att köra själv, utan betalnivå eller annonser. tricount presenteras också som kostnadsfritt. Skillnaden är att Balancia har öppen källkod, kan driftsättas på egen server och exporterar hela gruppen."
         },
         "importing": {
-          "question": "",
-          "answer": ""
+          "question": "Kan jag importera en tricount till Balancia?",
+          "answer": "Inte direkt. Balancia har ingen tricount-import, så gruppen måste återskapas manuellt. Däremot går det att importera CSV-exporter och JSON-säkerhetskopior från Splitwise."
         },
         "exporting": {
-          "question": "",
-          "answer": ""
+          "question": "Kan jag exportera mina uppgifter från Balancia?",
+          "answer": "Ja. Alla grupper kan när som helst laddas ned som JSON, CSV eller en Excel-arbetsbok från gruppens inställningar, utan kostnad."
         },
         "apps": {
-          "question": "",
-          "answer": ""
+          "question": "Fungerar Balancia utan en mobilapp?",
+          "answer": "Ja. Balancia är en progressiv webbapp: den körs i webbläsaren på iPhone, iPad, Android och dator och kan läggas till på hemskärmen. Den finns inte i App Store eller Play Butik."
         },
         "accounts": {
           "question": "",
