@@ -37,6 +37,7 @@ vi.mock("@/modules/auth/passkey-client", () => ({
 }));
 vi.mock("@/modules/auth/actions", () => ({
   changePasswordAction: vi.fn(),
+  setFirstPasswordAction: vi.fn(),
   unlinkAppleAction,
 }));
 vi.mock("next/navigation", () => ({

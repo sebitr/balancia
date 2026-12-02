@@ -82,6 +82,7 @@ export type AuthErrorCode =
   | "emailUnverified"
   | "mailNotConfigured"
   | "noPassword"
+  | "passwordAlreadySet"
   | "wrongPassword"
   | "invalidCredentials"
   | "invalidCode"
@@ -1375,6 +1376,78 @@ export async function changePassword(
   logger.info(
     { userId, ended, disconnected },
     "Password changed; other sessions and assistant connections revoked",
+  );
+}
+
+/**
+ * Giving a passkey-only account its first password, from the Security screen.
+ *
+ * The other half of `changePassword`: that one needs a password to check a
+ * request against and refuses an account that has none, which left such an
+ * account with no way to add one. The "Set one" pill used to send it down the
+ * reset path, and that path turns a signed-in reader away to the dashboard —
+ * and, on an instance with no mail server, has nothing to mail.
+ *
+ * A live session is the proof, the same one that already lets the account
+ * register another passkey. What it must not be is a quiet way for a borrowed
+ * session to leave a credential behind, so it ends what a password change
+ * ends: every other session and every connected assistant.
+ *
+ * Refuses an account that already has a password. That is `changePassword`'s
+ * job and it needs the current one; letting this overwrite would be a way to
+ * change a password without knowing it. The write is conditional on the hash
+ * still being empty, so two requests racing cannot both win.
+ */
+export async function setFirstPassword(
+  userId: string,
+  newPassword: string,
+  options: { db?: Database; currentSessionToken?: string } = {},
+): Promise<void> {
+  const db = options.db ?? getDb();
+
+  const [row] = await db
+    .select({
+      passwordHash: users.passwordHash,
+      email: users.email,
+      name: users.name,
+    })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+
+  assertPasswordPolicy(newPassword, { email: row?.email, name: row?.name });
+
+  if (row?.passwordHash) {
+    throw new AuthError(
+      "This account already has a password.",
+      "passwordAlreadySet",
+    );
+  }
+
+  const written = await db
+    .update(users)
+    .set({
+      passwordHash: await hashPassword(newPassword),
+      updatedAt: new Date(),
+    })
+    .where(and(eq(users.id, userId), isNull(users.passwordHash)))
+    .returning({ id: users.id });
+  if (written.length === 0) {
+    throw new AuthError(
+      "This account already has a password.",
+      "passwordAlreadySet",
+    );
+  }
+
+  const ended = await revokeOtherSessionsForUser(
+    userId,
+    options.currentSessionToken,
+    { db },
+  );
+  const disconnected = await disconnectAll(userId, { db });
+  logger.info(
+    { userId, ended, disconnected },
+    "First password set; other sessions and assistant connections revoked",
   );
 }
 
