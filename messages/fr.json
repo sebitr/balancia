@@ -1325,7 +1325,17 @@
         "noPaywall": "Open source",
         "guests": "Participation sans compte"
       },
-      "tryDemo": "Essayer la démo"
+      "tryDemo": "Essayer la démo",
+      "eyebrowAssistants": "Gratuit · open source · compatible avec ton assistant IA",
+      "rotating": {
+        "a": "le dîner.",
+        "b": "le loyer.",
+        "c": "le taxi."
+      },
+      "accentAssistants": "Dis-le simplement. Balancia fait les comptes.",
+      "leadAssistants": "Le dîner, le loyer, le voyage dont personne n’a tenu le tableur. Ajoute ce que tu as dépensé, à la main ou en le disant à Claude ou à ChatGPT, et chacun voit exactement où il en est.",
+      "connectsTo": "Se connecte à",
+      "anyClient": "tout client MCP"
     },
     "demo": {
       "groupName": "Week-end à Lisbonne",
@@ -1405,7 +1415,8 @@
           "title": "Pas seulement des dépenses : les revenus aussi.",
           "body": "Une caution rendue, un remboursement, une recette partagée : enregistre-les comme revenus et répartis-les comme n’importe quelle dépense, avec une récurrence si besoin. Balancia propose ensuite le minimum de virements pour solder le groupe, sans jamais en réaliser aucun : si Alice doit 20 € à Léa et Léa 20 € à Paul, Alice peut rembourser Paul directement."
         }
-      }
+      },
+      "byHand": "Ou fais-le à la main"
     },
     "useCases": {
       "eyebrow": "Pour tous les comptes du quotidien",
@@ -1640,6 +1651,126 @@
         "receipts": "Joindre une photo ou un PDF à une dépense avec un accès contrôlé",
         "assistants": "Connecter Claude, ChatGPT ou un autre assistant IA via MCP pour consulter les soldes et enregistrer des dépenses",
         "selfHost": "Auto-héberger Balancia avec Docker Compose et PostgreSQL"
+      }
+    },
+    "sayings": {
+      "taxi": "« Partage le taxi en trois. »",
+      "owes": "« Qui me doit encore de l’argent ? »",
+      "groceries": "« Ajoute les courses, 63,40. »",
+      "repaid": "« Théo m’a remboursé. »",
+      "spent": "« Combien a-t-on dépensé en mars ? »",
+      "undo": "« Annule ça. »"
+    },
+    "stage": {
+      "label": "Ton assistant",
+      "connected": "Balancia connecté",
+      "trySaying": "Essaie de dire",
+      "pause": "Mettre l’exemple en pause",
+      "play": "Lancer l’exemple",
+      "you": "{name} (toi)",
+      "youWord": "toi",
+      "caption": "Un exemple. Ton assistant formule les choses à sa manière ; les montants sont calculés par Balancia.",
+      "entries": {
+        "villa": "Acompte de la villa",
+        "groceries": "Courses",
+        "taxi": "Taxi depuis l’aéroport",
+        "dinner": "Dîner chez Taberna",
+        "repayment": "Remboursement"
+      },
+      "paidBy": "Payé par {name}",
+      "youPaid": "Payé par toi",
+      "youPaidTo": "Versé à {to}",
+      "youPay": "tu paies {amount} à {to}",
+      "scenes": {
+        "ask": {
+          "label": "Qui doit quoi ?",
+          "say": "Qui doit combien à qui dans {group} ?",
+          "reply": "{count, plural, one {# remboursement suffit} other {# remboursements suffisent}} pour le groupe : {list}."
+        },
+        "add": {
+          "label": "Ajouter un dîner",
+          "say": "J’ai payé {amount} pour le dîner chez Taberna, à partager entre nous quatre.",
+          "reply": "C’est fait. {high} pour {highNames}, {low} pour {lowNames} : le total fait bien {amount}, au centime près."
+        },
+        "fix": {
+          "label": "Corriger le montant",
+          "say": "En fait, le dîner coûtait {amount}.",
+          "reply": "Montant corrigé : {amount}, soit {share} chacun. Tu dois maintenant {owed} à {to}."
+        },
+        "repay": {
+          "label": "J’ai remboursé",
+          "say": "Je viens d’envoyer à {to} ce que je lui dois.",
+          "reply": "C’est noté : tu as versé {amount} à {to}. Tu es à jour, et il reste {count, plural, one {# remboursement} other {# remboursements}} dans le groupe."
+        }
+      }
+    },
+    "untangle": {
+      "title": "Quatre additions. Douze dettes. Trois remboursements.",
+      "body": "Chaque dépense partagée laisse chacun redevable envers la personne qui a payé. Balancia compense le tout et propose au groupe une courte liste de remboursements qui règle tout, au centime près.",
+      "before": "Avant : qui doit quoi, addition par addition",
+      "countIous": "dettes entre quatre personnes",
+      "countRepayments": "remboursements suffisent",
+      "untangle": "Démêler",
+      "tangle": "Emmêler à nouveau",
+      "summary": "{ious} de dettes deviennent {repayments} de remboursements, et la somme des soldes reste nulle."
+    },
+    "connect": {
+      "title": "Colle une adresse. Appuie sur Autoriser.",
+      "body": "Balancia parle MCP, le standard ouvert qui relie des outils à l’IA. Rien à installer, aucune clé à copier.",
+      "control": {
+        "title": "Tu gardes la main",
+        "actsAsYou": "Il agit en ton nom, avec tes droits, et le journal d’activité l’enregistre comme venant de toi."
+      },
+      "never": {
+        "title": "Ce qu’il ne peut jamais faire",
+        "account": "Se connecter à ta place ou modifier ton compte.",
+        "people": "Ajouter ou retirer des personnes, ou créer des liens d’invitation.",
+        "export": "Exporter un groupe ou en supprimer un.",
+        "details": "Voir les coordonnées de paiement ou l’adresse e-mail de qui que ce soit."
+      },
+      "tools": {
+        "title": "Neuf choses qu’il sait faire, avec tes mots",
+        "reads": "Consulte seulement",
+        "writes": "Modifie",
+        "say": {
+          "listGroups": "Où en suis-je dans mes groupes ?",
+          "getGroup": "Qui doit quoi dans le voyage à Lisbonne ?",
+          "listTransactions": "Combien la coloc a-t-elle dépensé en courses le mois dernier ?",
+          "getExpense": "Comment l’acompte de la villa a-t-il été réparti ?",
+          "addExpense": "J’ai payé 63,90 pour le dîner, à partager en quatre.",
+          "updateExpense": "Le dîner coûtait 68,40, pas 63,90.",
+          "recordRepayment": "Je viens de rembourser Mina.",
+          "deleteEntry": "Retire le taxi, je l’ai ajouté deux fois.",
+          "restoreEntry": "Remets-le."
+        }
+      },
+      "panel": {
+        "addressLabel": "Ton adresse",
+        "copy": "Copier",
+        "copied": "Copié",
+        "tabsLabel": "Assistant",
+        "steps": {
+          "claude": {
+            "1": "Ouvre Paramètres, puis Connecteurs, puis Ajouter un connecteur personnalisé.",
+            "2": "Colle l’adresse et choisis Connecter.",
+            "3": "Balancia te demande ce que tu autorises. Choisis, puis appuie sur Autoriser."
+          },
+          "chatgpt": {
+            "1": "Active le mode développeur dans les paramètres de ChatGPT.",
+            "2": "Ajoute un connecteur avec l’adresse.",
+            "3": "Appuie sur Autoriser quand Balancia te le demande."
+          },
+          "claudeCode": {
+            "1": "Lance la commande ci-dessous.",
+            "2": "Saisis /mcp et choisis Authenticate pour balancia.",
+            "3": "Un navigateur s’ouvre sur l’écran d’autorisation de Balancia. Appuie sur Autoriser."
+          },
+          "editors": {
+            "1": "Crée une clé d’API dans Paramètres, Connexion et sécurité.",
+            "2": "Choisis lecture seule ou lecture et écriture, et un seul groupe si tu veux.",
+            "3": "Envoie-la dans un en-tête bearer à l’adresse."
+          }
+        }
       }
     }
   },

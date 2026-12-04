@@ -1,9 +1,15 @@
+import type { CSSProperties } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Check, X } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
+import { AssistantStage } from "@/components/marketing/AssistantStage";
+import { ConnectPanel } from "@/components/marketing/ConnectPanel";
+import { MobileCtaBar } from "@/components/marketing/MobileCtaBar";
+import { MotionRoot } from "@/components/marketing/MotionRoot";
 import { InstallCopyButton, SplitDemo } from "@/components/marketing/SplitDemo";
+import { Untangle } from "@/components/marketing/Untangle";
 import { INSTALL_COMMANDS } from "@/components/marketing/install-commands";
 import { homeQuestions } from "@/components/marketing/questions";
 import {
@@ -31,6 +37,30 @@ import {
 } from "@/components/marketing/metadata";
 import { getCurrentUser } from "@/lib/security/actor";
 import { appVersion } from "@/lib/telemetry/environment";
+
+/** The two places that already offer the way in; the phone's bar sits between. */
+const HERO_CTA = "hero-cta";
+const CLOSING = "closing";
+
+/** Product names, the same in every language. */
+const CLIENT_NAMES = ["Claude", "ChatGPT", "Claude Code", "Cursor", "VS Code"];
+
+/**
+ * Everything `/mcp` offers, by the name it gives each tool, beside a sentence
+ * somebody might say to reach it, and whether it changes anything. The list
+ * is `docs/ai-agents.md`'s.
+ */
+const TOOLS = [
+  ["listGroups", "balancia_list_groups", false],
+  ["getGroup", "balancia_get_group", false],
+  ["listTransactions", "balancia_list_transactions", false],
+  ["getExpense", "balancia_get_expense", false],
+  ["addExpense", "balancia_add_expense", true],
+  ["updateExpense", "balancia_update_expense", true],
+  ["recordRepayment", "balancia_record_repayment", true],
+  ["deleteEntry", "balancia_delete_entry", true],
+  ["restoreEntry", "balancia_restore_entry", true],
+] as const;
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("marketing.meta");
@@ -112,13 +142,32 @@ export default async function LandingPage() {
     ],
   ];
 
+  // Each with a figure of the kind that group argues about. Decoration: the
+  // title and the body say it in words.
   const useCases = [
-    [t("useCases.items.trip.title"), t("useCases.items.trip.body")],
-    [t("useCases.items.flat.title"), t("useCases.items.flat.body")],
-    [t("useCases.items.partner.title"), t("useCases.items.partner.body")],
-    [t("useCases.items.event.title"), t("useCases.items.event.body")],
-    [t("useCases.items.ownership.title"), t("useCases.items.ownership.body")],
-    [t("useCases.items.club.title"), t("useCases.items.club.body")],
+    [t("useCases.items.trip.title"), t("useCases.items.trip.body"), "€ + £"],
+    [t("useCases.items.flat.title"), t("useCases.items.flat.body"), "1/3"],
+    [
+      t("useCases.items.partner.title"),
+      t("useCases.items.partner.body"),
+      "60/40",
+    ],
+    [t("useCases.items.event.title"), t("useCases.items.event.body"), "×12"],
+    [
+      t("useCases.items.ownership.title"),
+      t("useCases.items.ownership.body"),
+      "25%",
+    ],
+    [t("useCases.items.club.title"), t("useCases.items.club.body"), "+ −"],
+  ];
+
+  const sayings = [
+    t("sayings.taxi"),
+    t("sayings.owes"),
+    t("sayings.groceries"),
+    t("sayings.repaid"),
+    t("sayings.spent"),
+    t("sayings.undo"),
   ];
 
   const comparisonRows = [
@@ -127,16 +176,6 @@ export default async function LandingPage() {
     [t("comparison.rows.accounts.before"), t("comparison.rows.accounts.after")],
     [t("comparison.rows.export.before"), t("comparison.rows.export.after")],
   ];
-
-  // What an assistant is told in the example below. The exchange is an
-  // illustration, so it says so in its caption; the names and the group are
-  // the ones the demo above already uses.
-  const conversation = [
-    ["you", t("assistants.chat.ask")],
-    ["assistant", t("assistants.chat.answer")],
-    ["you", t("assistants.chat.add")],
-    ["assistant", t("assistants.chat.added")],
-  ] as const;
 
   const faqItems = homeQuestions(env.agentAccessEnabled).map((key) => ({
     key,
@@ -232,146 +271,408 @@ export default async function LandingPage() {
     ],
   };
 
+  const assistants = env.agentAccessEnabled;
+  const signupHref = env.ALLOW_REGISTRATION ? "/register" : "/sign-in";
+  const signupLabel = env.ALLOW_REGISTRATION
+    ? t("hero.createAccount")
+    : t("header.signIn");
+  const signupEvent = env.ALLOW_REGISTRATION ? "signup" : "sign-in";
+
+  const heroActions = (
+    <>
+      <div className="mt-8 flex flex-wrap gap-3">
+        <Link
+          id={HERO_CTA}
+          href={signupHref}
+          className={`${PRIMARY_BUTTON} h-[52px] text-base`}
+          {...track({ name: signupEvent, at: "hero" })}
+        >
+          {signupLabel}
+          <ArrowIcon />
+        </Link>
+        {/* Second, not first: the demo is the low-commitment way in,
+            but an account is still what the page is asking for. */}
+        {env.DEMO_URL && (
+          <a
+            href={env.DEMO_URL}
+            className={`${DARK_OUTLINE_BUTTON} h-[52px] text-base`}
+            {...track({ name: "demo", at: "hero" })}
+          >
+            {t("hero.tryDemo")}
+          </a>
+        )}
+        <a
+          href={GITHUB}
+          target="_blank"
+          rel="noreferrer"
+          className={`${DARK_OUTLINE_BUTTON} h-[52px] text-base`}
+          {...track({ name: "source", at: "hero" })}
+        >
+          <GithubMark className="size-[17px]" />
+          {t("hero.readSource")}
+        </a>
+      </div>
+      <p className="mt-[18px] text-sm text-marketing-dark-dim">
+        {t("hero.reassurance")}
+      </p>
+      {/* For the reader the button above does nothing for. The
+          header's link sits squeezed beside that button and the
+          closing section's is a page away; this one is where the
+          choice is being made. With registration closed the button
+          itself is "Sign in", and the line would only repeat it. */}
+      {env.ALLOW_REGISTRATION && (
+        <p className="mt-2.5 text-sm text-marketing-dark-muted">
+          {t("hero.haveAccount")}{" "}
+          <Link
+            href="/sign-in"
+            className="font-semibold text-marketing-cream underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-marketing-cream"
+            {...track({ name: "sign-in", at: "hero" })}
+          >
+            {t("header.signIn")}
+          </Link>
+        </p>
+      )}
+    </>
+  );
+
+  const trust = (
+    <ul className="mt-9 flex flex-wrap gap-x-[26px] gap-y-2.5 border-t border-white/12 pt-[22px] text-sm text-marketing-dark-trust">
+      {[
+        t("hero.trust.noAds"),
+        t("hero.trust.noPaywall"),
+        t("hero.trust.guests"),
+      ].map((item) => (
+        <li key={item} className="flex items-center gap-2">
+          <span className="size-[5px] rounded-full bg-primary" />
+          {item}
+        </li>
+      ))}
+    </ul>
+  );
+
   const page = (
     <MarketingShell page="home">
       <JsonLd data={jsonLd} />
 
       <main>
-        <section
-          id="top"
-          className="bg-marketing-plum px-6 pt-[clamp(56px,7vw,104px)] pb-[clamp(64px,8vw,112px)] text-marketing-cream"
-        >
-          <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] items-center gap-[clamp(32px,5vw,72px)]">
-            <div>
-              <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.1em] text-primary uppercase">
-                <span className="marketing-pulse-slow size-1.5 rounded-full bg-primary" />
-                {t("hero.eyebrow")}
-              </p>
-              <h1 className="mt-[18px] text-[clamp(40px,5.4vw,68px)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance">
-                {t("hero.titleLine1")} {t("hero.titleLine2")}
-                <span className="font-editorial mt-1.5 block text-primary">
-                  {t("hero.titleAccent")}
-                </span>
-              </h1>
-              <p className="mt-6 max-w-[52ch] text-[19px] leading-[1.6] text-pretty text-marketing-dark-muted">
-                {t("hero.lead")}
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  href={env.ALLOW_REGISTRATION ? "/register" : "/sign-in"}
-                  className={`${PRIMARY_BUTTON} h-[52px] text-base`}
-                  {...track({
-                    name: env.ALLOW_REGISTRATION ? "signup" : "sign-in",
-                    at: "hero",
-                  })}
-                >
-                  {env.ALLOW_REGISTRATION
-                    ? t("hero.createAccount")
-                    : t("header.signIn")}
-                  <ArrowIcon />
-                </Link>
-                {/* Second, not first: the demo is the low-commitment way in,
-                    but an account is still what the page is asking for. */}
-                {env.DEMO_URL && (
-                  <a
-                    href={env.DEMO_URL}
-                    className={`${DARK_OUTLINE_BUTTON} h-[52px] text-base`}
-                    {...track({ name: "demo", at: "hero" })}
-                  >
-                    {t("hero.tryDemo")}
-                  </a>
-                )}
-                <a
-                  href={GITHUB}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`${DARK_OUTLINE_BUTTON} h-[52px] text-base`}
-                  {...track({ name: "source", at: "hero" })}
-                >
-                  <GithubMark className="size-[17px]" />
-                  {t("hero.readSource")}
-                </a>
-              </div>
-              <p className="mt-[18px] text-sm text-marketing-dark-dim">
-                {t("hero.reassurance")}
-              </p>
-              {/* For the reader the button above does nothing for. The
-                  header's link sits squeezed beside that button and the
-                  closing section's is a page away; this one is where the
-                  choice is being made. With registration closed the button
-                  itself is "Sign in", and the line would only repeat it. */}
-              {env.ALLOW_REGISTRATION && (
-                <p className="mt-2.5 text-sm text-marketing-dark-muted">
-                  {t("hero.haveAccount")}{" "}
-                  <Link
-                    href="/sign-in"
-                    className="font-semibold text-marketing-cream underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-marketing-cream"
-                    {...track({ name: "sign-in", at: "hero" })}
-                  >
-                    {t("header.signIn")}
-                  </Link>
+        {assistants ? (
+          <section
+            id="top"
+            className="overflow-hidden bg-marketing-plum px-6 pt-[clamp(40px,4.5vw,64px)] pb-[clamp(56px,7vw,96px)] text-marketing-cream"
+          >
+            <div className="mx-auto w-full max-w-[1120px]">
+              <div className="max-w-[760px]">
+                <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.1em] text-primary uppercase">
+                  <span className="marketing-pulse-slow size-1.5 shrink-0 rounded-full bg-primary" />
+                  {t("hero.eyebrowAssistants")}
                 </p>
-              )}
-              <ul className="mt-9 flex flex-wrap gap-x-[26px] gap-y-2.5 border-t border-white/12 pt-[22px] text-sm text-marketing-dark-trust">
-                {[
-                  t("hero.trust.noAds"),
-                  t("hero.trust.noPaywall"),
-                  t("hero.trust.guests"),
-                ].map((item) => (
-                  <li key={item} className="flex items-center gap-2">
-                    <span className="size-[5px] rounded-full bg-primary" />
-                    {item}
+                <h1 className="mt-[18px] text-[clamp(40px,6.2vw,80px)] leading-none font-semibold tracking-[-0.04em]">
+                  {t("hero.titleLine1")}{" "}
+                  {/* One sentence to a reader who cannot see it turn, and to
+                      a crawler: the first ending is the heading's own, the
+                      others are decoration. */}
+                  <span className="mk-words text-primary">
+                    <span style={{ "--i": 0 } as CSSProperties}>
+                      {t("hero.titleLine2")}
+                    </span>
+                    {(["a", "b", "c"] as const).map((key, index) => (
+                      <span
+                        key={key}
+                        aria-hidden="true"
+                        style={{ "--i": index + 1 } as CSSProperties}
+                      >
+                        {t(`hero.rotating.${key}`)}
+                      </span>
+                    ))}
+                  </span>
+                </h1>
+                <p className="font-editorial mt-4 text-[clamp(26px,3.4vw,42px)] leading-[1.1] text-balance text-marketing-cream">
+                  {t("hero.accentAssistants")}
+                </p>
+                <p className="mt-6 max-w-[56ch] text-[19px] leading-[1.6] text-pretty text-marketing-dark-muted">
+                  {t("hero.leadAssistants")}
+                </p>
+                {heroActions}
+              </div>
+
+              <AssistantStage />
+
+              <p className="mt-8 flex flex-wrap items-center justify-center gap-x-3 gap-y-2 text-sm text-marketing-dark-trust">
+                <span className="text-marketing-dark-dim">
+                  {t("hero.connectsTo")}
+                </span>
+                {[...CLIENT_NAMES, t("hero.anyClient")].map((name) => (
+                  <span key={name} className="inline-flex items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className="size-1 rounded-full bg-primary"
+                    />
+                    {name}
+                  </span>
+                ))}
+              </p>
+            </div>
+          </section>
+        ) : (
+          <section
+            id="top"
+            className="bg-marketing-plum px-6 pt-[clamp(56px,7vw,104px)] pb-[clamp(64px,8vw,112px)] text-marketing-cream"
+          >
+            <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] items-center gap-[clamp(32px,5vw,72px)]">
+              <div>
+                <p className="inline-flex items-center gap-2 text-xs font-semibold tracking-[0.1em] text-primary uppercase">
+                  <span className="marketing-pulse-slow size-1.5 rounded-full bg-primary" />
+                  {t("hero.eyebrow")}
+                </p>
+                <h1 className="mt-[18px] text-[clamp(40px,5.4vw,68px)] leading-[1.02] font-semibold tracking-[-0.035em] text-balance">
+                  {t("hero.titleLine1")} {t("hero.titleLine2")}
+                  <span className="font-editorial mt-1.5 block text-primary">
+                    {t("hero.titleAccent")}
+                  </span>
+                </h1>
+                <p className="mt-6 max-w-[52ch] text-[19px] leading-[1.6] text-pretty text-marketing-dark-muted">
+                  {t("hero.lead")}
+                </p>
+                {heroActions}
+                {trust}
+              </div>
+              <div className="mk-pop">
+                <SplitDemo />
+              </div>
+            </div>
+          </section>
+        )}
+
+        {assistants && (
+          <div
+            aria-hidden="true"
+            className="overflow-hidden bg-primary py-4 text-marketing-plum"
+          >
+            <div className="mk-marquee font-editorial text-[clamp(22px,2.6vw,30px)] leading-none whitespace-nowrap">
+              {[0, 1].map((copy) => (
+                <span key={copy} className="flex shrink-0">
+                  {sayings.map((saying) => (
+                    <span
+                      key={saying}
+                      className="inline-flex items-center gap-8 pr-8"
+                    >
+                      {saying}
+                      <span className="size-2 rounded-full bg-marketing-plum" />
+                    </span>
+                  ))}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+
+        <section className="bg-marketing-cream px-6 py-[clamp(72px,9vw,116px)]">
+          <div className="mx-auto w-full max-w-[1120px]">
+            <div className="mk-reveal">
+              <h2 className="max-w-[18ch] text-[clamp(32px,4.4vw,56px)] leading-[1.04] font-semibold tracking-[-0.035em] text-balance">
+                {t("untangle.title")}
+              </h2>
+              <p className="mt-5 max-w-[58ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground">
+                {t("untangle.body")}
+              </p>
+            </div>
+            <Untangle />
+          </div>
+        </section>
+
+        {assistants && (
+          <section
+            id="assistants"
+            className="border-t bg-marketing-cream-deep px-6 py-[clamp(72px,9vw,116px)]"
+          >
+            <div className="mx-auto w-full max-w-[1120px]">
+              <div className="mk-reveal">
+                <Eyebrow>{t("assistants.eyebrow")}</Eyebrow>
+                <h2 className="mt-3 max-w-[18ch] text-[clamp(30px,3.6vw,44px)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
+                  {t("connect.title")}
+                </h2>
+                <p className="mt-5 max-w-[56ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground">
+                  {t("connect.body")}
+                </p>
+              </div>
+
+              <div className="mt-10 grid items-start gap-5 md:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
+                <ConnectPanel address={`${env.appOrigin}/mcp`} />
+                <div className="rounded-3xl bg-marketing-plum p-5 text-marketing-cream sm:p-7">
+                  <h3 className="text-lg font-semibold">
+                    {t("connect.control.title")}
+                  </h3>
+                  <ul className="mt-4 space-y-3">
+                    {[
+                      t("assistants.control.access"),
+                      t("assistants.control.scope"),
+                      t("assistants.control.disconnect"),
+                      t("connect.control.actsAsYou"),
+                    ].map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-3 text-[15px] leading-normal text-marketing-dark-trust"
+                      >
+                        <Check
+                          aria-hidden="true"
+                          strokeWidth={3}
+                          className="mt-1 size-3.5 shrink-0 text-positive"
+                        />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <h3 className="mt-7 border-t border-white/12 pt-6 text-lg font-semibold">
+                    {t("connect.never.title")}
+                  </h3>
+                  <ul className="mt-4 space-y-3">
+                    {[
+                      t("connect.never.account"),
+                      t("connect.never.people"),
+                      t("connect.never.export"),
+                      t("connect.never.details"),
+                    ].map((item) => (
+                      <li
+                        key={item}
+                        className="flex items-start gap-3 text-[15px] leading-normal text-marketing-dark-trust"
+                      >
+                        <X
+                          aria-hidden="true"
+                          strokeWidth={3}
+                          className="mt-1 size-3.5 shrink-0 text-primary"
+                        />
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                  <a
+                    href={`${GITHUB_BLOB}/docs/ai-agents.md`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-7 inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-marketing-cream underline decoration-white/40 underline-offset-4 transition-colors hover:decoration-marketing-cream"
+                  >
+                    {t("assistants.link")}
+                    <ArrowIcon />
+                  </a>
+                </div>
+              </div>
+
+              <h3 className="mk-reveal mt-16 text-[clamp(22px,2.4vw,28px)] leading-[1.15] font-semibold tracking-[-0.02em]">
+                {t("connect.tools.title")}
+              </h3>
+              <ul className="mt-6 grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-4">
+                {TOOLS.map(([key, tool, writes]) => (
+                  <li
+                    key={tool}
+                    className="mk-tilt mk-reveal flex flex-col rounded-[18px] bg-card p-5 shadow-[0_0_0_1px_oklch(0.226_0.072_319_/_0.09)]"
+                  >
+                    <p className="font-editorial text-[22px] leading-[1.2] text-pretty">
+                      “{t(`connect.tools.say.${key}`)}”
+                    </p>
+                    <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-5">
+                      <code className="font-mono text-[12.5px] text-muted-foreground">
+                        {tool}
+                      </code>
+                      <span
+                        className={
+                          writes
+                            ? "rounded-full bg-primary/16 px-2.5 py-1 text-[11.5px] font-semibold text-marketing-label"
+                            : "rounded-full bg-secondary px-2.5 py-1 text-[11.5px] font-semibold text-secondary-foreground"
+                        }
+                      >
+                        {writes
+                          ? t("connect.tools.writes")
+                          : t("connect.tools.reads")}
+                      </span>
+                    </div>
                   </li>
                 ))}
               </ul>
             </div>
-            <SplitDemo />
-          </div>
-        </section>
+          </section>
+        )}
 
-        <section className="bg-marketing-cream px-6 py-[clamp(72px,9vw,116px)]">
-          <div className="mx-auto w-full max-w-[1120px]">
-            <Eyebrow>{t("features.eyebrow")}</Eyebrow>
-            <h2 className="mt-3 max-w-[20ch] text-[clamp(30px,3.6vw,44px)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
-              {t("features.title")}
-            </h2>
-            <ol className="mt-11 grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-12">
-              {features.map(([number, title, body]) => (
-                <li
-                  key={number}
-                  className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t py-[26px]"
-                >
-                  <span className="pt-1 font-mono text-xs text-marketing-link">
-                    {number}
-                  </span>
-                  <div>
-                    <h3 className="text-[17px] font-semibold">{title}</h3>
-                    <p className="mt-1 text-[15px] leading-[1.6] text-pretty text-muted-foreground">
-                      {body}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
+        <section className="border-t bg-marketing-cream px-6 py-[clamp(72px,9vw,116px)]">
+          <div
+            className={
+              assistants
+                ? "mx-auto grid w-full max-w-[1120px] grid-cols-[minmax(0,1fr)] items-start gap-[clamp(32px,5vw,64px)] lg:grid-cols-[minmax(0,1fr)_minmax(0,440px)]"
+                : "mx-auto w-full max-w-[1120px]"
+            }
+          >
+            <div>
+              <div className="mk-reveal">
+                <Eyebrow>
+                  {assistants ? t("features.byHand") : t("features.eyebrow")}
+                </Eyebrow>
+                <h2 className="mt-3 max-w-[20ch] text-[clamp(30px,3.6vw,44px)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
+                  {t("features.title")}
+                </h2>
+              </div>
+              <ol
+                className={
+                  assistants
+                    ? "mt-9"
+                    : "mt-11 grid grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] gap-x-12"
+                }
+              >
+                {features.map(([number, title, body]) => (
+                  <li
+                    key={number}
+                    className="mk-reveal grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 border-t py-[22px]"
+                  >
+                    <span className="pt-1 font-mono text-xs text-marketing-link">
+                      {number}
+                    </span>
+                    <div>
+                      <h3 className="text-[17px] font-semibold">{title}</h3>
+                      <p className="mt-1 text-[15px] leading-[1.6] text-pretty text-muted-foreground">
+                        {body}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            {/* The hero's when there is no assistant to show there; here,
+                beside what it demonstrates, when there is. */}
+            {assistants && (
+              <div className="lg:sticky lg:top-24">
+                <SplitDemo />
+              </div>
+            )}
           </div>
         </section>
 
         <section className="border-t bg-marketing-cream px-6 py-[clamp(72px,9vw,116px)]">
           <div className="mx-auto w-full max-w-[1120px]">
-            <Eyebrow>{t("useCases.eyebrow")}</Eyebrow>
-            <h2 className="mt-3 max-w-[24ch] text-[clamp(30px,3.6vw,44px)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
-              {t("useCases.title")}
-            </h2>
-            <p className="mt-5 max-w-[58ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground">
-              {t("useCases.intro")}
-            </p>
+            <div className="mk-reveal">
+              <Eyebrow>{t("useCases.eyebrow")}</Eyebrow>
+              <h2 className="mt-3 max-w-[24ch] text-[clamp(30px,3.6vw,44px)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
+                {t("useCases.title")}
+              </h2>
+              <p className="mt-5 max-w-[58ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground">
+                {t("useCases.intro")}
+              </p>
+            </div>
             <div className="mt-10 grid grid-cols-[repeat(auto-fit,minmax(min(290px,100%),1fr))] gap-5">
-              {useCases.map(([title, body]) => (
+              {useCases.map(([title, body, figure], index) => (
                 <article
                   key={title}
-                  className="rounded-[18px] bg-card p-6 shadow-[0_0_0_1px_oklch(0.226_0.072_319_/_0.09)]"
+                  className="mk-tilt mk-reveal rounded-[18px] bg-card p-6 shadow-[0_0_0_1px_oklch(0.226_0.072_319_/_0.09)]"
                 >
-                  <h3 className="text-lg font-semibold">{title}</h3>
+                  <p
+                    aria-hidden="true"
+                    className="font-editorial text-[44px] leading-none text-marketing-link"
+                  >
+                    <span
+                      className="mk-sway"
+                      style={{ "--i": index } as CSSProperties}
+                    >
+                      {figure}
+                    </span>
+                  </p>
+                  <h3 className="mt-4 text-lg font-semibold">{title}</h3>
                   <p className="mt-2.5 text-[15px] leading-[1.62] text-pretty text-muted-foreground">
                     {body}
                   </p>
@@ -383,7 +684,7 @@ export default async function LandingPage() {
 
         <section className="border-t bg-marketing-cream-deep px-6 py-[clamp(72px,9vw,116px)]">
           <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-[clamp(32px,5vw,64px)]">
-            <div>
+            <div className="mk-reveal">
               <Eyebrow>{t("comparison.eyebrow")}</Eyebrow>
               <h2 className="mt-3 text-[clamp(30px,3.6vw,44px)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
                 {t("comparison.title")}
@@ -432,7 +733,7 @@ export default async function LandingPage() {
                 <ArrowIcon />
               </Link>
             </div>
-            <div className="grid grid-cols-1 overflow-hidden rounded-[20px] bg-card shadow-[0_0_0_1px_oklch(0.226_0.072_319_/_0.1)] min-[721px]:grid-cols-2">
+            <div className="mk-reveal grid grid-cols-1 overflow-hidden rounded-[20px] bg-card shadow-[0_0_0_1px_oklch(0.226_0.072_319_/_0.1)] min-[721px]:grid-cols-2">
               {comparisonRows.flatMap(([before, after], index) => [
                 <div
                   key={`before-${index}`}
@@ -457,78 +758,9 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        {env.agentAccessEnabled && (
-          <section className="border-t bg-marketing-cream px-6 py-[clamp(72px,9vw,116px)]">
-            <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-center gap-[clamp(32px,5vw,64px)]">
-              <div>
-                <Eyebrow>{t("assistants.eyebrow")}</Eyebrow>
-                <h2 className="mt-3 text-[clamp(30px,3.6vw,44px)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
-                  {t("assistants.title")}
-                </h2>
-                <p className="mt-5 max-w-[50ch] text-[17px] leading-[1.6] text-pretty text-muted-foreground">
-                  {t("assistants.body")}
-                </p>
-                <ul className="mt-7 space-y-3">
-                  {[
-                    t("assistants.control.access"),
-                    t("assistants.control.scope"),
-                    t("assistants.control.disconnect"),
-                  ].map((item) => (
-                    <li
-                      key={item}
-                      className="flex items-start gap-3 text-[15px]"
-                    >
-                      <span
-                        aria-hidden="true"
-                        className="mt-[9px] size-[5px] shrink-0 rounded-full bg-primary"
-                      />
-                      {item}
-                    </li>
-                  ))}
-                </ul>
-                <a
-                  href={`${GITHUB_BLOB}/docs/ai-agents.md`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`${TEXT_LINK} mt-7 text-sm`}
-                >
-                  {t("assistants.link")}
-                  <ArrowIcon />
-                </a>
-              </div>
-              <figure className="overflow-hidden rounded-[20px] bg-card shadow-[0_0_0_1px_oklch(0.226_0.072_319_/_0.1)]">
-                <ol className="space-y-3 p-5 sm:p-6">
-                  {conversation.map(([who, text]) => (
-                    <li
-                      key={text}
-                      className={`flex ${who === "you" ? "justify-end" : "justify-start"}`}
-                    >
-                      <p
-                        className={`max-w-[88%] rounded-[18px] px-4 py-3 text-[15px] leading-[1.55] ${
-                          who === "you"
-                            ? "rounded-br-[6px] bg-marketing-plum text-marketing-cream"
-                            : "rounded-bl-[6px] bg-marketing-soft"
-                        }`}
-                      >
-                        <span className="sr-only">
-                          {t(`assistants.chat.${who}`)}:{" "}
-                        </span>
-                        {text}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-                <figcaption className="border-t px-5 py-3.5 text-[13px] leading-[1.5] text-pretty text-muted-foreground sm:px-6">
-                  {t("assistants.chat.caption")}
-                </figcaption>
-              </figure>
-            </div>
-          </section>
-        )}
-
         <section className="bg-marketing-plum px-6 py-[clamp(72px,9vw,116px)] text-marketing-cream">
           <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-[clamp(32px,5vw,64px)]">
-            <div>
+            <div className="mk-reveal">
               <Eyebrow>{t("selfHosting.eyebrow")}</Eyebrow>
               <h2 className="mt-3 text-[clamp(30px,3.6vw,44px)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
                 {t("selfHosting.title")}
@@ -563,7 +795,7 @@ export default async function LandingPage() {
                 </a>
               </div>
             </div>
-            <div>
+            <div className="mk-reveal">
               <div className="overflow-hidden rounded-[18px] border border-white/12 bg-marketing-plum-raised">
                 <div className="flex items-center justify-between gap-3 border-b border-white/8 px-4 py-3">
                   <p className="text-xs font-semibold tracking-[0.06em] text-marketing-dark-dim uppercase">
@@ -582,7 +814,20 @@ export default async function LandingPage() {
                       </span>
                       <div className="min-w-0">
                         <code className="marketing-command-scroll block overflow-x-auto font-mono text-[13px] whitespace-nowrap text-marketing-cream">
-                          {command}
+                          {/* The short one types itself: it is the line that
+                              does everything, and the only one that fits. */}
+                          {index === INSTALL_COMMANDS.length - 1 ? (
+                            <span
+                              className="mk-type"
+                              style={
+                                { "--chars": command.length } as CSSProperties
+                              }
+                            >
+                              {command}
+                            </span>
+                          ) : (
+                            command
+                          )}
                         </code>
                         <p className="mt-1 text-[12.5px] text-marketing-dark-dim">
                           {installNotes[index]}
@@ -625,7 +870,7 @@ export default async function LandingPage() {
         </section>
 
         <section className="border-b bg-marketing-cream px-6 py-[clamp(64px,8vw,96px)]">
-          <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] items-center gap-8">
+          <div className="mk-reveal mx-auto grid w-full max-w-[1120px] grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] items-center gap-8">
             <div>
               <Eyebrow>{t("status.eyebrow")}</Eyebrow>
               <h2 className="mt-3 text-[clamp(24px,2.6vw,32px)] leading-[1.15] font-semibold tracking-[-0.03em]">
@@ -679,20 +924,46 @@ export default async function LandingPage() {
           </div>
         </section>
 
-        <section className="bg-marketing-plum px-6 py-[clamp(72px,9vw,112px)] text-marketing-cream">
-          <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[repeat(auto-fit,minmax(min(300px,100%),1fr))] items-center gap-[clamp(28px,4vw,56px)]">
-            <div>
-              <h2 className="text-[clamp(32px,4vw,48px)] leading-[1.08] font-semibold tracking-[-0.03em] text-balance">
-                {t("cta.title")}
-                <span className="font-editorial mt-1.5 block text-primary">
-                  {t("cta.titleAccent")}
-                </span>
-              </h2>
-              <p className="mt-5 max-w-[44ch] text-[17px] leading-[1.6] text-marketing-dark-muted">
-                {t("cta.body")}
-              </p>
-            </div>
-            <div className="flex flex-col items-start gap-3.5">
+        <section
+          id={CLOSING}
+          className="bg-marketing-plum px-6 py-[clamp(72px,9vw,120px)] text-center text-marketing-cream"
+        >
+          <div className="mx-auto flex w-full max-w-[760px] flex-col items-center">
+            {/* The mark, with what was spent still landing on it. */}
+            <svg
+              viewBox="0 -16 32 48"
+              aria-hidden="true"
+              className="h-24 w-16 overflow-visible"
+            >
+              <circle
+                className="mk-bounce fill-primary"
+                cx="16"
+                cy="10.35"
+                r="4.4"
+              />
+              <rect
+                x="4"
+                y="14.75"
+                width="24"
+                height="4.5"
+                rx="2.25"
+                className="fill-marketing-cream"
+              />
+              <path
+                d="M9.5 25a6.5 6.5 0 0 0 13 0Z"
+                className="fill-marketing-cream"
+              />
+            </svg>
+            <h2 className="mt-6 text-[clamp(34px,5vw,60px)] leading-[1.04] font-semibold tracking-[-0.035em] text-balance">
+              {t("cta.title")}
+              <span className="font-editorial mt-1.5 block text-primary">
+                {t("cta.titleAccent")}
+              </span>
+            </h2>
+            <p className="mt-5 max-w-[44ch] text-[17px] leading-[1.6] text-pretty text-marketing-dark-muted">
+              {t("cta.body")}
+            </p>
+            <div className="mt-8 flex flex-col items-center gap-3.5">
               {env.ALLOW_REGISTRATION ? (
                 <Link
                   href="/register"
@@ -723,30 +994,60 @@ export default async function LandingPage() {
               >
                 {t("cta.haveAccount")}
               </Link>
-              <div className="mt-3 w-full border-t border-white/12 pt-[18px]">
-                <p className="text-sm text-marketing-dark-dim">
-                  {t("cta.contributorBody")}
-                </p>
-                <a
-                  href={`${GITHUB_BLOB}/CONTRIBUTING.md`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className={`${DARK_OUTLINE_BUTTON} mt-3 h-[42px] rounded-[11px] text-sm`}
-                  {...track({ name: "source", at: "closing" })}
-                >
-                  <GithubMark />
-                  {t("cta.contribute")}
-                </a>
-              </div>
+            </div>
+            <div className="mt-10 flex w-full flex-col items-center border-t border-white/12 pt-6">
+              <p className="text-sm text-marketing-dark-dim">
+                {t("cta.contributorBody")}
+              </p>
+              <a
+                href={`${GITHUB_BLOB}/CONTRIBUTING.md`}
+                target="_blank"
+                rel="noreferrer"
+                className={`${DARK_OUTLINE_BUTTON} mt-3 h-11 rounded-[11px] text-sm`}
+                {...track({ name: "source", at: "closing" })}
+              >
+                <GithubMark />
+                {t("cta.contribute")}
+              </a>
             </div>
           </div>
         </section>
       </main>
+
+      {/* The header's two links, where a thumb is. Counted as the header's:
+          it is the same persistent way in, not a third place on the page. */}
+      <MobileCtaBar heroId={HERO_CTA} closingId={CLOSING}>
+        <Link
+          href={signupHref}
+          className={`${PRIMARY_BUTTON} h-12 min-w-0 flex-1 justify-center text-base whitespace-nowrap`}
+          {...track({ name: signupEvent, at: "header" })}
+        >
+          {/* The header's wording, which was written to fit beside a
+              second button at this width. */}
+          {env.ALLOW_REGISTRATION
+            ? t("header.createAccount")
+            : t("header.signIn")}
+        </Link>
+        {env.DEMO_URL && (
+          <a
+            href={env.DEMO_URL}
+            className={`${DARK_OUTLINE_BUTTON} h-12 shrink-0 text-[15px] whitespace-nowrap`}
+            {...track({ name: "demo", at: "header" })}
+          >
+            {t("hero.tryDemo")}
+          </a>
+        )}
+      </MobileCtaBar>
     </MarketingShell>
   );
 
   // Everything above renders here, on the server, so the browser needs only
-  // the strings of the demo, the install block and the language menu — and no
+  // the strings of the parts that move — the stage, the untangling, the
+  // connection steps, the demo, the install block, the language menu — and no
   // other page needs those.
-  return <AreaMessages area="marketing">{page}</AreaMessages>;
+  return (
+    <AreaMessages area="marketing">
+      <MotionRoot>{page}</MotionRoot>
+    </AreaMessages>
+  );
 }

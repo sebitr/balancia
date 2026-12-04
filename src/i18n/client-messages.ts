@@ -87,7 +87,13 @@ export const ROOT_NAMESPACES: readonly string[] = [
  * carried everywhere.
  */
 export const AREA_NAMESPACES = {
-  marketing: ["marketing.demo", "marketing.selfHosting.install"],
+  marketing: [
+    "marketing.demo",
+    "marketing.selfHosting.install",
+    "marketing.stage",
+    "marketing.untangle",
+    "marketing.connect.panel",
+  ],
   auth: [
     "auth.apple",
     "auth.signIn",

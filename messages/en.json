@@ -1325,7 +1325,17 @@
         "noPaywall": "Nothing behind a paywall",
         "guests": "Guests need no account"
       },
-      "tryDemo": "Try the demo"
+      "tryDemo": "Try the demo",
+      "eyebrowAssistants": "Free · open source · works with your AI assistant",
+      "rotating": {
+        "a": "for dinner.",
+        "b": "the rent.",
+        "c": "for the taxi."
+      },
+      "accentAssistants": "Just say it. Balancia works out the rest.",
+      "leadAssistants": "Dinner, rent, the trip nobody kept a spreadsheet for. Add what you spent, by hand or by telling Claude or ChatGPT, and each person sees exactly where they stand.",
+      "connectsTo": "Connects to",
+      "anyClient": "any MCP client"
     },
     "demo": {
       "groupName": "Weekend in Lisbon",
@@ -1405,7 +1415,8 @@
           "title": "Revenue and repayments, not only spending",
           "body": "Add income — a deposit returned, a refund, a shared payout — and split it the same four ways, on a schedule if it repeats. Repayments are kept apart from spending, and the ones that clear the group are worked out for you."
         }
-      }
+      },
+      "byHand": "Or do it by hand"
     },
     "useCases": {
       "eyebrow": "Who it's for",
@@ -1640,6 +1651,126 @@
         "receipts": "Attach receipts as photos or PDFs, kept behind authorization",
         "assistants": "Connect Claude, ChatGPT or another AI assistant over MCP to ask about balances and record expenses",
         "selfHost": "Self-host with Docker Compose and PostgreSQL"
+      }
+    },
+    "sayings": {
+      "taxi": "“Split the taxi three ways.”",
+      "owes": "“Who still owes me?”",
+      "groceries": "“Add the groceries, 63.40.”",
+      "repaid": "“Théo paid me back.”",
+      "spent": "“What did we spend in March?”",
+      "undo": "“Undo that.”"
+    },
+    "stage": {
+      "label": "Your assistant",
+      "connected": "Balancia connected",
+      "trySaying": "Try saying",
+      "pause": "Pause the example",
+      "play": "Play the example",
+      "you": "{name} (you)",
+      "youWord": "you",
+      "caption": "An example. Your assistant words things in its own way; the figures are worked out by Balancia.",
+      "entries": {
+        "villa": "Villa deposit",
+        "groceries": "Groceries",
+        "taxi": "Taxi from the airport",
+        "dinner": "Dinner at Taberna",
+        "repayment": "Repayment"
+      },
+      "paidBy": "{name} paid",
+      "youPaid": "You paid",
+      "youPaidTo": "You paid {to}",
+      "youPay": "you pay {to} {amount}",
+      "scenes": {
+        "ask": {
+          "label": "Who owes whom?",
+          "say": "Who owes whom in {group}?",
+          "reply": "{count, plural, one {# repayment settles} other {# repayments settle}} the group: {list}."
+        },
+        "add": {
+          "label": "Add a dinner",
+          "say": "I paid {amount} for dinner at Taberna, split between the four of us.",
+          "reply": "Done. {high} for {highNames}, {low} for {lowNames}: that adds up to {amount}, to the cent."
+        },
+        "fix": {
+          "label": "Fix the amount",
+          "say": "Actually, the dinner was {amount}.",
+          "reply": "Changed to {amount}, so {share} each. You now owe {to} {owed}."
+        },
+        "repay": {
+          "label": "I paid it back",
+          "say": "I just sent {to} what I owe.",
+          "reply": "Recorded: you paid {to} {amount}. You are settled up, and {count, plural, one {# repayment is} other {# repayments are}} left in the group."
+        }
+      }
+    },
+    "untangle": {
+      "title": "Four bills. Twelve IOUs. Three repayments.",
+      "body": "Every shared bill leaves each person owing the one who paid. Balancia nets all of it and gives the group a short list of repayments that clears it, to the cent.",
+      "before": "Before: who owes whom, bill by bill",
+      "countIous": "IOUs between four people",
+      "countRepayments": "repayments settle it",
+      "untangle": "Untangle it",
+      "tangle": "Tangle it again",
+      "summary": "{ious} of IOUs became {repayments} of repayments, and every balance still sums to zero."
+    },
+    "connect": {
+      "title": "Paste one address. Press Allow.",
+      "body": "Balancia speaks MCP, the open standard for connecting tools to AI. There is nothing to install and no key to copy.",
+      "control": {
+        "title": "You stay in charge",
+        "actsAsYou": "It acts as you, with your permissions, and the activity log records it as yours."
+      },
+      "never": {
+        "title": "What it can never do",
+        "account": "Sign in as you, or change your account.",
+        "people": "Add or remove people, or create invitation links.",
+        "export": "Export a group, or delete one.",
+        "details": "See anybody’s payment details or email address."
+      },
+      "tools": {
+        "title": "Nine things it can do, in your words",
+        "reads": "Only looks",
+        "writes": "Makes changes",
+        "say": {
+          "listGroups": "Where do I stand across my groups?",
+          "getGroup": "Who owes whom in the Lisbon trip?",
+          "listTransactions": "What did the flat spend on groceries last month?",
+          "getExpense": "How was the villa deposit split?",
+          "addExpense": "I paid 63.90 for dinner, split four ways.",
+          "updateExpense": "The dinner was 68.40, not 63.90.",
+          "recordRepayment": "I just paid Mina back.",
+          "deleteEntry": "Remove the taxi, I added it twice.",
+          "restoreEntry": "Put it back."
+        }
+      },
+      "panel": {
+        "addressLabel": "Your address",
+        "copy": "Copy",
+        "copied": "Copied",
+        "tabsLabel": "Assistant",
+        "steps": {
+          "claude": {
+            "1": "Open Settings, then Connectors, then Add custom connector.",
+            "2": "Paste the address and choose Connect.",
+            "3": "Balancia asks what to allow. Choose, and press Allow."
+          },
+          "chatgpt": {
+            "1": "Turn on Developer mode in ChatGPT’s settings.",
+            "2": "Add a connector with the address.",
+            "3": "Press Allow when Balancia asks."
+          },
+          "claudeCode": {
+            "1": "Run the command below.",
+            "2": "Type /mcp and choose Authenticate for balancia.",
+            "3": "A browser opens on Balancia’s consent screen. Press Allow."
+          },
+          "editors": {
+            "1": "Create an API key under Settings, Sign-in & security.",
+            "2": "Choose read-only or read and write, and one group if you like.",
+            "3": "Send it as a bearer header to the address."
+          }
+        }
       }
     }
   },
