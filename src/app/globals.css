@@ -724,6 +724,245 @@
   }
 }
 
+/* The homepage's motion. Everything here is written so the page is whole
+   without it: an element is visible by default and the animation is something
+   added on top, inside a `no-preference` query, so a reader who asked for less
+   motion — or a browser that has no scroll timelines — gets the finished
+   state and never an empty box waiting for a script. Only transform and
+   opacity move, bar the typed command's width and the share's position, which
+   are one small element each. */
+.mk-words {
+  display: grid;
+  justify-items: start;
+  padding-bottom: 0.08em;
+}
+
+.mk-words > span {
+  grid-area: 1 / 1;
+}
+
+.mk-words > span + span {
+  opacity: 0;
+}
+
+.mk-marquee {
+  display: flex;
+  width: max-content;
+}
+
+.mk-type {
+  display: inline-block;
+  vertical-align: bottom;
+}
+
+.mk-fly {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* The headline's last line: four endings, one at a time. */
+  .mk-words > span {
+    opacity: 0;
+    animation: mk-word 10s cubic-bezier(0.23, 1, 0.32, 1) infinite;
+    animation-delay: calc(var(--i) * 2.5s);
+  }
+
+  @keyframes mk-word {
+    0% {
+      opacity: 0;
+      transform: translateY(0.3em);
+    }
+    4%,
+    22% {
+      opacity: 1;
+      transform: none;
+    }
+    26%,
+    100% {
+      opacity: 0;
+      transform: translateY(-0.3em);
+    }
+  }
+
+  .mk-pop {
+    animation: mk-pop 0.8s cubic-bezier(0.23, 1, 0.32, 1) 0.15s both;
+  }
+
+  @keyframes mk-pop {
+    from {
+      opacity: 0;
+      transform: translateY(18px) scale(0.97);
+    }
+  }
+
+  .mk-caret {
+    animation: mk-caret 0.9s steps(1) infinite;
+  }
+
+  @keyframes mk-caret {
+    50% {
+      opacity: 0;
+    }
+  }
+
+  .mk-spin {
+    animation: mk-spin 0.7s linear infinite;
+  }
+
+  @keyframes mk-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  /* A share leaving the conversation for the ledger: across on a desk, down
+     on a phone, where the ledger sits underneath. */
+  .mk-fly {
+    display: block;
+    top: 44%;
+    left: 50%;
+    animation: mk-fly-down 0.62s cubic-bezier(0.77, 0, 0.175, 1) both;
+  }
+
+  @keyframes mk-fly-down {
+    0% {
+      opacity: 0;
+      transform: translate(-50%, -70px) scale(0.4);
+    }
+    20% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+      transform: translate(-50%, 70px) scale(1);
+    }
+  }
+
+  @media (min-width: 768px) {
+    .mk-fly {
+      top: 58%;
+      left: 45%;
+      animation-name: mk-fly-across;
+    }
+
+    @keyframes mk-fly-across {
+      0% {
+        opacity: 0;
+        transform: translate(-110px, 30px) scale(0.4);
+      }
+      20% {
+        opacity: 1;
+      }
+      100% {
+        opacity: 0;
+        transform: translate(110px, -120px) scale(1);
+      }
+    }
+  }
+
+  .mk-marquee {
+    animation: mk-marquee 46s linear infinite;
+  }
+
+  .mk-marquee:hover {
+    animation-play-state: paused;
+  }
+
+  @keyframes mk-marquee {
+    to {
+      transform: translateX(-50%);
+    }
+  }
+
+  /* The dot of the mark, dropped on its rule. */
+  .mk-bounce {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: mk-bounce 2.6s cubic-bezier(0.5, 0, 0.5, 1) infinite;
+  }
+
+  @keyframes mk-bounce {
+    0%,
+    100% {
+      transform: translateY(0) scale(1.08, 0.9);
+    }
+    12% {
+      transform: translateY(-1px) scale(1);
+    }
+    45% {
+      transform: translateY(-14px) scale(0.96, 1.04);
+    }
+    90% {
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  .mk-sway {
+    display: inline-block;
+    animation: mk-sway 6s ease-in-out infinite;
+    animation-delay: calc(var(--i, 0) * -0.9s);
+  }
+
+  @keyframes mk-sway {
+    0%,
+    100% {
+      transform: rotate(-2.5deg);
+    }
+    50% {
+      transform: rotate(2.5deg);
+    }
+  }
+
+  /* The second install command, typing itself and resting. */
+  .mk-type {
+    overflow: hidden;
+    width: calc(var(--chars) * 1ch);
+    border-right: 2px solid var(--primary);
+    animation: mk-type 9s steps(var(--chars)) infinite;
+  }
+
+  @keyframes mk-type {
+    0% {
+      width: 0;
+    }
+    30%,
+    100% {
+      width: calc(var(--chars) * 1ch);
+    }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .mk-tilt {
+      transition: transform 0.28s cubic-bezier(0.23, 1, 0.32, 1);
+    }
+
+    .mk-tilt:hover {
+      transform: translateY(-4px) rotate(-0.6deg);
+    }
+
+    .mk-tilt:nth-child(even):hover {
+      transform: translateY(-4px) rotate(0.6deg);
+    }
+  }
+
+  /* Rising into view, tied to the scroll where the browser can do that
+     without a script, and simply present where it cannot. */
+  @supports (animation-timeline: view()) {
+    .mk-reveal {
+      animation: mk-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 38%;
+    }
+
+    @keyframes mk-rise {
+      from {
+        opacity: 0;
+        transform: translateY(26px);
+      }
+    }
+  }
+}
+
 /* The header mark splitting the bill, on hover — see SplittingWordmark. Only
    transform and opacity move, the mark is never rotated or stretched, and the
    distances are in the mark's own units: 22 drops a share from the dot's

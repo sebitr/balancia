@@ -1446,7 +1446,17 @@
         "guests": "Gäste brauchen kein Konto"
       },
       "haveAccount": "Du hast schon ein Konto?",
-      "tryDemo": "Demo ausprobieren"
+      "tryDemo": "Demo ausprobieren",
+      "eyebrowAssistants": "Kostenlos · Open Source · funktioniert mit deinem KI-Assistenten",
+      "rotating": {
+        "a": "ausgelegt.",
+        "b": "vorgestreckt.",
+        "c": "übernommen."
+      },
+      "accentAssistants": "Sag es einfach. Balancia rechnet den Rest aus.",
+      "leadAssistants": "Abendessen, Miete, die Reise, für die niemand eine Tabelle geführt hat. Trag ein, was du ausgegeben hast – von Hand oder indem du es Claude oder ChatGPT sagst – und jede Person sieht genau, wo sie steht.",
+      "connectsTo": "Verbindet sich mit",
+      "anyClient": "jedem MCP-Client"
     },
     "demo": {
       "groupName": "Wochenende in Lissabon",
@@ -1526,7 +1536,8 @@
           "title": "Einnahmen und Rückzahlungen, nicht nur Ausgaben",
           "body": "Erfasse Einnahmen – eine zurückgezahlte Kaution, eine Rückerstattung oder eine gemeinsame Auszahlung – und teile sie auf dieselben vier Arten auf, bei Wiederholungen auch nach Zeitplan. Rückzahlungen werden getrennt von Ausgaben geführt. Balancia berechnet außerdem, welche Rückzahlungen nötig sind, um die Gruppen auszugleichen."
         }
-      }
+      },
+      "byHand": "Oder mach es von Hand"
     },
     "useCases": {
       "eyebrow": "Für wen es gedacht ist",
@@ -1761,6 +1772,126 @@
         "add": "Ich habe im Taberna 63,90 € fürs Abendessen bezahlt und teile die Ausgabe mit Mina.",
         "added": "Erledigt. Abendessen im Taberna, 63,90 € von dir bezahlt und mit Mina zu je 31,95 € aufgeteilt.",
         "caption": "Ein Beispiel. Dein Assistent formuliert Dinge auf seine eigene Weise."
+      }
+    },
+    "sayings": {
+      "taxi": "„Teil das Taxi durch drei.“",
+      "owes": "„Wer schuldet mir noch etwas?“",
+      "groceries": "„Trag den Einkauf ein, 63,40.“",
+      "repaid": "„Théo hat mir das Geld zurückgegeben.“",
+      "spent": "„Was haben wir im März ausgegeben?“",
+      "undo": "„Mach das rückgängig.“"
+    },
+    "stage": {
+      "label": "Dein Assistent",
+      "connected": "Balancia verbunden",
+      "trySaying": "Sag zum Beispiel",
+      "pause": "Beispiel anhalten",
+      "play": "Beispiel abspielen",
+      "you": "{name} (du)",
+      "youWord": "dich",
+      "caption": "Ein Beispiel. Dein Assistent formuliert Dinge auf seine eigene Weise; die Beträge rechnet Balancia aus.",
+      "entries": {
+        "villa": "Anzahlung für die Villa",
+        "groceries": "Einkauf",
+        "taxi": "Taxi vom Flughafen",
+        "dinner": "Abendessen im Taberna",
+        "repayment": "Rückzahlung"
+      },
+      "paidBy": "{name} hat bezahlt",
+      "youPaid": "Du hast bezahlt",
+      "youPaidTo": "Du hast an {to} gezahlt",
+      "youPay": "du zahlst {to} {amount}",
+      "scenes": {
+        "ask": {
+          "label": "Wer schuldet wem?",
+          "say": "Wer schuldet wem etwas in der Gruppe „{group}“?",
+          "reply": "{count, plural, one {# Rückzahlung gleicht} other {# Rückzahlungen gleichen}} die Gruppe aus: {list}."
+        },
+        "add": {
+          "label": "Abendessen eintragen",
+          "say": "Ich habe {amount} fürs Abendessen im Taberna bezahlt, geteilt durch uns vier.",
+          "reply": "Erledigt. {high} für {highNames}, {low} für {lowNames}: Das ergibt auf den Cent genau {amount}."
+        },
+        "fix": {
+          "label": "Betrag korrigieren",
+          "say": "Eigentlich hat das Abendessen {amount} gekostet.",
+          "reply": "Auf {amount} geändert, also {share} pro Person. Du schuldest {to} jetzt {owed}."
+        },
+        "repay": {
+          "label": "Ich habe zurückgezahlt",
+          "say": "Ich habe {to} gerade überwiesen, was ich schulde.",
+          "reply": "Erfasst: Du hast {to} {amount} gezahlt. Du bist ausgeglichen, und in der Gruppe {count, plural, one {bleibt # Rückzahlung} other {bleiben # Rückzahlungen}} offen."
+        }
+      }
+    },
+    "untangle": {
+      "title": "Vier Rechnungen. Zwölf Schulden. Drei Rückzahlungen.",
+      "body": "Bei jeder geteilten Rechnung schuldet jede Person der, die bezahlt hat, ihren Anteil. Balancia verrechnet alles und nennt der Gruppe eine kurze Liste von Rückzahlungen, die sie auf den Cent genau ausgleicht.",
+      "before": "Vorher: wer wem was schuldet, Rechnung für Rechnung",
+      "countIous": "Schulden zwischen vier Personen",
+      "countRepayments": "Rückzahlungen genügen",
+      "untangle": "Entwirren",
+      "tangle": "Wieder verwirren",
+      "summary": "Aus {ious} Schulden wurden {repayments} Rückzahlungen, und alle Salden ergeben zusammen weiterhin null."
+    },
+    "connect": {
+      "title": "Eine Adresse einfügen. Auf „Erlauben“ drücken.",
+      "body": "Balancia spricht MCP, den offenen Standard, um KI mit Tools zu verbinden. Du musst nichts installieren und keinen Schlüssel kopieren.",
+      "control": {
+        "title": "Du behältst die Kontrolle",
+        "actsAsYou": "Er handelt in deinem Namen, mit deinen Rechten, und das Aktivitätsprotokoll führt es als deine Aktion."
+      },
+      "never": {
+        "title": "Was er niemals kann",
+        "account": "Sich als du anmelden oder dein Konto ändern.",
+        "people": "Personen hinzufügen oder entfernen oder Einladungslinks erstellen.",
+        "export": "Eine Gruppe exportieren oder löschen.",
+        "details": "Zahlungsdaten oder E-Mail-Adressen von irgendjemandem sehen."
+      },
+      "tools": {
+        "title": "Neun Dinge, die er kann – in deinen Worten",
+        "reads": "Liest nur",
+        "writes": "Ändert etwas",
+        "say": {
+          "listGroups": "Wo stehe ich in meinen Gruppen?",
+          "getGroup": "Wer schuldet wem etwas bei der Lissabon-Reise?",
+          "listTransactions": "Was hat die WG letzten Monat für Einkäufe ausgegeben?",
+          "getExpense": "Wie wurde die Anzahlung für die Villa aufgeteilt?",
+          "addExpense": "Ich habe 63,90 fürs Abendessen bezahlt, geteilt durch vier.",
+          "updateExpense": "Das Abendessen hat 68,40 gekostet, nicht 63,90.",
+          "recordRepayment": "Ich habe Mina gerade zurückgezahlt.",
+          "deleteEntry": "Entfern das Taxi, ich habe es doppelt eingetragen.",
+          "restoreEntry": "Stell es wieder her."
+        }
+      },
+      "panel": {
+        "addressLabel": "Deine Adresse",
+        "copy": "Kopieren",
+        "copied": "Kopiert",
+        "tabsLabel": "Assistent",
+        "steps": {
+          "claude": {
+            "1": "Öffne Einstellungen, dann Konnektoren, dann „Benutzerdefinierten Konnektor hinzufügen“.",
+            "2": "Füge die Adresse ein und wähle „Verbinden“.",
+            "3": "Balancia fragt, was du erlaubst. Wähle aus und drücke auf „Erlauben“."
+          },
+          "chatgpt": {
+            "1": "Aktiviere den Entwicklermodus in den Einstellungen von ChatGPT.",
+            "2": "Füge einen Konnektor mit der Adresse hinzu.",
+            "3": "Drücke auf „Erlauben“, wenn Balancia fragt."
+          },
+          "claudeCode": {
+            "1": "Führe den Befehl unten aus.",
+            "2": "Gib /mcp ein und wähle Authenticate für balancia.",
+            "3": "Ein Browser öffnet Balancias Zustimmungsseite. Drücke auf „Erlauben“."
+          },
+          "editors": {
+            "1": "Erstelle einen API-Schlüssel unter Einstellungen, Anmeldung und Sicherheit.",
+            "2": "Wähle nur lesen oder lesen und schreiben, und auf Wunsch eine einzelne Gruppe.",
+            "3": "Sende ihn als Bearer-Header an die Adresse."
+          }
+        }
       }
     }
   },
