@@ -99,7 +99,7 @@
     "@serwist/cli": "9.6.0",
     "@serwist/next": "^9.6.0",
     "@tailwindcss/postcss": "^4.3.5",
-    "@testing-library/jest-dom": "^7.0.1",
+    "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.14",
     "@types/luxon": "^3.7.6",
