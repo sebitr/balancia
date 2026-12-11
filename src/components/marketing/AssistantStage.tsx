@@ -93,9 +93,7 @@ export function AssistantStage() {
   );
   const inSentence = (id: PersonId) => (id === YOU ? t("youWord") : nameOf(id));
   const sharing = (amount: bigint) =>
-    list(
-      PERSON_IDS.filter((id) => firstShares[id] === amount).map(inSentence),
-    );
+    list(PERSON_IDS.filter((id) => firstShares[id] === amount).map(inSentence));
 
   const says: Record<SceneId, string> = {
     ask: t("scenes.ask.say", { group: td("groupName") }),
@@ -425,7 +423,9 @@ export function AssistantStage() {
           </ul>
 
           <div className="relative mt-auto min-h-[104px] border-t bg-marketing-soft px-5 pt-3 pb-3.5">
-            {(asked || (fresh && previous.transfers.length !== ledger.transfers.length)) && (
+            {(asked ||
+              (fresh &&
+                previous.transfers.length !== ledger.transfers.length)) && (
               <Flash id={`plan-${run}`} />
             )}
             <p className="relative text-[13px] font-semibold">

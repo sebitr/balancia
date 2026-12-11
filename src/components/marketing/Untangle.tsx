@@ -63,7 +63,11 @@ export function Untangle() {
               animate={
                 untangled
                   ? { rotate: 0, opacity: 0.38, scale: 0.96 }
-                  : { rotate: CROOKED[index % CROOKED.length], opacity: 1, scale: 1 }
+                  : {
+                      rotate: CROOKED[index % CROOKED.length],
+                      opacity: 1,
+                      scale: 1,
+                    }
               }
               transition={{
                 duration: 0.5,
