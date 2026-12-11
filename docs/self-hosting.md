@@ -247,6 +247,56 @@ full. Do that once somebody other than you depends on the instance — `latest`
 means the upgrade happens whenever you happen to pull, which is fine for a
 laptop and not for a household.
 
+The same image is also published to the GitHub Container Registry, as
+`ghcr.io/sebitr/balancia`, with the same tags and the same digest — a copy of
+the Docker Hub image, not a second build. Use it where Docker Hub's pull limits
+get in the way, or where you would rather pull from the registry the source
+lives on. To switch, change the two `image:` lines in `compose.image.yaml` to
+`ghcr.io/sebitr/balancia:latest` (or the version you pinned) and `docker
+compose pull`. `bootstrap.sh --update` fetches that file again and puts Docker
+Hub back, so put the change in a file of your own — `compose.ghcr.yaml`, with
+the same two `image:` lines — and add it to the end of `COMPOSE_FILE` in
+`.env` if you want it to last. Its provenance is checked the same way:
+
+```bash
+gh attestation verify oci://ghcr.io/sebitr/balancia:latest -R sebitr/balancia
+```
+
+### Without the script
+
+`bootstrap.sh` is a convenience, not a requirement. All it does is fetch the
+Compose files and write a `.env`, and both are plain files you can make
+yourself — useful when you manage the host with your own tooling and want
+nothing to run on it that you did not write. You need `compose.yaml` and
+`compose.image.yaml` from the release you mean to run (they are pinned to a
+tag on `raw.githubusercontent.com/sebitr/balancia/<tag>/`) and a `.env` with
+two secrets and one line saying which files to use:
+
+```bash
+mkdir balancia && cd balancia
+tag=v0.1.0   # the release you want; never `main`, whose files expect main's image
+for f in compose.yaml compose.image.yaml; do
+  curl -fsSLO "https://raw.githubusercontent.com/sebitr/balancia/$tag/$f"
+done
+
+umask 077
+cat > .env <<EOF
+POSTGRES_PASSWORD=$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 32)
+AUTH_SECRET=$(LC_ALL=C tr -dc 'A-Za-z0-9' < /dev/urandom | head -c 64)
+COMPOSE_FILE=compose.yaml:compose.image.yaml
+EOF
+
+docker compose up -d
+```
+
+Set `APP_URL` in that `.env` as well for anything but `localhost`, and pin the
+image to the version you downloaded by editing the two `image:` lines in
+`compose.image.yaml` (`sebitro/balancia:0.1.0`). Everything else in
+[Environment](environment.md) is optional, and `.env.example` lists it with
+the prose to read before setting each one. What the script adds on top is the
+questions and the checks — it refuses an HTTP `APP_URL` outside localhost and
+a port that is already taken — so a hand-made `.env` is yours to get right.
+
 Upgrading is then a pull rather than a build:
 
 ```bash

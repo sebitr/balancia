@@ -193,7 +193,11 @@ before it serves anything.
 
 A standalone install pulls the application from Docker Hub, where releases are
 published as [`sebitro/balancia`](https://hub.docker.com/r/sebitro/balancia)
-for amd64 and arm64, so the host never runs the Next.js build. To build from
+for amd64 and arm64 — and mirrored to
+`ghcr.io/sebitr/balancia` with the same tags — so the host never runs the
+Next.js build. If you would rather write the Compose setup yourself than run
+the installer, [Without the script](./docs/self-hosting.md#without-the-script)
+is the whole of it. To build from
 source instead — which is what you want while changing the code — clone the
 repository and run `./scripts/bootstrap.sh` from inside it; it then asks which
 of the two you want. Either answer is a single `COMPOSE_FILE` line in `.env`.
