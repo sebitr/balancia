@@ -18,7 +18,10 @@ describe("the homepage's scenes", () => {
 
   it("balances to zero in every state", () => {
     for (const state of states) {
-      const sum = PERSON_IDS.reduce((total, id) => total + state.balances[id], 0n);
+      const sum = PERSON_IDS.reduce(
+        (total, id) => total + state.balances[id],
+        0n,
+      );
       expect(sum).toBe(0n);
     }
   });
@@ -29,13 +32,22 @@ describe("the homepage's scenes", () => {
 
   it("gives the dinner's two spare cents to the first two people", () => {
     const shares = sharesOf(DINNER_FIRST);
-    expect(shares).toEqual({ sam: 1_598n, mina: 1_598n, theo: 1_597n, ada: 1_597n });
-    expect(PERSON_IDS.reduce((sum, id) => sum + shares[id], 0n)).toBe(DINNER_FIRST);
+    expect(shares).toEqual({
+      sam: 1_598n,
+      mina: 1_598n,
+      theo: 1_597n,
+      ada: 1_597n,
+    });
+    expect(PERSON_IDS.reduce((sum, id) => sum + shares[id], 0n)).toBe(
+      DINNER_FIRST,
+    );
   });
 
   it("starts with three repayments, as the first answer says", () => {
     expect(states[0].transfers).toHaveLength(3);
-    expect(states[0].transfers.some((transfer) => transfer.from === YOU)).toBe(true);
+    expect(states[0].transfers.some((transfer) => transfer.from === YOU)).toBe(
+      true,
+    );
   });
 
   it("settles the reader once they repay what the group says they owe", () => {

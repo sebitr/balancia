@@ -265,6 +265,13 @@ export async function createGroup(
       })
       .returning({ id: groups.id });
 
+    // Everyone below is written in one transaction, and a column default
+    // (`now()`) is the transaction's start — one instant for all of them. The
+    // avatar stack orders by `created_at` and breaks a tie on the random
+    // participant id, which would shuffle "oldest first" into anything. So
+    // each person is stamped a millisecond after the one before: the order
+    // they were named in is the order they joined.
+    const joinedAt = new Date();
     const [participant] = await tx
       .insert(participants)
       .values({
@@ -272,6 +279,7 @@ export async function createGroup(
         displayName: input.ownerDisplayName,
         email: actor.email,
         userId: actor.userId,
+        createdAt: joinedAt,
       })
       .returning({ id: participants.id });
 
@@ -290,7 +298,11 @@ export async function createGroup(
       const created = await tx
         .insert(participants)
         .values(
-          others.map((displayName) => ({ groupId: group.id, displayName })),
+          others.map((displayName, index) => ({
+            groupId: group.id,
+            displayName,
+            createdAt: new Date(joinedAt.getTime() + index + 1),
+          })),
         )
         .returning({
           id: participants.id,
