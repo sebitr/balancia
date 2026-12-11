@@ -244,21 +244,30 @@ describe("what the published image carries", () => {
     expect(build).toMatch(/^ {10}sbom: true$/m);
   });
 
-  it("signs the manifest list it tags, and only that job may", () => {
+  it("signs the manifest list it tags, and only the jobs that attest may", () => {
     const publish = jobs.get("publish")!.body;
+    const mirror = jobs.get("mirror")!.body;
 
     expect(publish).toMatch(/uses: actions\/attest@[0-9a-f]{40} /);
     expect(publish).toMatch(
       /subject-digest: \$\{\{ steps\.\w+\.outputs\.digest \}\}/,
     );
 
-    // An OIDC token is a signing identity. The job that attests needs one;
+    // The GitHub Container Registry copy is attested on its own digest, as
+    // read back from that registry, rather than vouched for by the first.
+    expect(mirror).toMatch(/uses: actions\/attest@[0-9a-f]{40} /);
+    expect(mirror).toMatch(
+      /subject-digest: \$\{\{ steps\.\w+\.outputs\.digest \}\}/,
+    );
+
+    // An OIDC token is a signing identity. The jobs that attest need one;
     // no other job should be able to mint it.
     const withIdToken = [...jobs.values()]
       .filter((job) => /^ {6}id-token: write$/m.test(job.body))
       .map((job) => job.id);
-    expect(withIdToken).toEqual(["publish"]);
+    expect(withIdToken).toEqual(["publish", "mirror"]);
     expect(publish).toMatch(/^ {6}attestations: write$/m);
+    expect(mirror).toMatch(/^ {6}attestations: write$/m);
   });
 });
 

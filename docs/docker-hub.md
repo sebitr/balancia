@@ -24,6 +24,9 @@ the full documentation live at
 Every tag is a manifest list covering **linux/amd64** and **linux/arm64**, so
 `docker pull` serves the right one without being asked.
 
+The same tags are mirrored to the GitHub Container Registry, with the same
+digest, as `ghcr.io/sebitr/balancia`.
+
 ## Where it came from
 
 Images are built by GitHub Actions from the repository, and only once the
