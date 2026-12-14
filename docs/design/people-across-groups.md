@@ -6,7 +6,9 @@ items that point here are built from this page, one pull request each, in the
 order of §5. When the boards exist in Claude Design, put their link on the
 line below and give every frame a code (A1, B3 …) for this page to cite.
 
-Design: _not drawn yet_
+Design: https://claude.ai/artifact/5qPnYsgKeWQqhrZ2tUWbwt (private; ask the
+owner to share it). Five boards, A to E, 29 frames; codes as in §4. Drawn
+2026-12-14, not yet approved: the open questions are in §8.
 
 Prompts for the design agent and the implementation agents:
 `people-across-groups-agents.md`, beside this page.
@@ -98,7 +100,7 @@ checklist appears after verification.
 C1 the add-person field with a "From your groups" section under what is typed:
 name, the face in its hue, and "in Flat, Ski trip" as the reason it is offered.
 Typing narrows it; a new name is still one press away. C2 after picking: the
-seat exists at once, shown as "Invited · waiting for Ben", and expenses can
+seat exists at once, shown as "Invited · waiting for Blaise", and expenses can
 already be added against it. C3 the invited person's notification: "Ada added
 you to Ski trip" with **Accept** and **Not me**. C4 after Accept: the seat is
 theirs, the group is on their Home. C5 after Not me: the seat stays as a plain
@@ -108,8 +110,10 @@ using the same picker for its first people.
 **D. Linking older guest seats to an account.**
 D1 "We found you in 2 other groups": seats whose stored email equals the
 account's verified address, in the B1 checklist. D2 from a group, a member with
-`manageParticipants` on a guest seat's row: "Ask Ben to link his account",
-which sends the C3 request. Never "link" outright. D3 what the requested person
+`manageParticipants` on a guest seat's row: "Ask someone to take this place",
+which opens the C1 "From your groups" picker so the member chooses whose
+account to ask, and sends that account the C3 request. The app never guesses
+the account from the seat's name (§6), and never links outright. D3 what the requested person
 sees, the same preview as B1.
 
 **E. Optional, later: one person across groups.**
@@ -145,3 +149,29 @@ settle screen. Account holders only.
 `docs/faq.md` ("Does everyone in a group need an account?") and `SECURITY.md`
 (guest access) describe a guest as one seat in one group; steps 1, 2 and 4
 change that. `docs/notifications.md` gains the C3 notification in step 3.
+
+## 8. Open questions from the drawing
+
+Each was drawn the first way; the owner's answer goes beside it, and the
+implementation agents are given the answers.
+
+1. **A3, removing a group from this device:** a confirm sheet, then a toast
+   with Undo — or the toast with Undo alone.
+2. **A2, opening another guest link:** added without asking, with a toast that
+   names the groups already on the device — or a prompt before adding.
+3. **B4, an account that must confirm its email first:** the checklist appears
+   only on the device holding the guest places, once confirmed and signed in
+   there — or on any device.
+4. **B2, a place that cannot come into the account:** it stays on the device as
+   a guest place — or the two are merged, which §6 rules out here.
+5. **C1, the add-person field:** Email and "Then" appear only for a new name,
+   and picking an account skips the personal-link choice — or always shown.
+6. **C2, after picking someone:** a toast with Undo — or none, as the row
+   itself shows "Invited".
+7. **C3, the request:** the balance is shown before Accept — or only after.
+8. **D2, asking someone to take a guest place:** the C1 picker, so the member
+   chooses the account — the alternative, matching by name, is ruled out by §6.
+
+In French, "Invited" is "Invitation envoyée", because "Invité" already means
+Guest in the catalogue. The 52 new strings, English and French, are on the
+canvas note at the foot of board D.
