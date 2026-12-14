@@ -1,12 +1,13 @@
 # Putting a group back to an earlier day: design brief
 
-Status: **brief, not drawn, not built.** Raised 2026-12-14 by the owner while
+Status: **brief, answered, not drawn, not built.** Raised 2026-12-14 by the owner while
 settling the merge of two places in one group
 ([people-across-groups.md](people-across-groups.md) §10, rule 6): a merge can be
 undone for 30 days from its own record, and a whole group should be
 recoverable after _any_ mistake, not only a merge. Item:
-`todo/next/group-snapshots.md`. Nothing here is decided until §10 is answered;
-each choice below is written the way the brief recommends, with what it costs.
+`todo/next/group-snapshots.md`. The owner answered all thirteen questions in
+§10 on 2026-12-14, each the recommended way, so every choice below stands as
+written, with what it costs beside it.
 
 ## 1. The problem, in the reader's words
 
@@ -88,11 +89,11 @@ Read the code before drawing anything; each of these is deliberate.
 | ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **On this server**, per group                                 | Works for every group with no setup, which is nearly all of them. Restorable in one press, because the server can read it. Can be scrubbed when somebody is forgotten. | The server holds a readable copy: no protection against losing the server or against its operator, so it is a _recovery_ feature, not a backup. Storage the operator pays for. Indefinite yearly copies are hard to justify here (§4.9). |
 | **In the owner's cloud**, by adding tiers to backup retention | Survives the server. Unreadable by anyone but the owner. Yearly copies kept indefinitely cost the operator nothing and are the owner's own record, like a download.    | Only for owners who set up backup. Restoring needs the recovery key, pasted in the browser. One file holds all the owner's groups, so the tiers are per destination, not per group. The server cannot scrub it.                          |
-| **Both** (recommended)                                        | The server's copies answer "undo last week"; the cloud's answer "the server is gone" and "the flat at the end of 2025".                                                | Two retention rules to explain. Mitigated by one format and one restorer (§4.5): a snapshot from either place becomes a new group by the same code.                                                                                      |
+| **Both** (chosen)                                             | The server's copies answer "undo last week"; the cloud's answer "the server is gone" and "the flat at the end of 2025".                                                | Two retention rules to explain. Mitigated by one format and one restorer (§4.5): a snapshot from either place becomes a new group by the same code.                                                                                      |
 
 So: **daily for 30 days and monthly for 12 on the server, for every group;
 daily, monthly and yearly in the cloud, for owners who back up.** Whether the
-server should also keep yearly copies is question 1. The recommendation is no:
+server should also keep yearly copies was question 1, answered no:
 an indefinite, readable copy of every group, including entries people deleted,
 is a retention period no privacy notice can defend by default, and the
 cloud already gives the owner who wants one an indefinite copy that only they
@@ -123,7 +124,7 @@ receipts are still never touched.
 
 **Cloud destinations:** a new column says count or tiered. New destinations
 are tiered; an existing one keeps its count and is offered the switch on its
-card (question 10). Turning tiers **on** deletes nothing, so the switch saves
+card (question 10, answered so). Turning tiers **on** deletes nothing, so the switch saves
 in silence. Turning them **off** would delete the older months at the next
 run, so that direction asks first, naming how many files go.
 
@@ -133,18 +134,17 @@ already guarantees a file at least every seven days.
 
 ### 4.3 What a restore does: a new group beside the current one
 
-**Recommended: restore makes a copy**, named "Ski trip (3 March)", owned by
+**A restore makes a copy**, named "Ski trip (3 March)", owned by
 the person who restored it. The current group is not touched, except for one
 line in its activity ("Ada made a copy of this group as it was on 3 March").
 
-| Option                        | For                                                                                                         | Against                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| ----------------------------- | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Copy beside** (recommended) | Nobody loses anything. Needs nobody's consent but the restorer's. Can be done twice, compared, thrown away. | Two groups for a while; the owner copies across by hand what was added since, then archives one. Account holders have to accept a place in the copy (§4.4).                                                                                                                                                                                                                                                                                                                                        |
-| **Overwrite in place**        | One group, same link, same people.                                                                          | Destroys everything every member did since, so it needs every member's consent, or at least the owner's plus a notice and a snapshot of "now" first. It also breaks what points at ids: notifications, activity, an assistant's cached entry ids, and offline phones (`docs/offline.md`) whose queued edits name entries that no longer exist or, worse, an id reused for a different row. Restored rows would need fresh ids and every pointer rewritten, which is the copy's work plus a delete. |
+| Option                   | For                                                                                                         | Against                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Copy beside** (chosen) | Nobody loses anything. Needs nobody's consent but the restorer's. Can be done twice, compared, thrown away. | Two groups for a while; the owner copies across by hand what was added since, then archives one. Account holders have to accept a place in the copy (§4.4).                                                                                                                                                                                                                                                                                                                                        |
+| **Overwrite in place**   | One group, same link, same people.                                                                          | Destroys everything every member did since, so it needs every member's consent, or at least the owner's plus a notice and a snapshot of "now" first. It also breaks what points at ids: notifications, activity, an assistant's cached entry ids, and offline phones (`docs/offline.md`) whose queued edits name entries that no longer exist or, worse, an id reused for a different row. Restored rows would need fresh ids and every pointer rewritten, which is the copy's work plus a delete. |
 
-Overwrite is not in this plan. If it is ever wanted (question 4), it is the
-copy, then "replace the original with this copy", as its own feature, with its
-own consent screen.
+Overwrite is not in this plan, and the owner ruled it out for good
+(question 4): a restore is always a copy.
 
 What the copy gets:
 
@@ -165,9 +165,9 @@ and still can; making a new group from the old one and inviting everybody into
 it is the owner's kind of act, as letting people in is
 (`MEMBER_PERMISSIONS`, `src/lib/security/authorization.ts`).
 
-Whether members may _see_ the list and look at a past day, read-only, is
-question 13. They can see everything that happened anyway, through the entries
-and the activity; the recommendation is yes, read-only.
+Members may _see_ the list and look at a past day, read-only (question 13).
+They can see everything that happened anyway, through the entries and the
+activity.
 
 Not a guest. Not an assistant over MCP: a restore is not offered as a tool.
 It creates a group and asks people to join it, which is a decision for the
@@ -215,7 +215,7 @@ for. In the cloud case the browser decrypts and posts the one group's JSON;
 the key stays in the browser, and the server receives only the data it is
 about to hold anyway, as with an import.
 
-**Server snapshots leave out e-mail addresses** (question 9). A restore needs
+**Server snapshots leave out e-mail addresses** (question 9, answered so). A restore needs
 names, not addresses; an owner re-enters an address when they invite somebody
 into the copy. It is the field most likely to be asked to be forgotten, and the
 cloud copy, which is the owner's own, keeps it as Export does.
@@ -229,7 +229,7 @@ not come back. Because deleting an entry is soft, that is nearly all of them;
 the ones lost are receipts removed from an entry by hand and every receipt of
 a deleted group.
 
-The alternative (question 7) is to keep a removed receipt's file while any
+The alternative, turned down (question 7), was to keep a removed receipt's file while any
 daily-tier snapshot lists it, so 30 days. It closes the gap for the window
 where mistakes are noticed, at the price of a reference count in the
 maintenance sweep and storage the operator cannot see from the receipts
@@ -264,10 +264,10 @@ eight to ten times, so about 120 KB for that group.
 | 1,000 groups all like the last row (worst case) | ~5 GB                           |
 
 The first step of the work is to measure this on a real instance (the demo
-data and, with the owner's leave, the homelab), and to decide where the bytes
-go (question 3):
+data and, with the owner's leave, the homelab). The bytes go in the database
+(question 3); the other option is kept here for the reasoning:
 
-- **A table in the database** (recommended): a row per snapshot with the
+- **A table in the database** (chosen): a row per snapshot with the
   gzipped JSON, its hash and its size. Deleting a group or forgetting a person
   is a `DELETE` or an `UPDATE` in the same transaction, with no orphans; the
   operator's backup covers it with no change. Costs database size, and every
@@ -309,8 +309,7 @@ a year, each the size of today's backup.
 - **A group deleted by its owner** keeps its server snapshots for 30 days,
   held by the account that deleted it, under Settings → Data → "Deleted
   groups", with "Restore as a new group"; then they are deleted (question 8).
-  Its receipt files are deleted at once, as today, unless question 7 says
-  otherwise. This is the one mistake that today cannot be undone.
+  Its receipt files are deleted at once, as today (question 7). This is the one mistake that today cannot be undone.
 - **Erasing a person.** Balancia has no "erase this person from the group"
   today; if one is built, it has to rewrite every server snapshot of that group
   the same way, by place id. The server can, because it reads them, and the
@@ -330,7 +329,7 @@ a year, each the size of today's backup.
 
 At 390 and 1280, light and dark, French and English. Start from
 `design-system/src/pages/patterns/` before inventing anything. The word on
-screen is question 11; "Earlier versions" is used below.
+screen is "Earlier versions" (question 11); "Backup" stays the cloud's.
 
 **S. In the group.** S1 group settings → Data gains "Earlier versions": a list
 under "Last 30 days", "Each month" (and, from the cloud, "Each year"), one row
@@ -403,9 +402,15 @@ shows gains the server's retention in step 3.
 - **Operator backup** is untouched, and stays the only thing that brings back a
   whole server.
 
-## 10. Open questions for the owner
+## 10. Questions for the owner, and the answers
 
-Each is written the recommended way first.
+**Answered by the owner on 2026-12-14: the first way for every question.**
+Server copies are daily for 30 days and monthly for 12, kept in the database,
+for every group, with an administrator's switch; yearly copies live only in the
+cloud. A restore is always a copy, never an overwrite. Where anything above
+still reads as a choice, this section wins.
+
+Each was written the recommended way first.
 
 1. **Yearly snapshots on the server:** no, the cloud only — or yes, kept
    indefinitely — or yes, for a fixed number of years.
