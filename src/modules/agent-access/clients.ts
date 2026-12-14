@@ -3,6 +3,20 @@ import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, onlyRow, type Database } from "@/lib/db/client";
 import { agentClients, agentGrants } from "@/lib/db/schema";
+import { logger } from "@/lib/logger";
+import { consumeRateLimit } from "@/lib/security/rate-limit";
+import {
+  checkClientIdUrl,
+  ClientMetadataCache,
+  isClientMetadataUrl,
+  readDocumentResponse,
+  type ClientMetadata,
+} from "./client-metadata";
+import {
+  fetchClientMetadataDocument,
+  MetadataFetchError,
+  type ClientMetadataFetcher,
+} from "./client-metadata-fetch";
 import { sanitizeClientName } from "./client-name";
 import {
   MAX_UNUSED_CLIENTS,
@@ -21,13 +35,21 @@ import { checkRedirectUri } from "./redirect-uri";
  * worth almost nothing on its own — it grants no access, and the consent screen
  * says plainly what was claimed and where the answer would go — and makes
  * everything stored here untrusted text that a person will later read.
+ *
+ * The other way in, at the bottom of this file, is a `client_id` that is an
+ * HTTPS address (a Client ID Metadata Document): nothing is registered, the
+ * document at that address says what a registration would have, and the host
+ * serving it is the one thing about the application that has been checked.
  */
 
 export interface RegisteredClient {
+  /** The row's id: the `client_id` of a registered client. */
   readonly id: string;
   readonly name: string;
   readonly redirectUris: readonly string[];
   readonly createdAt: Date;
+  /** The metadata document's address, for a client identified by one. */
+  readonly metadataUrl: string | null;
 }
 
 const registrationSchema = z.object({
@@ -190,5 +212,229 @@ function toClient(row: typeof agentClients.$inferSelect): RegisteredClient {
     name: row.name,
     redirectUris: row.redirectUris,
     createdAt: row.createdAt,
+    metadataUrl: row.metadataUrl,
   };
+}
+
+/* -------------------- Client ID Metadata Documents -------------------- */
+
+/**
+ * Why a metadata document could not be used. The authorization screen turns
+ * every one of these into the same sentence for the person; the kind is for
+ * the log.
+ */
+export class ClientMetadataError extends Error {
+  readonly kind: "invalid" | "blocked" | "unreachable" | "rateLimited";
+  constructor(
+    kind: "invalid" | "blocked" | "unreachable" | "rateLimited",
+    message: string,
+  ) {
+    super(message);
+    this.name = "ClientMetadataError";
+    this.kind = kind;
+  }
+}
+
+const metadataCache = new ClientMetadataCache();
+
+/** Forgets every cached document. For tests, which share one process. */
+export function clearClientMetadataCache(): void {
+  metadataCache.clear();
+}
+
+export interface MetadataOptions {
+  readonly now?: Date;
+  /** Replaces the network. Tests pass one; nothing else should. */
+  readonly fetcher?: ClientMetadataFetcher;
+  /**
+   * Whose budget a fetch is charged to — the requesting address. Absent, a
+   * fetch is not rate limited, which is only right for a caller that is not
+   * reachable by a stranger.
+   */
+  readonly limitKey?: string;
+}
+
+/**
+ * The metadata document at `clientId`, from the cache or freshly fetched.
+ *
+ * A fresh cached copy is used as it is. Otherwise the document is fetched,
+ * and a valid one replaces the cached copy — which is how a document its owner
+ * changed takes effect: on the first fetch after the old copy's lifetime. A
+ * fetch that fails for a transient reason falls back to the stale copy, if
+ * there is one; a fetch that finds the document gone or invalid drops it.
+ *
+ * Throws `ClientMetadataError`.
+ */
+export async function loadClientMetadata(
+  clientId: string,
+  origin: string,
+  options: MetadataOptions = {},
+): Promise<ClientMetadata> {
+  const address = checkClientIdUrl(clientId, origin);
+  if (!address.ok) throw new ClientMetadataError("invalid", address.reason);
+
+  const now = options.now ?? new Date();
+  const cached = metadataCache.get(clientId, now);
+  if (cached?.fresh) return cached.metadata;
+
+  if (options.limitKey !== undefined) {
+    const limit = await consumeRateLimit(
+      "agentClientMetadata",
+      options.limitKey,
+    );
+    if (!limit.allowed) {
+      if (cached) return cached.metadata;
+      throw new ClientMetadataError(
+        "rateLimited",
+        "Too many client documents fetched from this address.",
+      );
+    }
+  }
+
+  const fetcher = options.fetcher ?? fetchClientMetadataDocument;
+  const fallBack = (error: ClientMetadataError): ClientMetadata => {
+    if (cached && error.kind === "unreachable") {
+      logger.warn(
+        { err: error, clientId },
+        "client metadata refetch failed; using the cached copy",
+      );
+      return cached.metadata;
+    }
+    metadataCache.delete(clientId);
+    throw error;
+  };
+
+  let read: ReturnType<typeof readDocumentResponse>;
+  try {
+    read = readDocumentResponse(await fetcher(clientId), clientId);
+  } catch (error) {
+    if (error instanceof MetadataFetchError) {
+      return fallBack(
+        new ClientMetadataError(
+          error.kind === "transient"
+            ? "unreachable"
+            : error.kind === "blocked"
+              ? "blocked"
+              : "invalid",
+          error.message,
+        ),
+      );
+    }
+    throw error;
+  }
+  if (!read.ok) {
+    return fallBack(
+      new ClientMetadataError(
+        read.kind === "transient" ? "unreachable" : "invalid",
+        read.reason,
+      ),
+    );
+  }
+  metadataCache.set(read.metadata, read.lifetimeSeconds, now);
+  return read.metadata;
+}
+
+/** An application as the authorization screen sees it, however it identified itself. */
+export interface ResolvedClient {
+  /** As the application names itself: a registration's UUID, or a document's address. */
+  readonly clientId: string;
+  readonly name: string;
+  readonly redirectUris: readonly string[];
+  /**
+   * The host that serves the application's metadata document — the one thing
+   * about it Balancia has checked. Null for a registered client, of which
+   * nothing has been.
+   */
+  readonly verifiedHost: string | null;
+}
+
+/**
+ * The application a `client_id` names, for the authorization screen and its
+ * answer: a registration from the table, or a metadata document from its
+ * address. Null for a registration that does not exist; a document that
+ * cannot be used throws `ClientMetadataError`.
+ *
+ * Writes nothing. A document's client gets its row when a person allows it
+ * (`storeMetadataClient`), so a link opened and abandoned leaves no trace in
+ * the table.
+ */
+export async function resolveClient(
+  clientId: string,
+  origin: string,
+  options: MetadataOptions & { db?: Database } = {},
+): Promise<ResolvedClient | null> {
+  if (isClientMetadataUrl(clientId)) {
+    const metadata = await loadClientMetadata(clientId, origin, options);
+    return {
+      clientId,
+      name: metadata.name,
+      redirectUris: metadata.redirectUris,
+      verifiedHost: metadata.host,
+    };
+  }
+  const client = await getClient(clientId, options);
+  return client
+    ? {
+        clientId: client.id,
+        name: client.name,
+        redirectUris: client.redirectUris,
+        verifiedHost: null,
+      }
+    : null;
+}
+
+/**
+ * The row a metadata document's client is kept as, made or refreshed now that
+ * a person has allowed it; returns its id.
+ *
+ * One row per address, whoever allowed it, so Settings, grants and revocation
+ * all find the application under one id. Its name and addresses are rewritten
+ * from the document every time, and `last_used_at` stamped, which also keeps
+ * it out of the sweeps of registrations nobody allowed.
+ */
+export async function storeMetadataClient(
+  metadata: Pick<ClientMetadata, "clientId" | "name" | "redirectUris">,
+  options: { db?: Database; now?: Date } = {},
+): Promise<string> {
+  const db = options.db ?? getDb();
+  const now = options.now ?? new Date();
+  const rows = await db
+    .insert(agentClients)
+    .values({
+      name: metadata.name,
+      redirectUris: [...metadata.redirectUris],
+      metadataUrl: metadata.clientId,
+      createdAt: now,
+      lastUsedAt: now,
+    })
+    .onConflictDoUpdate({
+      target: agentClients.metadataUrl,
+      set: {
+        name: metadata.name,
+        redirectUris: [...metadata.redirectUris],
+        lastUsedAt: now,
+      },
+    })
+    .returning({ id: agentClients.id });
+  return onlyRow(rows, "the client upsert").id;
+}
+
+/**
+ * The stored client a `client_id` names at the token and revocation
+ * endpoints: a registration by its UUID, a metadata document's client by its
+ * address. Nothing is fetched here — a document's client that has no row was
+ * never allowed by anybody, and has no code or token to present.
+ */
+export async function findStoredClient(
+  clientId: string,
+  options: { db?: Database } = {},
+): Promise<RegisteredClient | null> {
+  if (!isClientMetadataUrl(clientId)) return getClient(clientId, options);
+  const db = options.db ?? getDb();
+  const [row] = await db
+    .select()
+    .from(agentClients)
+    .where(eq(agentClients.metadataUrl, clientId))
+    .limit(1);
+  return row ? toClient(row) : null;
 }

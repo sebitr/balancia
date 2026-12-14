@@ -4,7 +4,15 @@ import { getDb, type Database } from "@/lib/db/client";
 import { agentCodes, agentGrants } from "@/lib/db/schema";
 import { listGroupsForUser } from "@/modules/groups/service";
 import type { TokenScope } from "@/modules/api-tokens/scope";
-import { getClient, touchClient } from "./clients";
+import { isClientMetadataUrl } from "./client-metadata";
+import {
+  ClientMetadataError,
+  loadClientMetadata,
+  resolveClient,
+  storeMetadataClient,
+  touchClient,
+  type MetadataOptions,
+} from "./clients";
 import {
   AUTHORIZATION_CODE_TTL_SECONDS,
   CODE_CHALLENGE_METHOD,
@@ -30,8 +38,14 @@ import { generateAuthorizationCode } from "./tokens";
 
 /** A request that has passed every check except the person's say-so. */
 export interface AuthorizationRequest {
+  /** As the client named itself: a registration's UUID or a document's address. */
   readonly clientId: string;
   readonly clientName: string;
+  /**
+   * The host serving the client's metadata document, which Balancia checked;
+   * null for a registered client, whose name is all there is.
+   */
+  readonly clientHost: string | null;
   /** Exactly as the request named it; the code is bound to this string. */
   readonly redirectUri: string;
   readonly state: string | undefined;
@@ -46,7 +60,7 @@ export type AuthorizationParse =
   /** The client or its address cannot be trusted: say so, redirect nowhere. */
   | {
       readonly kind: "untrusted";
-      readonly reason: "unknownClient" | "badRedirect";
+      readonly reason: "unknownClient" | "badRedirect" | "clientMetadata";
     }
   /** The client is known; the fault is in the rest, and goes back to it. */
   | {
@@ -71,7 +85,7 @@ const REPEATED = Symbol("repeated");
 export async function parseAuthorizationRequest(
   search: URLSearchParams,
   origin: string,
-  options: { db?: Database } = {},
+  options: MetadataOptions & { db?: Database } = {},
 ): Promise<AuthorizationParse> {
   const once = (name: string): string | undefined | typeof REPEATED => {
     const all = search.getAll(name);
@@ -82,7 +96,16 @@ export async function parseAuthorizationRequest(
   if (typeof clientId !== "string") {
     return { kind: "untrusted", reason: "unknownClient" };
   }
-  const client = await getClient(clientId, options);
+  // A document that cannot be fetched or read is as untrusted as a client
+  // nobody registered: its redirect addresses are unknown, so nothing may be
+  // sent to any of them.
+  let client: Awaited<ReturnType<typeof resolveClient>>;
+  try {
+    client = await resolveClient(clientId, origin, options);
+  } catch (error) {
+    if (!(error instanceof ClientMetadataError)) throw error;
+    return { kind: "untrusted", reason: "clientMetadata" };
+  }
   if (!client) return { kind: "untrusted", reason: "unknownClient" };
 
   const redirectUri = once("redirect_uri");
@@ -160,8 +183,9 @@ export async function parseAuthorizationRequest(
   return {
     kind: "ok",
     request: {
-      clientId: client.id,
+      clientId: client.clientId,
       clientName: client.name,
+      clientHost: client.verifiedHost,
       redirectUri,
       state,
       codeChallenge: challenge,
@@ -198,8 +222,8 @@ export function denialRedirect(
 }
 
 export class AuthorizationChoiceError extends Error {
-  readonly reason: "tooMany" | "notYourGroup";
-  constructor(reason: "tooMany" | "notYourGroup") {
+  readonly reason: "tooMany" | "notYourGroup" | "expired";
+  constructor(reason: "tooMany" | "notYourGroup" | "expired") {
     super(reason);
     this.name = "AuthorizationChoiceError";
     this.reason = reason;
@@ -220,7 +244,7 @@ export async function approveAuthorization(
   userId: string,
   choice: { readonly scope: TokenScope; readonly groupId: string | null },
   origin: string,
-  options: { db?: Database; now?: Date } = {},
+  options: MetadataOptions & { db?: Database } = {},
 ): Promise<string> {
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
@@ -250,10 +274,33 @@ export async function approveAuthorization(
     throw new AuthorizationChoiceError("tooMany");
   }
 
+  // A metadata document's client gets its row now, from the document as it
+  // reads at this moment — which is also the last chance to notice that the
+  // address the code is about to go to has left it.
+  let clientRowId = request.clientId;
+  if (isClientMetadataUrl(request.clientId)) {
+    let metadata: Awaited<ReturnType<typeof loadClientMetadata>>;
+    try {
+      metadata = await loadClientMetadata(request.clientId, origin, {
+        ...options,
+        now,
+      });
+    } catch (error) {
+      if (error instanceof ClientMetadataError) {
+        throw new AuthorizationChoiceError("expired");
+      }
+      throw error;
+    }
+    if (!redirectUriMatches(metadata.redirectUris, request.redirectUri)) {
+      throw new AuthorizationChoiceError("expired");
+    }
+    clientRowId = await storeMetadataClient(metadata, { db, now });
+  }
+
   const code = generateAuthorizationCode();
   await db.insert(agentCodes).values({
     codeHash: code.hash,
-    clientId: request.clientId,
+    clientId: clientRowId,
     userId,
     redirectUri: request.redirectUri,
     codeChallenge: request.codeChallenge,
@@ -262,7 +309,7 @@ export async function approveAuthorization(
     createdAt: now,
     expiresAt: new Date(now.getTime() + AUTHORIZATION_CODE_TTL_SECONDS * 1000),
   });
-  await touchClient(request.clientId, { db, now });
+  await touchClient(clientRowId, { db, now });
 
   return withParameters(request.redirectUri, {
     code: code.raw,

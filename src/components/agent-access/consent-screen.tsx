@@ -22,13 +22,18 @@ import type { TokenScope } from "@/modules/api-tokens/scope";
  * **Who is asking is the application's own claim.** The name was typed by
  * whatever registered it, so the screen says that in as many words and puts the
  * one thing a stranger cannot borrow — the address the answer will go to —
- * beside it. A server component and a plain HTML form: no script runs here,
+ * beside it. An application identified by a metadata document has a second
+ * such thing, the host its document is served from, and the screen names that
+ * host as what Balancia checked — while still calling the name a claim, and
+ * saying how little the check is worth when the answer goes to an app on this
+ * computer, which any local program could be. A server component and a plain HTML form: no script runs here,
  * so there is nothing for an injected one to hook into, and the decision is an
  * ordinary POST the browser can follow to any address, including the custom
  * scheme a desktop application listens on.
  */
 export async function ConsentScreen({
   clientName,
+  clientHost = null,
   redirectUri,
   account,
   groups,
@@ -36,6 +41,8 @@ export async function ConsentScreen({
   sealed,
 }: {
   clientName: string;
+  /** The host serving the application's metadata document; null if it registered. */
+  clientHost?: string | null;
   redirectUri: string;
   account: { name: string };
   groups: readonly { id: string; name: string }[];
@@ -51,7 +58,7 @@ export async function ConsentScreen({
         ? t("whereLocal", { host: where.label })
         : t("whereApp", { scheme: where.label });
   const canWrite = maxScope === "write";
-  const claim = impersonation(clientName, redirectUri);
+  const claim = impersonation(clientName, redirectUri, clientHost);
 
   return (
     <form
@@ -80,9 +87,23 @@ export async function ConsentScreen({
         className="space-y-1.5 rounded-xl bg-card p-3.5 text-card-foreground ring-1 ring-foreground/10"
       >
         <p className="text-sm font-medium break-words">{clientName}</p>
-        <p className="text-xs text-pretty text-muted-foreground">
-          {t("unverified")}
-        </p>
+        {clientHost === null ? (
+          <p className="text-xs text-pretty text-muted-foreground">
+            {t("unverified")}
+          </p>
+        ) : (
+          <p className="flex items-start gap-1.5 text-xs text-pretty break-words text-muted-foreground">
+            <ShieldCheck
+              aria-hidden="true"
+              className="mt-px size-3.5 shrink-0"
+            />
+            <span>
+              {where.kind === "web"
+                ? t("verified", { host: clientHost })
+                : t("verifiedLocal", { host: clientHost })}
+            </span>
+          </p>
+        )}
         <p className="text-xs text-pretty break-words">
           {t("returnTo", { where: returnTo })}
         </p>
@@ -103,7 +124,12 @@ export async function ConsentScreen({
             {t("impersonationTitle", { vendor: claim.claims })}
           </h2>
           <p className="text-xs text-pretty break-words">
-            {t("impersonation", { vendor: claim.claims, host: claim.host })}
+            {t(
+              claim.at === "document"
+                ? "impersonationDocument"
+                : "impersonation",
+              { vendor: claim.claims, host: claim.host },
+            )}
           </p>
         </section>
       )}
@@ -221,12 +247,18 @@ export async function ConsentProblem({
   reason,
 }: {
   reason:
-    "unknownClient" | "badRedirect" | "tooMany" | "notYourGroup" | "expired";
+    | "unknownClient"
+    | "badRedirect"
+    | "clientMetadata"
+    | "tooMany"
+    | "notYourGroup"
+    | "expired";
 }) {
   const t = await getTranslations("agentConsent");
   const sentence = {
     unknownClient: t("errorUnknownClient"),
     badRedirect: t("errorBadRedirect"),
+    clientMetadata: t("errorClientMetadata"),
     tooMany: t("errorTooMany"),
     notYourGroup: t("errorNotYourGroup"),
     expired: t("errorExpired"),

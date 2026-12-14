@@ -162,8 +162,9 @@ addresses never reaches:
   its answer slower than an unknown address's.
 - **Registration** is limited per client, per recipient and across the
   instance; **six-digit codes** per address; **API keys** per key; **AI
-  assistants** per connection, with the token endpoint per application and their
-  registration per address and across the instance.
+  assistants** per connection, with the token endpoint per application, their
+  registration per address and across the instance, and the fetching of a
+  client metadata document per requesting address.
 - **The client address** is read from the right of `X-Forwarded-For`, counting
   back `TRUSTED_PROXY_HOPS` proxies; everything left of that is the caller's to
   invent. An IPv6 client is counted by its /64, because a subscriber holds at
@@ -303,6 +304,24 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   (so a flood cannot lock real people out), the name it gives is sanitised and
   shown with the address the answer goes to and a statement that Balancia has
   not checked it, and registrations nobody allowed are swept after a week.
+- **An application may instead name itself by an HTTPS address** (a Client ID
+  Metadata Document, which MCP clients prefer), and Balancia fetches the JSON
+  there — the one request it makes to an address a stranger chose. The address
+  must be `https`, canonical, on a domain name rather than an IP literal, on the
+  default port, with a path and no query, fragment or credentials. The name is
+  resolved and every address it answers with is judged as numbers: private,
+  loopback, link-local, CGNAT, multicast, unspecified, the IPv4 forms of those
+  carried in IPv6, and cloud metadata services are refused. The judging is the
+  socket's own lookup, so the address connected to is the address checked and a
+  rebinding name has no second answer to give. No redirects, five seconds, five
+  kilobytes counted as they arrive, JSON only, no cookies or credentials sent.
+  Fetches are rate limited per requesting address and cached (the document's
+  `Cache-Control` between one minute and six hours, in a bounded in-memory
+  cache); failures and invalid documents are never cached. The document's
+  `client_id` must equal its address exactly, its redirect addresses pass the
+  registration rules, and a document that asks for a client secret or any token
+  endpoint method other than `none` is refused. The guard is
+  `src/lib/security/outbound-guard.ts`, shared with cloud backup.
 - **A request Balancia cannot use is shown to the person, not redirected.** An
   unregistered or mismatched address never redirects anywhere, and neither does a
   malformed request to a registered one: with open registration that address is a
@@ -360,8 +379,12 @@ and the sign-in is built to the current MCP and OAuth security guidance.
 - **A name on the consent screen is a claim, and one is checked.** An
   application that calls itself Claude or ChatGPT — spelled with a Cyrillic
   letter or a digit for one of its own included — while sending the answer
-  somewhere that is not that vendor's own address is told so, in red, above the
-  buttons.
+  somewhere that is not that vendor's own address, or whose metadata document is
+  published on a host that is not that vendor's, is told so, in red, above the
+  buttons. For a metadata-document client the screen names the host it checked
+  and still calls the name a claim; when the answer goes to an app on the
+  person's own computer it says the check proves little, since any local
+  program could present the same document.
 - **Views drawn by an assistant's app are sandboxed, and member text in them
   stays text.** The two MCP Apps views (`src/app/mcp/apps/`) are fixed HTML
   documents served as `ui://` resources through the same gate as a tool call;
