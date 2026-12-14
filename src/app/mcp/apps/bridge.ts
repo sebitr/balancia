@@ -33,8 +33,16 @@ import "server-only";
  *  - **Text is text.** `el` sets `textContent` and nothing else; there is no
  *    `innerHTML` in either view, and `views.test.ts` fails if one appears.
  *
+ *  - **Every word is the reader's language's.** The document carries the
+ *    view's messages for each shipped language (`MESSAGES`, from
+ *    `messages.ts`) and the formatter for them (`FORMAT_SCRIPT`), both ahead
+ *    of this script. The host's locale picks the language — in full or by its
+ *    primary subtag, English otherwise — and a change of locale redraws.
+ *    Figures keep the host's full locale, region and all.
+ *
  * It exposes to the view that follows it, in the same function: `el`,
- * `person`, `initial`, `money`, `NBSP`, `root` and `start(render)`.
+ * `person`, `initial`, `money`, `NBSP`, `root`, `t(id, values)`,
+ * `say(tag, className, id, values)` and `start(render)`.
  * `render(data, api)` is called with the
  * tool's `structuredContent` — never the text block — whenever a result
  * arrives.
@@ -45,6 +53,7 @@ var nextId = 1;
 var pending = {};
 var caps = {};
 var locale;
+var lang = "en";
 var root = document.getElementById("view");
 
 function el(tag, className, text) {
@@ -56,6 +65,29 @@ function el(tag, className, text) {
 
 var NBSP = String.fromCharCode(160);
 
+function parts(id, values) {
+  var table = MESSAGES[lang] || MESSAGES.en;
+  var message = Object.prototype.hasOwnProperty.call(table, id) ? table[id] : MESSAGES.en[id];
+  return icuParts(message === undefined ? id : message, values || {}, lang, locale || lang);
+}
+
+// A message as a string, for textContent.
+function t(id, values) {
+  return parts(id, values).map(function (part) {
+    return typeof part === "string" ? part : part.value;
+  }).join("");
+}
+
+// A message as an element whose arguments are names: each its own span, as a
+// text node like every other.
+function say(tag, className, id, values) {
+  var node = el(tag, className);
+  parts(id, values).forEach(function (part) {
+    node.appendChild(typeof part === "string" ? document.createTextNode(part) : el("span", "name", part.value));
+  });
+  return node;
+}
+
 function initial(name) {
   var first = Array.from(String(name).trim())[0];
   return first ? first.toUpperCase() : "?";
@@ -65,7 +97,7 @@ function person(name, isYou, payer) {
   var who = el("span", "who");
   who.appendChild(el("span", payer ? "av payer" : "av", initial(name)));
   who.appendChild(el("span", "name", name));
-  if (isYou) who.appendChild(el("span", "you", "you"));
+  if (isYou) who.appendChild(el("span", "you", t("you")));
   return who;
 }
 
@@ -96,6 +128,8 @@ function applyContext(context) {
     } catch (error) {
       locale = undefined;
     }
+    lang = chooseLanguage(locale, Object.keys(MESSAGES));
+    document.documentElement.lang = lang;
   }
 }
 
@@ -143,7 +177,7 @@ function start(render) {
     while (root.firstChild) root.removeChild(root.firstChild);
     var data = result.structuredContent;
     if (result.isError || !data || typeof data !== "object") {
-      root.appendChild(el("p", "empty", "Nothing to show here: the assistant has the details."));
+      root.appendChild(el("p", "empty", t("nothingToShow")));
     } else {
       render(data, api);
     }
