@@ -246,9 +246,7 @@ export type WholeExport = SnapshotInput & {
     defaultSplit: NonNullable<SnapshotInput["group"]["defaultSplit"]>;
   };
   expenses: (SnapshotInput["expenses"][number] & {
-    attachments: NonNullable<
-      SnapshotInput["expenses"][number]["attachments"]
-    >;
+    attachments: NonNullable<SnapshotInput["expenses"][number]["attachments"]>;
   })[];
   recurringExpenses: (NonNullable<
     SnapshotInput["recurringExpenses"]
