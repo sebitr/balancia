@@ -10,12 +10,14 @@ are two surfaces, and only one of them needs configuring:
 
 ## What raises one
 
-| Event                                       | Who is told                                    |
-| ------------------------------------------- | ---------------------------------------------- |
-| An expense is added, edited or deleted      | Everyone who paid for it or owes a share of it |
-| A repayment is recorded, changed or deleted | The two people it is between                   |
-| A recurring expense is generated            | Everyone in the generated split                |
-| An import finishes                          | The person who started it                      |
+| Event                                       | Who is told                                     |
+| ------------------------------------------- | ----------------------------------------------- |
+| An expense is added, edited or deleted      | Everyone who paid for it or owes a share of it  |
+| A repayment is recorded, changed or deleted | The two people it is between                    |
+| A recurring expense is generated            | Everyone in the generated split                 |
+| An import finishes                          | The person who started it                       |
+| Somebody picks you from a group you share   | You: a request to take a seat, Accept/Not me    |
+| You answer such a request with Not me       | Whoever sent it, if they are still in the group |
 
 Three rules apply to all of them:
 
@@ -55,6 +57,42 @@ written, rather than hiding one that already exists — so a quietened group
 leaves nothing behind to read later, and nothing accumulates for the moment a
 snooze lifts. The settings screen lists only the mutes: a decision that undoes
 itself tomorrow morning does not belong beside a switch.
+
+### A request to take a seat
+
+Adding a person on the People screen, in an entry's split or on the new-group
+sheet offers "From your groups": account holders the reader shares an open
+group with now (`src/modules/groups/known-people.ts`, and
+[design/people-across-groups.md](design/people-across-groups.md) §4 C). Picking
+one makes the seat at once — expenses can name it straight away — and writes an
+`invitation.received` notification to that account. The seat is theirs only
+when they press **Accept**; **Not me** leaves it a plain name in the group and
+writes `invitation.declined` to whoever asked.
+
+Four things set these two apart from every other row:
+
+- **The request on screen is read from the invitation, not from the
+  notification.** The inbox draws a "Waiting for your answer" card for every
+  live request (`listSeatRequests`), with Accept and Not me on it, and leaves the
+  notification row out of the list below: that row exists for the badge and the
+  lock screen. A request that has gone by any road — withdrawn with Undo, the
+  seat removed, a personal link made over it — takes its row with it, so the
+  badge never counts something with no card.
+- **No money before Accept.** The card and the push say the group, who asked
+  and the seat's name. A request can reach the wrong account, and a group's
+  balances are not a stranger's to read; the balance is on the group's own
+  screens once the reader is in it.
+- **No switch.** Both are the `invitations` category, which has no toggle in
+  settings: switching it off would take away the only way to answer. A muted
+  group still mutes the answer to a request sent from it.
+- **Pushed by the sweep, not at once.** Both gestures that write one carry an
+  Undo for eight seconds, and an undone request or an undone Not me deletes its
+  row. So neither is handed to the queue when it is written; the sweep pushes
+  it once it is two minutes old (`SWEEP_DELAY_MS`), which is the next five-minute
+  run after that. The in-app card and badge are immediate.
+
+The native client's `/api/notifications` leaves both kinds out, list and
+unread count alike, until it has a screen with Accept and Not me on it.
 
 ## The inbox
 

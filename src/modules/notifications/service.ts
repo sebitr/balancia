@@ -6,6 +6,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  notInArray,
   or,
   sql,
 } from "drizzle-orm";
@@ -23,6 +24,7 @@ import { publish, QUEUES } from "@/lib/jobs/queue";
 import {
   CATEGORY_BY_TYPE,
   DEFAULT_PREFERENCES,
+  isSwitchable,
   type NotificationEntry,
   type NotificationPayload,
   type NotificationPreferences,
@@ -155,6 +157,8 @@ async function resolveRecipients(
 
   return userIds.filter((userId) => {
     if (mutedUsers.has(userId)) return false;
+    // A category with no switch is always on.
+    if (!isSwitchable(category)) return true;
     // No row yet means every category is on.
     return (preferenceByUser.get(userId) ?? DEFAULT_PREFERENCES)[category];
   });
@@ -222,6 +226,8 @@ export async function dispatchNotifications(
 export interface ListNotificationsOptions {
   readonly limit?: number;
   readonly before?: Date;
+  /** Types this reader's client does not know how to draw. */
+  readonly excludeTypes?: readonly NotificationType[];
   readonly db?: Database;
 }
 
@@ -246,12 +252,15 @@ export async function listNotifications(
     })
     .from(notifications)
     .where(
-      options.before
-        ? and(
-            eq(notifications.userId, userId),
-            sql`${notifications.createdAt} < ${options.before}`,
-          )
-        : eq(notifications.userId, userId),
+      and(
+        eq(notifications.userId, userId),
+        options.before
+          ? sql`${notifications.createdAt} < ${options.before}`
+          : undefined,
+        options.excludeTypes?.length
+          ? notInArray(notifications.type, [...options.excludeTypes])
+          : undefined,
+      ),
     )
     .orderBy(desc(notifications.createdAt))
     .limit(options.limit ?? 50);
@@ -357,13 +366,24 @@ export async function listInbox(
 /** How many unread notifications the badge should show. */
 export async function countUnread(
   userId: string,
-  options: { db?: Database } = {},
+  options: {
+    db?: Database;
+    excludeTypes?: readonly NotificationType[];
+  } = {},
 ): Promise<number> {
   const db = options.db ?? getDb();
   const [row] = await db
     .select({ count: sql<number>`count(*)::int` })
     .from(notifications)
-    .where(and(eq(notifications.userId, userId), isNull(notifications.readAt)));
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        isNull(notifications.readAt),
+        options.excludeTypes?.length
+          ? notInArray(notifications.type, [...options.excludeTypes])
+          : undefined,
+      ),
+    );
   return row?.count ?? 0;
 }
 

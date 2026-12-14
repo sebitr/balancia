@@ -2274,6 +2274,11 @@
     "identity": {
       "title": "Ton e-mail, et un geste",
       "signInTitle": "Content de te revoir",
+      "coldTitle": "Ton nom, ton e-mail, et un geste",
+      "haveAccount": "Tu as déjà un compte ?",
+      "signIn": "Se connecter",
+      "startGroup": "Créer un groupe sans compte",
+      "startGroupNote": "Juste un prénom et un groupe, gardés dans ce navigateur.",
       "sub": "Aucun mot de passe à inventer, aucun champ de confirmation à retaper.",
       "sentSub": "On a envoyé six chiffres à {email}.",
       "emailLabel": "Adresse e-mail",
@@ -2929,7 +2934,8 @@
       "positionYouOwe": "tu dois <figure>{amount}</figure>",
       "footer": "{people, plural, one {# personne} other {# personnes}}{unclaimed, plural, =0 {} one { · # personne n’a pas encore de compte} other { · # personnes n’ont pas encore de compte}}",
       "footerCurrencies": "Payé et part en {currency} · {others} sur la page de chaque personne"
-    }
+    },
+    "invitedWaiting": "Invitation envoyée · {name} n’a pas encore répondu"
   },
   "memberStats": {
     "badgeYou": "Toi",
@@ -3408,7 +3414,10 @@
     "apiTokenNameRequired": "Donne un nom à cette clé.",
     "apiTokenNameTooLong": "Ce nom est trop long.",
     "apiTokenLimit": "Tu as autant de clés d’API qu’un compte peut en détenir. Révoque-en une d’abord.",
-    "seriesEndsBeforeNext": "Cette série s’arrêterait avant la prochaine date qu’elle pourrait ajouter. Repousse sa fin, ou retire-la."
+    "seriesEndsBeforeNext": "Cette série s’arrêterait avant la prochaine date qu’elle pourrait ajouter. Repousse sa fin, ou retire-la.",
+    "personNotKnown": "Tu ne peux choisir que quelqu’un avec qui tu es dans un groupe en ce moment.",
+    "personAlreadyInGroup": "Cette personne est déjà dans ce groupe, ou a déjà été sollicitée.",
+    "requestGone": "Cette demande n’attend plus de réponse."
   },
   "serverValidation": {
     "checkForm": "Vérifie le formulaire.",
@@ -3433,7 +3442,9 @@
     "settlementDeletedOutgoing": "{actor} a supprimé ton remboursement à {counterpart}",
     "recurringGenerated": "Ajout automatique : {description}",
     "importCompleted": "Import terminé : {imported} ajoutées, {skipped} ignorées, {failed} en échec",
-    "reminderTitle": "{amount} à régler pour {group}"
+    "reminderTitle": "{amount} à régler pour {group}",
+    "invitationReceived": "{actor} t’ajoute à {group}",
+    "invitationDeclined": "{name} indique que l’invitation à {group} ne lui était pas destinée"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -3488,7 +3499,18 @@
     "ageNow": "à l’instant",
     "ageMinutes": "{count} min",
     "ageHours": "{count} h",
-    "ageDays": "{count} j"
+    "ageDays": "{count} j",
+    "waitingForYou": "En attente de ta réponse",
+    "requestTitle": "{actor} t’ajoute à {group}",
+    "requestSentBy": "Envoyée par {actor} · sous le nom {name}",
+    "requestBody": "Accepter ajoute {group} et ta place dans ce groupe à ton compte. Tu vois ses dépenses et ton solde une fois dedans.",
+    "accept": "Accepter",
+    "notMe": "Ce n’est pas moi",
+    "accepted": "Tu es dans {group}",
+    "acceptedEntries": "{count, plural, =0 {Ta place est à toi maintenant.} one {# dépense était déjà à ton nom. Elle est à toi maintenant.} other {# dépenses étaient déjà à ton nom. Elles sont à toi maintenant.}}",
+    "declined": "{actor} saura que ce n’est pas toi",
+    "declinedBody": "Rien dans {group} n’a été lié à ton compte.",
+    "requestFailed": "Impossible de répondre à cette demande. Elle a peut-être été retirée."
   },
   "notificationSettings": {
     "categoriesTitle": "Préviens-moi de",
@@ -4688,5 +4710,14 @@
     "notNow": "Plus tard",
     "broughtIn": "{count, plural, one {# groupe est dans ton compte} other {# groupes sont dans ton compte}}",
     "broughtInBody": "{count, plural, one {Retrouve-le sur tous les appareils où tu te connectes.} other {Retrouve-les sur tous les appareils où tu te connectes.}}"
+  },
+  "knownPeople": {
+    "fromYourGroups": "De tes groupes",
+    "inGroups": "dans {groups}",
+    "hint": "Les personnes avec un compte dans un groupe où tu es en ce moment. Ou tape un nouveau nom.",
+    "addAsNew": "Ajouter « {name} » comme nouvelle personne",
+    "added": "{name} est dans le groupe — en attente de sa réponse",
+    "askedOnCreate": "Sollicité·e dans l’appli une fois le groupe créé",
+    "failed": "Cette personne n’a pas pu être ajoutée."
   }
 }

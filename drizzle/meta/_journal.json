@@ -295,6 +295,13 @@
       "when": 1791581858011,
       "tag": "0041_agent_access",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797250661467,
+      "tag": "0042_known_person_requests",
+      "breakpoints": true
     }
   ]
 }

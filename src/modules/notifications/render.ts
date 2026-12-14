@@ -140,6 +140,13 @@ function urlFor(entry: NotificationEntry): string {
     // about and the one screen that can do something about it.
     case "reminder.received":
       return group;
+    // A request is answered on the inbox, where its Accept and Not me are; the
+    // group itself is not the reader's to open until they accept.
+    case "invitation.received":
+      return "/notifications";
+    // The seat that stays a plain name, on the screen that lists it.
+    case "invitation.declined":
+      return `${group}/members`;
   }
 }
 
@@ -334,6 +341,31 @@ export function renderNotification(
         // One outstanding nudge per group: a second reminder replaces the
         // first on the lock screen rather than stacking beside it.
         tag: `reminder:${entry.groupId}`,
+      });
+
+    // No amount on either, by design: see `InvitationPayload`.
+    case "invitation":
+      return line({
+        title,
+        sentence: t("invitationReceived", {
+          actor,
+          group: payload.groupName,
+        }),
+        amount: null,
+        url,
+        tag,
+      });
+
+    case "invitationDeclined":
+      return line({
+        title,
+        sentence: t("invitationDeclined", {
+          name: payload.seatName,
+          group: payload.groupName,
+        }),
+        amount: null,
+        url,
+        tag,
       });
   }
 }

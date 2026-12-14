@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -101,12 +101,19 @@ export function NotificationList({
   archived,
   now,
   quiet: initialQuiet,
+  requests = null,
 }: {
   items: readonly InboxRow[];
   archived: readonly ArchivedRow[];
   /** Pinned by the server render, so every relative time agrees with the markup. */
   now: string;
   quiet: readonly QuietGroup[];
+  /**
+   * Requests waiting for the reader's answer (`SeatRequests`), drawn under
+   * the heading and above the rows: they are not news to filter, but a
+   * question to answer, and stay put whatever the filter says.
+   */
+  requests?: ReactNode;
 }) {
   const t = useTranslations("notificationsPage");
   const tCommon = useTranslations("common");
@@ -336,6 +343,8 @@ export function NotificationList({
           </Link>
         </div>
       </div>
+
+      {requests}
 
       <div
         role="group"

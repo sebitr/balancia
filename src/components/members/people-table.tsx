@@ -294,11 +294,13 @@ function PersonTableRow({
     ? tt("you")
     : person.access === "account"
       ? person.email
-      : person.access === "link" && person.link
-        ? person.link.lastUsedAt
-          ? t("metaNoAccountJoined")
-          : t("metaNoAccountInvited")
-        : t("metaNoAccount");
+      : person.awaitingAnswer
+        ? t("invitedWaiting", { name: person.name })
+        : person.access === "link" && person.link
+          ? person.link.lastUsedAt
+            ? t("metaNoAccountJoined")
+            : t("metaNoAccountInvited")
+          : t("metaNoAccount");
 
   const figures = ledger?.figures[person.id] ?? { paid: "0", share: "0" };
 

@@ -15,6 +15,12 @@ import { PinnedActions, PinnedBody } from "./entry-sheet";
 import { MemberAvatar, MemberPill, type EntryMember } from "./pills";
 import type { SplitNote } from "./split-notes";
 import { hasNoShare, remainingCandidate, stepShare } from "./split-shortcuts";
+import {
+  KnownPeopleList,
+  matchKnownPeople,
+  useKnownPeople,
+  type KnownPerson,
+} from "@/components/members/known-people";
 
 /**
  * Correcting who put the money in, and how it divides.
@@ -82,6 +88,7 @@ export function SplitSheet({
   alwaysSplit,
   onAlwaysSplitChange,
   onAddGuest,
+  addKnown,
   several = false,
   onSeveralChange,
   payerAmounts,
@@ -146,6 +153,16 @@ export function SplitSheet({
    * only reason the row would not be there.
    */
   onAddGuest?: (name: string) => Promise<void>;
+  /**
+   * Picking somebody from the reader's other groups instead of typing them
+   * (board C1): a seat and a request to their account, in the split at once.
+   * The group is named so the list can be asked for; the server answers with
+   * nobody for a reader who may not send requests here.
+   */
+  addKnown?: {
+    readonly groupId: string;
+    readonly onAdd: (person: KnownPerson) => Promise<void>;
+  };
   /**
    * Whether more than one person put the money in.
    *
@@ -414,7 +431,11 @@ export function SplitSheet({
            * write.
            */}
           {onAddGuest && (
-            <AddGuestPill onAdd={onAddGuest} label={t("addSomeone")} />
+            <AddGuestPill
+              onAdd={onAddGuest}
+              addKnown={addKnown}
+              label={t("addSomeone")}
+            />
           )}
         </div>
       </section>
@@ -818,14 +839,36 @@ function StepButton({
  */
 function AddGuestPill({
   onAdd,
+  addKnown,
   label,
 }: {
   onAdd: (name: string) => Promise<void>;
+  addKnown?: {
+    readonly groupId: string;
+    readonly onAdd: (person: KnownPerson) => Promise<void>;
+  };
   label: string;
 }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
+  const known = useKnownPeople(
+    addKnown?.groupId ?? null,
+    open && Boolean(addKnown),
+  );
+  const matches = addKnown ? matchKnownPeople(known, name) : [];
+
+  const pick = async (person: KnownPerson) => {
+    if (!addKnown || saving) return;
+    setSaving(true);
+    try {
+      await addKnown.onAdd(person);
+      setName("");
+      setOpen(false);
+    } finally {
+      setSaving(false);
+    }
+  };
 
   if (!open) {
     return (
@@ -860,7 +903,7 @@ function AddGuestPill({
     }
   };
 
-  return (
+  const field = (
     <span className="inline-flex items-center gap-1.5">
       <Input
         autoFocus
@@ -891,5 +934,22 @@ function AddGuestPill({
         <Check aria-hidden="true" className="size-4" />
       </button>
     </span>
+  );
+
+  if (matches.length === 0) return field;
+
+  // The pills wrap; the list takes a line of its own under the field, so it
+  // reads as the field's answer rather than as more people in the split.
+  return (
+    <>
+      {field}
+      <KnownPeopleList
+        people={matches}
+        query={name}
+        disabled={saving}
+        onPick={(person) => void pick(person)}
+        className="basis-full"
+      />
+    </>
   );
 }

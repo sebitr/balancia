@@ -2523,7 +2523,8 @@
       "positionYouOwe": "<figure>{amount}</figure> schuldest du",
       "footer": "{people, plural, one {# Person} other {# Personen}}{unclaimed, plural, =0 {} one { · # Person hat noch kein Konto} other { · # Personen haben noch kein Konto}}",
       "footerCurrencies": "Bezahlt und Anteil in {currency} · {others} auf jeder Personenseite"
-    }
+    },
+    "invitedWaiting": "Eingeladen · wartet auf {name}"
   },
   "memberStats": {
     "badgeYou": "Du",
@@ -3022,7 +3023,10 @@
     "apiTokenNameRequired": "Gib diesem Schlüssel einen Namen.",
     "apiTokenNameTooLong": "Dieser Name ist zu lang.",
     "apiTokenLimit": "Dein Konto hat bereits die maximal zulässige Anzahl an API-Schlüsseln. Widerrufe zuerst einen.",
-    "seriesEndsBeforeNext": "Diese Serie würde vor dem nächsten möglichen Eintrag enden. Lege ein späteres Enddatum fest oder entferne es."
+    "seriesEndsBeforeNext": "Diese Serie würde vor dem nächsten möglichen Eintrag enden. Lege ein späteres Enddatum fest oder entferne es.",
+    "personNotKnown": "Du kannst nur jemanden auswählen, mit dem du gerade in einer Gruppe bist.",
+    "personAlreadyInGroup": "Diese Person ist schon in dieser Gruppe oder wurde bereits gefragt.",
+    "requestGone": "Diese Anfrage wartet nicht mehr auf eine Antwort."
   },
   "serverValidation": {
     "checkForm": "Überprüfe das Formular.",
@@ -3049,7 +3053,9 @@
     "settlementUpdatedIncoming": "{actor} hat eine Rückzahlung an dich geändert",
     "settlementUpdatedOutgoing": "{actor} hat deine Rückzahlung an {counterpart} geändert",
     "settlementDeletedIncoming": "{actor} hat eine Rückzahlung an dich entfernt",
-    "settlementDeletedOutgoing": "{actor} hat deine Rückzahlung an {counterpart} entfernt"
+    "settlementDeletedOutgoing": "{actor} hat deine Rückzahlung an {counterpart} entfernt",
+    "invitationReceived": "{actor} hat dich zu {group} hinzugefügt",
+    "invitationDeclined": "{name} sagt, die Einladung zu {group} war nicht für sie"
   },
   "notificationsPage": {
     "metaTitle": "Benachrichtigungen",
@@ -3109,7 +3115,18 @@
     "ageDays": "{count} T.",
     "summary": "{count, plural, =0 {Nichts ungelesen} other {# ungelesen}} · Neuigkeiten aus deinen Gruppen",
     "dismissNamed": "„{row}“ ausblenden",
-    "reminderFrom": "{name} hat dir eine Erinnerung gesendet"
+    "reminderFrom": "{name} hat dir eine Erinnerung gesendet",
+    "waitingForYou": "Wartet auf deine Antwort",
+    "requestTitle": "{actor} hat dich zu {group} hinzugefügt",
+    "requestSentBy": "Gesendet von {actor} · als {name}",
+    "requestBody": "Wenn du annimmst, kommen {group} und dein Platz darin in dein Konto. Ausgaben und Saldo siehst du, sobald du dabei bist.",
+    "accept": "Annehmen",
+    "notMe": "Nicht ich",
+    "accepted": "Du bist in {group}",
+    "acceptedEntries": "{count, plural, =0 {Dein Platz gehört jetzt dir.} one {# Ausgabe stand schon unter deinem Namen. Sie gehört jetzt dir.} other {# Ausgaben standen schon unter deinem Namen. Sie gehören jetzt dir.}}",
+    "declined": "{actor} erfährt, dass du es nicht bist",
+    "declinedBody": "In {group} wurde nichts mit deinem Konto verknüpft.",
+    "requestFailed": "Diese Anfrage konnte nicht beantwortet werden. Vielleicht wurde sie zurückgezogen."
   },
   "notificationSettings": {
     "categoriesTitle": "Benachrichtigungen zu",
@@ -4233,6 +4250,11 @@
     "identity": {
       "title": "Deine E-Mail-Adresse – und ein Tippen",
       "signInTitle": "Willkommen zurück",
+      "coldTitle": "Dein Name, deine E-Mail-Adresse – und ein Tippen",
+      "haveAccount": "Du hast schon ein Konto?",
+      "signIn": "Anmelden",
+      "startGroup": "Gruppe ohne Konto erstellen",
+      "startGroupNote": "Nur ein Name und eine Gruppe – in diesem Browser gespeichert.",
       "sub": "Kein Passwort, das du dir ausdenken musst, und kein Bestätigungsfeld zum erneuten Ausfüllen.",
       "sentSub": "Wir haben einen sechsstelligen Code an {email} gesendet.",
       "emailLabel": "E-Mail-Adresse",
@@ -5028,5 +5050,14 @@
     "notNow": "Später",
     "broughtIn": "{count, plural, one {# Gruppe ist in deinem Konto} other {# Gruppen sind in deinem Konto}}",
     "broughtInBody": "{count, plural, one {Öffne sie auf jedem Gerät, auf dem du dich anmeldest.} other {Öffne sie auf jedem Gerät, auf dem du dich anmeldest.}}"
+  },
+  "knownPeople": {
+    "fromYourGroups": "Aus deinen Gruppen",
+    "inGroups": "in {groups}",
+    "hint": "Personen mit Konto in einer Gruppe, in der du gerade bist. Oder tippe einen neuen Namen.",
+    "addAsNew": "„{name}“ als neue Person hinzufügen",
+    "added": "{name} hinzugefügt – wartet auf Antwort",
+    "askedOnCreate": "Wird in der App gefragt, sobald die Gruppe existiert",
+    "failed": "Diese Person konnte nicht hinzugefügt werden."
   }
 }

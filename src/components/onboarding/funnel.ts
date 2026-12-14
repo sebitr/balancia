@@ -4,22 +4,34 @@ import { countPageEvent, type PageEvent } from "@/lib/analytics/events";
 import type { Arrival, ScreenId } from "./route";
 
 /**
- * The two screens of a cold arrival that mean something happened, and what
+ * What the funnel can be told: a screen reached, or one of the two moments
+ * that are not screens.
+ *
+ * `left` is the flow handing over to a group or the dashboard. `signedUp` is
+ * a cold arrival's account coming into being, named: the identity screen is
+ * both where it happens and the last screen of that route, so there is no
+ * screen after the credential left to count it by — the flow says it, once,
+ * just before it leaves for the create sheet.
+ */
+export type FunnelStep = ScreenId | "left" | "signedUp";
+
+/**
+ * The two moments of a cold arrival that mean something happened, and what
  * each one means.
  *
- * `profile` is the screen after the credential: reaching it is having an
- * account. `groupLink` is the end of the other road — no account, a group
- * named, its link in hand. Both are counted for the project's own funnel as
- * well as the operator's, because "how many people who found Balancia ended
- * up with an account" is the one number the public pages exist to move, and
- * no page view can say it: the whole flow is one address.
+ * `signedUp` is having an account. `groupLink` is the end of the other road —
+ * no account, a group named, its link in hand. Both are counted for the
+ * project's own funnel as well as the operator's, because "how many people
+ * who found Balancia ended up with an account" is the one number the public
+ * pages exist to move, and no page view can say it: the whole flow is one
+ * address.
  *
  * Cold only. Every other arrival came through an invitation, whose address
  * carries a token — the tracker is not on those pages, and the bridge would
  * drop anything sent from one.
  */
-const MILESTONES: Partial<Record<ScreenId | "left", PageEvent>> = {
-  profile: { name: "signup-completed" },
+const MILESTONES: Partial<Record<FunnelStep, PageEvent>> = {
+  signedUp: { name: "signup-completed" },
   groupLink: { name: "guest-group-started" },
 };
 
@@ -36,10 +48,7 @@ const counted = new Set<string>();
  * the answer or hears about a failure. A screen that could not be counted is
  * still a screen.
  */
-export function recordOnboardingStep(
-  arrival: Arrival,
-  step: ScreenId | "left",
-): void {
+export function recordOnboardingStep(arrival: Arrival, step: FunnelStep): void {
   if (typeof window === "undefined") return;
 
   const milestone = arrival === "cold" ? MILESTONES[step] : undefined;

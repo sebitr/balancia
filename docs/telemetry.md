@@ -462,8 +462,9 @@ The onboarding funnel is `balancia_onboarding_steps_total`. The flow between
 arriving and standing on a group is one URL, so page views cannot see it; this
 counts each screen as it is reached — `welcome`, `identity`, `profile`,
 `arrival`, `checklist` and the rest of `src/components/onboarding/route.ts` —
-and `left` when the flow hands over to a group or the dashboard, split by how
-the person arrived. Read it alongside `balancia_server_action_total`, where
+`signedUp` when a cold arrival's account comes into being (it opens and ends
+on `identity`, so no later screen can say it), and `left` when the flow hands
+over to a group or the dashboard, split by how the person arrived. Read it alongside `balancia_server_action_total`, where
 `auth.startCodeSignup`, `auth.verifySignupCode`, `join.withAccount` and
 `join.asGuest` say which of those screens ended in a commit and which in a
 refusal. Both labels are literals from the route table; nothing about who was

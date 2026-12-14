@@ -45,9 +45,30 @@ export const guestInvitations = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }),
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
     revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    /**
+     * The account this invitation asks, when it asks one.
+     *
+     * Null is the personal link: a bearer token, shown once, that opens the
+     * seat to whoever holds it. Set, it is a request made by picking somebody
+     * the inviter already shares a group with (`addKnownPerson`). Its token is
+     * never shown to anybody — it is minted only because the column demands
+     * one — and the seat it reserves becomes this account's only when this
+     * account presses Accept (`acceptInvitationFor`). Nothing else links it.
+     */
+    invitedUserId: uuid("invited_user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    /**
+     * When the invited account answered "Not me". The row is revoked at the
+     * same moment; this is what tells a refusal from a withdrawal, and what
+     * lets the refusal be taken back while its toast is on screen.
+     */
+    declinedAt: timestamp("declined_at", { withTimezone: true }),
   },
   (table) => [
     uniqueIndex("guest_invitations_token_hash_unique").on(table.tokenHash),
+    // The reader's own pending requests, read by the notifications screen.
+    index("guest_invitations_invited_user_idx").on(table.invitedUserId),
     index("guest_invitations_group_idx").on(table.groupId),
     // At most one live invitation per participant; regenerating revokes the old one.
     uniqueIndex("guest_invitations_active_participant_unique")

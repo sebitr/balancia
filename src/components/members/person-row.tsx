@@ -197,11 +197,13 @@ export function PersonRow({
   const meta =
     person.access === "account"
       ? person.email
-      : person.access === "link" && person.link
-        ? person.link.lastUsedAt
-          ? t("metaNoAccountJoined")
-          : t("metaNoAccountInvited")
-        : t("metaNoAccount");
+      : person.awaitingAnswer
+        ? t("invitedWaiting", { name: person.name })
+        : person.access === "link" && person.link
+          ? person.link.lastUsedAt
+            ? t("metaNoAccountJoined")
+            : t("metaNoAccountInvited")
+          : t("metaNoAccount");
 
   const summary = (
     <>
@@ -226,7 +228,7 @@ export function PersonRow({
               {t("guest")}
             </Pill>
           )}
-          {person.access === "none" && (
+          {person.access === "none" && !person.awaitingAnswer && (
             <Pill tone="outline">{t("noAccess")}</Pill>
           )}
         </span>
