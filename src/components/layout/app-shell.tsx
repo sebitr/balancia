@@ -9,7 +9,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NotificationRefresh } from "@/components/notifications/notification-refresh";
 import { Screen } from "@/components/motion/screen";
 import { DemoBanner } from "@/components/demo/demo-banner";
-import { AppSidebar } from "./app-sidebar";
+import { AppSidebar, type GuestDeviceGroup } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
 import { NarrowWindowHint } from "./narrow-window-hint";
 import { RefreshOnReturn } from "./refresh-on-return";
@@ -77,6 +77,7 @@ export function AppShell({
   sidebarAdd,
   sidebarCollapsed = false,
   narrow = false,
+  guestDeviceGroups,
 }: {
   children: ReactNode;
   actor: {
@@ -107,6 +108,11 @@ export function AppShell({
    * which group first; see `sidebar-group-add.tsx`.
    */
   sidebarAdd?: ReactNode;
+  /**
+   * For a guest whose browser holds seats in two or more groups, every one of
+   * them, for the sidebar's "On this device"; see `AppSidebar`.
+   */
+  guestDeviceGroups?: readonly GuestDeviceGroup[];
   /** Whether this device keeps the sidebar folded; see `sidebar-state.ts`. */
   sidebarCollapsed?: boolean;
   /**
@@ -156,6 +162,7 @@ export function AppShell({
         actor={actor}
         group={group}
         add={sidebarAdd}
+        deviceGroups={actor.isGuest ? guestDeviceGroups : undefined}
         notifications={
           actor.isGuest ? undefined : <NotificationBell variant="sidebar" />
         }

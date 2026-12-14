@@ -48,7 +48,9 @@
     "sidebarGroups": "Gruppen",
     "sidebarNoGroups": "Noch keine Gruppen. Sobald du eine Gruppe erstellst oder ihr beitrittst, siehst du hier, was du noch zahlen musst oder zurückbekommst.",
     "sidebarKeepGroup": "Zugriff auf {group} behalten",
-    "sidebarGuestNote": "Dein Zugriff ist nur in diesem Browser gespeichert."
+    "sidebarGuestNote": "Dein Zugriff ist nur in diesem Browser gespeichert.",
+    "guestGroups": "Deine Gruppen auf diesem Gerät",
+    "sidebarOnThisDevice": "Auf diesem Gerät"
   },
   "theme": {
     "toggle": "",
@@ -2185,8 +2187,7 @@
     "signIn": "Einloggen",
     "createAccount": "Konto erstellen",
     "arrived": "Du bist in {group}",
-    "othersStay": "{count, plural, one {{groups} bleibt ebenfalls auf diesem Gerät.} other {{groups} bleiben ebenfalls auf diesem Gerät.}}",
-    "seeAll": "Deine Gruppen auf diesem Gerät ({count})"
+    "othersStay": "{count, plural, one {{groups} bleibt ebenfalls auf diesem Gerät.} other {{groups} bleiben ebenfalls auf diesem Gerät.}}"
   },
   "registerDone": {
     "metaTitle": "Konto erstellt",

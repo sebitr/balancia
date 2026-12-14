@@ -48,7 +48,9 @@
     "sidebarGroups": "Groups",
     "sidebarNoGroups": "No groups yet. A group you create or join turns up here, with where you stand in it.",
     "sidebarKeepGroup": "Keep {group}",
-    "sidebarGuestNote": "This browser is the only place your access lives."
+    "sidebarGuestNote": "This browser is the only place your access lives.",
+    "guestGroups": "Your groups on this device",
+    "sidebarOnThisDevice": "On this device"
   },
   "palette": {
     "label": "Search groups, people and transactions",
@@ -2482,8 +2484,7 @@
     "signIn": "Sign in",
     "createAccount": "Create an account",
     "arrived": "You're in {group}",
-    "othersStay": "{count, plural, one {{groups} stays on this device too.} other {{groups} stay on this device too.}}",
-    "seeAll": "Your groups on this device ({count})"
+    "othersStay": "{count, plural, one {{groups} stays on this device too.} other {{groups} stay on this device too.}}"
   },
   "registerDone": {
     "metaTitle": "Account created",

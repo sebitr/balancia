@@ -99,7 +99,9 @@ function renderSidebar({
   pathname = "/dashboard",
   collapsed = false,
   groups = GROUPS,
+  deviceGroups,
 }: {
+  deviceGroups?: { id: string; name: string; icon: null; iconColor: null }[];
   isGuest?: boolean;
   group?: { id: string; name: string } | null;
   pathname?: string;
@@ -131,6 +133,7 @@ function renderSidebar({
             )
           }
           guestCard={isGuest ? <p>Keep Lisbon, March</p> : undefined}
+          deviceGroups={deviceGroups}
         />
       </SidebarFrame>
     </KnownGroupsOwner>,
@@ -344,5 +347,41 @@ describe("AppSidebar", () => {
     ).toBeNull();
     expect(within(side).queryByRole("navigation")).toBeNull();
     expect(within(side).queryByRole("link", { name: /Settings/ })).toBeNull();
+  });
+
+  it("gives a guest with several groups on this device a rail of them", () => {
+    const side = renderSidebar({
+      isGuest: true,
+      group: { id: "g1", name: "Lisbon, March" },
+      pathname: "/groups/g1",
+      deviceGroups: [
+        { id: "g2", name: "Flat", icon: null, iconColor: null },
+        { id: "g1", name: "Lisbon, March", icon: null, iconColor: null },
+        { id: "g3", name: "Birthday dinner", icon: null, iconColor: null },
+      ],
+    });
+
+    // Board A1 at 1280: the way home is the device's list, and every group
+    // on the device is a row under "On this device".
+    expect(within(side).getByRole("link", { name: "Home" })).toHaveAttribute(
+      "href",
+      "/groups",
+    );
+    const rail = within(side).getByRole("navigation", {
+      name: "On this device",
+    });
+    const rows = within(rail).getAllByRole("link");
+    expect(rows).toHaveLength(3);
+    expect(rows[0]).toHaveAccessibleName("Flat");
+    expect(rows[1]).toHaveAccessibleName("Lisbon, March");
+    expect(rows[2]).toHaveAccessibleName("Birthday dinner");
+    expect(rows[1]).toHaveAttribute("href", "/groups/g1");
+    expect(rows[1]).toHaveAttribute("aria-current", "page");
+    expect(rows[0]).not.toHaveAttribute("aria-current");
+    // Still a guest's sidebar: the case for an account, and no inbox.
+    expect(within(side).getByText("Keep Lisbon, March")).toBeInTheDocument();
+    expect(
+      within(side).queryByRole("link", { name: /Notifications/ }),
+    ).toBeNull();
   });
 });

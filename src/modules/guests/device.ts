@@ -137,31 +137,54 @@ export async function focusGroupOnDevice(groupId: string): Promise<boolean> {
   return true;
 }
 
+/** A group a device holds a seat in, as far as a link to it needs. */
+export interface DeviceGroupLink {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: GroupIcon | null;
+  readonly iconColor: GroupIconColor | null;
+}
+
 /**
- * The names of the groups a device's sessions open, in the device's order,
- * leaving out `except` — the group on screen, which the reader can see.
+ * The groups a device's sessions open, in the device's order, leaving out
+ * `except` when given.
  *
- * Read for the arrival toast, which names the groups already on the device.
- * A name and nothing else: what one session may read of another session's
- * group is what the browser that holds both already knows.
+ * Read for the arrival toast, which names the groups already on the device,
+ * and for the desktop rail and the phone's back chevron inside a group. The
+ * name and the tile and nothing else: what one session may read of another
+ * session's group is what the browser that holds both already knows.
  */
-export async function loadDeviceGroupNames(
+export async function loadDeviceGroupLinks(
   held: readonly HeldGuestSessionContext[],
   options: { except?: string; db?: Database } = {},
-): Promise<string[]> {
+): Promise<DeviceGroupLink[]> {
   const ids = held
     .map((session) => session.groupId)
     .filter((groupId) => groupId !== options.except);
   if (ids.length === 0) return [];
   const db = options.db ?? getDb();
   const rows = await db
-    .select({ id: groups.id, name: groups.name })
+    .select({
+      id: groups.id,
+      name: groups.name,
+      icon: groups.icon,
+      iconColor: groups.iconColor,
+    })
     .from(groups)
     .where(inArray(groups.id, ids));
-  const names = new Map(rows.map((row) => [row.id, row.name]));
+  const byId = new Map(rows.map((row) => [row.id, row]));
   return ids.flatMap((groupId) => {
-    const name = names.get(groupId);
-    return name === undefined ? [] : [name];
+    const row = byId.get(groupId);
+    if (!row) return [];
+    return [
+      {
+        id: row.id,
+        name: row.name,
+        // Narrowed rather than trusted, for the reason `resolveJoinLink` gives.
+        icon: isGroupIcon(row.icon) ? row.icon : null,
+        iconColor: isGroupIconColor(row.iconColor) ? row.iconColor : null,
+      },
+    ];
   });
 }
 

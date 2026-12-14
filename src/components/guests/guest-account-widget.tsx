@@ -1,10 +1,8 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Info } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Amount } from "@/components/money/amount";
-import { getDeviceGuestSessions } from "@/lib/security/actor";
 import { continueToAccountAction } from "@/modules/guests/actions";
 
 /**
@@ -29,8 +27,9 @@ import { continueToAccountAction } from "@/modules/guests/actions";
  * The button is a form rather than a link because this browser may hold
  * guest seats in several groups, and the account it leads to claims one: it
  * moves *this* group to the front first (`continueToAccountAction`), so the
- * group named in the sentence above is the one the account keeps. Where the
- * browser holds others, a second control leads to all of them.
+ * group named in the sentence above is the one the account keeps. The way to
+ * the browser's other groups is the header's chevron and the sidebar's rail,
+ * not a second button here.
  */
 export async function GuestAccountWidget({
   groupId,
@@ -45,8 +44,6 @@ export async function GuestAccountWidget({
   contributionCount: number;
 }) {
   const t = await getTranslations("guestWidget");
-  const tDevice = await getTranslations("guestDevice");
-  const onDevice = (await getDeviceGuestSessions()).length;
 
   const value = balance ? BigInt(balance.minorUnits) : 0n;
   const amount = balance ? (
@@ -81,15 +78,10 @@ export async function GuestAccountWidget({
           and wrong for a button. */}
       <form
         action={continueToAccountAction}
-        className="mt-1.5 flex flex-wrap gap-2 group-has-[>svg]/alert:col-start-2"
+        className="mt-1.5 group-has-[>svg]/alert:col-start-2"
       >
         <input type="hidden" name="groupId" value={groupId} />
         <Button type="submit">{t("cta")}</Button>
-        {onDevice > 1 && (
-          <Button asChild variant="ghost">
-            <Link href="/groups">{tDevice("seeAll", { count: onDevice })}</Link>
-          </Button>
-        )}
       </form>
     </Alert>
   );

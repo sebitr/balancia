@@ -83,9 +83,14 @@ vi.mock("@/modules/balances/actions", () => ({
 
 const { GroupSwitcher, equivalentPath } = await import("./group-switcher");
 
-function renderHeader({ isGuest = false } = {}) {
+function renderHeader({ isGuest = false, otherGuestGroups = false } = {}) {
   return renderWithIntl(
-    <GroupSwitcher groupId="g1" groupName="Annecy weekend" isGuest={isGuest} />,
+    <GroupSwitcher
+      groupId="g1"
+      groupName="Annecy weekend"
+      isGuest={isGuest}
+      otherGuestGroups={otherGuestGroups}
+    />,
   );
 }
 
@@ -117,6 +122,23 @@ describe("GroupSwitcher", () => {
     // rather than a way out — and nothing is left for the keyboard to land on.
     expect(screen.queryByRole("link")).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("gives a guest with other groups on this device the way back to them", () => {
+    renderHeader({ isGuest: true, otherGuestGroups: true });
+
+    // Board A2: a chevron out to the device's list, and still no panel —
+    // a guest has no account's worth of groups to switch between.
+    const back = screen.getByRole("link", {
+      name: "Your groups on this device",
+    });
+    expect(back).toHaveAttribute("href", "/groups");
+    expect(back).toHaveAttribute("data-transition", "pop");
+    expect(screen.getByText("Annecy weekend")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("link", { name: "Balancia home" }),
+    ).not.toBeInTheDocument();
   });
 
   it("marks the group being viewed rather than pricing it", async () => {

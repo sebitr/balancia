@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, House } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, House } from "lucide-react";
 import {
   Popover,
   PopoverAnchor,
@@ -50,10 +50,16 @@ export function GroupSwitcher({
   groupId,
   groupName,
   isGuest,
+  otherGuestGroups = false,
 }: {
   groupId: string;
   groupName: string;
   isGuest: boolean;
+  /**
+   * Whether this browser holds a guest seat in another group as well, which
+   * gives a guest somewhere to go out to: the device's list at `/groups`.
+   */
+  otherGuestGroups?: boolean;
 }) {
   const t = useTranslations("nav");
   const pathname = usePathname();
@@ -99,15 +105,33 @@ export function GroupSwitcher({
   }, [open, groups, failed]);
 
   /*
-   * A guest belongs to one group and has no dashboard behind it, so there is
-   * nowhere to go out to and nowhere to go sideways. The mark stays as a mark
-   * and the name stays as text: nothing here is focusable, so the keyboard
-   * passes straight over both.
+   * A guest has no account and no dashboard behind the group. With only this
+   * group on the device there is nowhere to go out to and nowhere to go
+   * sideways: the mark stays as a mark and the name as text, and nothing here
+   * is focusable, so the keyboard passes straight over both.
+   *
+   * A browser can hold guest seats in several groups, though, one per link
+   * it opened, and a guest holding more than this one has somewhere to go out
+   * to: the list of them on this device (board A2). The chevron takes the
+   * mark's place and leads there. Still no panel — the list is a screen of
+   * its own, with each group's balance on it, which is what the panel is for
+   * on an account.
    */
   if (isGuest) {
     return (
-      <span className="flex min-w-0 items-center gap-2">
-        <BalanciaMark className="size-7 shrink-0" />
+      <span className="flex min-w-0 items-center gap-1">
+        {otherGuestGroups ? (
+          <Link
+            href="/groups"
+            transitionTypes={POP}
+            aria-label={t("guestGroups")}
+            className="tap-target -my-1 -ml-2 inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-foreground transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+          >
+            <ChevronLeft aria-hidden="true" className="size-5" />
+          </Link>
+        ) : (
+          <BalanciaMark className="mr-1 size-7 shrink-0" />
+        )}
         <span className="truncate font-heading text-lg font-semibold tracking-tight">
           {groupName}
         </span>

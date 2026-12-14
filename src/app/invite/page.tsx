@@ -8,7 +8,7 @@ import { requireGroupAccess } from "@/lib/actions";
 import { getCurrentActor, getDeviceGuestSessions } from "@/lib/security/actor";
 import { getEnv } from "@/lib/env";
 import { describeGuestSession } from "@/modules/guests/service";
-import { loadDeviceGroupNames } from "@/modules/guests/device";
+import { loadDeviceGroupLinks } from "@/modules/guests/device";
 import { loadProfileSetup } from "@/modules/profile/setup";
 import { loadGroupOverview } from "@/modules/groups/overview";
 import { loadJoinSummary } from "@/modules/join/service";
@@ -80,9 +80,9 @@ export default async function InvitePage() {
    * session may read of another group is nothing, and a name is what the
    * guest's own cookie already told them.
    */
-  const otherNames = await loadDeviceGroupNames(held, {
-    except: access.groupId,
-  });
+  const otherNames = (
+    await loadDeviceGroupLinks(held, { except: access.groupId })
+  ).map((group) => group.name);
   const [tDevice, format] = await Promise.all([
     getTranslations("guestDevice"),
     getFormatter(),

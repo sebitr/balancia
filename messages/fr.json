@@ -48,7 +48,9 @@
     "sidebarGroups": "Groupes",
     "sidebarNoGroups": "Aucun groupe pour l’instant. Les groupes que tu crées ou rejoins apparaissent ici, avec où tu en es dans chacun.",
     "sidebarKeepGroup": "Garde {group}",
-    "sidebarGuestNote": "Ton accès n’existe que dans ce navigateur."
+    "sidebarGuestNote": "Ton accès n’existe que dans ce navigateur.",
+    "guestGroups": "Tes groupes sur cet appareil",
+    "sidebarOnThisDevice": "Sur cet appareil"
   },
   "palette": {
     "label": "Rechercher des groupes, des personnes et des transactions",
@@ -2482,8 +2484,7 @@
     "signIn": "Se connecter",
     "createAccount": "Créer un compte",
     "arrived": "Tu es dans {group}",
-    "othersStay": "{count, plural, one {{groups} reste aussi sur cet appareil.} other {{groups} restent aussi sur cet appareil.}}",
-    "seeAll": "Tes groupes sur cet appareil ({count})"
+    "othersStay": "{count, plural, one {{groups} reste aussi sur cet appareil.} other {{groups} restent aussi sur cet appareil.}}"
   },
   "registerDone": {
     "metaTitle": "Compte créé",
