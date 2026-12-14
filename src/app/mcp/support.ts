@@ -1,5 +1,9 @@
 import "server-only";
-import type { CallToolResult } from "@modelcontextprotocol/server";
+import type {
+  CallToolResult,
+  InputRequiredResult,
+  ServerContext,
+} from "@modelcontextprotocol/server";
 import { z, ZodError } from "zod";
 import { mobileApiError } from "@/app/api/mobile";
 import { logger } from "@/lib/logger";
@@ -8,6 +12,13 @@ import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { actorOf, type Principal } from "@/modules/agent-access/principal";
 import { money, toMajorString } from "@/modules/currencies/money";
 import { AllocationError } from "@/modules/expenses/allocation";
+import {
+  AskThePerson,
+  confirmationRoute,
+  consider,
+  DECLINED,
+  type PendingChange,
+} from "./confirm";
 
 /**
  * What every tool shares: how a result is shaped, and how a failure is told.
@@ -315,12 +326,14 @@ export async function runTool(
   tool: string,
   principal: Principal,
   body: (actor: UserActor) => Promise<object>,
-): Promise<CallToolResult> {
+): Promise<CallToolResult | InputRequiredResult> {
   try {
     const data = await body(actorOf(principal));
     logger.debug({ tool, credential: principal.kind }, "MCP tool called");
     return toolResult(data);
   } catch (error) {
+    // Not a failure: the change is waiting for the person to say yes.
+    if (error instanceof AskThePerson) return error.result;
     return failureResult(await describeFailure(error, tool));
   }
 }
@@ -341,30 +354,86 @@ export function requireWrite(principal: Principal): void {
   }
 }
 
+/** Spends one of the connection's changes for the hour, or refuses. */
+async function spendAllowance(principal: Principal): Promise<void> {
+  const allowance = await consumeRateLimit(
+    "agentWrite",
+    principal.credentialId,
+  );
+  if (!allowance.allowed) {
+    throw new ToolFailure(
+      `This connection has made as many changes as it may for now. Nothing was changed. Tell the person, and try again in ${Math.ceil(allowance.retryAfterSeconds / 60)} minutes.`,
+    );
+  }
+}
+
 /**
- * Runs a tool that changes something: `runTool`, behind both locks a write has.
+ * Asks the person about a change, and returns only once they have said yes.
  *
- * The scope is checked first and the allowance second, in the one place, so that
- * a write tool added next year cannot forget either. The allowance is what a
- * connection that has been steered into writing runs into: every change tells
- * the other members of a group, and an hour's worth is bounded.
+ * A tool calls it when it has resolved exactly what it is about to write and
+ * before it writes it. When the person cannot be asked it returns at once: see
+ * `confirmationRoute`.
+ */
+export type Confirm = (pending: PendingChange) => Promise<void>;
+
+/**
+ * Runs a tool that changes something: `runTool`, behind every lock a write has.
+ *
+ * The scope is checked first, in the one place, so that a write tool added next
+ * year cannot forget it. Then the person is asked, where they can be — the tool
+ * calls `confirm` with the change it resolved (`confirm.ts`) — and the
+ * allowance is spent: an hour's worth of changes is bounded, because every
+ * change tells the other members of a group, and a connection that has been
+ * steered into writing runs into it.
+ *
+ * The allowance is spent once per change written. Where the person is asked,
+ * that is on the call that carries their yes, not on the one that asked them
+ * — a question, or a no, costs the connection nothing. Where they cannot be
+ * asked it is spent before the tool resolves anything, as it always was.
+ *
+ * `confirms: false` is for a tool that only undoes, `balancia_restore_entry`:
+ * putting back what was deleted is the way out of a change, not a new one.
  */
 export async function runWriteTool(
   tool: string,
   principal: Principal,
-  body: (actor: UserActor) => Promise<object>,
-): Promise<CallToolResult> {
+  ctx: ServerContext,
+  body: (actor: UserActor, confirm: Confirm) => Promise<object>,
+  options: { confirms?: boolean } = {},
+): Promise<CallToolResult | InputRequiredResult> {
   return runTool(tool, principal, async (actor) => {
     requireWrite(principal);
-    const allowance = await consumeRateLimit(
-      "agentWrite",
-      principal.credentialId,
-    );
-    if (!allowance.allowed) {
+    const route =
+      options.confirms === false ? "write" : confirmationRoute(ctx, principal);
+
+    if (route === "refuse") {
       throw new ToolFailure(
-        `This connection has made as many changes as it may for now. Nothing was changed. Tell the person, and try again in ${Math.ceil(allowance.retryAfterSeconds / 60)} minutes.`,
+        "This change needs the person to confirm it, and this client cannot ask them. Nothing was changed.",
       );
     }
-    return body(actor);
+    if (route === "write") {
+      await spendAllowance(principal);
+      return body(actor, async () => {});
+    }
+
+    return body(actor, async (pending) => {
+      const verdict = await consider(tool, principal, ctx, pending);
+      switch (verdict.kind) {
+        case "ask":
+          throw new AskThePerson(verdict.result);
+        case "declined":
+          throw new ToolFailure(DECLINED);
+        case "replayed":
+          throw new ToolFailure(
+            "That confirmation was already used, and nothing more was changed. Look in balancia_list_transactions for what was written.",
+          );
+        case "invalid":
+          throw new ToolFailure(
+            "That confirmation is not valid for this connection. Nothing was changed. Call the tool again without it, and the person will be asked.",
+          );
+        case "write":
+          await spendAllowance(principal);
+      }
+    });
   });
 }
