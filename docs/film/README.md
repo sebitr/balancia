@@ -88,8 +88,10 @@ shipping a longer cut.
 
 ## Where it is shown
 
-- **README** — played inline from a GitHub attachment (drag
-  `docs/assets/balancia-intro.mp4` into any comment box on github.com and use
-  the address it gives). GitHub starts it muted.
+- **README** — played inline from a GitHub attachment: the bare
+  `https://github.com/user-attachments/assets/…` address on a line of its own.
+  GitHub starts it muted. A new cut needs a new address — on the repository's
+  _Draft a new release_ page, attach `docs/assets/balancia-intro.mp4` to the
+  description, copy the address that appears, and leave without publishing.
 - **GitHub Pages** — `https://sebitr.github.io/balancia/`, from the `gh-pages`
   branch: the master file in a plain `<video>` page, for full screen and sound.
