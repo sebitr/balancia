@@ -64,22 +64,52 @@ sign-in flow wherever the client has one.
 
 ## What an assistant can do
 
-| Tool                         | Does                                                                                                                                  |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `balancia_list_groups`       | Your groups, and where you stand in each: owe, owed or settled, per currency                                                          |
-| `balancia_get_group`         | One group: members, every member's balance, the repayments that would settle it, and what it spent this month, last month and overall |
-| `balancia_list_transactions` | Search and page a group's expenses, income and repayments by text, kind, category, date, amount, payer or person                      |
-| `balancia_get_expense`       | One expense in full: who paid, who shares it and how much each owes                                                                   |
-| `balancia_add_expense`       | Records an expense. Equal split by default; exact amounts, percentages or shares on request; several payers; foreign currencies       |
-| `balancia_update_expense`    | Changes an expense. Only the fields you name change                                                                                   |
-| `balancia_record_repayment`  | Records that one member paid another to settle a debt                                                                                 |
-| `balancia_delete_entry`      | Deletes an expense or a repayment                                                                                                     |
-| `balancia_restore_entry`     | Puts a deleted one back, exactly as it was                                                                                            |
+| Tool                           | Does                                                                                                                                  |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `balancia_list_groups`         | Your groups, and where you stand in each: owe, owed or settled, per currency                                                          |
+| `balancia_get_group`           | One group: members, every member's balance, the repayments that would settle it, and what it spent this month, last month and overall |
+| `balancia_list_transactions`   | Search and page a group's expenses, income and repayments by text, kind, category, date, amount, payer or person                      |
+| `balancia_search_transactions` | The same search across every group you can see at once, newest first, each row naming its group                                       |
+| `balancia_get_expense`         | One expense in full: who paid, who shares it and how much each owes, and its receipts' file names, types and sizes                    |
+| `balancia_balance_with`        | Where you stand with one person in every group you share with them, group by group and currency by currency                           |
+| `balancia_list_recurring`      | A group's recurring expenses and income: amount, schedule, next date, and whether each is paused                                      |
+| `balancia_add_expense`         | Records an expense. Equal split by default; exact amounts, percentages or shares on request; several payers; foreign currencies       |
+| `balancia_update_expense`      | Changes an expense. Only the fields you name change                                                                                   |
+| `balancia_record_repayment`    | Records that one member paid another to settle a debt                                                                                 |
+| `balancia_delete_entry`        | Deletes an expense or a repayment                                                                                                     |
+| `balancia_restore_entry`       | Puts a deleted one back, exactly as it was                                                                                            |
+| `balancia_settle_up`           | Records, in one go, the repayments that settle a group in one currency: yours by default, everybody's on request                      |
 
-The first four only look. The rest need read-and-write access, and a
+The first seven only look. The rest need read-and-write access, and a
 connection allowed to read only is never shown them. People are named, not
 numbered: the assistant says "Marta", or "me", and Balancia works out who is
 meant — and asks which one when a name could mean two.
+
+Looking across groups follows the same rules as looking at one. The search
+reads every group the connection can see — the one group, for a connection
+pinned to it — up to twenty at a time, and says how many it left out.
+`balancia_balance_with` finds a person by their Balancia account, never by
+their name: Ben in the flat and Ben on the trip are the same person because the
+same account holds both seats, and a stranger who calls themselves Ben in a
+third group is somebody else, so the name is refused with every candidate. A
+guest without an account is left out, and the answer says so. What it reports
+is listed group by group and currency by currency and never added up, as the
+app shows a person, because settling up happens inside each group.
+
+`balancia_settle_up` records the group's own plan — the repayments
+`balancia_get_group` shows and the settle-up screen draws. The assistant
+chooses the group and the currency and whether to include repayments between
+other members; who pays whom and how much come from the balances, never from
+the assistant. Receipts are described, never handed over: an assistant learns
+a receipt's file name, type and size, and never its contents or an address
+that opens it.
+
+There are also three prompts — ready-made requests a client can offer as a
+button or a slash command: _Who owes what across my groups_, _This month's
+spending in a group_ and, on a connection that may write, _Settle up a group_.
+Each tells the model which tools to use and repeats that what members typed is
+data. Their `group` argument completes from the names of the groups the
+connection can see.
 
 Every tool says what it answers as well as what it takes: an `outputSchema`,
 and a result whose `structuredContent` matches it, with the same data as JSON
@@ -197,7 +227,9 @@ assistant is immune to it, and Balancia does what it can on its side:
   it. An unequal split cannot give a person nothing or less.
 - It is metered. A connection may make a hundred changes an hour, because each
   one notifies the other members of a group; reading is not counted here, and
-  neither is a question you were asked or a change you declined.
+  neither is a question you were asked or a change you declined. A settle-up is
+  one change however many repayments it records: you were asked once about the
+  whole list, and repeating it finds nothing left to settle.
 - Adding or changing something notifies the other members, as it does when you
   do it yourself. An assistant that adds a wrong expense is something other
   people will see, which is a reason to read before you approve.
@@ -336,9 +368,40 @@ What the sign-in guarantees, and where each is enforced:
   identical writes race the duplicate check.
 - **Public clients only.** There is no secret to keep on a phone or in a vendor's
   cloud; PKCE binds a code to the application that asked.
-- **Tools only.** No MCP resources or prompts, no sampling. Every client supports
-  tools, and the tool list is the part with the safety properties above.
-- **The person confirms a change, not the model.** Before the four tools that
+- **Tools, and a few prompts.** No MCP resources, no sampling. Every client
+  supports tools, and the tool list is the part with the safety properties
+  above. The prompts (`prompts.ts`) are text and do nothing by themselves: each
+  names the tools to call and repeats the untrusted-text rule, because a prompt
+  is read on its own, long after the server's instructions. The one that ends in
+  a change is listed for a write credential only, and `prompts/list` is cached
+  privately for the same reason `tools/list` is. Completing a group's name
+  offers at most twenty, from the groups the credential can see; the protocol's
+  completion answer is bare strings, so it cannot carry a label saying a member
+  typed the name, and the prompt the name lands in says it instead.
+- **A person across groups is an account, never a name.** `balancia_balance_with`
+  matches seats by `participants.userId`
+  ([`people-across-groups.md`](design/people-across-groups.md) §2), uses the words
+  only to find which seat is meant, by the same ambiguity-averse rule as
+  everywhere else, and never returns the account id. Its figures are listed per
+  group and per currency and never totalled (§3 rule 5).
+- **A cross-group search pages one list out of several.** Each group's page comes
+  from the same reader and the same filter rules as `balancia_list_transactions`;
+  the pages are merged on the key that orders a single group (date, then when the
+  row was written, then id), and that key is the cursor, so the next page asks
+  every group for what comes after it. Twenty groups at most, each read once per
+  page.
+- **A settle-up is asked once and written together, and counts as one change.**
+  One question lists every repayment. The confirmed call works the plan out again
+  — the balances moved, the digest differs, and the person is asked about the new
+  list — and then once more under a lock on the group and currency, refusing if it
+  changed in between. All of it is written in one transaction through the same
+  `writeSettlement` a single repayment uses, so each person paid is notified as
+  usual. There is no ten-minute twin check: the plan is that check, since what was
+  just written is already in the balances. It spends one change of the allowance,
+  not one per repayment: it cannot be repeated into a flood, and its size is
+  bounded by the group. Repayments between other members are recorded only when
+  `everyone` is passed — any member can record those in the app too.
+- **The person confirms a change, not the model.** Before the five tools that
   change something write, a client of the 2026-07-28 revision that declares form
   elicitation is answered `input_required` with a question and a `requestState`,
   and only the call that comes back with the person's _accept_ writes
@@ -369,7 +432,7 @@ What the sign-in guarantees, and where each is enforced:
   changes under one token, so a cached list is never another credential's.
 - **The server names its icon, the tools do not.** The app's own 192 and 512
   pixel icons, at the instance's address (`/icons/` needs no session). The same
-  picture beside nine tools would say nothing their names do not.
+  picture beside thirteen tools would say nothing their names do not.
 - **Allow answers with a page, not a redirect.** The obvious reply to the consent
   form is a `303` to the assistant's address, and Chromium refuses to follow it:
   the site's `form-action 'self'` policy applies to the redirect a form post
@@ -388,14 +451,14 @@ What the sign-in guarantees, and where each is enforced:
 
 ### Where the code is
 
-| Path                                                               | Is                                                                                                             |
-| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `src/app/mcp/`                                                     | `/mcp`: the gate (`route.ts`), the tools (`read-tools.ts`, `write-tools.ts`), asking the person (`confirm.ts`) |
-| `src/app/oauth/`, `src/app/(auth)/oauth/`                          | The endpoints and the consent screen                                                                           |
-| `src/app/well-known/oauth-*`                                       | The two discovery documents, mapped by `next.config.ts`                                                        |
-| `src/modules/agent-access/`                                        | Everything the authorization server decides, and the grants                                                    |
-| `src/components/agent-access/`, `…/settings/agent-access-card.tsx` | The consent screen and the Settings card                                                                       |
-| `tests/integration/agent-access*.test.ts`                          | The flow, and every door, against a real database                                                              |
+| Path                                                               | Is                                                                                                                                                                                                                        |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/app/mcp/`                                                     | `/mcp`: the gate (`route.ts`), the tools (`read-tools.ts`, `write-tools.ts`, and one file each for the search, balance-with, recurring and settle-up tools), the prompts (`prompts.ts`), asking the person (`confirm.ts`) |
+| `src/app/oauth/`, `src/app/(auth)/oauth/`                          | The endpoints and the consent screen                                                                                                                                                                                      |
+| `src/app/well-known/oauth-*`                                       | The two discovery documents, mapped by `next.config.ts`                                                                                                                                                                   |
+| `src/modules/agent-access/`                                        | Everything the authorization server decides, and the grants                                                                                                                                                               |
+| `src/components/agent-access/`, `…/settings/agent-access-card.tsx` | The consent screen and the Settings card                                                                                                                                                                                  |
+| `tests/integration/agent-access*.test.ts`                          | The flow, and every door, against a real database                                                                                                                                                                         |
 
 ## Troubleshooting
 

@@ -1114,12 +1114,12 @@ async function refuseExpenseTwin(
  * somebody's typing, so each is quoted, and the question says so.
  */
 
-function lines(...parts: (string | null)[]): string {
+export function lines(...parts: (string | null)[]): string {
   return parts.filter((part) => part !== null).join("\n");
 }
 
 /** A member as the question names them: quoted, and marked when it is the person. */
-function named(
+export function named(
   access: Pick<GroupAccess, "participantId">,
   people: readonly Person[],
 ): (id: string) => string {

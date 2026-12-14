@@ -183,17 +183,7 @@ export function pickPerson(
     );
   }
 
-  const candidates = people.filter((person) => {
-    const name = plain(person.name);
-    // A first name counts in full; a prefix has to be long enough to mean
-    // something. "A" is not an abbreviation of anybody, and the only thing it
-    // can do here is pick the wrong person when the group has one name in it.
-    return (
-      name === wanted ||
-      name.split(" ")[0] === wanted ||
-      (wanted.length >= 3 && name.startsWith(wanted))
-    );
-  });
+  const candidates = people.filter((person) => nameFits(person.name, ref));
   if (candidates.length === 1) return candidates[0]!;
   if (candidates.length > 1) throw ambiguous(ref, candidates, role);
 
@@ -203,6 +193,29 @@ export function pickPerson(
       .join(", ")}.`,
     { quotesMembers: true },
   );
+}
+
+/**
+ * Whether a member's name is one the words could mean: the whole name, its
+ * first word, or the start of it.
+ *
+ * A first name counts in full; a prefix has to be long enough to mean
+ * something. "A" is not an abbreviation of anybody, and the only thing it can
+ * do here is pick the wrong person when the group has one name in it.
+ */
+export function nameFits(name: string, reference: string): boolean {
+  const wanted = plain(reference);
+  const candidate = plain(name);
+  return (
+    candidate === wanted ||
+    candidate.split(" ")[0] === wanted ||
+    (wanted.length >= 3 && candidate.startsWith(wanted))
+  );
+}
+
+/** Whether a reference is the connected account's own word for itself. */
+export function meansSelf(reference: string): boolean {
+  return SELF.has(plain(reference));
 }
 
 function ambiguous(

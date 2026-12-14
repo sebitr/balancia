@@ -6,7 +6,12 @@ import {
 } from "@modelcontextprotocol/server";
 import { principalOf } from "@/modules/agent-access/principal";
 import packageJson from "../../../package.json";
+import { registerBalanceWithTool } from "./balance-with-tool";
+import { registerPrompts } from "./prompts";
 import { registerReadTools } from "./read-tools";
+import { registerRecurringTool } from "./recurring-tool";
+import { registerSearchTool } from "./search-tool";
+import { registerSettleUpTool } from "./settle-up-tool";
 import { registerWriteTools } from "./write-tools";
 
 /**
@@ -96,6 +101,9 @@ export function createBalanciaServer(context: McpRequestContext): McpServer {
       instructions: SERVER_INSTRUCTIONS,
       cacheHints: {
         "tools/list": { ttlMs: TOOL_LIST_TTL_MS, cacheScope: "private" },
+        // Decided by the credential in the same way: a read-only one is not
+        // offered the prompt that ends in a change.
+        "prompts/list": { ttlMs: TOOL_LIST_TTL_MS, cacheScope: "private" },
       },
       // A bound on the arrays a call may carry, so a tool that loops over one
       // is not handed a hundred thousand elements.
@@ -103,6 +111,13 @@ export function createBalanciaServer(context: McpRequestContext): McpServer {
     },
   );
   registerReadTools(server, principal);
-  if (principal.scope === "write") registerWriteTools(server, principal);
+  registerSearchTool(server, principal);
+  registerBalanceWithTool(server, principal);
+  registerRecurringTool(server, principal);
+  if (principal.scope === "write") {
+    registerWriteTools(server, principal);
+    registerSettleUpTool(server, principal);
+  }
+  registerPrompts(server, principal);
   return server;
 }
