@@ -1,5 +1,7 @@
 # Offer to link older guest seats to an account, from a verified email or a request the account holder accepts
 
+Branch: `feat/link-guest-seats-by-email`
+
 See: `docs/design/people-across-groups.md` (§4 D, §5 step 4)
 
 From #540. A guest seat whose stored email equals an account's verified address
