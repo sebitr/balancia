@@ -88,6 +88,7 @@ function owed(summary: GroupSummary, amount: bigint): GroupBalances {
     ],
     suggestionsByCurrency: new Map(),
     totalSpend: new Map(),
+    spendingFacts: [],
     participantNames: new Map(),
     contributions: new Map(),
     revenues: new Map(),

@@ -107,6 +107,7 @@ function owed(summary: GroupSummary): GroupBalances {
     ],
     suggestionsByCurrency: new Map(),
     totalSpend: new Map(),
+    spendingFacts: [],
     participantNames: new Map(),
   } as unknown as GroupBalances;
 }
