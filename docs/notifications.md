@@ -277,5 +277,5 @@ seconds, reply included, and one that runs out counts as a temporary failure;
 of a rejection's body only the first few hundred bytes are read, for the log. An
 endpoint inside the network — loopback, a private or link-local range, the
 cloud metadata address, multicast, or any of those written as IPv6, NAT64
-included — is refused when the subscription is saved and again before every
+included, and the site-local, 6to4 and Teredo ranges — is refused when the subscription is saved and again before every
 send (`src/lib/security/internal-hosts.ts`).
