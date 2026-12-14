@@ -375,8 +375,10 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   longer matches is asked about afresh. Which clients show such a question
   varies. A client that cannot be asked — every 2025-era client, since the server
   keeps no session to send a request on — writes as it did before, relying on the
-  client's own approval prompt; whether that should be stricter is an open
-  decision (`confirmationRoute` in `src/app/mcp/confirm.ts`).
+  client's own approval prompt. Decided on 2026-12-14 to leave that unchanged
+  for now, because no shipping client is yet confirmed to send form elicitation
+  and refusing would stop writing for nearly everyone; it is to be revisited
+  (`confirmationRoute` in `src/app/mcp/confirm.ts`).
 - **Nothing a stranger typed is repeated at length, and a change says where it
   went.** Names of groups and people are cut to sixty characters when an error
   quotes them, the list of groups returns a count of members rather than their
