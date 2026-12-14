@@ -8,6 +8,9 @@ line below and give every frame a code (A1, B3 …) for this page to cite.
 
 Design: _not drawn yet_
 
+Prompts for the design agent and the implementation agents:
+`people-across-groups-agents.md`, beside this page.
+
 ## 1. The problem, in the reader's words
 
 "The same four people are in my flat, my ski trip and my birthday dinner. I
