@@ -4745,5 +4745,17 @@
     "added": "{name} added — waiting for their answer",
     "askedOnCreate": "Asked in the app once the group exists",
     "failed": "That person could not be added."
+  },
+  "mcpViews": {
+    "nothingToShow": "Nothing to show here: the assistant has the details.",
+    "balancesIn": "Balances in {currency}",
+    "suggestedRepaymentsIn": "Suggested repayments in {currency}",
+    "expenseAddedTo": "Expense added to {group}",
+    "repaymentRecordedIn": "Repayment recorded in {group}",
+    "deletedAgain": "It was deleted again straight after it was written.",
+    "undoing": "Undoing…",
+    "undone": "Undone. The assistant can put it back if that was a mistake.",
+    "notUndone": "Not undone.",
+    "notUndoneAsk": "Not undone. Ask the assistant to delete it."
   }
 }

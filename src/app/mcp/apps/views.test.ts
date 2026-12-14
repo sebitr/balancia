@@ -37,6 +37,7 @@ function frame(html: string) {
   const host = { postMessage: (message: Sent) => sent.push(message) };
   Object.defineProperty(window, "parent", { value: host, configurable: true });
   document.documentElement.removeAttribute("data-theme");
+  document.documentElement.removeAttribute("lang");
   document.body.replaceChildren();
   const main = document.createElement("main");
   main.id = "view";
@@ -390,11 +391,15 @@ describe("the balances view", () => {
     await view.initialize();
     await view.result(GROUP);
     const plan = view.main.querySelectorAll("section")[1]!;
-    expect(plan.querySelector("h2")?.textContent).toBe("To settle up");
+    expect(plan.querySelector("h2")?.textContent).toBe("Suggested repayments");
     const row = plan.querySelector("li")!;
-    expect(row.querySelector(".line")?.textContent).toBe(`${HOSTILE} pays you`);
+    expect(row.querySelector(".line")?.textContent).toBe(
+      `${HOSTILE} pays you back`,
+    );
+    // The name a member typed is an element of its own, never markup.
+    expect(row.querySelector(".line .name")?.textContent).toBe(HOSTILE);
     expect(row.querySelector(".fig")?.className).toContain("positive");
-    expect(row.querySelector(".fig")?.textContent).toBe("+ €12.50you get back");
+    expect(row.querySelector(".fig")?.textContent).toBe("+ €12.50You get back");
   });
 
   it("names each currency when there are several, and never adds them up", async () => {
@@ -424,9 +429,9 @@ describe("the balances view", () => {
     );
     expect(headings).toEqual([
       "Balances in EUR",
-      "To settle EUR",
+      "Suggested repayments in EUR",
       "Balances in CHF",
-      "To settle CHF",
+      "Suggested repayments in CHF",
     ]);
   });
 });
@@ -692,6 +697,224 @@ describe("the groups overview", () => {
     expect(view.main.querySelector(".card")).toBeNull();
     expect(view.main.querySelector(".empty")?.textContent).toBe(
       "Nothing here yet",
+    );
+  });
+});
+
+describe("in the host's language", () => {
+  /** What is read, every kind of space a figure carries as a plain one. */
+  const said = (node: Element | null | undefined) =>
+    node?.textContent?.replace(/[  ]/g, " ");
+  const headings = (main: HTMLElement) =>
+    [...main.querySelectorAll("h2")].map((node) => node.textContent);
+
+  it("draws the balances in French, names still as typed", async () => {
+    const view = frame(BALANCES_HTML);
+    await view.initialize({}, { locale: "fr-FR" });
+    await view.result(GROUP);
+    expect(document.documentElement.lang).toBe("fr");
+    expect(view.main.querySelector(".sub")?.textContent).toBe("3 personnes");
+    expect(headings(view.main)).toEqual(["Soldes", "Remboursements proposés"]);
+    const rows = [
+      ...view.main.querySelectorAll("section")[0]!.querySelectorAll("li"),
+    ];
+    expect(rows[0]!.querySelector(".you")?.textContent).toBe("toi");
+    expect(said(rows[0]!.querySelector(".fig"))).toBe("+ 12,50 €récupère");
+    expect(said(rows[1]!.querySelector(".fig"))).toBe("− 12,50 €doit");
+    expect(rows[2]!.querySelector(".fig")?.textContent).toBe("Soldé");
+    const plan = view.main.querySelectorAll("section")[1]!;
+    expect(plan.querySelector(".line")?.textContent).toBe(
+      `${HOSTILE} te rembourse`,
+    );
+    expect(said(plan.querySelector(".fig"))).toBe("+ 12,50 €Tu récupères");
+    expectNoMarkupFromMembers(view.main);
+  });
+
+  it("draws the balances in German", async () => {
+    const view = frame(BALANCES_HTML);
+    await view.initialize({}, { locale: "de-DE" });
+    await view.result({ ...GROUP, archived: true });
+    expect(view.main.querySelector(".sub")?.textContent).toBe(
+      "3 Personen · Archiviert",
+    );
+    expect(headings(view.main)).toEqual([
+      "Offene Beträge",
+      "Vorgeschlagene Rückzahlungen",
+    ]);
+    expect(view.main.querySelector(".line")?.textContent).toBe(
+      `${HOSTILE} zahlt dir zurück`,
+    );
+  });
+
+  it("draws an expense card in French, with the date in the host's locale", async () => {
+    const view = frame(ENTRY_HTML);
+    await view.initialize({ serverTools: {} }, { locale: "fr-FR" });
+    await view.result(EXPENSE);
+    expect(view.main.querySelector("header .sub")?.textContent).toBe(
+      `Dépense ajoutée au groupe ${EXPENSE.group.name}`,
+    );
+    expect(said(view.main.querySelector(".big"))).toBe("63,90 €");
+    expect(view.main.querySelector(".total .sub")?.textContent).toBe(
+      "14 déc. 2026",
+    );
+    expect(headings(view.main)).toEqual(["Payé par", "Partagé entre"]);
+    const button = view.main.querySelector("button")!;
+    expect(button.textContent).toBe("Annuler");
+    button.click();
+    expect(view.main.querySelector("[role=status]")?.textContent).toBe(
+      "Annulation…",
+    );
+    expectNoMarkupFromMembers(view.main);
+  });
+
+  it("draws a repayment card in German, and says Undo failed in German", async () => {
+    const view = frame(ENTRY_HTML);
+    await view.initialize({ serverTools: {} }, { locale: "de-CH" });
+    await view.result(REPAYMENT);
+    expect(view.main.querySelector("h1")?.textContent).toBe("Rückzahlung");
+    expect(view.main.querySelector("header .sub")?.textContent).toBe(
+      "Rückzahlung in Flat erfasst",
+    );
+    expect(headings(view.main)).toEqual(["Von → an"]);
+    expect(view.main.querySelector(".line")?.textContent).toBe(
+      `${HOSTILE} hat an Ada zurückgezahlt`,
+    );
+    const button = view.main.querySelector("button")!;
+    expect(button.textContent).toBe("Rückgängig");
+    button.click();
+    const call = view.sent.find((m) => m.method === "tools/call")!;
+    await view.deliver({
+      jsonrpc: "2.0",
+      id: call.id,
+      error: { code: -32000, message: "gone" },
+    });
+    expect(view.main.querySelector("[role=status]")?.textContent).toBe(
+      "Nicht rückgängig gemacht. Bitte den Assistenten, den Eintrag zu löschen.",
+    );
+  });
+
+  it("tells the model in English whatever the card is written in", async () => {
+    const view = frame(ENTRY_HTML);
+    await view.initialize(
+      { serverTools: {}, updateModelContext: { text: {} } },
+      { locale: "fr-FR" },
+    );
+    await view.result(EXPENSE);
+    view.main.querySelector("button")!.click();
+    const call = view.sent.find((m) => m.method === "tools/call")!;
+    await view.deliver({
+      jsonrpc: "2.0",
+      id: call.id,
+      result: {
+        content: [{ type: "text", text: "{}" }],
+        structuredContent: {
+          group: EXPENSE.group,
+          deleted: { kind: "expense", id: EXPENSE.created.id },
+        },
+      },
+    });
+    expect(view.main.querySelector("[role=status]")?.textContent).toBe(
+      "Annulé. Si c’était une erreur, l’assistant peut rétablir la transaction.",
+    );
+    const told = view.sent.find((m) => m.method === "ui/update-model-context");
+    expect(JSON.stringify(told?.params)).toContain("The person pressed Undo");
+  });
+
+  it("draws the overview in French, plurals and all", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize({}, { locale: "fr-FR" });
+    const [flat, lisbon, dinner] = OVERVIEW.groups;
+    await view.result({
+      ...OVERVIEW,
+      groups: [flat, { ...lisbon, members: 1, settleWithMore: 2 }, dinner],
+    });
+    expect(view.main.querySelector("h1")?.textContent).toBe("Tes groupes");
+    const cards = [...view.main.querySelectorAll(".card")];
+    expect(
+      cards.map((card) => card.querySelector(".pill")?.textContent),
+    ).toEqual(["Tu dois", "On te doit", "Soldé"]);
+    expect(cards[0]!.querySelector(".sub")?.textContent).toBe("3 personnes");
+    expect(cards[0]!.querySelector(".line")?.textContent).toBe(
+      "Tu dois de l’argent à Clémence",
+    );
+    expect(cards[1]!.querySelector(".sub")?.textContent).toBe("1 personne");
+    expect(cards[1]!.querySelector(".line")?.textContent).toBe(
+      `${SCRIPTED} te doit de l’argent`,
+    );
+    expect(cards[1]!.querySelector("li.sub")?.textContent).toBe("et 2 autres");
+    expect([...cards[2]!.querySelectorAll("li")].map(said)).toEqual([
+      "2 dépenses",
+      "90,00 € dépensés",
+    ]);
+  });
+
+  it("draws the overview in German, one and many", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize({}, { locale: "de" });
+    const [flat, lisbon, dinner] = OVERVIEW.groups;
+    await view.result({
+      ...OVERVIEW,
+      groups: [
+        { ...flat, balances: ["-750.00 EUR", "+20.00 CHF"] },
+        lisbon,
+        { ...dinner, expenses: 1 },
+      ],
+    });
+    expect(view.main.querySelector("h1")?.textContent).toBe("Deine Gruppen");
+    const cards = [...view.main.querySelectorAll(".card")];
+    expect(cards[0]!.querySelector(".pill")?.textContent).toBe("Braucht dich");
+    expect(
+      [...cards[0]!.querySelectorAll(".amount .word")].map(
+        (word) => word.textContent,
+      ),
+    ).toEqual(["Du schuldest", "dir geschuldet"]);
+    expect(cards[1]!.querySelector("li.sub")?.textContent).toBe(
+      "und 1 weitere Person",
+    );
+    expect(cards[2]!.querySelector("li")?.textContent).toBe("1 Ausgabe");
+  });
+
+  it("maps a regional tag to its language", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize({}, { locale: "fr-CH" });
+    await view.result(OVERVIEW);
+    expect(document.documentElement.lang).toBe("fr");
+    expect(view.main.querySelector("h1")?.textContent).toBe("Tes groupes");
+    // The figure keeps the region: Swiss French writes the euro its own way.
+    expect(said(view.main.querySelector(".amount"))).toBe(
+      `− ${new Intl.NumberFormat("fr-CH", { style: "currency", currency: "EUR" }).format(750).replace(/[  ]/g, " ")}`,
+    );
+  });
+
+  it("falls back to English for a language the app does not ship", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize({}, { locale: "ja-JP" });
+    await view.result(OVERVIEW);
+    expect(document.documentElement.lang).toBe("en");
+    expect(view.main.querySelector("h1")?.textContent).toBe("Your groups");
+    expect(view.main.querySelector(".pill")?.textContent).toBe("You owe");
+  });
+
+  it("redraws in the new language when the host changes it", async () => {
+    const view = frame(BALANCES_HTML);
+    await view.initialize({}, { locale: "en-GB" });
+    await view.result(GROUP);
+    expect(headings(view.main)[0]).toBe("Balances");
+    await view.deliver({
+      jsonrpc: "2.0",
+      method: "ui/notifications/host-context-changed",
+      params: { locale: "de-DE" },
+    });
+    expect(document.documentElement.lang).toBe("de");
+    expect(headings(view.main)[0]).toBe("Offene Beträge");
+  });
+
+  it("says there is nothing to show in the host's language", async () => {
+    const view = frame(ENTRY_HTML);
+    await view.initialize({}, { locale: "fr" });
+    await view.result(EXPENSE, { isError: true });
+    expect(said(view.main.querySelector(".empty"))).toBe(
+      "Rien à afficher ici : l’assistant a le détail.",
     );
   });
 });

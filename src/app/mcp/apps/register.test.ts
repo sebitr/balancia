@@ -346,10 +346,12 @@ describe("the documents", () => {
   });
 
   it("is small: a few kilobytes each", () => {
-    expect(new TextEncoder().encode(BALANCES_HTML).length).toBeLessThan(16_000);
-    expect(new TextEncoder().encode(ENTRY_HTML).length).toBeLessThan(16_000);
+    // About five of each are the words in every shipped language and the
+    // formatter that reads them (`messages.ts`).
+    expect(new TextEncoder().encode(BALANCES_HTML).length).toBeLessThan(21_000);
+    expect(new TextEncoder().encode(ENTRY_HTML).length).toBeLessThan(22_000);
     // Four of it are the fifteen group icons, drawn rather than loaded.
-    expect(new TextEncoder().encode(OVERVIEW_HTML).length).toBeLessThan(24_000);
+    expect(new TextEncoder().encode(OVERVIEW_HTML).length).toBeLessThan(28_000);
   });
 
   /*

@@ -4,6 +4,14 @@ import { BALANCES_SCRIPT } from "./balances-view";
 import { BRIDGE_SCRIPT } from "./bridge";
 import { ENTRY_SCRIPT } from "./entry-view";
 import { OVERVIEW_SCRIPT } from "./groups-overview-view";
+import {
+  BALANCES_MESSAGES,
+  ENTRY_MESSAGES,
+  FORMAT_SCRIPT,
+  OVERVIEW_MESSAGES,
+  viewMessages,
+  type ViewMessages,
+} from "./messages";
 import { OVERVIEW_CSS, VIEW_CSS } from "./theme";
 
 /**
@@ -24,13 +32,19 @@ function sha256(text: string): string {
   return `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
 }
 
-function viewDocument(title: string, script: string, css = VIEW_CSS): string {
+function viewDocument(
+  title: string,
+  script: string,
+  messages: ViewMessages,
+  css = VIEW_CSS,
+): string {
   // One function, so that nothing the view declares is a global another
-  // script on the page could reach or replace.
+  // script on the page could reach or replace. Its messages first, in every
+  // shipped language, on one line: only the ones this view uses.
   // Indentation dropped, which no string in either script spans a line to
   // notice. That is all the minifying there is: no bundler, by choice.
   const code =
-    `(function () {\n"use strict";\n${BRIDGE_SCRIPT}\n${script}\n})();`
+    `(function () {\n"use strict";\nvar MESSAGES = ${JSON.stringify(viewMessages(messages))};\n${FORMAT_SCRIPT}\n${BRIDGE_SCRIPT}\n${script}\n})();`
       .split("\n")
       .map((line) => line.trim())
       .filter((line) => line !== "")
@@ -69,10 +83,15 @@ function viewDocument(title: string, script: string, css = VIEW_CSS): string {
   ].join("\n");
 }
 
-export const BALANCES_HTML = viewDocument("Group balances", BALANCES_SCRIPT);
-export const ENTRY_HTML = viewDocument("Entry", ENTRY_SCRIPT);
+export const BALANCES_HTML = viewDocument(
+  "Group balances",
+  BALANCES_SCRIPT,
+  BALANCES_MESSAGES,
+);
+export const ENTRY_HTML = viewDocument("Entry", ENTRY_SCRIPT, ENTRY_MESSAGES);
 export const OVERVIEW_HTML = viewDocument(
   "Your groups",
   OVERVIEW_SCRIPT,
+  OVERVIEW_MESSAGES,
   OVERVIEW_CSS,
 );

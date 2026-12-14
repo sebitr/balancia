@@ -541,7 +541,7 @@
     "convertedToday": "Umgerechnet in {currency} zum heutigen Wechselkurs",
     "convertedOn": "Umgerechnet in {currency} zu Kursen vom {date}",
     "members": "{names}",
-    "membersWithOthers": "{names} und {count, plural, one {# other} other {# others}}",
+    "membersWithOthers": "{names} und {count, plural, one {# weitere Person} other {# weitere Personen}}",
     "searchLabel": "Deine Gruppen durchsuchen",
     "searchPlaceholder": "{count, plural, one {Gruppe # suchen} other {# Gruppen suchen}}",
     "noMatch": "Keine Treffer zu “{query}”",
@@ -5085,5 +5085,17 @@
     "added": "{name} hinzugefügt – wartet auf Antwort",
     "askedOnCreate": "Wird in der App gefragt, sobald die Gruppe existiert",
     "failed": "Diese Person konnte nicht hinzugefügt werden."
+  },
+  "mcpViews": {
+    "nothingToShow": "Hier gibt es nichts anzuzeigen: Der Assistent hat die Details.",
+    "balancesIn": "Offene Beträge in {currency}",
+    "suggestedRepaymentsIn": "Vorgeschlagene Rückzahlungen in {currency}",
+    "expenseAddedTo": "Ausgabe zu {group} hinzugefügt",
+    "repaymentRecordedIn": "Rückzahlung in {group} erfasst",
+    "deletedAgain": "Der Eintrag wurde direkt nach dem Erfassen wieder gelöscht.",
+    "undoing": "Wird rückgängig gemacht…",
+    "undone": "Rückgängig gemacht. War das ein Versehen, kann der Assistent den Eintrag wiederherstellen.",
+    "notUndone": "Nicht rückgängig gemacht.",
+    "notUndoneAsk": "Nicht rückgängig gemacht. Bitte den Assistenten, den Eintrag zu löschen."
   }
 }

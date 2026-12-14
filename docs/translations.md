@@ -74,7 +74,7 @@ message catalogues > ships a language as soon as its catalogue is finished
 ```
 
 The app does not load a catalogue it has not been told about. Registering one
-touches five files — the first is the list itself, and the other four are
+touches six files — the first is the list itself, and the other five are
 `Record<AppLocale, …>` maps, so once the code is in `LOCALES`, `pnpm typecheck`
 names them one at a time until they are all filled in.
 
@@ -85,6 +85,7 @@ names them one at a time until they are all filled in.
 | `src/i18n/emails.ts`                        | the catalogue in `CATALOGUES`, for mail and push sent from the worker                              |
 | `src/components/i18n/language-switcher.tsx` | a flag in `LOCALE_FLAGS`                                                                           |
 | `tests/helpers/intl.tsx`                    | the catalogue, so tests can render in it                                                           |
+| `src/app/mcp/apps/messages.ts`              | the catalogue in `CATALOGUES`, so the cards an assistant draws are written in it                   |
 
 The public pages need two more, and `pnpm test` names them: a folder
 `src/app/<code>/` holding `page.tsx` and `[slug]/page.tsx`, copied from

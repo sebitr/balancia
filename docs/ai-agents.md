@@ -139,7 +139,8 @@ Balancia offers three:
 - **Group balances**, beside `balancia_get_group`: every member's balance in
   each currency, with its sign, its word ("gets back", "owes", "settled up") and
   its colour, the account's own row marked _you_, and the repayments that would
-  settle each currency said as sentences — "Ben pays you", "You pay Marta".
+  settle each currency said as sentences, as the settle-up screen says them —
+  "Ben pays you back", "You pay Marta back".
 - **The entry**, beside `balancia_add_expense` and `balancia_record_repayment`:
   the group, the amount, who paid and who shares it. Where the assistant's app
   lets a view call a tool, it has an **Undo** button, which asks the app to call
@@ -152,8 +153,20 @@ by asking the assistant's app to call a tool. An assistant that does not draw
 views gets exactly the answers it always did. A read-only connection can be
 shown the groups and the balances, never the entry card.
 
-The words are the app's English ones; figures are formatted in the language
-the assistant's app says it is in. Every tool's description is the same for
+The cards follow the language the assistant's app says it is in — the
+conversation's, which is the one you are reading in at that moment — not the
+language set on your Balancia account. They are written in every language
+Balancia ships: English, French and German. A regional variant finds its
+language (`fr-CH` is French, `de-AT` German), matched the way the app matches
+a browser's languages; any other language gets English. If the app changes
+language mid-conversation, the cards already drawn change with it. The words
+are the app's own, from the same catalogues as its screens, so a language added
+to Balancia is added to the cards with it; figures and dates keep the full
+regional format the assistant's app asked for. The one sentence a card writes
+for the assistant — that you pressed Undo — stays English, being read by the
+model rather than by you.
+
+Every tool's description is the same for
 every assistant, and the ones for `balancia_list_groups` and
 `balancia_get_group` say that an app which draws views shows their result as a
 card — so an assistant asked to "show it as a card" calls the tool rather than
@@ -510,6 +523,14 @@ What the sign-in guarantees, and where each is enforced:
   one tool call — is two hundred lines of script, kept as a string, built into the
   page when the module loads, and run as it ships in `views.test.ts`. The
   server side needs nothing but the MCP SDK already here.
+- **A view carries its words, in every language, and the host picks.** A view
+  cannot fetch a catalogue, so each embeds the messages it uses for every
+  shipped language — the app's keys where the app says the same thing,
+  `mcpViews.*` where it does not — and a formatter of about seventy lines for
+  the ICU they are written in, held to `intl-messageformat` by
+  `src/app/mcp/apps/messages.test.ts`. That costs about five kilobytes a view.
+  The host's locale chooses, not the account's language: the card is read in
+  the conversation, and nothing in a tool's result has to change per client.
 - **A view looks like the app, with no stylesheet to load.** The colours are
   the literals in `globals.css`, held to them by a test; the money colours are
   never derived and never the accent; the accent is the default one (plum),

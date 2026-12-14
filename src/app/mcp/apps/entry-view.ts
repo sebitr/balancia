@@ -24,12 +24,29 @@ import "server-only";
  * When the delete goes through, the view tells the model — where the host
  * accepts `ui/update-model-context` — so the conversation does not go on
  * believing in an entry that is gone. That sentence names ids, never text a
- * member typed.
+ * member typed, and stays in English: it is written for the model, not read
+ * by the person.
+ *
+ * The words are the app's — the transaction screen's headings, the
+ * transactions list's "Ben paid Ada" — and `ENTRY_MESSAGES` in `messages.ts`
+ * for the few it has no equivalent of, in the host's language. The date is
+ * written in the host's locale, as the figures are.
  */
 export const ENTRY_SCRIPT = String.raw`
 function plainAmount(text) {
   var amount = money(text);
   return amount ? amount.figure : String(text);
+}
+
+function day(iso) {
+  var match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof iso === "string" ? iso : "");
+  if (!match) return String(iso);
+  try {
+    return new Intl.DateTimeFormat(locale || lang, { dateStyle: "medium", timeZone: "UTC" })
+      .format(new Date(Date.UTC(+match[1], +match[2] - 1, +match[3])));
+  } catch (error) {
+    return iso;
+  }
 }
 
 function list(rows) {
@@ -51,7 +68,7 @@ function line(name, amountText, payer) {
 
 function undoControl(entry, api) {
   var box = el("div", "row");
-  var button = el("button", "", "Undo");
+  var button = el("button", "", t("undo"));
   button.type = "button";
   var status = el("p", "sub");
   status.setAttribute("role", "status");
@@ -60,14 +77,14 @@ function undoControl(entry, api) {
 
   button.addEventListener("click", function () {
     button.disabled = true;
-    status.textContent = "Undoing…";
+    status.textContent = t("undoing");
     api
       .callTool("balancia_delete_entry", { group: entry.groupId, kind: entry.kind, id: entry.id })
       .then(function (result) {
         var deleted = result && !result.isError && result.structuredContent && result.structuredContent.deleted;
         if (deleted && deleted.id === entry.id) {
           box.removeChild(button);
-          status.textContent = "Undone. The assistant can put it back if that was a mistake.";
+          status.textContent = t("undone");
           api.tellModel(
             "The person pressed Undo on the Balancia card: the " + entry.kind + " " + entry.id +
             " was deleted from group " + entry.groupId + ". balancia_restore_entry puts it back."
@@ -75,10 +92,11 @@ function undoControl(entry, api) {
           return;
         }
         var said = result && result.content && result.content[0] && result.content[0].text;
-        status.textContent = "Not undone. " + (typeof said === "string" ? said.slice(0, 200) : "");
+        // What the server said is its own English, quoted after the view's words.
+        status.textContent = t("notUndone") + (typeof said === "string" ? " " + said.slice(0, 200) : "");
         button.disabled = false;
       }, function () {
-        status.textContent = "Not undone. Ask the assistant to delete it.";
+        status.textContent = t("notUndoneAsk");
         button.disabled = false;
       });
   });
@@ -91,31 +109,27 @@ function render(data, api) {
   var repayment = created.kind === "repayment";
 
   var head = el("header");
-  head.appendChild(el("p", "sub", (repayment ? "Repayment recorded in " : "Expense added to ") + group.name));
+  head.appendChild(el("p", "sub", t(repayment ? "repaymentRecordedIn" : "expenseAddedTo", { group: group.name })));
   root.appendChild(head);
 
   if (!created.amount) {
-    root.appendChild(el("p", "empty", "It was deleted again straight after it was written."));
+    root.appendChild(el("p", "empty", t("deletedAgain")));
     return;
   }
 
-  head.appendChild(el("h1", "", repayment ? "Repayment" : created.description));
+  head.appendChild(el("h1", "", repayment ? t("repayment") : created.description));
   var total = el("p", "total");
   total.appendChild(el("span", "big", plainAmount(created.amount)));
-  total.appendChild(el("span", "sub", created.date));
+  total.appendChild(el("span", "sub", day(created.date)));
   head.appendChild(total);
 
   if (repayment) {
     var section = el("section");
-    section.appendChild(el("h2", "", "Paid"));
+    section.appendChild(el("h2", "", t("fromTo")));
     var row = el("li");
     var who = el("span", "who");
     who.appendChild(el("span", "av payer", initial(created.from)));
-    var sentence = el("span", "line");
-    sentence.appendChild(el("span", "name", created.from));
-    sentence.appendChild(document.createTextNode(" paid "));
-    sentence.appendChild(el("span", "name", created.to));
-    who.appendChild(sentence);
+    who.appendChild(say("span", "line", "paidTo", { from: created.from, to: created.to }));
     row.appendChild(who);
     var figure = el("span", "fig paid");
     figure.appendChild(el("span", "", plainAmount(created.amount)));
@@ -125,14 +139,14 @@ function render(data, api) {
     root.appendChild(section);
   } else {
     var paid = el("section");
-    paid.appendChild(el("h2", "", "Paid by"));
+    paid.appendChild(el("h2", "", t("paidBy")));
     paid.appendChild(list((created.paidBy || []).map(function (payer) {
       return line(payer.member, payer.amount, true);
     })));
     root.appendChild(paid);
 
     var shared = el("section");
-    shared.appendChild(el("h2", "", "Shared by"));
+    shared.appendChild(el("h2", "", t("splitBetween")));
     shared.appendChild(list((created.sharedBy || []).map(function (sharer) {
       return line(sharer.member, sharer.owes, false);
     })));
