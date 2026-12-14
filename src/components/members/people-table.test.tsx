@@ -54,6 +54,12 @@ vi.mock("@/modules/groups/actions", () => ({
   restoreParticipantAction: vi.fn(async () => ({ ok: true })),
   revokeInvitationAction: vi.fn(async () => ({ ok: true })),
   updateParticipantAction: vi.fn(async () => ({ ok: true })),
+  listKnownPeopleAction: vi.fn(async () => ({
+    ok: true,
+    data: { people: [] },
+  })),
+  askToLinkSeatAction: vi.fn(async () => ({ ok: true })),
+  withdrawSeatLinkRequestAction: vi.fn(async () => ({ ok: true })),
 }));
 
 let matchMedia: typeof window.matchMedia;

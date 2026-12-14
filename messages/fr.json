@@ -1238,8 +1238,10 @@
       "convertedToExpense": {
         "full": "as transformé un remboursement de {before} en « {description} » ({amount})",
         "plain": "as transformé un remboursement en « {description} »"
-      }
-    }
+      },
+      "tookPlaceWithAccount": "as pris ta place avec ton compte"
+    },
+    "tookPlaceWithAccount": "a pris sa place avec son compte"
   },
   "recurring": {
     "saved": {
@@ -2935,7 +2937,18 @@
       "footer": "{people, plural, one {# personne} other {# personnes}}{unclaimed, plural, =0 {} one { · # personne n’a pas encore de compte} other { · # personnes n’ont pas encore de compte}}",
       "footerCurrencies": "Payé et part en {currency} · {others} sur la page de chaque personne"
     },
-    "invitedWaiting": "Invitation envoyée · {name} n’a pas encore répondu"
+    "invitedWaiting": "Invitation envoyée · {name} n’a pas encore répondu",
+    "linkToAccount": "Lier à un compte",
+    "linkBlurb": "Si {name} a un compte, demande-lui de prendre cette place. C’est {name} qui décide : rien n’est lié sans son accord.",
+    "linkWho": "Qui est-ce ?",
+    "linkAsk": "Demander à {name} de lier son compte",
+    "linkAskNote": "Cette personne voit {group} et qui le demande. Les dépenses et le solde, seulement une fois qu’elle accepte.",
+    "linkNobody": "Personne avec qui tu partages un groupe n’a encore de compte à solliciter.",
+    "linkAsked": "Demande envoyée à {name} — en attente de sa réponse",
+    "linkPending": "En attente d’une réponse. Rien n’est lié sans l’accord du compte sollicité, et {name} garde son lien d’ici là.",
+    "linkWithdraw": "Retirer la demande",
+    "linkWithdrawn": "Demande retirée",
+    "linkFailed": "Cette demande n’a pas pu être envoyée."
   },
   "memberStats": {
     "badgeYou": "Toi",
@@ -3417,7 +3430,8 @@
     "seriesEndsBeforeNext": "Cette série s’arrêterait avant la prochaine date qu’elle pourrait ajouter. Repousse sa fin, ou retire-la.",
     "personNotKnown": "Tu ne peux choisir que quelqu’un avec qui tu es dans un groupe en ce moment.",
     "personAlreadyInGroup": "Cette personne est déjà dans ce groupe, ou a déjà été sollicitée.",
-    "requestGone": "Cette demande n’attend plus de réponse."
+    "requestGone": "Cette demande n’attend plus de réponse.",
+    "seatAlreadyAsked": "Quelqu’un a déjà été sollicité pour prendre cette place."
   },
   "serverValidation": {
     "checkForm": "Vérifie le formulaire.",
@@ -3444,7 +3458,8 @@
     "importCompleted": "Import terminé : {imported} ajoutées, {skipped} ignorées, {failed} en échec",
     "reminderTitle": "{amount} à régler pour {group}",
     "invitationReceived": "{actor} t’ajoute à {group}",
-    "invitationDeclined": "{name} indique que l’invitation à {group} ne lui était pas destinée"
+    "invitationDeclined": "{name} indique que l’invitation à {group} ne lui était pas destinée",
+    "invitationAsksSeat": "{actor} te demande si tu es {name} dans {group}"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -3510,7 +3525,8 @@
     "acceptedEntries": "{count, plural, =0 {Ta place est à toi maintenant.} one {# dépense était déjà à ton nom. Elle est à toi maintenant.} other {# dépenses étaient déjà à ton nom. Elles sont à toi maintenant.}}",
     "declined": "{actor} saura que ce n’est pas toi",
     "declinedBody": "Rien dans {group} n’a été lié à ton compte.",
-    "requestFailed": "Impossible de répondre à cette demande. Elle a peut-être été retirée."
+    "requestFailed": "Impossible de répondre à cette demande. Elle a peut-être été retirée.",
+    "requestAsksSeat": "{actor} te demande si tu es {name} dans {group}"
   },
   "notificationSettings": {
     "categoriesTitle": "Préviens-moi de",
@@ -4709,7 +4725,11 @@
     "confirm": "{count, plural, =0 {Rien de coché} one {Ajouter le groupe} other {Ajouter les # groupes}}",
     "notNow": "Plus tard",
     "broughtIn": "{count, plural, one {# groupe est dans ton compte} other {# groupes sont dans ton compte}}",
-    "broughtInBody": "{count, plural, one {Retrouve-le sur tous les appareils où tu te connectes.} other {Retrouve-les sur tous les appareils où tu te connectes.}}"
+    "broughtInBody": "{count, plural, one {Retrouve-le sur tous les appareils où tu te connectes.} other {Retrouve-les sur tous les appareils où tu te connectes.}}",
+    "foundTitle": "{count, plural, one {Tu figures dans un autre groupe} other {Tu figures dans # autres groupes}}",
+    "foundIntro": "{count, plural, one {Quelqu’un a ajouté <address>{email}</address> à ce groupe, sous un nom sans compte. Coche-le si c’est bien toi. Rien ne bouge tant que tu n’as pas confirmé.} other {Quelqu’un a ajouté <address>{email}</address> à ces groupes, sous un nom sans compte. Coche ceux où c’est bien toi. Rien ne bouge tant que tu n’as pas confirmé.}}",
+    "foundLegend": "Ajouté avec ton adresse",
+    "foundUntickedStay": "Un groupe que tu ne coches pas garde ce nom tel quel."
   },
   "knownPeople": {
     "fromYourGroups": "De tes groupes",

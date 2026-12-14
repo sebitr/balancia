@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNull, ne } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, ne } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Database } from "@/lib/db/client";
 import { groups, guestInvitations, participants } from "@/lib/db/schema";
@@ -10,7 +10,10 @@ import {
 } from "@/lib/security/authorization";
 import { generateToken } from "@/lib/security/tokens";
 import { recordActivity } from "@/modules/activity/service";
-import { recordSeatRequestNotification } from "@/modules/notifications/events";
+import {
+  recordSeatRequestNotification,
+  retireSeatRequestNotifications,
+} from "@/modules/notifications/events";
 import { avatarHue } from "@/components/ui/avatar-hue";
 
 /**
@@ -349,4 +352,206 @@ export async function addKnownPerson(
       },
     }),
   );
+}
+
+/** What asking an account to take a guest seat leaves behind. */
+export interface SeatLinkRequest {
+  readonly invitationId: string;
+  /** The name the reader knows the asked account by, for the toast. */
+  readonly askedName: string;
+}
+
+/**
+ * "Ask someone to take this place", on a guest seat's row (board D2).
+ *
+ * The owner picks, from the same "From your groups" list as C1, whose account
+ * to ask, and that account is sent a request it answers from its own inbox
+ * (D3). Nothing is linked here and nothing is guessed: the account is the one
+ * the owner picked, by a handle resolved under the C1 rule, never the one the
+ * seat's name or address happens to match (§6 of the brief).
+ *
+ * The door is the owner's (`MEMBER_PERMISSIONS`: a request is a way in), so
+ * this wants `manageInvitations` as well as `manageParticipants`.
+ *
+ * The seat's personal link and its guest's sessions are left exactly as they
+ * were: the guest is still the guest until the account presses Accept, and
+ * "Not me" must not leave them locked out of a place nobody took. Accept
+ * retires both, in the transaction that links (`claimMember`).
+ *
+ * Refused, and nothing written, when the seat already has an account or has
+ * left the group, when a request for it is already waiting, or when the
+ * picked account already has a place here of its own, removed or not — that
+ * is two places for one person, a merge, and not this.
+ */
+export async function requestLinkForSeat(
+  access: GroupAccess,
+  input: { readonly participantId: string; readonly handle: string },
+  options: { db?: Database } = {},
+): Promise<SeatLinkRequest> {
+  requirePermission(access, "manageParticipants");
+  requirePermission(access, "manageInvitations");
+  if (access.actor.kind !== "user") throw new AuthorizationError();
+  const db = options.db ?? getDb();
+  const readerUserId = access.actor.userId;
+  const actorLabel = access.actor.name;
+  if (!handleSchema.safeParse(input.participantId).success) {
+    throw new AuthorizationError(
+      "That person is not part of this group.",
+      "participantNotInGroup",
+    );
+  }
+
+  return db.transaction(async (tx) => {
+    const [seat] = await tx
+      .select({
+        id: participants.id,
+        displayName: participants.displayName,
+        userId: participants.userId,
+      })
+      .from(participants)
+      .where(
+        and(
+          eq(participants.id, input.participantId),
+          eq(participants.groupId, access.groupId),
+          isNull(participants.removedAt),
+        ),
+      )
+      .limit(1)
+      .for("update");
+    if (!seat) {
+      throw new AuthorizationError(
+        "That person is not part of this group.",
+        "participantNotInGroup",
+      );
+    }
+    if (seat.userId) {
+      throw new AuthorizationError(
+        "This person already signs in with their own account.",
+        "participantHasAccount",
+      );
+    }
+
+    const person = await resolveKnownPerson(tx, readerUserId, input.handle);
+    if (!person) {
+      throw new AuthorizationError(
+        "You can only pick somebody you are in a group with now.",
+        "personNotKnown",
+      );
+    }
+
+    const [seated] = await tx
+      .select({ id: participants.id })
+      .from(participants)
+      .where(
+        and(
+          eq(participants.groupId, access.groupId),
+          eq(participants.userId, person.userId),
+        ),
+      )
+      .limit(1);
+    const [asked] = await tx
+      .select({ id: guestInvitations.id })
+      .from(guestInvitations)
+      .where(
+        and(
+          eq(guestInvitations.groupId, access.groupId),
+          eq(guestInvitations.invitedUserId, person.userId),
+          isNull(guestInvitations.revokedAt),
+        ),
+      )
+      .limit(1);
+    if (seated || asked) {
+      throw new AuthorizationError(
+        "That person is already in this group, or has been asked.",
+        "personAlreadyInGroup",
+      );
+    }
+
+    const [waiting] = await tx
+      .select({ id: guestInvitations.id })
+      .from(guestInvitations)
+      .where(
+        and(
+          eq(guestInvitations.participantId, seat.id),
+          isNull(guestInvitations.revokedAt),
+          isNotNull(guestInvitations.invitedUserId),
+        ),
+      )
+      .limit(1);
+    if (waiting) {
+      throw new AuthorizationError(
+        "Somebody has already been asked to take this place.",
+        "seatAlreadyAsked",
+      );
+    }
+
+    // As in `requestSeatFor`: the column wants a token, and nobody is ever
+    // given this one. The request is answered by the asked account, by id.
+    const token = generateToken();
+    const [invitation] = await tx
+      .insert(guestInvitations)
+      .values({
+        groupId: access.groupId,
+        participantId: seat.id,
+        tokenHash: token.hash,
+        tokenPrefix: token.prefix,
+        createdByUserId: readerUserId,
+        invitedUserId: person.userId,
+        existingSeat: true,
+      })
+      .returning({ id: guestInvitations.id });
+
+    // Not dispatched here: the sweep pushes it once the Undo on the owner's
+    // screen has had its chance (`recordSeatRequestNotification`).
+    await recordSeatRequestNotification(tx, {
+      groupId: access.groupId,
+      groupName: access.group.name,
+      invitationId: invitation.id,
+      invitedUserId: person.userId,
+      inviterLabel: actorLabel,
+      seatName: seat.displayName,
+      existingSeat: true,
+    });
+
+    return { invitationId: invitation.id, askedName: person.displayName };
+  });
+}
+
+/**
+ * Taking back a request made on a guest seat: the toast's Undo, or the
+ * "Withdraw" under a request still waiting.
+ *
+ * Only the request goes. The seat's personal link, its guest's sessions and
+ * its history stay as they were, which is why this is not `revokeInvitation`
+ * (that one shuts every way in to the seat). A request already answered, or
+ * never made, is already not waiting, which is what was asked for.
+ */
+export async function withdrawSeatLinkRequest(
+  access: GroupAccess,
+  participantId: string,
+  options: { db?: Database } = {},
+): Promise<boolean> {
+  requirePermission(access, "manageInvitations");
+  if (!handleSchema.safeParse(participantId).success) return false;
+  const db = options.db ?? getDb();
+
+  return db.transaction(async (tx) => {
+    const withdrawn = await tx
+      .update(guestInvitations)
+      .set({ revokedAt: new Date() })
+      .where(
+        and(
+          eq(guestInvitations.participantId, participantId),
+          eq(guestInvitations.groupId, access.groupId),
+          isNull(guestInvitations.revokedAt),
+          isNotNull(guestInvitations.invitedUserId),
+        ),
+      )
+      .returning({ id: guestInvitations.id });
+    await retireSeatRequestNotifications(
+      tx,
+      withdrawn.map((row) => row.id),
+    );
+    return withdrawn.length > 0;
+  });
 }

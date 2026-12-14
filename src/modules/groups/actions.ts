@@ -40,6 +40,8 @@ import { getEnv } from "@/lib/env";
 import {
   addKnownPerson,
   listKnownPeople,
+  requestLinkForSeat,
+  withdrawSeatLinkRequest,
   type KnownPerson,
 } from "./known-people";
 
@@ -341,6 +343,44 @@ export async function addKnownPersonAction(
     revalidatePath(`/groups/${groupId}/members`);
     revalidatePath(`/groups/${groupId}`);
   }
+  return result;
+}
+
+/**
+ * "Ask someone to take this place", on a guest seat (board D2): a request to
+ * the account the owner picked. Nothing is linked until that account accepts.
+ */
+export async function askToLinkSeatAction(
+  groupId: string,
+  participantId: string,
+  handle: string,
+): Promise<ActionResult<{ askedName: string }>> {
+  const result = await runAction("participants.askToLink", async () => {
+    const access = await requireGroupAccess(groupId, { requireActive: true });
+    const request = await requestLinkForSeat(access, {
+      participantId: String(participantId),
+      handle: String(handle),
+    });
+    // The id of the request stays on the server; Undo names the seat.
+    return { askedName: request.askedName };
+  });
+  if (result.ok) revalidatePath(`/groups/${groupId}/members`);
+  return result;
+}
+
+/** The Undo on that toast, and "Withdraw the request" while it waits. */
+export async function withdrawSeatLinkRequestAction(
+  groupId: string,
+  participantId: string,
+): Promise<ActionResult> {
+  const result = await runAction(
+    "participants.withdrawLinkRequest",
+    async () => {
+      const access = await requireGroupAccess(groupId);
+      await withdrawSeatLinkRequest(access, String(participantId));
+    },
+  );
+  if (result.ok) revalidatePath(`/groups/${groupId}/members`);
   return result;
 }
 

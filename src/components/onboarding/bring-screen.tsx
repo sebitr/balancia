@@ -28,6 +28,7 @@ export function BringScreen({
 }) {
   const [loaded, setLoaded] = useState<{
     accountName: string;
+    accountEmail: string;
     seats: BringableSeat[];
   } | null>(null);
 
@@ -63,6 +64,7 @@ export function BringScreen({
     <BringGroups
       seats={loaded.seats}
       accountName={loaded.accountName}
+      accountEmail={loaded.accountEmail}
       onDone={onDone}
       onNotNow={onNotNow}
     />

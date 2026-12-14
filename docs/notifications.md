@@ -69,6 +69,15 @@ one makes the seat at once — expenses can name it straight away — and writes
 when they press **Accept**; **Not me** leaves it a plain name in the group and
 writes `invitation.declined` to whoever asked.
 
+A group's owner can send the same request about a guest seat that is already
+in the group (§4 D2): "Link to an account" on the seat's row opens the same
+list, and the account picked is asked "Ada asks if you are Ben in Flat". It is
+the same notification and the same card, with those words instead of "added
+you", and Accept and Not me do what they do above. The guest keeps their
+personal link until Accept, which retires it with every session spent from it;
+Not me leaves it working. Withdrawing the request, from the toast's Undo or
+the row, takes only the request.
+
 Four things set these two apart from every other row:
 
 - **The request on screen is read from the invitation, not from the

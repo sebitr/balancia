@@ -347,10 +347,16 @@ export function renderNotification(
     case "invitation":
       return line({
         title,
-        sentence: t("invitationReceived", {
-          actor,
-          group: payload.groupName,
-        }),
+        sentence: payload.existingSeat
+          ? t("invitationAsksSeat", {
+              actor,
+              name: payload.seatName,
+              group: payload.groupName,
+            })
+          : t("invitationReceived", {
+              actor,
+              group: payload.groupName,
+            }),
         amount: null,
         url,
         tag,

@@ -128,7 +128,7 @@ describe("signing in on a device holding guest seats", () => {
     await holdLink(ski.invitation.token);
     const ben = await createTestUser({ name: "Ben Martin" });
 
-    expect(await offerGuestSeats()).toBe(2);
+    expect(await offerGuestSeats(ben.userId)).toBe(2);
 
     expect(await seatOwner(flat.participantId)).toBeNull();
     expect(await seatOwner(ski.participantId)).toBeNull();
@@ -142,8 +142,9 @@ describe("signing in on a device holding guest seats", () => {
     const flat = await groupWithLink("Flat");
     await holdLink(flat.invitation.token);
     await revokeInvitation(flat.group.access, flat.participantId);
+    const ben = await createTestUser({ name: "Ben" });
 
-    expect(await offerGuestSeats()).toBe(0);
+    expect(await offerGuestSeats(ben.userId)).toBe(0);
     expect(await readGuestOffer()).toBe(false);
   });
 });
@@ -212,6 +213,7 @@ describe("the checklist", () => {
       expect(Object.keys(row).sort()).toEqual([
         "alreadyAs",
         "expenseCount",
+        "found",
         "groupId",
         "icon",
         "iconColor",
@@ -236,7 +238,7 @@ describe("confirming the checklist", () => {
     await holdLink(ski.invitation.token);
     await holdLink(birthday.invitation.token);
     const ben = await createTestUser({ name: "Ben Martin" });
-    await offerGuestSeats();
+    await offerGuestSeats(ben.userId);
 
     const outcomes = await bringSeatsIntoAccount(ben.userId, [
       ski.group.groupId,

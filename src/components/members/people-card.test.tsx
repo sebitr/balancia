@@ -65,6 +65,43 @@ const {
   restoreParticipantAction: vi.fn<ById>(async () => ({ ok: true })),
 }));
 
+/** "From your groups", as the server hands it: a handle, never an account id. */
+const {
+  askToLinkSeatAction,
+  listKnownPeopleAction,
+  withdrawSeatLinkRequestAction,
+} = vi.hoisted(() => ({
+  listKnownPeopleAction: vi.fn(async (groupId: string | null) => ({
+    ok: true,
+    data: {
+      people: groupId
+        ? [
+            {
+              handle: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              name: "Ben Martin",
+              hue: 250,
+              groups: ["Birthday dinner"],
+            },
+            {
+              handle: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+              name: "Blaise",
+              hue: 200,
+              groups: ["Birthday dinner"],
+            },
+          ]
+        : [],
+    },
+  })),
+  askToLinkSeatAction: vi.fn<
+    (
+      groupId: string,
+      participantId: string,
+      handle: string,
+    ) => Promise<{ ok: boolean; data?: { askedName: string }; error?: string }>
+  >(async () => ({ ok: true, data: { askedName: "Ben Martin" } })),
+  withdrawSeatLinkRequestAction: vi.fn<ById>(async () => ({ ok: true })),
+}));
+
 /*
  * The toaster itself lives in the root layout, so in jsdom there is nothing to
  * render into. What matters here is the offer the screen makes — a success
@@ -90,6 +127,9 @@ vi.mock("@/modules/groups/actions", () => ({
   restoreParticipantAction,
   revokeInvitationAction: vi.fn(async () => ({ ok: true })),
   updateParticipantAction,
+  listKnownPeopleAction,
+  askToLinkSeatAction,
+  withdrawSeatLinkRequestAction,
 }));
 
 function person(overrides: Partial<PersonView> = {}): PersonView {
@@ -344,6 +384,110 @@ describe("PeopleCard", () => {
         "The personal link for Hervé was revoked",
       ),
     );
+  });
+
+  it("lets the owner ask an account to take a guest's place, and links nothing (D2)", async () => {
+    const user = userEvent.setup();
+    render([
+      OWNER,
+      person({
+        id: "ben",
+        name: "Ben",
+        access: "link",
+        link: {
+          createdAt: "2026-08-12T09:00:00.000Z",
+          expiresAt: null,
+          lastUsedAt: "2026-08-17T09:00:00.000Z",
+        },
+      }),
+    ]);
+
+    await user.click(screen.getByRole("button", { name: /^Ben/ }));
+    expect(screen.getByText("Link to an account")).toBeVisible();
+    expect(
+      screen.getByText(
+        "If Ben has an account, ask them to take this place. Ben decides: nothing is linked until they accept.",
+      ),
+    ).toBeVisible();
+    const who = await screen.findByRole("radiogroup", { name: "Who is this?" });
+    expect(listKnownPeopleAction).toHaveBeenCalledWith("g1");
+    // Never a guess: nothing is picked until the owner picks.
+    expect(
+      screen.getByRole("button", { name: "Ask Ben to link their account" }),
+    ).toBeDisabled();
+    // §8, answer 7: the line promises no balance before Accept.
+    expect(
+      screen.getByText(
+        "They see Flat and who asked. Its expenses and balance only once they accept.",
+      ),
+    ).toBeVisible();
+
+    await user.click(within(who).getByRole("radio", { name: /Ben Martin/ }));
+    await user.click(
+      screen.getByRole("button", {
+        name: "Ask Ben Martin to link their account",
+      }),
+    );
+
+    expect(askToLinkSeatAction).toHaveBeenCalledWith(
+      "g1",
+      "ben",
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    );
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith(
+        "Ben Martin asked — waiting for their answer",
+        expect.objectContaining({ action: expect.anything() }),
+      ),
+    );
+    // Undo withdraws the request, and only the request.
+    const [, options] = success.mock.calls.at(-1) as [
+      string,
+      { action: { onClick: () => void } },
+    ];
+    await act(async () => options.action.onClick());
+    expect(withdrawSeatLinkRequestAction).toHaveBeenCalledWith("g1", "ben");
+  });
+
+  it("shows a request waiting on a guest's place, with the way to withdraw it", async () => {
+    const user = userEvent.setup();
+    render([
+      OWNER,
+      person({
+        id: "ben",
+        name: "Ben",
+        access: "link",
+        awaitingAnswer: true,
+        link: {
+          createdAt: "2026-08-12T09:00:00.000Z",
+          expiresAt: null,
+          lastUsedAt: "2026-08-17T09:00:00.000Z",
+        },
+      }),
+    ]);
+
+    expect(screen.getByText("Invited · waiting for Ben")).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /^Ben/ }));
+    expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
+    await user.click(
+      screen.getByRole("button", { name: "Withdraw the request" }),
+    );
+    expect(withdrawSeatLinkRequestAction).toHaveBeenCalledWith("g1", "ben");
+    await waitFor(() =>
+      expect(success).toHaveBeenCalledWith("Request withdrawn"),
+    );
+  });
+
+  it("offers no link to an account on a row that has one, nor to a member", async () => {
+    const user = userEvent.setup();
+    render([OWNER, person({ id: "grace", name: "Grace", access: "account" })]);
+    await user.click(screen.getByRole("button", { name: /^Grace/ }));
+    expect(screen.queryByText("Link to an account")).not.toBeInTheDocument();
+
+    renderAsMember([OWNER, person({ id: "cyril2", name: "Cyrille" })]);
+    await user.click(screen.getByRole("button", { name: /^Cyrille/ }));
+    expect(screen.queryAllByText("Link to an account")).toHaveLength(0);
+    expect(askToLinkSeatAction).not.toHaveBeenCalled();
   });
 
   it("calls the two links by different names in French", async () => {

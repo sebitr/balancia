@@ -181,7 +181,7 @@ async function handlePost(request: Request) {
     // Seed the display cookies from the account, as password sign-in does.
     await applyStoredPreferences(result.preferences);
     // Guest seats on this device wait for the checklist Home opens on.
-    await offerGuestSeats();
+    await offerGuestSeats(result.user.userId);
   } catch (error) {
     if (error instanceof AuthError) {
       return backToSignIn(error.code ?? "generic");

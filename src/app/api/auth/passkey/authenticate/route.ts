@@ -113,7 +113,7 @@ async function handlePost(request: Request) {
     });
     await setSessionCookie(session.token, session.expiresAt);
     // Guest seats on this device wait for the checklist Home opens on.
-    await offerGuestSeats();
+    await offerGuestSeats(verified.userId);
 
     /*
      * Every sign-in is also a chance to tidy: the reader's password manager

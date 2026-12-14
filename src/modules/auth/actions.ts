@@ -139,7 +139,7 @@ export async function registerAction(
       await setSessionCookie(result.session.token, result.session.expiresAt);
       // Any guest seats this browser holds wait for the checklist Home opens
       // on; nothing is linked here.
-      await offerGuestSeats();
+      await offerGuestSeats(result.user.userId);
     }
     if (result.verificationRequired) {
       // The link in that mail signs in this browser and no other one; see
@@ -179,7 +179,7 @@ export async function signInAction(input: unknown): Promise<ActionResult> {
     // what the guest did — the invite screen's third button, and the path
     // taken when sign-up required an email confirmation first (board B4). It
     // offers the seats; the checklist Home opens on is where they are linked.
-    await offerGuestSeats();
+    await offerGuestSeats(result.user.userId);
   });
 }
 

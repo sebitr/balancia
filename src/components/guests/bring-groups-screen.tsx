@@ -19,9 +19,11 @@ import { BringGroups } from "./bring-groups";
 export function BringGroupsScreen({
   seats,
   accountName,
+  accountEmail,
 }: {
   seats: readonly BringableSeat[];
   accountName: string;
+  accountEmail: string;
 }) {
   const t = useTranslations("bringGroups");
   const router = useRouter();
@@ -51,6 +53,7 @@ export function BringGroupsScreen({
     <BringGroups
       seats={seats}
       accountName={accountName}
+      accountEmail={accountEmail}
       onDone={done}
       onNotNow={home}
     />

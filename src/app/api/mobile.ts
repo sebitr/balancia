@@ -325,6 +325,8 @@ const IN_GROUP_STATUS: Partial<Record<AuthorizationCode, 403 | 409 | 422>> = {
   groupArchived: 409,
   // That account already has a seat here, or a request waiting for it.
   personAlreadyInGroup: 409,
+  // A guest seat an owner already asked an account to take (board D2).
+  seatAlreadyAsked: 409,
   // Somebody may do this, and it is not the caller: an owner-only action asked
   // for by a member or a guest, another person's own name and address, an
   // instance setting.

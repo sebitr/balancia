@@ -23,8 +23,9 @@ import {
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { NameNudge } from "@/components/dashboard/name-nudge";
 import { resolveFormatPreferences } from "@/i18n/preferences";
-import { getCurrentUser, getDeviceGuestSessions } from "@/lib/security/actor";
+import { getCurrentUser } from "@/lib/security/actor";
 import { readGuestOffer } from "@/modules/auth/cookies";
+import { hasBringableSeats } from "@/modules/guests/bring";
 import {
   displayAmountsOf,
   loadHomeOverviewOnce,
@@ -131,12 +132,14 @@ export default async function DashboardPage() {
   if (!user) return null;
 
   /*
-   * Signed in on a device that holds guest seats: the checklist comes first
-   * (board B1). Nothing has been linked — the sign-in only raised the flag —
+   * Signed in on a device that holds guest seats, or as an account whose
+   * verified address was written on guest seats elsewhere: the checklist
+   * comes first (boards B1, D1). Nothing has been linked — the sign-in only
+   * raised the flag —
    * and Home is where every way of signing in lands, so it is the one place
    * that has to ask. Answering it, either way, lowers the flag.
    */
-  if ((await readGuestOffer()) && (await getDeviceGuestSessions()).length > 0) {
+  if ((await readGuestOffer()) && (await hasBringableSeats(user.userId))) {
     redirect("/bring-groups");
   }
 

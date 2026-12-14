@@ -35,6 +35,7 @@ const FLAT: BringableSeat = {
   positions: [{ currency: "CHF", minorUnits: "-4250" }],
   expenseCount: 6,
   alreadyAs: null,
+  found: "device",
 };
 
 const SKI: BringableSeat = {
@@ -49,6 +50,7 @@ const SKI: BringableSeat = {
   ],
   expenseCount: 4,
   alreadyAs: null,
+  found: "device",
 };
 
 const BIRTHDAY: BringableSeat = {
@@ -60,6 +62,7 @@ const BIRTHDAY: BringableSeat = {
   positions: [],
   expenseCount: 1,
   alreadyAs: null,
+  found: "device",
 };
 
 const onDone = vi.fn();
@@ -82,6 +85,7 @@ function renderChecklist(
     <BringGroups
       seats={seats}
       accountName="Ben Martin"
+      accountEmail="ben@example.com"
       onDone={onDone}
       onNotNow={onNotNow}
     />,
@@ -187,6 +191,67 @@ describe("the checklist", () => {
     expect(bringGroupsIntoAccountAction).toHaveBeenCalledWith([FLAT.groupId]);
   });
 
+  it("offers places found by the account's address apart, unticked, until the reader ticks them", async () => {
+    const user = userEvent.setup();
+    bringGroupsIntoAccountAction.mockResolvedValue({ ok: true, data: [] });
+    const found: BringableSeat = {
+      ...SKI,
+      seatName: "Ben D.",
+      found: "address",
+    };
+    renderChecklist([FLAT, found]);
+
+    // The device's seat is proved by its link and starts ticked; the one
+    // somebody else typed the address on waits for the reader's own tick.
+    expect(screen.getByRole("checkbox", { name: /Flat/ })).toBeChecked();
+    const ski = screen.getByRole("checkbox", { name: /Ski trip/ });
+    expect(ski).not.toBeChecked();
+    expect(
+      screen.getByRole("group", { name: "On this device" }),
+    ).toContainElement(screen.getByRole("checkbox", { name: /Flat/ }));
+    expect(
+      screen.getByRole("group", { name: "Added with your address" }),
+    ).toContainElement(ski);
+    expect(screen.getByText(/Someone added/)).toHaveTextContent(
+      "Someone added ben@example.com to this group, under a name with no account. Tick it if it's you. Nothing moves until you confirm.",
+    );
+    // D1 keeps its balances: the offer goes only to the address's owner.
+    expect(ski.closest("label")).toHaveTextContent("as Ben D.");
+    expect(ski.closest("label")).toHaveTextContent(/118\.00/);
+    expect(
+      screen.getByText("A group you leave unticked keeps the name as it is."),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("button", { name: "Bring 1 group in" }));
+    expect(bringGroupsIntoAccountAction).toHaveBeenLastCalledWith([
+      FLAT.groupId,
+    ]);
+
+    await user.click(ski);
+    await user.click(screen.getByRole("button", { name: "Bring 2 groups in" }));
+    expect(bringGroupsIntoAccountAction).toHaveBeenLastCalledWith([
+      FLAT.groupId,
+      SKI.groupId,
+    ]);
+  });
+
+  it("says it found the reader when every row was found by address", () => {
+    renderChecklist([
+      { ...FLAT, found: "address" },
+      { ...SKI, found: "address" },
+    ]);
+
+    expect(
+      screen.getByRole("heading", { name: "We found you in 2 other groups" }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("group", { name: "On this device" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Nothing ticked" }),
+    ).toBeDisabled();
+  });
+
   it("puts it off without linking anything", async () => {
     const user = userEvent.setup();
     renderChecklist([FLAT, SKI]);
@@ -219,6 +284,7 @@ describe("the checklist", () => {
       <BringGroups
         seats={[FLAT, SKI]}
         accountName="Ben Martin"
+        accountEmail="ben@example.com"
         onDone={onDone}
         onNotNow={onNotNow}
       />,

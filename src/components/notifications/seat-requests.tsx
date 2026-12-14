@@ -19,6 +19,8 @@ export interface SeatRequestView {
   readonly id: string;
   readonly groupName: string;
   readonly seatName: string;
+  /** A guest seat already in the group, asked about by its owner (D3). */
+  readonly existingSeat: boolean;
   /** Who sent it, already in words: "Someone" when that account is gone. */
   readonly inviter: string;
   readonly inviterHue: number;
@@ -33,6 +35,11 @@ export interface SeatRequestView {
  * (§8, answer 7): a request can reach the wrong account, and the group's
  * balances are not a stranger's to read. The balance is on the group's own
  * screens, after Accept.
+ *
+ * A request about a guest seat that was already in the group (board D3)
+ * says so — "Ada asks if you are Ben in Flat" — and is otherwise the same
+ * card: no balance before Accept, though that seat may carry a history. Its
+ * figures are on the group's screens once it is the reader's.
  *
  * Accept goes Home, where the group now is (C4). Not me takes the card away
  * and says who will be told, with Undo, since nothing is left on screen to
@@ -121,7 +128,13 @@ export function SeatRequests({
               />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-base font-semibold">
-                  {t("requestTitle", { actor, group: request.groupName })}
+                  {request.existingSeat
+                    ? t("requestAsksSeat", {
+                        actor,
+                        name: request.seatName,
+                        group: request.groupName,
+                      })
+                    : t("requestTitle", { actor, group: request.groupName })}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {request.groupName} ·{" "}

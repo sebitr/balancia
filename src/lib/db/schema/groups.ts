@@ -161,6 +161,16 @@ export const participants = pgTable(
       .on(table.groupId, table.userId)
       .where(sql`${table.userId} IS NOT NULL`),
     index("participants_user_idx").on(table.userId),
+    /*
+     * The places an account may be offered by its verified address
+     * (`modules/guests/found-by-address.ts`): no account on them yet, still in
+     * the group, and found by the address as `normalizeEmail` writes it.
+     */
+    index("participants_unlinked_email_idx")
+      .on(sql`lower(btrim(${table.email}))`)
+      .where(
+        sql`${table.userId} IS NULL AND ${table.removedAt} IS NULL AND ${table.email} IS NOT NULL`,
+      ),
   ],
 );
 

@@ -53,6 +53,7 @@ const request: SeatRequestView = {
   id: "inv-1",
   groupName: "Ski trip",
   seatName: "Blaise",
+  existingSeat: false,
   inviter: "Ada",
   inviterHue: 275,
   createdAt: "2026-12-14T07:00:00.000Z",
@@ -77,6 +78,30 @@ describe("SeatRequests", () => {
     expect(screen.getByText("Sent by Ada · as Blaise")).toBeInTheDocument();
     // §8, answer 7: nothing about the group's money before Accept.
     expect(document.body.textContent).not.toMatch(/[€$£]|CHF|EUR|owe/);
+  });
+
+  it("asks about a guest place already in the group by its name, and still shows no money (D3)", () => {
+    renderWithIntl(
+      <SeatRequests
+        requests={[
+          {
+            ...request,
+            groupName: "Flat",
+            seatName: "Ben",
+            existingSeat: true,
+          },
+        ]}
+        now="2026-12-14T09:00:00.000Z"
+      />,
+    );
+
+    expect(
+      screen.getByText("Ada asks if you are Ben in Flat"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Sent by Ada · as Ben")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/[€$£]|CHF|EUR|owe/);
+    expect(screen.getByRole("button", { name: "Accept" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Not me" })).toBeEnabled();
   });
 
   it("accepts, says what came with the seat, and goes Home", async () => {

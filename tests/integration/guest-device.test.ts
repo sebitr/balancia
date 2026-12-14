@@ -329,7 +329,7 @@ describe("no seat is linked to an account without that account's own request", (
     // Sign-in used to claim the seat at the front of the cookie on the spot.
     // It offers them all instead, and links none until the reader confirms
     // (`tests/integration/claim-all-guest-seats.test.ts`).
-    expect(await offerGuestSeats()).toBe(2);
+    expect(await offerGuestSeats(ben.userId)).toBe(2);
 
     expect(await seatOwner(ski.participantId)).toBeNull();
     expect(await seatOwner(flat.participantId)).toBeNull();

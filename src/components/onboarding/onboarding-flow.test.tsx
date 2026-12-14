@@ -143,6 +143,7 @@ beforeEach(() => {
     ok: true,
     data: {
       accountName: "Grace Hopper",
+      accountEmail: "grace@example.com",
       seats: [
         {
           groupId: "group-1",
@@ -153,6 +154,7 @@ beforeEach(() => {
           positions: [{ currency: "CHF", minorUnits: "8420" }],
           expenseCount: 3,
           alreadyAs: null,
+          found: "device",
         },
       ],
     },
@@ -415,6 +417,7 @@ describe("the personal invitation's account and the device's guest seats", () =>
       ok: true,
       data: {
         accountName: "Grace Hopper",
+        accountEmail: "grace@example.com",
         seats: [
           {
             groupId: "group-1",
@@ -425,6 +428,7 @@ describe("the personal invitation's account and the device's guest seats", () =>
             positions: [{ currency: "CHF", minorUnits: "8420" }],
             expenseCount: 3,
             alreadyAs: null,
+            found: "device",
           },
           {
             groupId: "group-2",
@@ -435,6 +439,7 @@ describe("the personal invitation's account and the device's guest seats", () =>
             positions: [],
             expenseCount: 1,
             alreadyAs: null,
+            found: "device",
           },
         ],
       },

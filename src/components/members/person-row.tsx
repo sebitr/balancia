@@ -29,6 +29,7 @@ import {
 } from "@/modules/groups/actions";
 import { addParticipantSchema } from "@/modules/groups/schemas";
 import { cn } from "@/lib/utils";
+import { AskToLink } from "./ask-to-link";
 import { LeaveGroup, type Outstanding } from "./leave-group";
 import type { PersonView } from "./people-card";
 
@@ -761,6 +762,15 @@ export function PersonPanel({
             </RowCard>
           )}
         </div>
+      )}
+
+      {/*
+       * Board D2: a seat with no account can be offered to one, by a request
+       * the asked account answers itself. The owner's, as the access block
+       * above is, and only while the group takes changes.
+       */}
+      {may.access && person.access !== "account" && !archived && (
+        <AskToLink groupId={groupId} groupName={groupName} person={person} />
       )}
 
       {may.remove && (

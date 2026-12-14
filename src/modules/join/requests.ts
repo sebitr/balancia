@@ -4,6 +4,7 @@ import {
   desc,
   eq,
   gt,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -52,6 +53,12 @@ export interface SeatRequest {
   readonly groupName: string;
   /** The name the seat carries in that group. */
   readonly seatName: string;
+  /**
+   * A guest seat that was already in the group, which an owner asked the
+   * reader to take (board D3), rather than one made by picking them (C3).
+   * Only the words differ; there is still no money in it.
+   */
+  readonly existingSeat: boolean;
   /** Who sent it; null when that account is gone. */
   readonly inviterName: string | null;
   /**
@@ -62,7 +69,15 @@ export interface SeatRequest {
   readonly createdAt: Date;
 }
 
-/** The predicate every live request meets, for one reader. */
+/**
+ * The predicate every live request meets, for one reader.
+ *
+ * The last clause keeps out a request into a group where the reader already
+ * has a place of their own, removed or not — joined some other way since it
+ * was sent. Taking it would be two places for one person, which is a merge
+ * (`todo/next/merge-guest-on-invite.md`), so it is neither offered nor
+ * accepted.
+ */
 function liveFor(userId: string, now: Date) {
   return and(
     eq(guestInvitations.invitedUserId, userId),
@@ -71,6 +86,11 @@ function liveFor(userId: string, now: Date) {
     isNull(participants.removedAt),
     isNull(participants.userId),
     isNull(groups.archivedAt),
+    sql`NOT EXISTS (
+      SELECT 1 FROM ${participants} AS mine
+      WHERE mine.group_id = ${guestInvitations.groupId}
+        AND mine.user_id = ${userId}
+    )`,
   );
 }
 
@@ -115,6 +135,7 @@ export async function listSeatRequests(
       inviterName: users.name,
       groupName: groups.name,
       seatName: participants.displayName,
+      existingSeat: guestInvitations.existingSeat,
     })
     .from(guestInvitations)
     .innerJoin(groups, eq(groups.id, guestInvitations.groupId))
@@ -146,6 +167,7 @@ export async function listSeatRequests(
     id: row.id,
     groupName: row.groupName,
     seatName: row.seatName,
+    existingSeat: row.existingSeat,
     inviterName: row.inviterName,
     inviterHue: avatarHue(row.inviterUserId ?? row.seatName),
     createdAt: row.createdAt,
@@ -303,7 +325,11 @@ export async function undoDeclineSeatRequest(
 
   await db.transaction(async (tx) => {
     const [row] = await tx
-      .select({ id: guestInvitations.id, participantId: participants.id })
+      .select({
+        id: guestInvitations.id,
+        participantId: participants.id,
+        declinedAt: guestInvitations.declinedAt,
+      })
       .from(guestInvitations)
       .innerJoin(groups, eq(groups.id, guestInvitations.groupId))
       .innerJoin(
@@ -324,6 +350,12 @@ export async function undoDeclineSeatRequest(
       .for("update", { of: guestInvitations });
     if (!row) throw gone();
 
+    /*
+     * Another request for the seat, or a personal link made over it since
+     * the refusal. A personal link the seat already had before is not one:
+     * a request about a guest seat (board D2) leaves that link standing, and
+     * taking "Not me" back must not depend on the guest losing it.
+     */
     const [other] = await tx
       .select({ id: guestInvitations.id })
       .from(guestInvitations)
@@ -331,6 +363,12 @@ export async function undoDeclineSeatRequest(
         and(
           eq(guestInvitations.participantId, row.participantId),
           isNull(guestInvitations.revokedAt),
+          or(
+            isNotNull(guestInvitations.invitedUserId),
+            row.declinedAt
+              ? gte(guestInvitations.createdAt, row.declinedAt)
+              : sql`true`,
+          ),
         ),
       )
       .limit(1);

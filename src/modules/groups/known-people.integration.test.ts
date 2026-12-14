@@ -244,6 +244,7 @@ describe("the seat is theirs only on their own Accept (§3 rule 1)", () => {
     expect(Object.keys(requests[0]!).sort()).toEqual(
       [
         "createdAt",
+        "existingSeat",
         "groupName",
         "id",
         "inviterHue",
