@@ -23,6 +23,7 @@ import { AllocationError } from "@/modules/expenses/allocation";
 import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
 import { AuthError } from "@/modules/auth/service";
+import { JoinError } from "@/modules/join/service";
 import { CurrencyConfigurationError } from "@/modules/currencies/conversion";
 import {
   InvalidAmountError,
@@ -249,6 +250,15 @@ export function mobileApiError(
   if (error instanceof TokenScopeError) {
     return noStore({ error: error.message }, { status: 403 });
   }
+  // A request to take a seat that is not this reader's to answer, or no
+  // longer anybody's — see `REQUEST_STATUS`. Any other JoinError is a web
+  // join flow's, which no route here reaches, and stays the logged 500.
+  if (error instanceof JoinError) {
+    const status = REQUEST_STATUS[error.code];
+    if (status !== undefined) {
+      return noStore({ error: error.message, code: error.code }, { status });
+    }
+  }
   // An edit made from a copy somebody has since changed. 409 with a code a
   // client can branch on without reading the sentence: the answer is to fetch
   // the entry again, show it, and let the person decide. See `ifMatchVersion`.
@@ -331,6 +341,23 @@ const IN_GROUP_STATUS: Partial<Record<AuthorizationCode, 403 | 409 | 422>> = {
   noPermission: 403,
   notYourAccount: 403,
   adminRequired: 403,
+};
+
+/**
+ * The refusals of a request to take a seat (`modules/join/requests.ts`), and
+ * the status each answers with. The body is `{error, code}`, as above.
+ *
+ * `requestGone` is one answer for four facts: the request was answered,
+ * withdrawn, made for another account, or never minted. The service cannot
+ * tell the third from the fourth on purpose — the row is looked up with the
+ * reader's account in the predicate — so the answer must not either, or a
+ * request id would say whether it was somebody else's. 410 rather than the
+ * anonymous 404, because that 404 is what tells a client a *group* is out of
+ * reach, and a stale card is no reason to drop one. `mobile.test.ts` reads
+ * the service for every code it throws and fails until each is placed here.
+ */
+const REQUEST_STATUS: Readonly<Record<string, 410>> = {
+  requestGone: 410,
 };
 
 /** 422 with the schema's own message — they are written as user-facing prose. */

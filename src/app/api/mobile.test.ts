@@ -5,6 +5,7 @@ import {
   AuthorizationError,
   type AuthorizationCode,
 } from "@/lib/security/authorization";
+import { JoinError } from "@/modules/join/service";
 import { mobileApiError } from "./mobile";
 
 /**
@@ -78,6 +79,57 @@ describe("a refusal to somebody in the group", () => {
     );
 
     expect(response.headers.get("Cache-Control")).toBe("private, no-store");
+  });
+});
+
+/**
+ * A request to take a seat that is not waiting for this reader.
+ *
+ * One answer for four different facts — answered already, withdrawn, made
+ * for another account, never minted — because telling them apart would let
+ * an account probe for requests that are not its own. 410 and not 404: a 404
+ * with no code is the answer that means a *group* is out of reach, and a
+ * client that read it that way would drop a group over a stale card.
+ */
+describe("a request that is no longer waiting", () => {
+  it("is a 410 with its code", async () => {
+    expect(
+      await answer(
+        new JoinError(
+          "That request is no longer waiting for an answer.",
+          "requestGone",
+        ),
+      ),
+    ).toEqual({
+      status: 410,
+      body: {
+        error: "That request is no longer waiting for an answer.",
+        code: "requestGone",
+      },
+    });
+  });
+
+  it("covers every refusal the request routes can throw", async () => {
+    // The routes under `/api/seat-requests` reach `modules/join/requests.ts`
+    // and nothing else that throws a JoinError. A code added there and not
+    // placed in the table would reach the phone as an anonymous 500.
+    const source = readFileSync(
+      join(process.cwd(), "src/modules/join/requests.ts"),
+      "utf8",
+    );
+    const codes = [
+      ...source.matchAll(
+        /new JoinError\(\s*(?:"(?:[^"\\]|\\.)*"|`[^`]*`)\s*,\s*"(\w+)"/g,
+      ),
+    ].map((match) => match[1]!);
+    expect(codes.length).toBeGreaterThan(0);
+    expect(source.match(/new JoinError\(/g)?.length).toBe(codes.length);
+
+    for (const code of codes) {
+      const { status, body } = await answer(new JoinError("A sentence.", code));
+      expect({ code, status }).not.toEqual({ code, status: 500 });
+      expect(body).toEqual({ error: "A sentence.", code });
+    }
   });
 });
 
