@@ -15,6 +15,14 @@
  * registered, and a name on one of those proves nothing either way, so it is
  * left alone rather than warned about.
  *
+ * An application described by a metadata document has a second address to
+ * compare: the host serving the document, which Balancia checked. A document on
+ * `evil.example` that calls itself Claude is warned about even when the answer
+ * would go to claude.ai, because a person reads "checked at evil.example" next
+ * to "Claude" and the two do not belong together. A native application on a
+ * vendor's own host — Claude Code describing itself at claude.ai — is left
+ * alone, as it should be.
+ *
  * Pure, so the rule can be tested without a database.
  */
 
@@ -105,35 +113,52 @@ function letters(value: string): string[] {
 export interface Impersonation {
   /** Who the application says it is. */
   readonly claims: string;
-  /** Where the answer would really go. */
+  /** The host that does not belong to it. */
   readonly host: string;
+  /**
+   * Which of its addresses that host is: where its metadata document is
+   * published, or where the answer would really go.
+   */
+  readonly at: "document" | "redirect";
 }
 
-/** The claim and the address it does not match, or null when nothing is off. */
+/**
+ * The claim and the address it does not match, or null when nothing is off.
+ *
+ * `verifiedHost` is the host of the application's metadata document, when it
+ * has one; it is compared first, because it is the address the screen
+ * presents as checked.
+ */
 export function impersonation(
   clientName: string,
   redirectUri: string,
+  verifiedHost: string | null = null,
 ): Impersonation | null {
-  let url: URL;
+  const hosts: { host: string; at: Impersonation["at"] }[] = [];
+  if (verifiedHost !== null) hosts.push({ host: verifiedHost, at: "document" });
   try {
-    url = new URL(redirectUri);
+    const url = new URL(redirectUri);
+    // Only a web address can be compared with a vendor's.
+    if (url.protocol === "https:")
+      hosts.push({ host: url.host, at: "redirect" });
   } catch {
-    return null;
+    // Nothing to compare.
   }
-  // Only a web address can be compared with a vendor's.
-  if (url.protocol !== "https:") return null;
+  if (hosts.length === 0) return null;
 
   const readings = letters(clientName);
-  const host = url.hostname.toLowerCase();
   for (const vendor of VENDORS) {
     const claimed = vendor.claimed.some((word) =>
       readings.some((name) => name.includes(word)),
     );
     if (!claimed) continue;
-    const real = vendor.hosts.some(
-      (own) => host === own || host.endsWith(`.${own}`),
-    );
-    if (!real) return { claims: vendor.label, host: url.host };
+    for (const { host, at } of hosts) {
+      const hostname = host.replace(/:\d+$/, "").toLowerCase();
+      const real = vendor.hosts.some(
+        (own) => hostname === own || hostname.endsWith(`.${own}`),
+      );
+      if (!real) return { claims: vendor.label, host, at };
+    }
   }
   return null;
 }

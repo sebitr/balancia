@@ -11,6 +11,7 @@ import type { AgentConnection } from "./grants";
 export interface SerializedConnection {
   readonly id: string;
   readonly clientName: string;
+  readonly clientHost: string | null;
   readonly scope: TokenScope;
   readonly groupId: string | null;
   readonly groupName: string | null;

@@ -48,6 +48,7 @@ export type RateLimitBucket =
   | "apiToken"
   | "agentRegister"
   | "agentToken"
+  | "agentClientMetadata"
   | "agentWrite"
   | "pushSubscribe"
   | "pushTest"
@@ -259,6 +260,14 @@ function policies(): Record<RateLimitBucket, RateLimitPolicy> {
      * room for a retry storm and not for a thief hammering a guessed token.
      */
     agentToken: { limit: 120, windowSeconds: 600 },
+    /*
+     * Fetching an application's client metadata document, per address of
+     * whoever opened the authorization link. Counted only when the document is
+     * not already cached, so a person connecting Claude spends one. Every miss
+     * is an outbound request to an address a stranger chose, which is what
+     * this bounds: a link opened in a loop with a new `client_id` each time.
+     */
+    agentClientMetadata: { limit: 20, windowSeconds: 600 },
     /*
      * What an AI assistant may change, per connection or key, on top of
      * `apiToken`. Every write notifies the other members of a group, so a
