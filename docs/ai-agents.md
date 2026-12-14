@@ -66,7 +66,7 @@ sign-in flow wherever the client has one.
 
 | Tool                           | Does                                                                                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `balancia_list_groups`         | Your groups, and where you stand in each: owe, owed or settled, per currency                                                          |
+| `balancia_list_groups`         | Your groups, and where you stand in each: owe, owed or settled, per currency, and whom you would settle with                          |
 | `balancia_get_group`           | One group: members, every member's balance, the repayments that would settle it, and what it spent this month, last month and overall |
 | `balancia_list_transactions`   | Search and page a group's expenses, income and repayments by text, kind, category, date, amount, payer or person                      |
 | `balancia_search_transactions` | The same search across every group you can see at once, newest first, each row naming its group                                       |
@@ -125,8 +125,17 @@ extension (`io.modelcontextprotocol/ui`). The extension's own documentation
 lists ChatGPT, Claude, VS Code, Goose, Postman, MCPJam, mcp-use and the Alpic
 Playground as hosts that support it; which versions of each do, and whether
 on every platform, varies, and none has been tried against this server yet.
-Balancia offers two:
+Balancia offers three:
 
+- **Your groups**, beside `balancia_list_groups`: a card per group, as the
+  home screen lists them — the group's icon and name, a pill saying where you
+  stand in the home screen's words ("You owe", "You are owed", "Settled", "No
+  expenses yet", "Archived"), your balance large with its sign and its colour,
+  and under it whom you would settle with ("You owe Clémence − €750.00", "Mika
+  owes you + €12.00", at most three and a count of the rest) or, for a settled
+  group, how many expenses it holds and what it spent. A group that owes in
+  one currency and is owed in another says "Needs you" rather than "You owe"
+  over a green figure, and each of its figures carries its own word.
 - **Group balances**, beside `balancia_get_group`: every member's balance in
   each currency, with its sign, its word ("gets back", "owes", "settled up") and
   its colour, the account's own row marked _you_, and the repayments that would
@@ -141,7 +150,16 @@ A view shows only what the tool already returned to the assistant. It fetches
 nothing, loads nothing from anywhere, and has no way to change anything except
 by asking the assistant's app to call a tool. An assistant that does not draw
 views gets exactly the answers it always did. A read-only connection can be
-shown the balances, never the entry card.
+shown the groups and the balances, never the entry card.
+
+The words are the app's English ones; figures are formatted in the language
+the assistant's app says it is in. Every tool's description is the same for
+every assistant, and the ones for `balancia_list_groups` and
+`balancia_get_group` say that an app which draws views shows their result as a
+card — so an assistant asked to "show it as a card" calls the tool rather than
+telling you the connector only returns data and drawing one of its own. The
+server's instructions say the same in one line. A card cannot open a group
+yet: ask the assistant, which has every group's id.
 
 Everything an assistant does is done _as you_, in the groups you are in, with
 the permissions you have there. A member who may not edit other people's
@@ -484,7 +502,7 @@ What the sign-in guarantees, and where each is enforced:
   offers at most twenty, from the groups the credential can see; the protocol's
   completion answer is bare strings, so it cannot carry a label saying a member
   typed the name, and the prompt the name lands in says it instead.
-  The only resources are the two MCP Apps views (`src/app/mcp/apps/`),
+  The only resources are the three MCP Apps views (`src/app/mcp/apps/`),
   and they add no way in: each is a fixed HTML document with nothing about any
   account in it, listed and read through the same gate as a tool call, and the
   entry card only to a credential that may write. A tool links to its view in

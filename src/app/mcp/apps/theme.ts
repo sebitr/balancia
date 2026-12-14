@@ -1,5 +1,6 @@
 import "server-only";
 import { TONE } from "@/components/money/balance-tone";
+import { GROUP_ICON_COLORS } from "@/modules/groups/icons";
 import { accentTokens, DEFAULT_ACCENT } from "@/modules/profile/accent";
 import en from "../../../../messages/en.json";
 
@@ -51,6 +52,11 @@ export const LIGHT: Tokens = {
   payer: "oklch(0.72 0.145 70)",
   "payer-foreground": "oklch(0.226 0.072 319)",
   "payer-ink": "oklch(0.534 0.145 70)",
+  "group-accent-coral": "oklch(0.577 0.183 30)",
+  "group-accent-emerald": "oklch(0.52 0.11 167)",
+  "group-accent-amber": "oklch(0.55 0.11 70)",
+  "group-accent-plum": "oklch(0.47 0.085 319)",
+  "group-accent-blue": "oklch(0.51 0.14 250)",
 };
 
 /** `.dark` in `globals.css`. */
@@ -71,6 +77,11 @@ export const DARK: Tokens = {
   payer: "oklch(0.82 0.14 78)",
   "payer-foreground": "oklch(0.226 0.072 319)",
   "payer-ink": "oklch(0.82 0.14 78)",
+  "group-accent-coral": "oklch(0.712 0.168 30)",
+  "group-accent-emerald": "oklch(0.75 0.13 167)",
+  "group-accent-amber": "oklch(0.78 0.13 70)",
+  "group-accent-plum": "oklch(0.71 0.048 319)",
+  "group-accent-blue": "oklch(0.68 0.12 250)",
 };
 
 /** `:root:not(.dark)` under `prefers-contrast: more`. */
@@ -142,6 +153,7 @@ const DESK_SCALE = {
   base: "1rem",
   lg: "1.125rem",
   xl: "1.25rem",
+  "2xl": "1.5rem",
 };
 const PHONE_SCALE = {
   "2xs": "0.75rem",
@@ -150,6 +162,7 @@ const PHONE_SCALE = {
   base: "1.0625rem",
   lg: "1.1875rem",
   xl: "1.3125rem",
+  "2xl": "1.5625rem",
 };
 
 function scale(sizes: Record<string, string>): string {
@@ -218,3 +231,44 @@ const BASE = [
 ].join("");
 
 export const VIEW_CSS = THEMES + BASE;
+
+/**
+ * The group's own icon colours, as the app's tile paints them: the glyph in
+ * the colour, on a wash of it. Content, not chrome — like the app's, never on
+ * a figure. One rule per name, so nothing here is built from data either.
+ */
+const GROUP_TILES = GROUP_ICON_COLORS.map(
+  (color) =>
+    `.tile.${color}{background:color-mix(in oklch,var(--group-accent-${color}) 20%,transparent);color:var(--group-accent-${color})}`,
+).join("");
+
+/**
+ * The overview's cards: one per group, in a grid as wide as the frame
+ * allows. The pill is the tone's word on the tone's wash — the badge the app
+ * draws with `TONE[tone].tint` and `.ink` — and the figure under it the
+ * tone's ink, never the accent.
+ */
+const CARDS = [
+  `main.wide{max-width:56rem}`,
+  `.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(15rem,1fr));gap:.75rem}`,
+  `.card{min-width:0;display:flex;flex-direction:column;gap:.75rem;padding:.875rem;border-radius:1rem;box-shadow:0 0 0 1px var(--border)}`,
+  `.head{display:flex;align-items:flex-start;gap:.625rem}`,
+  `.tile{flex:none;display:grid;place-items:center;width:2.25rem;height:2.25rem;border-radius:.6875rem;background:var(--muted);color:var(--muted-foreground);font-size:var(--text-sm);font-weight:600}`,
+  `.tile svg{width:1.125rem;height:1.125rem;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}`,
+  GROUP_TILES,
+  `.title{flex:1;min-width:0}`,
+  `.gname{margin:0;font-size:var(--text-base);font-weight:600;letter-spacing:-0.01em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}`,
+  `.pill{flex:none;border-radius:999px;padding:.125rem .5rem;font-size:var(--text-xs);font-weight:600;white-space:nowrap;background:var(--muted);color:var(--muted-foreground)}`,
+  `.pill.positive{background:color-mix(in oklch,var(--positive) 15%,transparent);color:var(--positive-ink)}`,
+  `.pill.negative{background:color-mix(in oklch,var(--negative) 15%,transparent);color:var(--negative-ink)}`,
+  `.amounts{display:flex;flex-direction:column;gap:.125rem}`,
+  `.amount{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap;font-size:var(--text-2xl);font-weight:600;letter-spacing:-0.02em;line-height:1.2}`,
+  `.card ul{border-radius:0;box-shadow:none;overflow:visible;border-top:1px solid var(--border);padding-top:.375rem}`,
+  `.card li{min-height:0;padding:.3125rem 0;gap:.5rem}`,
+  `.card li+li{border-top:0}`,
+  `.card .line{flex:1}`,
+  `.card .fig{font-size:var(--text-sm)}`,
+].join("");
+
+/** The overview's sheet: the shared one, and its cards. */
+export const OVERVIEW_CSS = VIEW_CSS + CARDS;
