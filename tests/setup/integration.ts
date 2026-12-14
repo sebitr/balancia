@@ -28,6 +28,7 @@ const DOMAIN_TABLES = [
   "settlements",
   "guest_sessions",
   "guest_invitations",
+  "place_merges",
   "rate_limits",
   "exchange_rate_quotes",
   "telemetry_counters",

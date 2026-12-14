@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   date,
   index,
@@ -249,6 +250,20 @@ export const settlements = pgTable(
      */
     paymentMethod: text("payment_method"),
     settledOn: date("settled_on").notNull(),
+    /**
+     * A repayment between two places that have since been merged into one
+     * (§10 rule 3 of `docs/design/people-across-groups.md`): "Benji paid Ben
+     * CHF 50", after Benji turned out to be Ben.
+     *
+     * Kept rather than deleted, because it happened, and marked, because its
+     * payer and its receiver are now the same place. It nets to nothing for
+     * them and moves nobody else, so the balances leave it out, and so does
+     * anything that adds repayments up; a list shows it, saying whose own
+     * places it was between. The check below allows one person on both ends
+     * only with this set, so an ordinary write still cannot record somebody
+     * paying themselves — only a merge marks one.
+     */
+    betweenOwnPlaces: boolean("between_own_places").notNull().default(false),
     createdByActorType: actorTypeEnum("created_by_actor_type").notNull(),
     createdByParticipantId: uuid("created_by_participant_id").references(
       () => participants.id,
@@ -280,7 +295,7 @@ export const settlements = pgTable(
     check("settlements_currency_format", sql`${table.currency} ~ '^[A-Z]{3}$'`),
     check(
       "settlements_distinct_parties",
-      sql`${table.fromParticipantId} <> ${table.toParticipantId}`,
+      sql`${table.fromParticipantId} <> ${table.toParticipantId} OR ${table.betweenOwnPlaces}`,
     ),
     check(
       "settlements_conversion_complete",

@@ -31,6 +31,7 @@ import {
 } from "@/modules/notifications/delivery";
 import { generateDueOccurrences } from "@/modules/recurring/service";
 import { commitImportRun } from "@/modules/imports/service";
+import { prunePlaceMerges } from "@/modules/groups/merge";
 import { sweepOrphanedAttachments } from "@/modules/attachments/service";
 import { pruneRateLimits } from "@/lib/security/rate-limit";
 import { pruneUnusedClients } from "@/modules/agent-access/clients";
@@ -285,6 +286,7 @@ export async function startWorker(): Promise<void> {
       agentAccess,
       agentClientRows,
       backupRunRows,
+      placeMergeRows,
     ] = await Promise.all([
       sweepOrphanedAttachments(
         new Date(now.getTime() - ORPHAN_UPLOAD_GRACE_MS),
@@ -310,6 +312,9 @@ export async function startWorker(): Promise<void> {
       // A history, not a record: the newest thirty runs of each destination
       // are always kept, and older ones go after ninety days.
       pruneRuns(new Date(now.getTime() - BACKUP_RUN_RETENTION_MS)),
+      // A merge of two places can be undone for thirty days; after that its
+      // record goes and the merge stands (`modules/groups/merge.ts`).
+      prunePlaceMerges(now),
     ]);
     maintenanceLastSuccess().set(Math.floor(Date.now() / 1000));
     jobLogger.info(
@@ -328,6 +333,7 @@ export async function startWorker(): Promise<void> {
         agentGrants: agentAccess.grants,
         agentClientRows,
         backupRunRows,
+        placeMergeRows,
       },
       "Maintenance sweep complete",
     );
