@@ -144,6 +144,12 @@ export const API_ROUTES = {
   "/api/groups/[groupId]/participants/[participantId]/invitation": "door",
   "/api/groups/[groupId]/participants/[participantId]/restore": "door",
   "/api/groups/[groupId]/participants/[participantId]/stats": "door",
+  // A request to take a seat is a way into a group, answered by the account
+  // it names on its own press. Reading them too: a key that could list them
+  // could only ever want to answer them.
+  "/api/seat-requests": "door",
+  "/api/seat-requests/[requestId]/accept": "door",
+  "/api/seat-requests/[requestId]/decline": "door",
 
   // The whole history in one request.
   "/api/groups/[groupId]/export": "bulk",
