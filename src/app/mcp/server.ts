@@ -1,6 +1,7 @@
 import "server-only";
 import {
   McpServer,
+  type Icon,
   type McpRequestContext,
 } from "@modelcontextprotocol/server";
 import { principalOf } from "@/modules/agent-access/principal";
@@ -29,6 +30,38 @@ export const SERVER_INSTRUCTIONS = [
 ].join("\n");
 
 /**
+ * The app's own icon, for a client that shows the server in a list.
+ *
+ * The images the installed web app uses, at the instance's own address: the
+ * specification asks a client to fetch an icon only from the server's origin,
+ * and `/icons/` is served to anybody without a session (`proxy.ts` leaves it
+ * alone), so a client that has not signed in yet can still draw it. The tools
+ * carry none — the same picture beside every one of them says nothing a name
+ * does not.
+ */
+export function serverIcons(origin: string): Icon[] {
+  return [192, 512].map((size) => ({
+    src: new URL(`/icons/icon-${size}.png`, origin).href,
+    mimeType: "image/png",
+    sizes: [`${size}x${size}`],
+  }));
+}
+
+/**
+ * How long a client may keep the list of tools before asking again.
+ *
+ * The list is decided by the credential — a read-only one is never shown the
+ * tools that write — so it is `private`: the 2026-07-28 revision says such a
+ * list may be reused only under the same authorization, and a different token
+ * needs a different cache. A credential's scope never changes under one token
+ * (an access token is replaced to narrow it, and an API key's is fixed), so a
+ * cached list is never one another credential was given. Ten minutes, because
+ * the list changes only when the server is upgraded. Clients of the 2025
+ * revisions are sent no hint; the SDK leaves their answers as they were.
+ */
+export const TOOL_LIST_TTL_MS = 10 * 60 * 1000;
+
+/**
  * One server per request, built for one credential.
  *
  * The handler is stateless — no session, nothing kept between calls — so the
@@ -49,10 +82,21 @@ export function createBalanciaServer(context: McpRequestContext): McpServer {
     );
   }
 
+  // The address the credential was issued for, which is this instance's own:
+  // the route sets it from `APP_URL` before the server is built.
+  const origin = context.authInfo?.resource?.origin;
   const server = new McpServer(
-    { name: "balancia", title: "Balancia", version: packageJson.version },
+    {
+      name: "balancia",
+      title: "Balancia",
+      version: packageJson.version,
+      ...(origin ? { icons: serverIcons(origin) } : {}),
+    },
     {
       instructions: SERVER_INSTRUCTIONS,
+      cacheHints: {
+        "tools/list": { ttlMs: TOOL_LIST_TTL_MS, cacheScope: "private" },
+      },
       // A bound on the arrays a call may carry, so a tool that loops over one
       // is not handed a hundred thousand elements.
       maxToolInputElements: 400,

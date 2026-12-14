@@ -26,6 +26,12 @@ import {
   resolveGroup,
 } from "./resolve";
 import {
+  GET_EXPENSE_OUTPUT,
+  GET_GROUP_OUTPUT,
+  LIST_GROUPS_OUTPUT,
+  LIST_TRANSACTIONS_OUTPUT,
+} from "./outputs";
+import {
   amountText,
   balanceText,
   decimalText,
@@ -71,6 +77,7 @@ export function registerReadTools(server: McpServer, principal: Principal) {
           .optional()
           .describe("Also list archived groups. Default false."),
       }),
+      outputSchema: LIST_GROUPS_OUTPUT,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -107,6 +114,7 @@ export function registerReadTools(server: McpServer, principal: Principal) {
       description:
         "Everything about one group: its members (with ids), the balance of each member per currency, the shortest set of repayments that would settle the group, and what the group has spent this month, last month and overall by category. Use it to answer 'who owes whom', 'how much did we spend on food', or to get member ids before recording something.",
       inputSchema: z.object({ group: GROUP }),
+      outputSchema: GET_GROUP_OUTPUT,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -240,6 +248,7 @@ export function registerReadTools(server: McpServer, principal: Principal) {
             "The `nextCursor` of the previous call, to read the next page.",
           ),
       }),
+      outputSchema: LIST_TRANSACTIONS_OUTPUT,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -342,6 +351,7 @@ export function registerReadTools(server: McpServer, principal: Principal) {
           .uuid()
           .describe("The expense's id, from a transaction list."),
       }),
+      outputSchema: GET_EXPENSE_OUTPUT,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
