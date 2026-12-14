@@ -81,6 +81,27 @@ name, and the group's balance only after you press **Accept**. Nothing links a
 place to your account by itself: not a matching name, not a matching address,
 not the owner.
 
+## I have two places in one group. Can they become one?
+
+Yes, when one of them is your account's and the other is a guest place. Open
+the group with your account on the device that holds the guest place's link,
+and merge the two from there; a group's owner can also start it from the
+People page, and then you are asked. Expenses, repayments, recurring expenses
+and receipts move to the place you keep, and the shares of an expense you were
+in twice are added together, never re-split, so nobody else's balance moves
+by a cent. A repayment between your two places stays in the history, marked
+as between your own places, and changes nobody's balance.
+
+If the two places were never in the same expense, recurring expense or
+repayment, your press is enough. If they were, an owner confirms too. Two
+places that both belong to accounts are never merged.
+
+A merge can be undone for 30 days, by you or by the owner who confirmed it,
+as long as nothing it rewrote has been edited since; the refusal names the
+entry. After 30 days the record that makes Undo possible is deleted and the
+merge stands. The guest place's link stops working when it is merged, and an
+Undo does not bring it back.
+
 ## Which split methods are supported?
 
 An expense or income entry can be divided:

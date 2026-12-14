@@ -462,7 +462,10 @@ metadata addresses are refused either way: the whole link-local range
 (`169.254.0.0/16`, `fe80::/10`), AWS's `fd00:ec2::254` and Alibaba's
 `100.100.100.200`. They are compared as numbers, not as text, so an IPv6 spelling
 that carries one of them (`[::ffff:a9fe:a9fe]`, `[64:ff9b::a9fe:a9fe]`) is
-refused like the address itself. An S3 region is letters, digits and hyphens only,
+refused like the address itself. So are the 6to4 (`2002::/16`) and Teredo
+(`2001::/32`) forms that wrap one: the IPv4 address inside is read, and with local
+addresses allowed the metadata address is still refused. Outside that setting
+both prefixes and the deprecated site-local `fec0::/10` count as private. An S3 region is letters, digits and hyphens only,
 since with no endpoint rclone builds the host name out of it.
 
 Two things this check cannot do, both because it judges the address once and

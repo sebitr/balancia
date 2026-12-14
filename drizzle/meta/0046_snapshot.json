@@ -1,5 +1,5 @@
 {
-  "id": "f7c905dd-b5e7-487a-947a-6cc30610044e",
+  "id": "52fe728d-379d-4f47-8155-e013d4550fc8",
   "prevId": "ab82a6b0-4937-4824-9f09-be521eff0ef3",
   "version": "7",
   "dialect": "postgresql",
@@ -1473,6 +1473,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "merged_into_id": {
+          "name": "merged_into_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -1481,6 +1487,21 @@
           "columns": [
             {
               "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "participants_merged_into_idx": {
+          "name": "participants_merged_into_idx",
+          "columns": [
+            {
+              "expression": "merged_into_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -1565,6 +1586,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "participants_merged_into_id_participants_id_fk": {
+          "name": "participants_merged_into_id_participants_id_fk",
+          "tableFrom": "participants",
+          "tableTo": "participants",
+          "columnsFrom": [
+            "merged_into_id"
           ],
           "columnsTo": [
             "id"
@@ -2267,6 +2301,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "between_own_places": {
+          "name": "between_own_places",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "created_by_actor_type": {
           "name": "created_by_actor_type",
           "type": "actor_type",
@@ -2459,7 +2500,7 @@
         },
         "settlements_distinct_parties": {
           "name": "settlements_distinct_parties",
-          "value": "\"settlements\".\"from_participant_id\" <> \"settlements\".\"to_participant_id\""
+          "value": "\"settlements\".\"from_participant_id\" <> \"settlements\".\"to_participant_id\" OR \"settlements\".\"between_own_places\""
         },
         "settlements_conversion_complete": {
           "name": "settlements_conversion_complete",
@@ -6588,14 +6629,6 @@
           "notNull": true,
           "default": 10
         },
-        "retention": {
-          "name": "retention",
-          "type": "backup_retention",
-          "typeSchema": "public",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'tiered'"
-        },
         "excluded_group_ids": {
           "name": "excluded_group_ids",
           "type": "uuid[]",
@@ -6916,6 +6949,320 @@
       "policies": {},
       "checkConstraints": {},
       "isRLSEnabled": false
+    },
+    "public.place_merges": {
+      "name": "place_merges",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "group_id": {
+          "name": "group_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kept_participant_id": {
+          "name": "kept_participant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "merged_participant_id": {
+          "name": "merged_participant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "account_user_id": {
+          "name": "account_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "started_by_user_id": {
+          "name": "started_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "owner_user_id": {
+          "name": "owner_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "place_merge_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "conflict": {
+          "name": "conflict",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "previous_name": {
+          "name": "previous_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kept_name": {
+          "name": "kept_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "record": {
+          "name": "record",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "undone_at": {
+          "name": "undone_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "place_merges_group_idx": {
+          "name": "place_merges_group_idx",
+          "columns": [
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "place_merges_kept_idx": {
+          "name": "place_merges_kept_idx",
+          "columns": [
+            {
+              "expression": "kept_participant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "place_merges_merged_idx": {
+          "name": "place_merges_merged_idx",
+          "columns": [
+            {
+              "expression": "merged_participant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "place_merges_account_idx": {
+          "name": "place_merges_account_idx",
+          "columns": [
+            {
+              "expression": "account_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "place_merges_started_by_idx": {
+          "name": "place_merges_started_by_idx",
+          "columns": [
+            {
+              "expression": "started_by_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "place_merges_owner_idx": {
+          "name": "place_merges_owner_idx",
+          "columns": [
+            {
+              "expression": "owner_user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "place_merges_created_idx": {
+          "name": "place_merges_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "place_merges_waiting_idx": {
+          "name": "place_merges_waiting_idx",
+          "columns": [
+            {
+              "expression": "group_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"place_merges\".\"status\" IN ('awaiting_owner', 'awaiting_account')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "place_merges_group_id_groups_id_fk": {
+          "name": "place_merges_group_id_groups_id_fk",
+          "tableFrom": "place_merges",
+          "tableTo": "groups",
+          "columnsFrom": [
+            "group_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "place_merges_kept_participant_id_participants_id_fk": {
+          "name": "place_merges_kept_participant_id_participants_id_fk",
+          "tableFrom": "place_merges",
+          "tableTo": "participants",
+          "columnsFrom": [
+            "kept_participant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "place_merges_merged_participant_id_participants_id_fk": {
+          "name": "place_merges_merged_participant_id_participants_id_fk",
+          "tableFrom": "place_merges",
+          "tableTo": "participants",
+          "columnsFrom": [
+            "merged_participant_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "place_merges_account_user_id_users_id_fk": {
+          "name": "place_merges_account_user_id_users_id_fk",
+          "tableFrom": "place_merges",
+          "tableTo": "users",
+          "columnsFrom": [
+            "account_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "place_merges_started_by_user_id_users_id_fk": {
+          "name": "place_merges_started_by_user_id_users_id_fk",
+          "tableFrom": "place_merges",
+          "tableTo": "users",
+          "columnsFrom": [
+            "started_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "place_merges_owner_user_id_users_id_fk": {
+          "name": "place_merges_owner_user_id_users_id_fk",
+          "tableFrom": "place_merges",
+          "tableTo": "users",
+          "columnsFrom": [
+            "owner_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
     }
   },
   "enums": {
@@ -7026,6 +7373,8 @@
         "participant.updated",
         "participant.removed",
         "participant.restored",
+        "participant.merged",
+        "participant.merge_undone",
         "guest_link.created",
         "guest_link.revoked",
         "guest_link.redeemed",
@@ -7174,14 +7523,6 @@
         "icloud_drive"
       ]
     },
-    "public.backup_retention": {
-      "name": "backup_retention",
-      "schema": "public",
-      "values": [
-        "count",
-        "tiered"
-      ]
-    },
     "public.backup_run_status": {
       "name": "backup_run_status",
       "schema": "public",
@@ -7198,6 +7539,17 @@
       "values": [
         "schedule",
         "manual"
+      ]
+    },
+    "public.place_merge_status": {
+      "name": "place_merge_status",
+      "schema": "public",
+      "values": [
+        "awaiting_owner",
+        "awaiting_account",
+        "done",
+        "undone",
+        "declined"
       ]
     }
   },

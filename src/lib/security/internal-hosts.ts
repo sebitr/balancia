@@ -164,9 +164,26 @@ function isInternalIpv6(value: string): boolean {
    */
   if (g0 === 0x64 && g1 === 0xff9b && g2 === 1) return true;
 
+  /*
+   * Two tunnels that carry an IPv4 address in the middle of the address, where
+   * the rules above do not look.
+   *
+   * `2002::/16` is 6to4: bits 16-48 are an IPv4 address, so `2002:7f00:1::`
+   * wraps 127.0.0.1 and `2002:a9fe:a9fe::` the metadata service. The whole
+   * prefix is refused rather than the embedded address judged. The anycast
+   * relay that made it work was retired (RFC 7526), no push service or NAS is
+   * reached through it today, and one blanket rule leaves no second reading of
+   * a spelling to get wrong. `2001::/32` is Teredo, the same idea with the
+   * server's address in bits 32-64 and the client's, inverted, in the last 32;
+   * deprecated for the same reason, refused the same way.
+   */
+  if (g0 === 0x2002) return true;
+  if (g0 === 0x2001 && g1 === 0) return true;
+
   return (
     (g0 & 0xfe00) === 0xfc00 || // fc00::/7 unique-local
     (g0 & 0xffc0) === 0xfe80 || // fe80::/10 link-local
+    (g0 & 0xffc0) === 0xfec0 || // fec0::/10 site-local, deprecated by RFC 3879
     (g0 & 0xff00) === 0xff00 // ff00::/8 multicast
   );
 }

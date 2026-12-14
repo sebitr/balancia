@@ -513,15 +513,22 @@ export function assembleBalances(
     shares: sharesByExpense.get(row.id) ?? [],
   }));
 
-  const engineSettlements: BalanceInputSettlement[] = settlementRows.map(
-    (row) => ({
+  /*
+   * A repayment between two places that were since merged into one has the
+   * same place at both ends (`settlements.betweenOwnPlaces`). It nets to
+   * nothing for that person and moves nobody else, so it is left out here,
+   * before the engine — which still refuses anyone paying themselves, because
+   * only a merge can write one and anything else that does is a fault.
+   */
+  const engineSettlements: BalanceInputSettlement[] = settlementRows
+    .filter((row) => row.fromParticipantId !== row.toParticipantId)
+    .map((row) => ({
       id: row.id,
       currency: ledgerOf(row),
       fromParticipantId: row.fromParticipantId,
       toParticipantId: row.toParticipantId,
       amount: pick(row.amount, row.convertedAmount),
-    }),
-  );
+    }));
 
   const computed = computeBalances({
     participantIds,

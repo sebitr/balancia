@@ -102,7 +102,13 @@ export async function loadMemberStats(
         })
         .from(settlements)
         .where(
-          and(eq(settlements.groupId, groupId), isNull(settlements.deletedAt)),
+          and(
+            eq(settlements.groupId, groupId),
+            isNull(settlements.deletedAt),
+            // Between two places since merged into one: inert, and counted
+            // as a payment by one person to themselves it would be both.
+            eq(settlements.betweenOwnPlaces, false),
+          ),
         ),
       db
         .select({

@@ -811,6 +811,8 @@
     },
     "settlementTitleYouPaid": "Du hast an {to} zurückgezahlt",
     "settlementTitlePaidYou": "{from} hat an dich zurückgezahlt",
+    "settlementTitleOwnPlaces": "{name}, zwischen den eigenen Plätzen",
+    "settlementTitleYourOwnPlaces": "Zwischen deinen eigenen Plätzen",
     "repeating": "{count, plural, =0 {Wiederkehrend} other {Wiederkehrend · #}}",
     "positionYouGetBack": "Du bekommst {amount} zurück",
     "positionYouOwe": "Du schuldest {amount}",
@@ -1042,7 +1044,9 @@
         "created": "hat jemanden zur Gruppe hinzugefügt",
         "updated": "hat die Angaben einer Person aktualisiert",
         "removed": "hat jemanden aus der Gruppe entfernt",
-        "restored": "hat jemanden wieder zur Gruppe hinzugefügt"
+        "restored": "hat jemanden wieder zur Gruppe hinzugefügt",
+        "merged": "hat zwei Plätze zusammengeführt",
+        "merge_undone": "hat eine Zusammenführung rückgängig gemacht"
       },
       "guest_link": {
         "created": "hat jemandem einen persönlichen Link geschickt",
@@ -1097,7 +1101,9 @@
         "created": "hat {name} zur Gruppe hinzugefügt",
         "updated": "hat die Angaben von {name} aktualisiert",
         "removed": "hat {name} aus der Gruppe entfernt",
-        "restored": "hat {name} wieder zur Gruppe hinzugefügt"
+        "restored": "hat {name} wieder zur Gruppe hinzugefügt",
+        "merged": "hat {name} mit dem eigenen Platz zusammengeführt",
+        "merge_undone": "hat {name} wieder einen eigenen Platz gegeben"
       },
       "guest_link": {
         "created": "hat {name} einen persönlichen Link geschickt",
@@ -1313,7 +1319,11 @@
       },
       "tookPlaceWithAccount": "hast deinen Platz mit deinem Konto übernommen"
     },
-    "tookPlaceWithAccount": "hat den Platz mit dem eigenen Konto übernommen"
+    "tookPlaceWithAccount": "hat den Platz mit dem eigenen Konto übernommen",
+    "mergeConfirmed": {
+      "byOwner": "hat {from} mit dem eigenen Platz zusammengeführt, bestätigt von {owner}",
+      "byYou": "hat {from} mit dem eigenen Platz zusammengeführt, bestätigt von dir"
+    }
   },
   "recurring": {
     "setUpTitle": "",
@@ -3041,7 +3051,17 @@
     "personNotKnown": "Du kannst nur jemanden auswählen, mit dem du gerade in einer Gruppe bist.",
     "personAlreadyInGroup": "Diese Person ist schon in dieser Gruppe oder wurde bereits gefragt.",
     "requestGone": "Diese Anfrage wartet nicht mehr auf eine Antwort.",
-    "seatAlreadyAsked": "Jemand wurde bereits gebeten, diesen Platz zu übernehmen."
+    "seatAlreadyAsked": "Jemand wurde bereits gebeten, diesen Platz zu übernehmen.",
+    "mergeSamePlace": "Wähle zwei verschiedene Plätze zum Zusammenführen.",
+    "mergeTwoAccounts": "Beide Plätze haben ein eigenes Konto, es sind also zwei Personen. Nur ein Platz ohne Konto kann mit einem Platz mit Konto zusammengeführt werden.",
+    "mergeNeedsAccount": "Beim Zusammenführen bleibt der Platz mit Konto, und keiner dieser beiden hat eines.",
+    "mergeNotOnDevice": "Du kannst einen Platz nur auf einem Gerät mit deinem zusammenführen, das seinen Link hat.",
+    "mergeGone": "Diese Zusammenführung wartet nicht mehr auf eine Antwort. Lade die Seite neu, um den Stand zu sehen.",
+    "mergeMovesOthers": "Diese Zusammenführung hätte den Saldo einer anderen Person verändert, deshalb wurde nichts zusammengeführt.",
+    "mergeUndoExpired": "Diese Zusammenführung ist älter als 30 Tage und kann nicht mehr rückgängig gemacht werden.",
+    "mergeUndoEdited": "{expense} wurde am {date, date, long} geändert, deshalb lässt sich das nicht mehr so zurücksetzen, wie es war",
+    "mergeUndoRepaymentEdited": "Eine Rückzahlung wurde am {date, date, long} geändert, deshalb lässt sich das nicht mehr so zurücksetzen, wie es war",
+    "mergeUndoNotYours": "Nur die Personen, die dieser Zusammenführung zugestimmt haben, können sie rückgängig machen."
   },
   "serverValidation": {
     "checkForm": "Überprüfe das Formular.",
