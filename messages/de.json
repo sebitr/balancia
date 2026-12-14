@@ -1069,7 +1069,8 @@
         "created": "hat die Gruppe erstellt",
         "updated": "hat die Gruppe aktualisiert",
         "archived": "hat die Gruppe archiviert",
-        "unarchived": "hat die Gruppe aus dem Archiv geholt"
+        "unarchived": "hat die Gruppe aus dem Archiv geholt",
+        "copied": "hat eine Kopie der Gruppe erstellt"
       },
       "reminder": {
         "sent": "hat eine Erinnerung gesendet"
@@ -1135,6 +1136,7 @@
     "participantRenamed": "hat {before} in {name} umbenannt",
     "groupCreated": "hat die Gruppe „{name}“ erstellt",
     "groupRestored": "hat diese Gruppe aus „{name}“ mit dem Stand vom {date} erstellt",
+    "groupCopied": "hat eine Kopie dieser Gruppe mit dem Stand vom {date} erstellt",
     "groupChanged": {
       "renamed": "hat den Gruppennamen von „{before}“ in „{name}“ geändert",
       "timezone": "hat die Zeitzone der Gruppe auf {timezone} gesetzt",
@@ -1244,7 +1246,8 @@
           "created": "hast die Gruppe erstellt",
           "updated": "hast die Gruppe aktualisiert",
           "archived": "hast die Gruppe archiviert",
-          "unarchived": "hast die Gruppe aus dem Archiv geholt"
+          "unarchived": "hast die Gruppe aus dem Archiv geholt",
+          "copied": "hat eine Kopie der Gruppe erstellt"
         },
         "reminder": {
           "sent": "hast eine Erinnerung gesendet"
@@ -1295,6 +1298,7 @@
       "participantRenamed": "hast {before} in {name} umbenannt",
       "groupCreated": "hast die Gruppe „{name}“ erstellt",
       "groupRestored": "hast diese Gruppe aus „{name}“ mit dem Stand vom {date} erstellt",
+      "groupCopied": "hat eine Kopie dieser Gruppe mit dem Stand vom {date} erstellt",
       "groupChanged": {
         "renamed": "hast den Gruppennamen von „{before}“ in „{name}“ geändert",
         "timezone": "hast die Zeitzone der Gruppe auf {timezone} gesetzt",
@@ -3094,7 +3098,8 @@
     "settlementDeletedOutgoing": "{actor} hat deine Rückzahlung an {counterpart} entfernt",
     "invitationReceived": "{actor} hat dich zu {group} hinzugefügt",
     "invitationDeclined": "{name} sagt, die Einladung zu {group} war nicht für sie",
-    "invitationAsksSeat": "{actor} fragt, ob du {name} in {group} bist"
+    "invitationAsksSeat": "{actor} fragt, ob du {name} in {group} bist",
+    "invitationCopy": "{actor} hat eine Kopie von {group} mit dem Stand vom {date} erstellt. Deinen Platz als {name} übernehmen?"
   },
   "notificationsPage": {
     "metaTitle": "Benachrichtigungen",
@@ -3166,7 +3171,8 @@
     "declined": "{actor} erfährt, dass du es nicht bist",
     "declinedBody": "In {group} wurde nichts mit deinem Konto verknüpft.",
     "requestFailed": "Diese Anfrage konnte nicht beantwortet werden. Vielleicht wurde sie zurückgezogen.",
-    "requestAsksSeat": "{actor} fragt, ob du {name} in {group} bist"
+    "requestAsksSeat": "{actor} fragt, ob du {name} in {group} bist",
+    "requestCopy": "{actor} hat eine Kopie von {group} mit dem Stand vom {date} erstellt. Deinen Platz als {name} übernehmen?"
   },
   "notificationSettings": {
     "categoriesTitle": "Benachrichtigungen zu",
@@ -5147,6 +5153,63 @@
     "added": "{name} hinzugefügt – wartet auf Antwort",
     "askedOnCreate": "Wird in der App gefragt, sobald die Gruppe existiert",
     "failed": "Diese Person konnte nicht hinzugefügt werden."
+  },
+  "earlierVersions": {
+    "title": "Frühere Versionen",
+    "settingsIntro": "Die Gruppe, wie sie am Ende jedes der letzten 30 Tage und jedes der letzten 12 Monate war, aufbewahrt auf diesem Server.",
+    "open": "Frühere Versionen ansehen",
+    "newest": "Neueste: {date}",
+    "kept": "{count, plural, one {# Version aufbewahrt} other {# Versionen aufbewahrt}}",
+    "empty": "Die erste frühere Version wird heute Nacht aufbewahrt.",
+    "emptyBody": "Danach wird die Gruppe am Ende jedes Tages aufbewahrt, an dem sie sich ändert.",
+    "off": "Dieser Server bewahrt keine neuen Versionen mehr auf. Bereits aufbewahrte bleiben, bis sie zu alt sind.",
+    "offEmpty": "Dieser Server bewahrt keine früheren Versionen von Gruppen auf.",
+    "notBackup": "Sie liegen auf diesem Server, der sie lesen kann, und sind daher kein Backup. Für eine Kopie, die nur du öffnen kannst, richte das Cloud-Backup ein.",
+    "recent": "Letzte 30 Tage",
+    "monthly": "Jeden Monat",
+    "entries": "{count, plural, one {# Eintrag} other {# Einträge}}",
+    "lastChangedBy": "zuletzt geändert von {name}",
+    "lastChangedByYou": "zuletzt von dir geändert",
+    "quietOne": "Keine Änderungen am {date}",
+    "quietRange": "Keine Änderungen vom {from} bis {to}",
+    "pageIntro": "Öffne einen Tag, um die Gruppe so zu sehen, wie sie an jenem Abend war. Hier ändert sich nichts an der Gruppe.",
+    "asOf": "{name}, Stand vom {date}",
+    "readOnly": "Nur lesen: die Gruppe, wie sie am Ende dieses Tages war. Hier ändert sich nichts daran.",
+    "makeCopy": "Kopie erstellen",
+    "balances": "Salden",
+    "entriesTitle": "Einträge",
+    "noEntries": "Bis dahin war noch nichts eingetragen.",
+    "more": "{count, plural, one {# älterer Eintrag wird hier nicht angezeigt. Eine Kopie enthält ihn.} other {# ältere Einträge werden hier nicht angezeigt. Eine Kopie enthält sie alle.}}",
+    "repayment": "{from} hat {to} zurückgezahlt",
+    "paidBy": "Bezahlt von {names}",
+    "receivedBy": "Erhalten von {names}",
+    "unreadable": "Diese Version konnte nicht geöffnet werden.",
+    "copy": {
+      "title": "Kopie von {name}, Stand vom {date}",
+      "body": "Aus dieser Version wird eine neue Gruppe erstellt, die dir gehört. {name} selbst bleibt unverändert.",
+      "confirm": "Kopie erstellen",
+      "cancel": "Keine Kopie erstellen",
+      "youKnown": "Du kommst als {name} zurück, verknüpft mit deinem Konto.",
+      "askedTitle": "Wer gefragt wird",
+      "asked": "{count, plural, one {Gefragt, den eigenen Platz zu übernehmen:} other {Gefragt, ihren Platz zu übernehmen:}} {names}.",
+      "askedRest": "Alle anderen kommen als Name zurück, bis du sie einlädst.",
+      "askedNone": "Niemand wird gefragt: Alle anderen kommen als Name zurück, bis du sie einlädst.",
+      "gone": "Diese Version wird nicht mehr aufbewahrt.",
+      "failed": "Die Kopie konnte nicht erstellt werden. Versuch es noch einmal.",
+      "invalid": "In dieser Version geht etwas nicht auf, deshalb kann keine Kopie davon erstellt werden.",
+      "tooNew": "Diese Version wurde von einer neueren Balancia-Version aufbewahrt."
+    },
+    "banner": {
+      "copyOf": "Kopie von {name}, Stand vom {date}",
+      "asked": "{count, plural, one {# Person gefragt} other {# Personen gefragt}}, beizutreten"
+    },
+    "admin": {
+      "title": "Frühere Versionen von Gruppen",
+      "label": "Frühere Versionen jeder Gruppe aufbewahren",
+      "help": "Jede Nacht wird jede geänderte Gruppe so aufbewahrt, wie sie war: 30 Tage lang eine pro Tag, 12 Monate lang eine pro Monat. Besitzer können aus jeder eine Kopie erstellen, Mitglieder können sie ansehen. Dieser Server kann sie lesen, daher sind sie kein Backup.",
+      "offNote": "Ausschalten beendet das Aufbewahren neuer Versionen. Bereits aufbewahrte bleiben und werden gelöscht, wenn sie zu alt werden.",
+      "saveFailed": "Die Einstellung konnte nicht gespeichert werden."
+    }
   },
   "mcpViews": {
     "nothingToShow": "Hier gibt es nichts anzuzeigen: Der Assistent hat die Details.",

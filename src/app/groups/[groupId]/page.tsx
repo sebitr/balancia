@@ -9,6 +9,7 @@ import {
   type StartHerePerson,
 } from "@/components/groups/group-empty-state";
 import { DraftRow } from "@/components/entries/draft-row";
+import { CopyBanner } from "@/components/snapshots/copy-banner";
 import { PositionCard } from "@/components/groups/position-card";
 import { PositionHero } from "@/components/groups/position-hero";
 import { SettlementList } from "@/components/groups/settlement-list";
@@ -34,6 +35,7 @@ import {
   type CurrencyPosition,
 } from "@/modules/groups/overview";
 import { listRemindRecipients } from "@/modules/reminders/service";
+import { describeCopyOrigin } from "@/modules/snapshots/copy";
 import { cn } from "@/lib/utils";
 import { titleAccess } from "./title-access";
 
@@ -145,8 +147,8 @@ export default async function GroupOverviewPage({
   // settlement rows carried. Recording now happens in the add-entry drawer,
   // which loads the people it needs on its own route, so the overview no
   // longer pays for a list nothing on it reads.
-  const [overview, activity, recipients, contributionCount] = await Promise.all(
-    [
+  const [overview, activity, recipients, contributionCount, copyOrigin] =
+    await Promise.all([
       loadGroupOverview(access, { now }),
       listGroupActivity(access.groupId, { limit: ACTIVITY_ROWS }),
       listRemindRecipients(access),
@@ -154,8 +156,8 @@ export default async function GroupOverviewPage({
       isGuest && access.participantId
         ? countContributions(access.participantId)
         : Promise.resolve(0),
-    ],
-  );
+      describeCopyOrigin(access.groupId, { now }),
+    ]);
 
   const [t, activityNames] = await Promise.all([
     getTranslations("group"),
@@ -244,6 +246,9 @@ export default async function GroupOverviewPage({
        * A half-written entry, if this device has one. Renders nothing when it
        * does not, which is almost always — see `DraftRow`.
        */}
+      {/* Frame S4: a copy says what it was made from while that is news. */}
+      {copyOrigin && <CopyBanner origin={copyOrigin} />}
+
       <DraftRow groupId={groupId} />
 
       {startHere ? (

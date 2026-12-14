@@ -13,6 +13,8 @@ import { getCurrentAdmin } from "@/lib/security/admin";
 import { buildUsageReport } from "@/lib/telemetry/report";
 import { getEffectiveTelemetry } from "@/lib/telemetry/settings";
 import { getDateFormatter } from "@/i18n/preferences";
+import { EarlierVersionsSwitch } from "@/components/snapshots/earlier-versions-switch";
+import { groupSnapshotsEnabled } from "@/modules/snapshots/settings";
 
 /**
  * Settings → Administration.
@@ -41,6 +43,8 @@ export default async function AdminSettingsPage() {
   const tAdmin = await getTranslations("adminTelemetry");
   const dates = await getDateFormatter();
   const settings = await getEffectiveTelemetry({ fresh: true });
+  const tVersions = await getTranslations("earlierVersions.admin");
+  const keepingVersions = await groupSnapshotsEnabled();
 
   // The preview is the report itself. Building it costs two counts and a
   // grouped read over at most fourteen days of counters.
@@ -112,6 +116,20 @@ export default async function AdminSettingsPage() {
             <li>{tAdmin("notCollectedInstance")}</li>
           </ul>
         </Disclosure>
+      </SettingsCard>
+
+      {/* What this server keeps of every group on its own: the earlier
+          versions owners make a copy from. On until somebody turns it off. */}
+      <SettingsCard title={tVersions("title")}>
+        <EarlierVersionsSwitch
+          enabled={keepingVersions}
+          words={{
+            label: tVersions("label"),
+            help: tVersions("help"),
+            offNote: tVersions("offNote"),
+            saveFailed: tVersions("saveFailed"),
+          }}
+        />
       </SettingsCard>
 
       {/* Cloud backup's half of the administrator's job: what this server

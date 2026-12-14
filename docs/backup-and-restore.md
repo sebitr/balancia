@@ -18,6 +18,12 @@ them is not a backup you can restore from.
 | **Receipts** | `balancia-uploads` volume (or your S3 bucket) | Expenses survive, but every attached receipt is a broken link.                                       |
 | **Secrets**  | the `.env` file next to `compose.yaml`        | Everyone is signed out (`AUTH_SECRET`), and you cannot open your own database (`POSTGRES_PASSWORD`). |
 
+The database dump carries the earlier versions of every group too — the
+`group_snapshots` table, a day at a time for 30 days and a month at a time for 12. They are a convenience inside the server, not a backup of it: they live in
+the same database, so they are lost with it and restored with it, and they make
+the dump larger by roughly the size of one gzipped export per group per day it
+changed. Nothing about the procedure below changes for them.
+
 They must be captured at roughly the same time. A database dump from Tuesday
 next to receipts from Friday will reference files that the dump does not know
 about, and vice versa.

@@ -625,6 +625,31 @@ describe("a request for a seat, and the answer to one", () => {
     expect(english.url).toBe("/notifications");
   });
 
+  it("names the group and day a copy was made from (S5)", () => {
+    const entry: NotificationEntry = {
+      ...request("invitation.received"),
+      payload: {
+        kind: "invitation",
+        groupName: "Ski trip (3 Mar)",
+        seatName: "Ben",
+        existingSeat: true,
+        copyOf: { name: "Ski trip", asOf: "2026-03-03" },
+      },
+    };
+
+    const english = renderNotification(entry, translate, "en");
+    const french = renderNotification(entry, translateIn(fr), "fr");
+
+    expect(english.body).toBe(
+      "Ada made a copy of Ski trip as on March 3. Take your place as Ben?",
+    );
+    expect(french.body).toBe(
+      "Ada a fait une copie du groupe Ski trip tel qu’il était le 3 mars. Reprendre ta place, Ben\u00a0?",
+    );
+    expect(english.amount).toBeNull();
+    expect(english.url).toBe("/notifications");
+  });
+
   it("tells the inviter, in French too, and opens the group's people", () => {
     const english = renderNotification(
       request("invitation.declined"),

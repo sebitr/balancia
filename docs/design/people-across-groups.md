@@ -294,7 +294,7 @@ guest sessions and invitations, and the group's creator seat.
    refused, with the expense named, if one of the merged expenses has been
    edited since. After 30 days the record is deleted and the merge stands.
    Restoring a whole group to an earlier day is a different feature, group
-   snapshots (`todo/next/group-snapshots.md` once filed), not this one.
+   snapshots (`todo/now/group-snapshots-on-server.md`), not this one.
 7. **Never automatic, never by name, never across groups, never two
    accounts.** Two places that both belong to accounts are two people; this
    feature does not merge them.

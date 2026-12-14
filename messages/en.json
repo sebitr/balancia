@@ -1012,7 +1012,8 @@
         "created": "created the group",
         "updated": "updated the group",
         "archived": "archived the group",
-        "unarchived": "took the group out of the archive"
+        "unarchived": "took the group out of the archive",
+        "copied": "made a copy of the group"
       },
       "reminder": {
         "sent": "sent a reminder"
@@ -1064,6 +1065,7 @@
     "participantRenamed": "renamed {before} to {name}",
     "groupCreated": "created the group “{name}”",
     "groupRestored": "made this group from “{name}” as it was on {date}",
+    "groupCopied": "made a copy of this group as it was on {date}",
     "groupChanged": {
       "renamed": "renamed the group from “{before}” to “{name}”",
       "timezone": "set the group's time zone to {timezone}",
@@ -1173,7 +1175,8 @@
           "created": "created the group",
           "updated": "updated the group",
           "archived": "archived the group",
-          "unarchived": "took the group out of the archive"
+          "unarchived": "took the group out of the archive",
+          "copied": "made a copy of the group"
         },
         "reminder": {
           "sent": "sent a reminder"
@@ -1224,6 +1227,7 @@
       "participantRenamed": "renamed {before} to {name}",
       "groupCreated": "created the group “{name}”",
       "groupRestored": "made this group from “{name}” as it was on {date}",
+      "groupCopied": "made a copy of this group as it was on {date}",
       "groupChanged": {
         "renamed": "renamed the group from “{before}” to “{name}”",
         "timezone": "set the group's time zone to {timezone}",
@@ -3487,7 +3491,8 @@
     "reminderTitle": "{amount} from {group}",
     "invitationReceived": "{actor} added you to {group}",
     "invitationDeclined": "{name} says the invitation to {group} wasn't for them",
-    "invitationAsksSeat": "{actor} asks if you are {name} in {group}"
+    "invitationAsksSeat": "{actor} asks if you are {name} in {group}",
+    "invitationCopy": "{actor} made a copy of {group} as on {date}. Take your place as {name}?"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -3554,7 +3559,8 @@
     "declined": "{actor} will be told it isn't you",
     "declinedBody": "Nothing in {group} was linked to your account.",
     "requestFailed": "That request could not be answered. It may have been withdrawn.",
-    "requestAsksSeat": "{actor} asks if you are {name} in {group}"
+    "requestAsksSeat": "{actor} asks if you are {name} in {group}",
+    "requestCopy": "{actor} made a copy of {group} as on {date}. Take your place as {name}?"
   },
   "notificationSettings": {
     "categoriesTitle": "Tell me about",
@@ -4807,6 +4813,63 @@
     "added": "{name} added — waiting for their answer",
     "askedOnCreate": "Asked in the app once the group exists",
     "failed": "That person could not be added."
+  },
+  "earlierVersions": {
+    "title": "Earlier versions",
+    "settingsIntro": "The group as it stood at the end of each of the last 30 days, and of each of the last 12 months, kept by this server.",
+    "open": "See earlier versions",
+    "newest": "Newest: {date}",
+    "kept": "{count, plural, one {# version kept} other {# versions kept}}",
+    "empty": "The first earlier version is kept tonight.",
+    "emptyBody": "From then on, the group is kept as it stood at the end of each day it changes.",
+    "off": "This server has stopped keeping new versions. Those already kept stay until they are too old.",
+    "offEmpty": "This server does not keep earlier versions of groups.",
+    "notBackup": "They are kept on this server, which can read them, so they are not a backup. For a copy only you can open, set up cloud backup.",
+    "recent": "Last 30 days",
+    "monthly": "Each month",
+    "entries": "{count, plural, one {# entry} other {# entries}}",
+    "lastChangedBy": "last change by {name}",
+    "lastChangedByYou": "last change by you",
+    "quietOne": "No changes on {date}",
+    "quietRange": "No changes from {from} to {to}",
+    "pageIntro": "Open a day to see the group as it stood that night. Nothing here changes the group.",
+    "asOf": "{name} as on {date}",
+    "readOnly": "Read-only: the group as it stood at the end of that day. Nothing here changes it.",
+    "makeCopy": "Make a copy",
+    "balances": "Balances",
+    "entriesTitle": "Entries",
+    "noEntries": "Nothing had been entered yet.",
+    "more": "{count, plural, one {# earlier entry is not shown here. A copy has it.} other {# earlier entries are not shown here. A copy has them all.}}",
+    "repayment": "{from} paid {to}",
+    "paidBy": "Paid by {names}",
+    "receivedBy": "Received by {names}",
+    "unreadable": "This version could not be opened.",
+    "copy": {
+      "title": "Make a copy of {name} as on {date}",
+      "body": "A new group is made from this version, owned by you. {name} itself is not changed.",
+      "confirm": "Make a copy",
+      "cancel": "Don’t make a copy",
+      "youKnown": "You come back as {name}, linked to your account.",
+      "askedTitle": "Who is asked to join",
+      "asked": "{count, plural, one {Asked to take their place:} other {Asked to take their places:}} {names}.",
+      "askedRest": "Anyone else comes back as a name until you invite them.",
+      "askedNone": "Nobody is asked: everyone else comes back as a name until you invite them.",
+      "gone": "That version is no longer kept.",
+      "failed": "The copy could not be made. Try again.",
+      "invalid": "Something in this version does not add up, so no copy can be made from it.",
+      "tooNew": "This version was kept by a newer Balancia."
+    },
+    "banner": {
+      "copyOf": "Copy of {name} as on {date}",
+      "asked": "{count, plural, one {# person asked} other {# people asked}} to join"
+    },
+    "admin": {
+      "title": "Earlier versions of groups",
+      "label": "Keep earlier versions of every group",
+      "help": "Each night, every group that changed is kept as it stood: a day at a time for 30 days, a month at a time for 12 months. Owners can make a copy from any of them, and members can look at them. This server can read them, so they are not a backup.",
+      "offNote": "Turning this off stops new versions being kept. Those already kept stay, and are deleted as they grow too old.",
+      "saveFailed": "The setting could not be saved."
+    }
   },
   "mcpViews": {
     "nothingToShow": "Nothing to show here: the assistant has the details.",

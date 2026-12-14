@@ -59,6 +59,12 @@ export interface SeatRequest {
    * Only the words differ; there is still no money in it.
    */
   readonly existingSeat: boolean;
+  /**
+   * The seat is in a copy made from an earlier version of a group the reader
+   * is in: the original's name and the day the copy stands for. Null for
+   * every other request.
+   */
+  readonly copyOf: { readonly name: string; readonly asOf: string } | null;
   /** Who sent it; null when that account is gone. */
   readonly inviterName: string | null;
   /**
@@ -136,6 +142,7 @@ export async function listSeatRequests(
       groupName: groups.name,
       seatName: participants.displayName,
       existingSeat: guestInvitations.existingSeat,
+      copyOf: guestInvitations.copyOf,
     })
     .from(guestInvitations)
     .innerJoin(groups, eq(groups.id, guestInvitations.groupId))
@@ -168,6 +175,7 @@ export async function listSeatRequests(
     groupName: row.groupName,
     seatName: row.seatName,
     existingSeat: row.existingSeat,
+    copyOf: row.copyOf ?? null,
     inviterName: row.inviterName,
     inviterHue: avatarHue(row.inviterUserId ?? row.seatName),
     createdAt: row.createdAt,

@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { toastUndoable } from "@/components/ui/sonner";
 import { KnownFace } from "@/components/members/known-people";
+import { useDateFormatter } from "@/i18n/format-context";
 import {
   acceptSeatRequestAction,
   declineSeatRequestAction,
@@ -21,6 +22,11 @@ export interface SeatRequestView {
   readonly seatName: string;
   /** A guest seat already in the group, asked about by its owner (D3). */
   readonly existingSeat: boolean;
+  /**
+   * The seat is in a copy made from an earlier version of a group the reader
+   * is in (frame S5): the original's name, and the day, `YYYY-MM-DD`.
+   */
+  readonly copyOf?: { readonly name: string; readonly asOf: string } | null;
   /** Who sent it, already in words: "Someone" when that account is gone. */
   readonly inviter: string;
   readonly inviterHue: number;
@@ -41,6 +47,12 @@ export interface SeatRequestView {
  * card: no balance before Accept, though that seat may carry a history. Its
  * figures are on the group's screens once it is the reader's.
  *
+ * A request into a copy made from an earlier version of a group the reader
+ * is in (frame S5) says that instead — "Ada made a copy of Ski trip as on 3
+ * March. Take your place as Ben?" — because the copy has the original's name
+ * with a date after it, and "asks if you are Ben" would read as a stranger's
+ * question about a group the reader already knows.
+ *
  * Accept goes Home, where the group now is (C4). Not me takes the card away
  * and says who will be told, with Undo, since nothing is left on screen to
  * press again (C5).
@@ -54,6 +66,7 @@ export function SeatRequests({
 }) {
   const t = useTranslations("notificationsPage");
   const tCommon = useTranslations("common");
+  const dates = useDateFormatter();
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -128,13 +141,20 @@ export function SeatRequests({
               />
               <span className="flex min-w-0 flex-1 flex-col gap-0.5">
                 <span className="text-base font-semibold">
-                  {request.existingSeat
-                    ? t("requestAsksSeat", {
+                  {request.copyOf
+                    ? t("requestCopy", {
                         actor,
                         name: request.seatName,
-                        group: request.groupName,
+                        group: request.copyOf.name,
+                        date: dates.plain(request.copyOf.asOf, "long"),
                       })
-                    : t("requestTitle", { actor, group: request.groupName })}
+                    : request.existingSeat
+                      ? t("requestAsksSeat", {
+                          actor,
+                          name: request.seatName,
+                          group: request.groupName,
+                        })
+                      : t("requestTitle", { actor, group: request.groupName })}
                 </span>
                 <span className="text-xs text-muted-foreground">
                   {request.groupName} ·{" "}

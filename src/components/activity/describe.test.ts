@@ -680,6 +680,20 @@ describe("the group's own lines", () => {
     ).toBe("created the group “Lisbon”");
   });
 
+  it("says, in the original, that a copy was made from it and of which day (S6)", () => {
+    const copied = event("group.copied", { asOf: "2026-03-03" });
+    expect(line(copied, reader(NINA))).toBe(
+      "made a copy of this group as it was on 3 March 2026",
+    );
+    expect(line(copied, reader(NINA, "fr"), "fr")).toBe(
+      "a fait une copie de ce groupe tel qu’il était le 3 mars 2026",
+    );
+    // Nothing to say without the day.
+    expect(line(event("group.copied", {}), reader(NINA))).toBe(
+      "made a copy of the group",
+    );
+  });
+
   it("says a rename as one, and a change of zone as one", () => {
     expect(
       line(

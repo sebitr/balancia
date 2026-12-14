@@ -83,6 +83,20 @@ export const instanceSettings = pgTable(
       withTimezone: true,
     }),
 
+    /**
+     * Keep earlier versions of every group on this server
+     * (`modules/snapshots/`). On until an administrator turns it off, unlike
+     * the two switches above: it sends nothing anywhere, and it is what lets
+     * an owner undo a mistake in a group. Off stops new versions being kept;
+     * the ones already kept stay, and age out by the same tiers.
+     */
+    groupSnapshotsEnabled: boolean("group_snapshots_enabled")
+      .notNull()
+      .default(true),
+    groupSnapshotsChangedAt: timestamp("group_snapshots_changed_at", {
+      withTimezone: true,
+    }),
+
     /** Outcome of the most recent transmission attempt, for the same page. */
     lastReportAttemptAt: timestamp("last_report_attempt_at", {
       withTimezone: true,

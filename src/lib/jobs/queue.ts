@@ -40,7 +40,27 @@ export const QUEUES = {
   backupSweep: "backup.sweep",
   /** Writes one encrypted backup to one destination. */
   backupRun: "backup.run",
+  /**
+   * Hourly: finds the groups whose own clock has just reached the night's
+   * hour and queues an earlier version of each (`modules/snapshots/`).
+   */
+  snapshotSweep: "snapshot.sweep",
+  /** Keeps one group's version of tonight, if it changed, and prunes the rest. */
+  snapshotTake: "snapshot.take",
 } as const;
+
+/**
+ * Queues that are not pg-boss's `standard`.
+ *
+ * `snapshot.take` is `exclusive` with the group as its singleton key: one job
+ * per group, queued or running, so a sweep that comes round while last
+ * night's take of a large group is still going adds nothing beside it. The
+ * take holds a lock of its own as well (`takeGroupVersion`); this keeps the
+ * queue from filling with duplicates that would only wait for it.
+ */
+export const QUEUE_POLICIES: Partial<Record<QueueName, "exclusive">> = {
+  [QUEUES.snapshotTake]: "exclusive",
+};
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
 
@@ -54,6 +74,10 @@ export interface BackupRunPayload {
   /** The `running` row the requester already wrote, so a screen can show it at once. */
   readonly runId: string;
   readonly trigger: "schedule" | "manual";
+}
+
+export interface SnapshotTakePayload {
+  readonly groupId: string;
 }
 
 export interface NotificationsDeliverPayload {
@@ -159,7 +183,8 @@ async function start(): Promise<PgBoss> {
   try {
     await instance.start();
     for (const queue of Object.values(QUEUES)) {
-      await instance.createQueue(queue);
+      const policy = QUEUE_POLICIES[queue];
+      await instance.createQueue(queue, policy ? { policy } : undefined);
     }
   } catch (error) {
     // A half-started instance still holds a pool and timers. Let them go

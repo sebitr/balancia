@@ -158,6 +158,13 @@ export interface InvitationPayload extends BasePayload {
    * than "Ada added you to Flat". Still no money, for the same reason.
    */
   readonly existingSeat?: boolean;
+  /**
+   * The seat is in a copy the owner made from an earlier version of a group
+   * the reader is in (`modules/snapshots/copy.ts`): "Ada made a copy of Ski
+   * trip as on 3 March. Take your place as Ben?" The original's name as that
+   * version had it, and the day the copy stands for, `YYYY-MM-DD`.
+   */
+  readonly copyOf?: { readonly name: string; readonly asOf: string };
 }
 
 /** The invited account said "Not me". Told to whoever sent the request. */

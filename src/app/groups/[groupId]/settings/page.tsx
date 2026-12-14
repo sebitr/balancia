@@ -12,6 +12,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { CurrencyModeNote } from "@/components/groups/currency-mode-note";
 import { DangerZone } from "@/components/groups/danger-zone";
 import { ExportCard } from "@/components/groups/export-card";
+import { EarlierVersionsCard } from "@/components/snapshots/earlier-versions-card";
 import { GroupSettingsForm } from "@/components/groups/group-settings-form";
 import { InviteLinkCard } from "@/components/groups/invite-link-card";
 import { requireGroupAccess } from "@/lib/actions";
@@ -22,6 +23,7 @@ import {
   getGroupProfile,
 } from "@/modules/groups/service";
 import { isGroupIcon, isGroupIconColor } from "@/modules/groups/icons";
+import { summarizeEarlierVersions } from "@/modules/snapshots/service";
 
 /**
  * The group's own settings.
@@ -63,10 +65,13 @@ export default async function GroupSettingsPage({
   const invites = access.permissions.manageInvitations;
   // Each of these is read for one card, so a reader who cannot see that card
   // pays for none of it.
-  const [profile, joinLink, unclaimedCount] = await Promise.all([
+  const [profile, joinLink, unclaimedCount, versions] = await Promise.all([
     manage ? getGroupProfile(access.groupId) : null,
     invites ? describeJoinLink(access.groupId) : null,
     invites ? countUnclaimedParticipants(access.groupId) : 0,
+    access.permissions.viewEarlierVersions
+      ? summarizeEarlierVersions(access)
+      : null,
   ]);
   // One instant for the whole render, so the card's "in 6 days" is a
   // subtraction the browser can repeat and get the same answer.
@@ -144,6 +149,12 @@ export default async function GroupSettingsPage({
             groupId={access.groupId}
             canImport={access.permissions.importData}
           />
+        )}
+
+        {/* Beside Export, as the group's data: what this server keeps of it
+            on its own, and the way back to any of those days. */}
+        {versions && (
+          <EarlierVersionsCard groupId={access.groupId} summary={versions} />
         )}
 
         <Card>

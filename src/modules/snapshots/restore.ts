@@ -38,10 +38,12 @@ import { parseSnapshot, type Snapshot, type SnapshotRefusal } from "./schema";
  *
  * This is the one restorer. The cloud backup's restore screen calls it with a
  * group the browser has just decrypted; the server's own earlier versions of a
- * group will call it with one read from the database. It does not know which,
- * and takes nothing from the request: an actor, the export as untrusted data,
- * and the two answers the person gave — which place is theirs, and what to
- * call the copy.
+ * group call it with one read from the database (`copy.ts`). It does not know
+ * which, and takes nothing from the request: an actor, the export as untrusted
+ * data, and the two answers the person gave — which place is theirs, and what
+ * to call the copy. A caller with more to write in the same transaction hands
+ * it over as `alsoWrite`; the earlier versions do, for the requests to the
+ * members still in the original.
  *
  * ## Always a copy
  *
@@ -134,8 +136,43 @@ export interface RestoreOptions {
   readonly restorerParticipantId: string;
   /** The copy's name. The original's when absent or blank. */
   readonly name?: string;
+  /**
+   * The day the copy stands for, `YYYY-MM-DD`, for its first activity line.
+   * Absent, it is the day the file was written, in the group's zone. A
+   * version this server keeps is written in the night and stands for the
+   * day before (`coversDayFor`), so its caller says which day that is.
+   */
+  readonly asOf?: string;
+  /**
+   * What else belongs in the same transaction as the copy: for a version
+   * kept on this server, the requests to the members still in the original
+   * and the line in the original's activity (`modules/snapshots/copy.ts`).
+   * Handed the copy's places by their id in the file, so it can say which
+   * place in the copy was whose without the file ever naming an account.
+   * Anything it throws undoes the copy with it.
+   */
+  readonly alsoWrite?: (tx: Database, copy: WrittenCopy) => Promise<void>;
   readonly db?: Database;
   readonly now?: Date;
+}
+
+/** The copy as `alsoWrite` sees it, just written and not yet committed. */
+export interface WrittenCopy {
+  readonly groupId: string;
+  readonly name: string;
+  /** The day it stands for, as its first activity line says it. */
+  readonly asOf: string;
+  /** The restorer's place in the copy. */
+  readonly restorerId: string;
+  /** Each place, by its id in the file, with its id and state in the copy. */
+  readonly places: ReadonlyMap<
+    string,
+    {
+      readonly id: string;
+      readonly displayName: string;
+      readonly removed: boolean;
+    }
+  >;
 }
 
 const BATCH = 500;
@@ -349,8 +386,27 @@ export async function restoreGroupAsCopy(
       }
     }
 
+    const asOf =
+      options.asOf ??
+      todayInZone(plan.group.timezone, new Date(snapshot.balancia.exportedAt));
     await db.transaction(async (tx) => {
-      await write(tx, actor, snapshot, plan, now, copied);
+      await write(tx, actor, plan, now, copied, asOf);
+      await options.alsoWrite?.(tx, {
+        groupId: plan.group.id,
+        name: plan.group.name,
+        asOf,
+        restorerId: plan.restorer.id,
+        places: new Map(
+          plan.participants.map((person) => [
+            person.sourceId,
+            {
+              id: person.id,
+              displayName: person.displayName,
+              removed: person.removedAt !== null,
+            },
+          ]),
+        ),
+      });
     });
   } catch (error) {
     await removeStoredReceipts(copied.map((item) => item.key));
@@ -373,7 +429,6 @@ export async function restoreGroupAsCopy(
 async function write(
   tx: Database,
   actor: UserActor,
-  snapshot: Snapshot,
   plan: CopyPlan,
   now: Date,
   copied: readonly {
@@ -382,6 +437,7 @@ async function write(
     checksum: string;
     byteSize: number;
   }[],
+  asOf: string,
 ): Promise<void> {
   const groupId = plan.group.id;
 
@@ -571,13 +627,7 @@ async function write(
       baseCurrency: plan.group.baseCurrency,
       // What the copy was made from, for its first line. A day in the group's
       // own zone, as every other day in the group is.
-      restoredFrom: {
-        name: plan.source.name,
-        asOf: todayInZone(
-          plan.group.timezone,
-          new Date(snapshot.balancia.exportedAt),
-        ),
-      },
+      restoredFrom: { name: plan.source.name, asOf },
     },
   });
 }

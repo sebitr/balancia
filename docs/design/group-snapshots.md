@@ -5,7 +5,7 @@ settling the merge of two places in one group
 ([people-across-groups.md](people-across-groups.md) §10, rule 6): a merge can be
 undone for 30 days from its own record, and a whole group should be
 recoverable after _any_ mistake, not only a merge. Item:
-`todo/next/group-snapshots.md`. The owner answered all thirteen questions in
+`todo/now/group-snapshots-on-server.md`. The owner answered all thirteen questions in
 §10 on 2026-12-14, each the recommended way, so every choice below stands as
 written, with what it costs beside it.
 

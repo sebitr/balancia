@@ -12,6 +12,7 @@ import { getPool, closeDb } from "@/lib/db/client";
 
 const DOMAIN_TABLES = [
   "activity_events",
+  "group_snapshots",
   "attachments",
   "notifications",
   "notification_preferences",

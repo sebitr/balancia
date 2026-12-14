@@ -235,6 +235,24 @@ instance also needs a domain,
 HTTPS, backups, updates and monitoring. The
 [self-hosting guide](self-hosting.md) includes Caddy, Traefik and nginx examples.
 
+## Can I get a group back as it was last week?
+
+Yes, as a copy. The server keeps each group as it stood at the end of every day
+it changed: one a day for the last 30 days, then one a month for the last 12.
+Members find them under the group's settings → Earlier versions and can open
+any day, read-only. The owner can make a copy from one: a new group, theirs,
+with the entries and balances of that day. The group itself is never changed
+by it, apart from a line in its activity saying a copy was made. Everybody who
+is still a member is asked whether to take their place in the copy; nobody is
+put in it without saying yes.
+
+These are not backups. They are kept by this server, which can read them, in
+the same database as the group; if the server is lost, so are they. A copy only
+you can open is what [cloud backup](cloud-backup.md) is for. Earlier versions
+leave out e-mail addresses and do not keep receipts alive: a receipt deleted
+since is not in the copy. An administrator can stop new versions being kept,
+under Administration; those already kept stay until they are too old.
+
 ## Can I back my groups up to my own cloud?
 
 Yes, if you own them. Under Settings → Data → Cloud backup, an owner connects a

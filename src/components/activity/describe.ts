@@ -506,6 +506,20 @@ function describeGroupEvent(
     const name = textOf(metadata.name);
     return name ? t("groupCreated", { name }) : null;
   }
+  /*
+   * The other side of the same press, in the group the copy was made from
+   * (frame S6): a new action, unlike the copy's own line above, because it
+   * is not this group being created, and the migration that keeps earlier
+   * versions was there to add it. Nothing else in this group changed.
+   */
+  if (entry.action === "group.copied") {
+    const asOf = textOf(metadata.asOf);
+    return asOf
+      ? t("groupCopied", {
+          date: reader.day ? reader.day(asOf) : longDay(asOf, reader),
+        })
+      : null;
+  }
   if (entry.action !== "group.updated") return null;
 
   const changed = Array.isArray(metadata.changed)

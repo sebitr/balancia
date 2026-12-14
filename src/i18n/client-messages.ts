@@ -111,7 +111,11 @@ export const AREA_NAMESPACES = {
   group: [
     "activity.restore",
     "addEntry",
+    // A copy made from an earlier version says what comes back in the same
+    // words as a group restored from a backup: one restorer, one list.
+    "cloudBackup.restore.copy",
     "dangerZone",
+    "earlierVersions",
     "exchangeRate",
     "expenses",
     "expensesList",

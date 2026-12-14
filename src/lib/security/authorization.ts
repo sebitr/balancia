@@ -116,6 +116,23 @@ export interface GroupPermissions {
   readonly exportData: boolean;
   readonly deleteGroup: boolean;
   readonly transferOwnership: boolean;
+  /**
+   * Looking at the group as it was on an earlier day, read-only, from the
+   * versions this server keeps (`modules/snapshots/`). A member's as well as
+   * the owner's (`docs/design/group-snapshots.md`, question 13): they could
+   * already read every entry and every line of the activity. Not a guest's,
+   * for the reason the export is not: a guest link is a bearer token that may
+   * be forwarded, and the group's past laid out day by day — entries deleted
+   * since included — is a sharper tool than the same data read a page at a
+   * time.
+   */
+  readonly viewEarlierVersions: boolean;
+  /**
+   * Making a new group from one of those versions. The owner's alone (§4.4):
+   * it makes a group and asks people into it, and who is asked in is the
+   * owner's decision, as letting anybody in is.
+   */
+  readonly copyEarlierVersion: boolean;
 }
 
 export interface GroupAccess {
@@ -218,6 +235,8 @@ const GUEST_PERMISSIONS: GroupPermissions = {
   exportData: false,
   deleteGroup: false,
   transferOwnership: false,
+  viewEarlierVersions: false,
+  copyEarlierVersion: false,
 };
 
 /**
@@ -246,6 +265,8 @@ const MEMBER_PERMISSIONS: GroupPermissions = {
   exportData: true,
   deleteGroup: false,
   transferOwnership: false,
+  viewEarlierVersions: true,
+  copyEarlierVersion: false,
 };
 
 const OWNER_PERMISSIONS: GroupPermissions = {
@@ -264,6 +285,8 @@ const OWNER_PERMISSIONS: GroupPermissions = {
   exportData: true,
   deleteGroup: true,
   transferOwnership: true,
+  viewEarlierVersions: true,
+  copyEarlierVersion: true,
 };
 
 export function permissionsForRole(
