@@ -80,7 +80,9 @@ export function registerReadTools(server: McpServer, principal: Principal) {
     },
     ({ includeArchived }) =>
       runTool("balancia_list_groups", principal, async (actor) => {
-        const overview = await loadHomeOverview(actor.userId);
+        const overview = await loadHomeOverview(actor.userId, {
+          onlyGroupId: actor.tokenGroupId,
+        });
         const { needsYou, youAreOwed, settled, archived } = overview.buckets;
         const positions = [
           ...needsYou,
