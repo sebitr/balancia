@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "overused-font",
+        "value": "instrument sans",
+        "createdAt": "2026-12-14T16:18:11.347Z",
+        "reason": "Balancia's own product typeface per design-system/src/pages/foundations/typography.html and kit.css; the MCP view only names it to match the app"
+      }
+    ]
+  }
+}
