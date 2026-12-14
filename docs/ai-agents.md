@@ -66,7 +66,7 @@ sign-in flow wherever the client has one.
 
 | Tool                           | Does                                                                                                                                  |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `balancia_list_groups`         | Your groups, and where you stand in each: owe, owed or settled, per currency                                                          |
+| `balancia_list_groups`         | Your groups, and where you stand in each: owe, owed or settled, per currency, and whom you would settle with                          |
 | `balancia_get_group`           | One group: members, every member's balance, the repayments that would settle it, and what it spent this month, last month and overall |
 | `balancia_list_transactions`   | Search and page a group's expenses, income and repayments by text, kind, category, date, amount, payer or person                      |
 | `balancia_search_transactions` | The same search across every group you can see at once, newest first, each row naming its group                                       |
@@ -125,8 +125,17 @@ extension (`io.modelcontextprotocol/ui`). The extension's own documentation
 lists ChatGPT, Claude, VS Code, Goose, Postman, MCPJam, mcp-use and the Alpic
 Playground as hosts that support it; which versions of each do, and whether
 on every platform, varies, and none has been tried against this server yet.
-Balancia offers two:
+Balancia offers three:
 
+- **Your groups**, beside `balancia_list_groups`: a card per group, as the
+  home screen lists them — the group's icon and name, a pill saying where you
+  stand in the home screen's words ("You owe", "You are owed", "Settled", "No
+  expenses yet", "Archived"), your balance large with its sign and its colour,
+  and under it whom you would settle with ("You owe Clémence − €750.00", "Mika
+  owes you + €12.00", at most three and a count of the rest) or, for a settled
+  group, how many expenses it holds and what it spent. A group that owes in
+  one currency and is owed in another says "Needs you" rather than "You owe"
+  over a green figure, and each of its figures carries its own word.
 - **Group balances**, beside `balancia_get_group`: every member's balance in
   each currency, with its sign, its word ("gets back", "owes", "settled up") and
   its colour, the account's own row marked _you_, and the repayments that would
@@ -141,14 +150,25 @@ A view shows only what the tool already returned to the assistant. It fetches
 nothing, loads nothing from anywhere, and has no way to change anything except
 by asking the assistant's app to call a tool. An assistant that does not draw
 views gets exactly the answers it always did. A read-only connection can be
-shown the balances, never the entry card.
+shown the groups and the balances, never the entry card.
+
+The words are the app's English ones; figures are formatted in the language
+the assistant's app says it is in. Every tool's description is the same for
+every assistant, and the ones for `balancia_list_groups` and
+`balancia_get_group` say that an app which draws views shows their result as a
+card — so an assistant asked to "show it as a card" calls the tool rather than
+telling you the connector only returns data and drawing one of its own. The
+server's instructions say the same in one line. A card cannot open a group
+yet: ask the assistant, which has every group's id.
 
 Everything an assistant does is done _as you_, in the groups you are in, with
 the permissions you have there. A member who may not edit other people's
 expenses cannot make an assistant do it. The activity log records it under your name, and says it was done through an AI
 assistant: the line reads "Ada added Dinner · via an AI assistant", and so does
 the push other members get. It does not name the assistant: a connected
-application names itself, and that name is its own claim.
+application names itself, and that name is its own claim. A change made over
+the REST API with an API key is not marked this way, because that road is your
+own script rather than an assistant; the push keeps the qualifier inline.
 
 ## What it can never do
 
@@ -304,6 +324,13 @@ site (`claude.ai`, `chatgpt.com` and so on) on port 443. An instance that cannot
 will show "Balancia could not read the description the application published"
 when somebody connects one of those assistants.
 
+If your instance has no outbound HTTPS, set `AGENT_CLIENT_METADATA_DOCUMENTS=false`
+([`docs/environment.md`](environment.md#agent_client_metadata_documents)). The
+discovery document then stops offering metadata documents, a `client_id` that is
+an address is refused as an unknown application without being fetched, and
+assistants register with `POST /oauth/register` instead, which needs nothing
+outbound. It is on by default, and does nothing while `AGENT_ACCESS` is off.
+
 It adds four tables (`agent_clients`, `agent_codes`, `agent_grants`,
 `agent_refresh_history`) to the database and nothing to the file store. They are in the ordinary backup, so a
 restore brings back whatever was connected when the backup was taken — including
@@ -355,7 +382,7 @@ limited per application and registration per address.
 An application identifies itself in one of two ways. It can register
 (`POST /oauth/register`) and get a UUID as its `client_id`. Or — what MCP
 clients now prefer, and what `client_id_metadata_document_supported: true` in the
-discovery document offers — its `client_id` is an HTTPS address, such as
+discovery document offers (unless the operator has turned it off) — its `client_id` is an HTTPS address, such as
 `https://claude.ai/oauth/mcp-oauth-client-metadata`, where it publishes a small
 JSON document with its name and redirect addresses (a Client ID Metadata
 Document). Balancia fetches that document when the authorization link is
@@ -423,6 +450,13 @@ What the sign-in guarantees, and where each is enforced:
   socket's own lookup, so DNS rebinding has nothing to swap, with the same
   address rules cloud backup already had, now shared. Registration is kept for
   every client that only registers.
+- **The address rules are stricter than the draft, and stay so.** The draft
+  only discourages a query, allows a port, and does not forbid an IP literal or a short
+  cache. Balancia refuses a query, any port but the default, and an IP address
+  in place of a name, and holds a document for at least sixty seconds even when
+  it says `no-store`. Each narrows what a stranger's address can make this
+  server do, at the cost of an application that publishes its document in one
+  of those shapes. Decided on 2026-12-14 to keep them.
 - **A document's client gets a row only when somebody allows it.** Codes and
   grants belong to a row in `agent_clients`, so a document's client is kept as
   one, keyed by its address, its name and redirect addresses rewritten from the
@@ -468,7 +502,7 @@ What the sign-in guarantees, and where each is enforced:
   offers at most twenty, from the groups the credential can see; the protocol's
   completion answer is bare strings, so it cannot carry a label saying a member
   typed the name, and the prompt the name lands in says it instead.
-  The only resources are the two MCP Apps views (`src/app/mcp/apps/`),
+  The only resources are the three MCP Apps views (`src/app/mcp/apps/`),
   and they add no way in: each is a fixed HTML document with nothing about any
   account in it, listed and read through the same gate as a tool call, and the
   entry card only to a credential that may write. A tool links to its view in
@@ -483,15 +517,21 @@ What the sign-in guarantees, and where each is enforced:
   declared its capabilities once, at `initialize`, on a request this stateless
   server has forgotten, so it is given the links: they are metadata a client
   that does not know them ignores, and withholding them would cost every 2025
-  host that does draw views. That is the owner's call to reverse, and it is one
-  line (`hostDrawsViews`).
+  host that does draw views. Decided on 2026-12-14 to keep it that way; the
+  other choice is one line (`hostDrawsViews`).
 - **The views are written by hand, not bundled.** The extension's SDK
   (`@modelcontextprotocol/ext-apps`) offers an `App` class for the page, which
   would need a bundler step for every view; the exchange a view here needs —
   initialise, receive the result, follow the theme, report its size, ask for
   one tool call — is two hundred lines of script, kept as a string, built into the
   page when the module loads, and run as it ships in `views.test.ts`. The
-  server side needs nothing but the MCP SDK already here.
+  server side needs nothing but the MCP SDK already here. The views, about
+  13 KB each, are not minified: a build step for a few kilobytes that are sent
+  only when a host asks for a view is not worth carrying.
+- **There is no Restore on the entry card after Undo.** The card's one action is
+  Undo. Putting the entry back is a thing to ask the assistant, which can call
+  `balancia_restore_entry`; a second button would be a second way to write from
+  a view.
 - **A view looks like the app, with no stylesheet to load.** The colours are
   the literals in `globals.css`, held to them by a test; the money colours are
   never derived and never the accent; the accent is the default one (plum),
@@ -522,7 +562,12 @@ What the sign-in guarantees, and where each is enforced:
   just written is already in the balances. It spends one change of the allowance,
   not one per repayment: it cannot be repeated into a flood, and its size is
   bounded by the group. Repayments between other members are recorded only when
-  `everyone` is passed — any member can record those in the app too.
+  `everyone` is passed, and that follows the app's group roles — any member who
+  can record those in the app can, and no second permission system is added
+  beside them. A settle-up and a `balancia_record_repayment` for the same pair
+  at the same moment are not locked against each other: the plan is read again
+  under the lock and the person confirms the list they are shown, so the worst
+  case is a plan that no longer matches and is asked about again.
 - **The person confirms a change, not the model.** Before the five tools that
   change something write, a client of the 2026-07-28 revision that declares form
   elicitation is answered `input_required` with a question and a `requestState`,
@@ -541,12 +586,16 @@ What the sign-in guarantees, and where each is enforced:
   cannot be asked — the server is stateless, so it has no channel back to the
   client in the middle of a call — and a 2026 client may not declare that it can
   show a form. Those keep the behaviour they always had: the client's own
-  approval prompt is the confirmation. Whether a connection to every group
-  should be stricter than that when nobody can be asked is an open decision for
-  the owner, and it is one function: `confirmationRoute`.
-- **Restoring is not asked about.** `balancia_restore_entry` only undoes a
-  deletion; asking before the way out of a mistake would slow down exactly the
-  person who has just noticed one.
+  approval prompt is the confirmation. Decided on 2026-12-14 to leave it so for
+  now, with nothing stricter for a connection to every group: no shipping
+  client is yet confirmed to send form elicitation in the 2026-07-28 request,
+  and refusing would stop most assistants writing at all. It is to be revisited
+  once one is seen sending it (`todo/next/mcp-confirmation-fallback.md`), and
+  it is one function: `confirmationRoute`.
+- **Restoring is not asked about.** `balancia_restore_entry` only puts back what
+  was there, tells the other members like any change, and is the way out of a
+  mistake; asking before it would slow down exactly the person who has just
+  noticed one.
 - **The tool list may be cached for ten minutes, privately.** On the 2026-07-28
   revision `tools/list` says `cacheScope: "private"`, because the list depends on
   the credential: a read-only one is not shown the tools that write. Private means

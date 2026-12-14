@@ -12,7 +12,13 @@ import {
   guestInvitations,
   participants,
   recurringExpenses,
+  settlements,
+  users,
 } from "@/lib/db/schema";
+import { redeemInvitation } from "@/lib/security/guest-session";
+import { confirmMerge, startMergeFromDevice } from "@/modules/groups/merge";
+import { findSeatsByAddress } from "@/modules/guests/found-by-address";
+import { createMember } from "@/modules/join/service";
 import {
   getStorage,
   LocalStorageDriver,
@@ -22,7 +28,11 @@ import { authorizeGroup, type UserActor } from "@/lib/security/authorization";
 import { uploadAttachment } from "@/modules/attachments/service";
 import { createExpense } from "@/modules/expenses/service";
 import { buildGroupExport, type GroupExport } from "@/modules/exports/service";
-import { deleteGroup, removeParticipant } from "@/modules/groups/service";
+import {
+  createInvitation,
+  deleteGroup,
+  removeParticipant,
+} from "@/modules/groups/service";
 import {
   createRecurringExpense,
   generateDueOccurrences,
@@ -220,7 +230,31 @@ async function seed(currencyMode: "separate" | "converted") {
  * The export with every id replaced by what it names, and the three things a
  * copy changes by design set aside.
  */
-function comparable(data: GroupExport) {
+/**
+ * The export with places not in it left out of its balances.
+ *
+ * A place folded into another by a merge is not exported — its history is the
+ * kept place's — but the balance service still reads it, at zero, because
+ * every row that named it names the kept place now. A copy has no such place,
+ * so it has no such row. Only a zero is ever set aside here.
+ */
+function withoutFoldedPlaces(data: GroupExport): GroupExport {
+  const listed = new Set(data.participants.map((person) => person.id));
+  return {
+    ...data,
+    balances: data.balances.map((entry) => ({
+      ...entry,
+      entries: entry.entries.filter((balance) => {
+        if (listed.has(balance.participantId)) return true;
+        expect(balance.amount).toBe("0");
+        return false;
+      }),
+    })),
+  };
+}
+
+function comparable(exported: GroupExport) {
+  const data = withoutFoldedPlaces(exported);
   const label = new Map<string, string>();
   for (const person of data.participants) {
     label.set(person.id, `person:${person.displayName}`);
@@ -258,14 +292,22 @@ function comparable(data: GroupExport) {
   delete copy.balancia;
   delete copy.group.id;
   delete copy.group.name;
+  // Who has an account, and so who is a member: only the restorer in a copy,
+  // by design. The tests that care say so on their own.
+  for (const person of copy.participants as Record<string, unknown>[]) {
+    delete person.role;
+    delete person.hasAccount;
+  }
   for (const entry of copy.recurringExpenses) delete entry.paused;
   return relabel(copy) as Record<string, unknown>;
 }
 
 /** Every place's balance in every currency, by name. */
-function balancesOf(data: GroupExport): Record<string, Record<string, string>> {
+function balancesOf(
+  exported: GroupExport,
+): Record<string, Record<string, string>> {
   return Object.fromEntries(
-    data.balances.map((entry) => [
+    withoutFoldedPlaces(exported).balances.map((entry) => [
       entry.currency,
       Object.fromEntries(
         entry.entries.map((balance) => [balance.displayName, balance.amount]),
@@ -675,5 +717,158 @@ describe("POST /api/backup/restore", () => {
     });
     expect(huge.status).toBe(413);
     expect(await huge.json()).toEqual({ ok: false, code: "too-large" });
+  });
+});
+
+describe("a group in which two places were merged", () => {
+  it("comes back with the repayment between them kept and marked", async () => {
+    // Ben paid for himself under two names, then merged them (§10 rule 3).
+    const ada = await createTestUser({ name: "Ada" });
+    const ben = await createTestUser({ name: "Ben" });
+    const group = await createTestGroup(ada, { name: "Flat" });
+    const adaId = group.ownerParticipantId;
+    const benjiId = await addTestParticipant(group.groupId, "Benji");
+    const joined = await createMember({
+      groupId: group.groupId,
+      userId: ben.userId,
+      displayName: "Ben",
+    });
+    if (joined.status === "taken") throw new Error("unexpected");
+    const benId = joined.participantId;
+    await createExpense(group.access, {
+      description: "Dinner",
+      notes: "",
+      category: "",
+      amount: "12001",
+      currency: "CHF",
+      exchangeRate: "",
+      expenseDate: isoToday(-2),
+      payers: [{ participantId: benId, amount: "12001" }],
+      splitMethod: "equal",
+      splitEntries: [
+        { participantId: adaId },
+        { participantId: benjiId },
+        { participantId: benId },
+      ],
+    });
+    await createSettlement(group.access, {
+      fromParticipantId: benjiId,
+      toParticipantId: benId,
+      amount: "5000",
+      currency: "CHF",
+      exchangeRate: "",
+      settledOn: isoToday(-1),
+      notes: "",
+    });
+    const link = await createInvitation(group.access, {
+      participantId: benjiId,
+    });
+    const { token } = await redeemInvitation(link.token);
+    const asked = await startMergeFromDevice(ben, [token], {
+      groupId: group.groupId,
+    });
+    await confirmMerge(group.access, asked.mergeId);
+
+    const before = await buildGroupExport(group.access);
+    // The folded place is not in the export: its history is Ben's now.
+    expect(before.participants.map((person) => person.displayName)).toEqual([
+      "Ada",
+      "Ben",
+    ]);
+    expect(before.settlements[0]).toMatchObject({
+      fromParticipantId: benId,
+      toParticipantId: benId,
+      betweenOwnPlaces: true,
+    });
+
+    const result = await restoreGroupAsCopy(ada, before, {
+      restorerParticipantId: adaId,
+    });
+    if (!result.ok) throw new Error(result.code);
+    const after = await restored(ada, result.groupId);
+
+    expect(comparable(after)).toEqual(comparable(before));
+    expect(balancesOf(after)).toEqual(balancesOf(before));
+    const [kept] = await getDb()
+      .select({
+        from: settlements.fromParticipantId,
+        to: settlements.toParticipantId,
+        marked: settlements.betweenOwnPlaces,
+      })
+      .from(settlements)
+      .where(eq(settlements.groupId, result.groupId));
+    expect(kept?.marked).toBe(true);
+    expect(kept?.from).toBe(kept?.to);
+  });
+});
+
+describe("a copy and the places found by a verified address (#549)", () => {
+  async function verified(name: string, email: string) {
+    const user = await createTestUser({ name, email });
+    await getDb()
+      .update(users)
+      .set({ emailVerifiedAt: new Date() })
+      .where(eq(users.id, user.userId));
+    return user;
+  }
+
+  it("offers a place that carried the address, and no place that did not", async () => {
+    const suffix = crypto.randomUUID();
+    const cleoAddress = `cleo-${suffix}@example.test`;
+    const ada = await createTestUser({ name: "Ada" });
+    const group = await createTestGroup(ada, { name: "Lisbon" });
+    // Cléo was added by name with her address; Ben joined with his account,
+    // which writes no address on his place; Dana carried one and left.
+    const cleoPlace = await addTestParticipant(group.groupId, "Cléo");
+    await getDb()
+      .update(participants)
+      .set({ email: cleoAddress })
+      .where(eq(participants.id, cleoPlace));
+    const ben = await verified("Ben", `ben-${suffix}@example.test`);
+    const joined = await createMember({
+      groupId: group.groupId,
+      userId: ben.userId,
+      displayName: "Ben",
+    });
+    if (joined.status === "taken") throw new Error("unexpected");
+    const danaAddress = `dana-${suffix}@example.test`;
+    const danaPlace = await addTestParticipant(group.groupId, "Dana");
+    await getDb()
+      .update(participants)
+      .set({ email: danaAddress })
+      .where(eq(participants.id, danaPlace));
+    await removeParticipant(group.access, danaPlace);
+
+    const result = await restoreGroupAsCopy(
+      ada,
+      await buildGroupExport(group.access),
+      { restorerParticipantId: group.ownerParticipantId },
+    );
+    if (!result.ok) throw new Error(result.code);
+
+    // Cléo, once her address is verified, is offered her place in the copy
+    // (and, as before, the one in the original). The checklist that shows it
+    // starts an address row unticked (`bring-groups.tsx`).
+    const cleo = await verified("Cléo", cleoAddress);
+    const found = await findSeatsByAddress(cleo.userId);
+    expect(found.map((seat) => seat.groupId).sort()).toEqual(
+      [group.groupId, result.groupId].sort(),
+    );
+    expect(
+      found.find((seat) => seat.groupId === result.groupId)?.displayName,
+    ).toBe("Cléo");
+
+    // Ben's place in the original held no address, so his place in the copy
+    // holds none, and nothing finds it: he is invited from People.
+    expect(await findSeatsByAddress(ben.userId)).toEqual([]);
+    // Who had left stays left, and is not offered.
+    const dana = await verified("Dana", danaAddress);
+    expect(
+      (await findSeatsByAddress(dana.userId)).map((seat) => seat.groupId),
+    ).not.toContain(result.groupId);
+    // The restorer has her own place in the copy, so none is offered to her.
+    expect(
+      (await findSeatsByAddress(ada.userId)).map((seat) => seat.groupId),
+    ).not.toContain(result.groupId);
   });
 });

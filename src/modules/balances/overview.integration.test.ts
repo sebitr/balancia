@@ -118,6 +118,37 @@ describe("loadHomeOverview", () => {
     expect(position.owedTo).toEqual({ kind: "single", name: "Mika" });
   });
 
+  it("says whom the user settles with, signed from their side, and what the group spent", async () => {
+    const actor = await createTestUser({ name: "Amélie" });
+    const owing = await groupWhereOwing(actor, "Flatshare", ["Mika"], "20000");
+    await groupWhereOwed(actor, "Dinner club", ["Ravi", "Jonas"], "9000");
+
+    const overview = await loadHomeOverview(actor.userId);
+    const [flat] = overview.buckets.needsYou;
+    const [club] = overview.buckets.youAreOwed;
+
+    const mika = owing.people.find((person) => person.displayName === "Mika");
+    expect(flat?.settleWith).toEqual([
+      {
+        participantId: mika!.id,
+        name: "Mika",
+        amount: { amount: -10000n, currency: "EUR" },
+      },
+    ]);
+    expect(flat?.expenseCount).toBe(1);
+    expect(flat?.totalSpent).toEqual([{ amount: 20000n, currency: "EUR" }]);
+
+    // Owed by two, each a positive figure, largest first.
+    expect(club?.settleWith.map((party) => party.amount)).toEqual([
+      { amount: 3000n, currency: "EUR" },
+      { amount: 3000n, currency: "EUR" },
+    ]);
+    expect(club?.settleWith.map((party) => party.name).sort()).toEqual([
+      "Jonas",
+      "Ravi",
+    ]);
+  });
+
   /*
    * `simplifyDebts` exists to minimise transfers, so most multi-person groups
    * still leave the user with one person to pay — which is why the clarifier
@@ -322,6 +353,9 @@ describe("loadHomeOverview", () => {
       owedTo: null,
       // Unread, so unknown — never a claim that it is empty.
       hasEntries: null,
+      settleWith: [],
+      expenseCount: null,
+      totalSpent: [],
     });
     expect(overview.buckets.needsYou.map((p) => p.group.name)).toEqual([
       "Flatshare",

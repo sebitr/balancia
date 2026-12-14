@@ -3,7 +3,8 @@ import { createHash } from "node:crypto";
 import { BALANCES_SCRIPT } from "./balances-view";
 import { BRIDGE_SCRIPT } from "./bridge";
 import { ENTRY_SCRIPT } from "./entry-view";
-import { VIEW_CSS } from "./theme";
+import { OVERVIEW_SCRIPT } from "./groups-overview-view";
+import { OVERVIEW_CSS, VIEW_CSS } from "./theme";
 
 /**
  * A view as the host receives it: one HTML document, its style and its script
@@ -23,7 +24,7 @@ function sha256(text: string): string {
   return `'sha256-${createHash("sha256").update(text, "utf8").digest("base64")}'`;
 }
 
-function viewDocument(title: string, script: string): string {
+function viewDocument(title: string, script: string, css = VIEW_CSS): string {
   // One function, so that nothing the view declares is a global another
   // script on the page could reach or replace.
   // Indentation dropped, which no string in either script spans a line to
@@ -34,13 +35,13 @@ function viewDocument(title: string, script: string): string {
       .map((line) => line.trim())
       .filter((line) => line !== "")
       .join("\n");
-  if (/<\/script|<!--/i.test(code) || /<\/style/i.test(VIEW_CSS)) {
+  if (/<\/script|<!--/i.test(code) || /<\/style/i.test(css)) {
     throw new Error("A view's script or style would end its own tag early.");
   }
   const policy = [
     "default-src 'none'",
     `script-src ${sha256(code)}`,
-    `style-src ${sha256(VIEW_CSS)}`,
+    `style-src ${sha256(css)}`,
     "img-src 'none'",
     "font-src 'none'",
     "connect-src 'none'",
@@ -58,7 +59,7 @@ function viewDocument(title: string, script: string): string {
     '<meta name="viewport" content="width=device-width, initial-scale=1">',
     `<meta http-equiv="Content-Security-Policy" content="${policy}">`,
     `<title>${title}</title>`,
-    `<style>${VIEW_CSS}</style>`,
+    `<style>${css}</style>`,
     "</head>",
     "<body>",
     '<main id="view" aria-live="polite"></main>',
@@ -70,3 +71,8 @@ function viewDocument(title: string, script: string): string {
 
 export const BALANCES_HTML = viewDocument("Group balances", BALANCES_SCRIPT);
 export const ENTRY_HTML = viewDocument("Entry", ENTRY_SCRIPT);
+export const OVERVIEW_HTML = viewDocument(
+  "Your groups",
+  OVERVIEW_SCRIPT,
+  OVERVIEW_CSS,
+);

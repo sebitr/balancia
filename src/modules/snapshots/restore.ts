@@ -530,6 +530,7 @@ async function write(
         exchangeRateAt: entry.exchangeRateAt,
         notes: entry.notes,
         paymentMethod: entry.paymentMethod,
+        betweenOwnPlaces: entry.betweenOwnPlaces,
         settledOn: entry.settledOn,
         createdByActorType: entry.createdByActorType,
         createdByParticipantId: entry.createdByParticipantId,

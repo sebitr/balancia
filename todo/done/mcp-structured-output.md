@@ -1,6 +1,6 @@
 # Tell an assistant what each Balancia tool answers, in a shape it can check
 
-Branch: `feat/mcp-structured-output`
+Merged: 2026-12-14 in #555
 
 Every tool declares an `outputSchema` and answers with matching
 `structuredContent`, beside the same JSON in a text block for clients that read

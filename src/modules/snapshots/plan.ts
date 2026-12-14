@@ -127,6 +127,8 @@ export interface PlannedSettlement {
   readonly exchangeRateAt: Date | null;
   readonly notes: string | null;
   readonly paymentMethod: string | null;
+  /** Kept from a merge of two places in the original; see the schema. */
+  readonly betweenOwnPlaces: boolean;
   readonly settledOn: string;
   readonly createdByActorType: "user" | "guest" | "system";
   readonly createdByParticipantId: string | null;
@@ -482,6 +484,7 @@ export function planCopy(snapshot: Snapshot, options: PlanOptions): PlanResult {
       exchangeRateAt: converted ? at(entry.exchangeRateAt) : null,
       notes: orNull(entry.notes),
       paymentMethod: orNull(entry.paymentMethod),
+      betweenOwnPlaces: entry.betweenOwnPlaces,
       settledOn: entry.settledOn,
       createdByActorType: entry.createdByActorType ?? "user",
       createdByParticipantId: personOrNull(entry.createdByParticipantId),

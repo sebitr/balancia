@@ -1,7 +1,7 @@
 # The same people in several groups: design brief
 
 Status: **A to D drawn and built** (#544, #545, #548, #549); E filed for
-later; **F, merging two places in one group (§10), drawn, awaiting approval.** Raised in
+later; **F, merging two places in one group (§10), approved 2026-12-14.** Raised in
 [#540](https://github.com/sebitr/balancia/issues/540). Each step was built
 from this page, one pull request each, in the order of §5, and every frame has
 a code (A1, B3 …) for this page to cite.

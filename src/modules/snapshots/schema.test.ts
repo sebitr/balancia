@@ -345,6 +345,37 @@ describe("parseSnapshot", () => {
       );
     });
 
+    it("takes a repayment between one person's own places only when marked so", () => {
+      // What a merge of two places leaves: one person at both ends, marked.
+      const merged = parseSnapshot(
+        broken((data) => {
+          const payback = data.settlements[0]! as {
+            toParticipantId: string;
+            betweenOwnPlaces?: boolean;
+          };
+          payback.toParticipantId = ID.ben;
+          payback.betweenOwnPlaces = true;
+        }),
+      );
+      expect(
+        merged.ok && merged.snapshot.settlements[0]?.betweenOwnPlaces,
+      ).toBe(true);
+
+      // The mark on a repayment between two people would hide nothing from the
+      // balances, but says something false; refused.
+      expect(
+        issuesOf(
+          broken((data) => {
+            (
+              data.settlements[0]! as { betweenOwnPlaces?: boolean }
+            ).betweenOwnPlaces = true;
+          }),
+        ),
+      ).toContainEqual(
+        "settlements.0: marked as between one person's own places, but names two",
+      );
+    });
+
     it("refuses a group with nobody in it", () => {
       expect(
         issuesOf(broken((data) => void (data.participants = []))).length,

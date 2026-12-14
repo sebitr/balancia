@@ -222,6 +222,12 @@ const settlement = z.object({
   notes: text(RESTORE_TEXT_LIMITS.notes).nullable().optional(),
   createdAt: instant,
   paymentMethod: text(RESTORE_TEXT_LIMITS.paymentMethod).nullable().optional(),
+  /**
+   * Between two places since merged into one (`modules/groups/merge.ts`):
+   * the same person at both ends. Absent from files written before merging
+   * existed, when no repayment could be one.
+   */
+  betweenOwnPlaces: z.boolean().optional().default(false),
   exchangeRateSource: rateSource.nullable().optional(),
   exchangeRateAt: instant.nullable().optional(),
   createdByParticipantId: guid.nullable().optional(),
@@ -497,8 +503,15 @@ function checkWhole(snapshot: Snapshot, issue: Issue): void {
     const path = ["settlements", index];
     known(entry.fromParticipantId, [...path, "fromParticipantId"]);
     known(entry.toParticipantId, [...path, "toParticipantId"]);
-    if (entry.fromParticipantId === entry.toParticipantId) {
+    // One person at both ends only where a merge made it so, and marked; the
+    // mark only where it is true. The balances leave such a repayment out by
+    // its two ends, so the file has to agree with itself both ways.
+    const samePerson = entry.fromParticipantId === entry.toParticipantId;
+    if (samePerson && !entry.betweenOwnPlaces) {
       issue("a repayment from somebody to themselves", path);
+    }
+    if (!samePerson && entry.betweenOwnPlaces) {
+      issue("marked as between one person's own places, but names two", path);
     }
     conversionWhole(entry, issue, path);
     if (entry.createdByParticipantId) {

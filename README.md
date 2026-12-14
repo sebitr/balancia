@@ -44,10 +44,10 @@
   <a href="https://opencollective.com/balancia"><img src="https://img.shields.io/badge/donate-Open%20Collective-1f87ff?logo=opencollective&logoColor=white" alt="Donate to Balancia on Open Collective"></a>
 </p>
 
+https://github.com/user-attachments/assets/c12399e7-ccd7-42ef-99fa-fa8f41d46d85
+
 <p align="center">
-  <a href="https://sebitr.github.io/balancia/">
-    <img src="./docs/assets/balancia-film-cover.jpg" alt="Play the 29-second Balancia film following three friends splitting expenses in Lisbon" width="900">
-  </a>
+  <sub>52 seconds: three friends in Lisbon add a bill, split it, ask an AI assistant to record another, and settle up. GitHub starts it muted — <a href="https://sebitr.github.io/balancia/">watch it full screen</a>.</sub>
 </p>
 
 Balancia is an open-source, self-hosted alternative to Splitwise and Tricount.

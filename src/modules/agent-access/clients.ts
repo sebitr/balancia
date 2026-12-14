@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray, isNull, lt, sql } from "drizzle-orm";
 import { z } from "zod";
+import { getEnv } from "@/lib/env";
 import { getDb, onlyRow, type Database } from "@/lib/db/client";
 import { agentClients, agentGrants } from "@/lib/db/schema";
 import { logger } from "@/lib/logger";
@@ -252,6 +253,11 @@ export interface MetadataOptions {
    * reachable by a stranger.
    */
   readonly limitKey?: string;
+  /**
+   * Whether an address may stand for a `client_id`. Absent, the instance's
+   * `AGENT_CLIENT_METADATA_DOCUMENTS`. Tests pass one.
+   */
+  readonly metadataDocuments?: boolean;
 }
 
 /**
@@ -270,6 +276,14 @@ export async function loadClientMetadata(
   origin: string,
   options: MetadataOptions = {},
 ): Promise<ClientMetadata> {
+  // Every path to a fetch passes here, so the switch is also held here: a
+  // caller that skipped `resolveClient` still cannot make a request.
+  if (!(options.metadataDocuments ?? getEnv().agentClientMetadataEnabled)) {
+    throw new ClientMetadataError(
+      "invalid",
+      "Client metadata documents are switched off on this server.",
+    );
+  }
   const address = checkClientIdUrl(clientId, origin);
   if (!address.ok) throw new ClientMetadataError("invalid", address.reason);
 
@@ -364,6 +378,11 @@ export async function resolveClient(
   options: MetadataOptions & { db?: Database } = {},
 ): Promise<ResolvedClient | null> {
   if (isClientMetadataUrl(clientId)) {
+    // Switched off: an address is an unknown client, as it was before the
+    // feature existed, and nothing is fetched on its say-so.
+    const allowed =
+      options.metadataDocuments ?? getEnv().agentClientMetadataEnabled;
+    if (!allowed) return null;
     const metadata = await loadClientMetadata(clientId, origin, options);
     return {
       clientId,

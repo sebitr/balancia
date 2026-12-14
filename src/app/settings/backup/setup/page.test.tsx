@@ -88,6 +88,7 @@ const DROPBOX = {
   label: "Dropbox · ada@example.com",
   frequency: "weekly",
   keepLast: 20,
+  retention: "count",
   excludedGroupIds: [],
   includeReceipts: false,
   status: "active",

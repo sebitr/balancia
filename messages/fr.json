@@ -679,6 +679,8 @@
     "settlementTitle": "{from} a remboursé {to}",
     "settlementTitleYouPaid": "Tu as remboursé {to}",
     "settlementTitlePaidYou": "{from} t’a remboursé",
+    "settlementTitleOwnPlaces": "{name}, entre ses propres places",
+    "settlementTitleYourOwnPlaces": "Entre tes propres places",
     "repayment": "Remboursement",
     "spreadLabel": "Dépenses par catégorie",
     "uncategorised": "Sans catégorie",
@@ -985,7 +987,9 @@
         "created": "a ajouté quelqu’un au groupe",
         "updated": "a mis à jour les informations de quelqu’un",
         "removed": "a retiré quelqu’un du groupe",
-        "restored": "a rétabli une personne dans le groupe"
+        "restored": "a rétabli une personne dans le groupe",
+        "merged": "a fusionné deux places en une",
+        "merge_undone": "a annulé la fusion de deux places"
       },
       "guest_link": {
         "created": "a envoyé un lien personnel à quelqu’un",
@@ -1026,7 +1030,9 @@
         "created": "a ajouté {name} au groupe",
         "updated": "a mis à jour les informations concernant {name}",
         "removed": "a retiré {name} du groupe",
-        "restored": "a rétabli {name} dans le groupe"
+        "restored": "a rétabli {name} dans le groupe",
+        "merged": "a fusionné {name} avec sa place",
+        "merge_undone": "a redonné à {name} sa propre place"
       },
       "guest_link": {
         "created": "a envoyé un lien personnel à {name}",
@@ -1244,7 +1250,11 @@
       },
       "tookPlaceWithAccount": "as pris ta place avec ton compte"
     },
-    "tookPlaceWithAccount": "a pris sa place avec son compte"
+    "tookPlaceWithAccount": "a pris sa place avec son compte",
+    "mergeConfirmed": {
+      "byOwner": "a fusionné {from} avec sa place, confirmé par {owner}",
+      "byYou": "a fusionné {from} avec sa place, confirmé par toi"
+    }
   },
   "recurring": {
     "saved": {
@@ -3438,7 +3448,17 @@
     "personNotKnown": "Tu ne peux choisir que quelqu’un avec qui tu es dans un groupe en ce moment.",
     "personAlreadyInGroup": "Cette personne est déjà dans ce groupe, ou a déjà été sollicitée.",
     "requestGone": "Cette demande n’attend plus de réponse.",
-    "seatAlreadyAsked": "Quelqu’un a déjà été sollicité pour prendre cette place."
+    "seatAlreadyAsked": "Quelqu’un a déjà été sollicité pour prendre cette place.",
+    "mergeSamePlace": "Choisis deux places différentes à fusionner.",
+    "mergeTwoAccounts": "Les deux places ont chacune un compte : ce sont deux personnes. Seule une place sans compte peut être fusionnée avec une place qui en a un.",
+    "mergeNeedsAccount": "Une fusion garde la place qui a un compte, et aucune de ces deux places n’en a.",
+    "mergeNotOnDevice": "Tu ne peux fusionner une place avec la tienne que sur un appareil qui détient son lien.",
+    "mergeGone": "Cette fusion n’attend plus de réponse. Recharge la page pour voir où elle en est.",
+    "mergeMovesOthers": "Cette fusion aurait changé le solde de quelqu’un d’autre, donc rien n’a été fusionné.",
+    "mergeUndoExpired": "Cette fusion date de plus de 30 jours et ne peut plus être annulée.",
+    "mergeUndoEdited": "{expense} a été modifiée le {date, date, long} : la fusion ne peut plus être annulée telle quelle",
+    "mergeUndoRepaymentEdited": "Un remboursement a été modifié le {date, date, long} : la fusion ne peut plus être annulée telle quelle",
+    "mergeUndoNotYours": "Seules les personnes qui ont accepté cette fusion peuvent l’annuler."
   },
   "serverValidation": {
     "checkForm": "Vérifie le formulaire.",
@@ -4544,6 +4564,8 @@
       "scheduleTitle": "Fréquence",
       "keepLabel": "Sauvegardes à garder",
       "keepHelp": "Les plus anciennes sont supprimées de ton cloud. Les reçus ne sont jamais supprimés.",
+      "keepTiered": "Par jour, mois et année",
+      "keepTieredHelp": "Une sauvegarde par jour pendant un mois, une par mois pendant un an et une par an pour de bon, et dans tous les cas les {count} dernières. Les sauvegardes annuelles restent jusqu’à ce que tu les supprimes. Les reçus ne sont jamais supprimés.",
       "receiptsTitle": "Sauvegarder aussi les reçus",
       "receiptsOff": "Désactivé par défaut.",
       "receiptsBig": "Les reçus sont plus volumineux que tes données. Ils peuvent consommer ton espace de stockage cloud et ta bande passante.",
@@ -4572,6 +4594,7 @@
       "receiptsDone": "Tous envoyés",
       "nextBlocked": "En attente de ta reconnexion",
       "scheduleValue": "{schedule} · garde les {count} dernières",
+      "scheduleValueTiered": "{schedule} · par jour, mois et année",
       "groups": "{count, plural, one {# groupe} other {# groupes}}",
       "auto": "Sauvegardes automatiques",
       "autoDaily": "Se lancent toutes seules chaque jour.",
@@ -4725,6 +4748,14 @@
       "newTitle": "Crée une nouvelle clé de récupération",
       "cardTitle": "Ta nouvelle clé de récupération",
       "newIntro": "Les sauvegardes à venir seront verrouillées avec cette clé. Les anciennes ont toujours besoin de l’ancienne."
+    },
+    "keepCount": {
+      "title": "Ne garder que les {keep} dernières ?",
+      "body": "{count, plural, =0 {Rien dans {provider} n’est encore plus ancien : rien n’est supprimé.} one {La sauvegarde plus ancienne dans {provider} sera supprimée à la prochaine sauvegarde.} other {Les # sauvegardes plus anciennes dans {provider} seront supprimées à la prochaine sauvegarde.}} Les reçus ne sont jamais supprimés.",
+      "bodyUnknown": "Toutes les sauvegardes dans {provider} plus anciennes que les {keep} dernières seront supprimées à la prochaine sauvegarde. Les reçus ne sont jamais supprimés.",
+      "counting": "Décompte des sauvegardes dans {provider}…",
+      "confirm": "Garder les {keep} dernières",
+      "cancel": "Garder par jour, mois et année"
     },
     "admin": {
       "title": "Fournisseurs de sauvegarde cloud",

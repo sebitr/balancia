@@ -1,6 +1,6 @@
 # An assistant can search every group at once, see where you stand with one person, read recurring expenses and settle a group up
 
-Branch: `feat/mcp-more-tools`
+Merged: 2026-12-14 in #559
 
 Four tools and three prompts on the remote MCP server, stacked on
 `feat/mcp-confirm-writes`:
@@ -22,6 +22,9 @@ Four tools and three prompts on the remote MCP server, stacked on
 - Prompts: who owes what across my groups, this month's spending in a group,
   settle up a group (write credentials only), with group-name completion.
 
-Still the owner's call: whether a settle-up should spend one change of the
-allowance (as built) or one per repayment, and whether `everyone: true` should
-be open to every role that can record a repayment (as built, matching the app).
+Decided on 2026-12-14: a settle-up spends one change of the hour's allowance,
+not one per repayment, and `everyone: true` follows the app's group roles, since
+`docs/ai-agents.md` refuses a second permission system beside them. A settle-up
+and a `balancia_record_repayment` for the same pair at the same moment are not
+locked against each other: the plan is read again under a lock and the person
+confirms what they see.

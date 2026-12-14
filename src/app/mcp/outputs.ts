@@ -104,6 +104,33 @@ export const LIST_GROUPS_OUTPUT = labelledOutput({
       yourRole: z.enum(["owner", "member"]),
       baseCurrency: orNull("The group's currency; null when it has none."),
       lastActivity: z.string().describe("ISO 8601 time."),
+      icon: orNull(
+        'The icon the group chose, as a word ("plane", "house", "meal"…); null when it has none.',
+      ),
+      iconColor: orNull(
+        'The colour of that icon ("coral", "emerald", "amber", "plum", "blue"); null when none was chosen.',
+      ),
+      settleWith: z
+        .array(z.object({ member: z.string(), memberId: id, balance }))
+        .describe(
+          "Who the account would settle with, from the repayments that would settle the group, largest first, at most three: a positive balance is what that member owes the account, a negative one what the account owes them. Empty when it is settled up, and for an archived group.",
+        ),
+      settleWithMore: z
+        .number()
+        .int()
+        .describe("How many more people it would settle with than are listed."),
+      expenses: z
+        .number()
+        .int()
+        .describe(
+          "How many expenses the group holds, income not counted; null for an archived group.",
+        )
+        .nullable(),
+      totalSpent: z
+        .array(money)
+        .describe(
+          "What the group has spent, per currency, income not counted. Empty for an archived group.",
+        ),
     }),
   ),
   note: z.string(),

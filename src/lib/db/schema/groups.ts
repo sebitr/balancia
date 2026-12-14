@@ -153,9 +153,27 @@ export const participants = pgTable(
      * who has never opened the group has null, and everything counts as new.
      */
     lastOpenedAt: timestamp("last_opened_at", { withTimezone: true }),
+    /**
+     * The place this one was folded into, when two places in one group
+     * turned out to be one person (`modules/groups/merge.ts`).
+     *
+     * A merged place is also removed (`removedAt`), and stays a row rather
+     * than being deleted: the activity that names it by id still has a name
+     * to print, and Undo puts it back with the id every moved row pointed at.
+     * What this adds to a plain removal is that it is not one — the People
+     * screen does not list it among the people who left, and the owner's
+     * Restore cannot bring back a place whose history now belongs to
+     * somebody else. Undo is the only way back. `set null` like the other
+     * places that point at a place; nothing deletes one but its group.
+     */
+    mergedIntoId: uuid("merged_into_id").references(
+      (): AnyPgColumn => participants.id,
+      { onDelete: "set null" },
+    ),
   },
   (table) => [
     index("participants_group_idx").on(table.groupId),
+    index("participants_merged_into_idx").on(table.mergedIntoId),
     // One participant row per user per group.
     uniqueIndex("participants_group_user_unique")
       .on(table.groupId, table.userId)

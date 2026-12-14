@@ -679,6 +679,8 @@
     "settlementTitle": "{from} paid {to}",
     "settlementTitleYouPaid": "You paid {to} back",
     "settlementTitlePaidYou": "{from} paid you back",
+    "settlementTitleOwnPlaces": "Between {name}'s own places",
+    "settlementTitleYourOwnPlaces": "Between your own places",
     "repayment": "Repayment",
     "spreadLabel": "Spending by category",
     "uncategorised": "Uncategorised",
@@ -985,7 +987,9 @@
         "created": "added someone to the group",
         "updated": "updated someone's details",
         "removed": "removed someone from the group",
-        "restored": "put someone back in the group"
+        "restored": "put someone back in the group",
+        "merged": "merged two places into one",
+        "merge_undone": "undid a merge of two places"
       },
       "guest_link": {
         "created": "sent someone a personal link",
@@ -1026,7 +1030,9 @@
         "created": "added {name} to the group",
         "updated": "updated {name}'s details",
         "removed": "removed {name} from the group",
-        "restored": "put {name} back in the group"
+        "restored": "put {name} back in the group",
+        "merged": "merged {name} into their place",
+        "merge_undone": "put {name} back as a place of their own"
       },
       "guest_link": {
         "created": "sent {name} a personal link",
@@ -1244,7 +1250,11 @@
       },
       "tookPlaceWithAccount": "took your place with your account"
     },
-    "tookPlaceWithAccount": "took their place with their account"
+    "tookPlaceWithAccount": "took their place with their account",
+    "mergeConfirmed": {
+      "byOwner": "merged {from} into their place, confirmed by {owner}",
+      "byYou": "merged {from} into their place, confirmed by you"
+    }
   },
   "recurring": {
     "saved": {
@@ -3438,7 +3448,17 @@
     "personNotKnown": "You can only pick somebody you are in a group with now.",
     "personAlreadyInGroup": "That person is already in this group, or has been asked.",
     "requestGone": "That request is no longer waiting for an answer.",
-    "seatAlreadyAsked": "Somebody has already been asked to take this place."
+    "seatAlreadyAsked": "Somebody has already been asked to take this place.",
+    "mergeSamePlace": "Pick two different places to merge.",
+    "mergeTwoAccounts": "Both places have an account of their own, so they are two people. Only a place without an account can be merged into one with an account.",
+    "mergeNeedsAccount": "A merge keeps the place that has an account, and neither of these has one.",
+    "mergeNotOnDevice": "You can merge a place into yours only on a device that holds its link.",
+    "mergeGone": "That merge is no longer waiting for an answer. Reload the page to see where it stands.",
+    "mergeMovesOthers": "This merge would have changed somebody else's balance, so nothing was merged.",
+    "mergeUndoExpired": "This merge is more than 30 days old, so it can no longer be undone.",
+    "mergeUndoEdited": "{expense} was changed on {date, date, long}, so this can't be put back as it was",
+    "mergeUndoRepaymentEdited": "A repayment was changed on {date, date, long}, so this can't be put back as it was",
+    "mergeUndoNotYours": "Only the people who agreed to this merge can undo it."
   },
   "serverValidation": {
     "checkForm": "Check the form.",
@@ -4544,6 +4564,8 @@
       "scheduleTitle": "How often",
       "keepLabel": "Backups to keep",
       "keepHelp": "Older backups are removed from your cloud. Receipts are never removed.",
+      "keepTiered": "By day, month and year",
+      "keepTieredHelp": "One backup a day for a month, one a month for a year and one a year for good, and always the newest {count}. Yearly backups stay until you delete them. Receipts are never removed.",
       "receiptsTitle": "Also back up receipts",
       "receiptsOff": "Off by default.",
       "receiptsBig": "Receipts are bigger than your data. They can use up your cloud storage and bandwidth.",
@@ -4572,6 +4594,7 @@
       "receiptsDone": "All uploaded",
       "nextBlocked": "Waiting until you reconnect",
       "scheduleValue": "{schedule} · keeps the last {count}",
+      "scheduleValueTiered": "{schedule} · by day, month and year",
       "groups": "{count, plural, one {# group} other {# groups}}",
       "auto": "Automatic backups",
       "autoDaily": "Runs by itself every day.",
@@ -4725,6 +4748,14 @@
       "newTitle": "Create a new recovery key",
       "cardTitle": "Your new recovery key",
       "newIntro": "Backups from now on are locked with this key. Older backups still need your old one."
+    },
+    "keepCount": {
+      "title": "Keep only the newest {keep}?",
+      "body": "{count, plural, =0 {Nothing in {provider} is older than those yet, so nothing is deleted.} one {The # older backup in {provider} will be deleted at the next backup.} other {The # older backups in {provider} will be deleted at the next backup.}} Receipts are never deleted.",
+      "bodyUnknown": "Every backup in {provider} older than the newest {keep} will be deleted at the next backup. Receipts are never deleted.",
+      "counting": "Counting the backups in {provider}…",
+      "confirm": "Keep the newest {keep}",
+      "cancel": "Keep by day, month and year"
     },
     "admin": {
       "title": "Cloud backup providers",

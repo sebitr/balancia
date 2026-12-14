@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   bundleName,
@@ -8,6 +9,7 @@ import {
   parseReceipt,
   receiptName,
   selectExpired,
+  selectPrunable,
 } from "./naming";
 
 /**
@@ -232,5 +234,342 @@ describe("selectExpired", () => {
 
   it("refuses a tag that is not one, rather than matching everything", () => {
     expect(selectExpired(names, 1, { tag: "" })).toEqual([]);
+  });
+});
+
+describe("selectPrunable, by count", () => {
+  it("is selectExpired, exactly", () => {
+    const names = [1, 2, 3, 4, 5].map((day) =>
+      bundleName(at(`2026-10-0${day}T03:00:00Z`), MINE),
+    );
+    const now = at("2026-10-05T04:00:00Z");
+
+    expect(selectPrunable(names, 3, { tag: MINE }, "count", now)).toEqual(
+      selectExpired(names, 3, { tag: MINE }),
+    );
+  });
+});
+
+/**
+ * The tiered rule. What it keeps is a superset of what the count keeps, so the
+ * property tests below are the ones that matter: whatever the folder holds,
+ * tiers never delete a file the count would have kept, never one that is not
+ * this destination's own, and never the newest.
+ */
+describe("selectPrunable, by tiers", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const NOW = at("2026-12-14T03:00:00Z");
+
+  /** One backup a day at 03:00 UTC, the last one on `last`, `days` of them. */
+  const daily = (last: Date, days: number, tag = MINE) =>
+    Array.from({ length: days }, (_, back) =>
+      bundleName(new Date(last.getTime() - back * DAY), tag),
+    );
+
+  /** What is kept, given what was there and what the rule deleted. */
+  const kept = (names: readonly string[], deleted: readonly string[]) =>
+    names.filter((name) => !deleted.includes(name));
+
+  const stamps = (names: readonly string[]) =>
+    names
+      .map((name) => parseBundleName(name)?.toISOString().slice(0, 10))
+      .sort();
+
+  it("keeps a day for a month, a month for a year and a year for good, after 400 days of daily backups", () => {
+    const names = daily(NOW, 400);
+
+    const deleted = selectPrunable(names, 10, { tag: MINE }, "tiered", NOW);
+    const left = kept(names, deleted);
+
+    // Thirty days, 15 November to today.
+    const days = Array.from({ length: 30 }, (_, back) =>
+      new Date(NOW.getTime() - back * DAY).toISOString().slice(0, 10),
+    );
+    // The last of each of the ten months before November (November's own
+    // end, the 30th, is already one of the thirty days).
+    const months = [
+      "2026-01-31",
+      "2026-02-28",
+      "2026-03-31",
+      "2026-04-30",
+      "2026-05-31",
+      "2026-06-30",
+      "2026-07-31",
+      "2026-08-31",
+      "2026-09-30",
+      "2026-10-31",
+    ];
+    // And the end of last year, kept for good.
+    const years = ["2025-12-31"];
+
+    expect(stamps(left)).toEqual([...years, ...months, ...days].sort());
+    expect(left).toHaveLength(41);
+    // Oldest first, as the run deletes them.
+    expect(deleted[0]).toBe(names[names.length - 1]);
+  });
+
+  it("keeps last year's end, and every year before it, however long ago", () => {
+    const names = daily(NOW, 365 * 4);
+
+    const left = kept(
+      names,
+      selectPrunable(names, 10, { tag: MINE }, "tiered", NOW),
+    );
+
+    // The first of these was written on 15 December 2022.
+    for (const year of ["2022", "2023", "2024", "2025"]) {
+      const ofYear = stamps(left).filter((day) => day?.startsWith(year));
+      expect(ofYear).toEqual([`${year}-12-31`]);
+    }
+  });
+
+  it("keeps a weekly destination's files as they fall, with fewer of them in the daily tier", () => {
+    // Every Monday at 03:00 for a year and a half.
+    const lastMonday = at("2026-12-14T03:00:00Z");
+    const names = Array.from({ length: 78 }, (_, back) =>
+      bundleName(new Date(lastMonday.getTime() - back * 7 * DAY), MINE),
+    );
+
+    const deleted = selectPrunable(names, 5, { tag: MINE }, "tiered", NOW);
+    const left = kept(names, deleted);
+
+    // The newest five, which cover the whole month.
+    for (const name of names.slice(0, 5)) expect(left).toContain(name);
+    // The last Monday of each of the eleven months before December...
+    for (const day of [
+      "2026-01-26",
+      "2026-02-23",
+      "2026-03-30",
+      "2026-04-27",
+      "2026-05-25",
+      "2026-06-29",
+      "2026-07-27",
+      "2026-08-31",
+      "2026-09-28",
+      "2026-10-26",
+      "2026-11-30",
+    ]) {
+      expect(stamps(left)).toContain(day);
+    }
+    // ...and of last year.
+    expect(stamps(left)).toContain("2025-12-29");
+    expect(deleted.length).toBeGreaterThan(0);
+  });
+
+  it("keeps the backup from before a quiet month for every day of it", () => {
+    // Daily until 20 October, nothing written until 1 December (the group did
+    // not change, and the weekly rewrite was not reached by a destination
+    // paused meanwhile), then daily again.
+    const before = daily(at("2026-10-20T03:00:00Z"), 60);
+    const after = daily(NOW, 14);
+    const names = [...after, ...before];
+
+    const deleted = selectPrunable(names, 3, { tag: MINE }, "tiered", NOW);
+    const left = kept(names, deleted);
+
+    // 20 October stands for every day of 15–30 November in the daily tier,
+    // and for the end of October in the monthly one.
+    expect(stamps(left)).toContain("2026-10-20");
+    // November wrote nothing; its end is 20 October again, not a gap.
+    expect(stamps(left)).toEqual(
+      [...stamps(after), "2026-08-31", "2026-09-30", "2026-10-20"].sort(),
+    );
+  });
+
+  it("never deletes a backup just written under a clock that was set back", () => {
+    // Written while the clock ran a year fast, then the clock was put right.
+    const future = daily(at("2027-12-20T03:00:00Z"), 12);
+    const real = daily(NOW, 40);
+    const names = [...future, ...real];
+
+    const deleted = selectPrunable(names, 10, { tag: MINE }, "tiered", NOW);
+
+    // The count keeps the ten newest by name, which are all from the future...
+    for (const name of future.slice(0, 10)) expect(deleted).not.toContain(name);
+    // ...but the newest real one, and one for each of the last thirty days,
+    // are kept too: the run that just wrote today's is not undone by it.
+    expect(deleted).not.toContain(real[0]);
+    for (const name of real.slice(0, 30)) expect(deleted).not.toContain(name);
+    // Which is what the count alone would have done.
+    expect(selectExpired(names, 10, { tag: MINE })).toContain(real[0]);
+  });
+
+  it("refuses a nonsense limit, tag or clock rather than deleting everything", () => {
+    const names = daily(NOW, 100);
+
+    expect(selectPrunable(names, 0, { tag: MINE }, "tiered", NOW)).toEqual([]);
+    expect(selectPrunable(names, 1.5, { tag: MINE }, "tiered", NOW)).toEqual(
+      [],
+    );
+    expect(selectPrunable(names, 10, { tag: "" }, "tiered", NOW)).toEqual([]);
+    expect(
+      selectPrunable(names, 10, { tag: MINE }, "tiered", new Date(Number.NaN)),
+    ).toEqual([]);
+  });
+
+  // ── Properties ─────────────────────────────────────────────────────────────
+
+  const FROM = Date.UTC(2021, 0, 1);
+  const TO = Date.UTC(2028, 0, 1);
+  const instant = fc
+    .integer({ min: FROM / 1000, max: TO / 1000 })
+    .map((seconds) => new Date(seconds * 1000));
+
+  const LEGACY_A = "balancia-backup-20240301T030000Z.json.gz.age";
+  const LEGACY_B = "balancia-backup-20240302T030000Z.json.gz.age";
+
+  /** A folder as somebody's cloud might hold it: ours, and a good deal that is not. */
+  const folder = fc.record({
+    mine: fc.array(instant, { maxLength: 120 }),
+    theirs: fc.array(instant, { maxLength: 30 }),
+    legacy: fc.subarray([LEGACY_A, LEGACY_B]),
+    legacyOwned: fc.subarray([LEGACY_A, LEGACY_B]),
+    junk: fc.subarray([
+      "README.txt",
+      "balancia-backup-20250101T000000Z.json.gz.age.old",
+      `receipt-${"0".repeat(8)}-0000-4000-8000-${"0".repeat(12)}-9f3a07c2.age`,
+      `receipt-${"1".repeat(8)}-1111-4111-8111-${"1".repeat(12)}.age`,
+      "balancia-backup-3f2a9c1b7d4e-20261301T000000Z.json.gz.age",
+      "photos.zip",
+    ]),
+    keepLast: fc.integer({ min: 1, max: 40 }),
+    now: instant,
+  });
+
+  const lay = (input: {
+    mine: Date[];
+    theirs: Date[];
+    legacy: string[];
+    legacyOwned: string[];
+    junk: string[];
+  }) => ({
+    names: [
+      ...input.mine.map((when) => bundleName(when, MINE)),
+      ...input.theirs.map((when) => bundleName(when, THEIRS)),
+      ...input.legacy,
+      ...input.junk,
+    ],
+    owner: { tag: MINE, legacyOwned: new Set(input.legacyOwned) },
+  });
+
+  it("never deletes a file the count would keep", () => {
+    fc.assert(
+      fc.property(folder, (input) => {
+        const { names, owner } = lay(input);
+        const countDeletes = new Set(
+          selectPrunable(names, input.keepLast, owner, "count", input.now),
+        );
+        for (const name of selectPrunable(
+          names,
+          input.keepLast,
+          owner,
+          "tiered",
+          input.now,
+        )) {
+          expect(countDeletes.has(name)).toBe(true);
+        }
+      }),
+    );
+  });
+
+  it("returns only this destination's own files: its tag, or a legacy name its history proves", () => {
+    fc.assert(
+      fc.property(folder, (input) => {
+        const { names, owner } = lay(input);
+        for (const mode of ["count", "tiered"] as const) {
+          for (const name of selectPrunable(
+            names,
+            input.keepLast,
+            owner,
+            mode,
+            input.now,
+          )) {
+            const parsed = parseBundle(name);
+            expect(parsed).not.toBeNull();
+            if (parsed?.tag === null) {
+              expect(input.legacyOwned).toContain(name);
+            } else {
+              expect(parsed?.tag).toBe(MINE);
+            }
+          }
+        }
+      }),
+    );
+  });
+
+  it("never returns a receipt, another destination's file, junk, or a legacy file it cannot prove", () => {
+    fc.assert(
+      fc.property(folder, (input) => {
+        const { names, owner } = lay(input);
+        const untouchable = new Set([
+          ...input.junk,
+          ...input.theirs.map((when) => bundleName(when, THEIRS)),
+          ...input.legacy.filter((name) => !input.legacyOwned.includes(name)),
+        ]);
+        const deleted = selectPrunable(
+          names,
+          input.keepLast,
+          owner,
+          "tiered",
+          input.now,
+        );
+        for (const name of deleted) {
+          expect(untouchable.has(name)).toBe(false);
+          expect(parseReceipt(name)).toBeNull();
+        }
+      }),
+    );
+  });
+
+  it("never returns the newest of this destination's files, nor the newest at or before now", () => {
+    fc.assert(
+      fc.property(folder, (input) => {
+        const { names, owner } = lay(input);
+        const own = names
+          .filter((name) => {
+            const parsed = parseBundle(name);
+            if (!parsed) return false;
+            return parsed.tag === null
+              ? input.legacyOwned.includes(name)
+              : parsed.tag === MINE;
+          })
+          .sort(
+            (a, b) =>
+              (parseBundleName(b)?.getTime() ?? 0) -
+                (parseBundleName(a)?.getTime() ?? 0) || (a < b ? 1 : -1),
+          );
+        const deleted = selectPrunable(
+          names,
+          input.keepLast,
+          owner,
+          "tiered",
+          input.now,
+        );
+        if (own[0]) expect(deleted).not.toContain(own[0]);
+        const newestSoFar = own.find(
+          (name) =>
+            (parseBundleName(name)?.getTime() ?? 0) <= input.now.getTime(),
+        );
+        if (newestSoFar) expect(deleted).not.toContain(newestSoFar);
+      }),
+    );
+  });
+
+  it("returns what it deletes oldest first, each once", () => {
+    fc.assert(
+      fc.property(folder, (input) => {
+        const { names, owner } = lay(input);
+        const deleted = selectPrunable(
+          [...names, ...names],
+          input.keepLast,
+          owner,
+          "tiered",
+          input.now,
+        );
+        expect(new Set(deleted).size).toBe(deleted.length);
+        const times = deleted.map((name) => parseBundleName(name)?.getTime());
+        expect(times).toEqual([...times].sort((a = 0, b = 0) => a - b));
+      }),
+    );
   });
 });

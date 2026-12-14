@@ -19,3 +19,4 @@ export * from "./reminders";
 export * from "./telemetry";
 export * from "./agent-access";
 export * from "./backup";
+export * from "./merges";

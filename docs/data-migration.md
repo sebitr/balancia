@@ -46,6 +46,18 @@ is still running; resume each one when you are ready. Guest links, the group's
 join link, reminders, notifications and the import's memory of what it has
 already read do not come back.
 
+A place that carried an address in the original keeps it in the copy, as
+Export does. So once its owner has a verified account with that address, they
+are offered the place at sign-in, unticked, beside any guest seats they hold —
+and only if it is the one place with that address in the copy and they have no
+place there already. Someone who had joined with their own account carried no
+address on their place, and is invited from People instead.
+
+Two places that were merged into one in the original come back as one: the
+folded place is not in the export, since its history became the kept place's,
+and a repayment that ran between the two comes back marked as between one
+person's own places, out of everybody's balance as before.
+
 The copy's activity starts with one line saying what it was made from and as
 of which day. Its own name defaults to the original's with the backup's date
 after it, and can be changed on the sheet.

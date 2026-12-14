@@ -1245,7 +1245,11 @@ async function deletionQuestion(
   const who = named(access, await everyonePeople(access.groupId));
   return lines(
     heading,
-    `${who(settlement.from)} paid ${who(settlement.to)} ${amountText(settlement.amount, settlement.currency)} on ${settlement.settledOn}`,
+    // Between two places since merged into one, payer and receiver are one
+    // person, and "Ben paid Ben" would read as a mistake.
+    settlement.from === settlement.to
+      ? `Between ${who(settlement.from)}'s own places: ${amountText(settlement.amount, settlement.currency)} on ${settlement.settledOn}`
+      : `${who(settlement.from)} paid ${who(settlement.to)} ${amountText(settlement.amount, settlement.currency)} on ${settlement.settledOn}`,
     QUOTED_TEXT_NOTE,
   );
 }

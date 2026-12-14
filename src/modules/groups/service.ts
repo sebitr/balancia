@@ -803,7 +803,12 @@ export async function listParticipants(
     )
     .where(
       options.includeRemoved
-        ? eq(participants.groupId, groupId)
+        ? // A place merged into another is not somebody who left: its
+          // history is the kept place's now, and Undo is its only way back.
+          and(
+            eq(participants.groupId, groupId),
+            isNull(participants.mergedIntoId),
+          )
         : and(
             eq(participants.groupId, groupId),
             isNull(participants.removedAt),
@@ -1188,6 +1193,10 @@ export async function restoreParticipant(
           eq(participants.id, participantId),
           eq(participants.groupId, access.groupId),
           isNotNull(participants.removedAt),
+          // A merged place comes back only through the merge's Undo, which
+          // puts its rows back with it; restored alone it would be a name
+          // with none of its history (`modules/groups/merge.ts`).
+          isNull(participants.mergedIntoId),
         ),
       )
       .returning({

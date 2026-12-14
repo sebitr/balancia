@@ -1,6 +1,6 @@
 # Say in Activity and in the push to other members when a change was made by an assistant
 
-Branch: `feat/assistant-changes-in-activity`
+Merged: 2026-12-14 in #552
 
 See: `todo/done/mcp-hardening.md`
 

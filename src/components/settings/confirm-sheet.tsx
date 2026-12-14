@@ -53,7 +53,11 @@ export function ConfirmSheet({
   /** May be async; the sheet stays put and busy until it settles. */
   onConfirm: () => unknown;
   destructive?: boolean;
-  /** Held off while the question cannot be answered yet, or not answered yes. */
+  /**
+   * Holds the confirm back while the question is still being worked out — a
+   * figure it names that has not arrived yet, or an answer it needs (a name)
+   * that has not been given. The way out stays open.
+   */
   confirmDisabled?: boolean;
   /** Extra content between the body and the buttons — a confirmation field. */
   children?: ReactNode;

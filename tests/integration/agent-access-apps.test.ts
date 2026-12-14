@@ -51,9 +51,14 @@ vi.mock("@/lib/security/actor", () => ({
 }));
 
 const mcp = await import("@/app/mcp/route");
-const { BALANCES_VIEW_URI, ENTRY_VIEW_URI, UI_EXTENSION, VIEW_MIME_TYPE } =
-  await import("@/app/mcp/apps/register");
-const { BALANCES_HTML } = await import("@/app/mcp/apps/html");
+const {
+  BALANCES_VIEW_URI,
+  ENTRY_VIEW_URI,
+  OVERVIEW_VIEW_URI,
+  UI_EXTENSION,
+  VIEW_MIME_TYPE,
+} = await import("@/app/mcp/apps/register");
+const { BALANCES_HTML, OVERVIEW_HTML } = await import("@/app/mcp/apps/html");
 
 const ORIGIN = "http://localhost:3000";
 
@@ -165,16 +170,16 @@ const urisOf = (message: Rpc) =>
 describe("the views at /mcp", () => {
   it("are listed to a credential: the entry card only to one that writes", async () => {
     const w = await world();
-    expect(urisOf(await rpc(w.read, "resources/list"))).toEqual([
-      BALANCES_VIEW_URI,
-    ]);
+    expect(urisOf(await rpc(w.read, "resources/list"))).toEqual(
+      [BALANCES_VIEW_URI, OVERVIEW_VIEW_URI].sort(),
+    );
     expect(urisOf(await rpc(w.write, "resources/list"))).toEqual(
-      [BALANCES_VIEW_URI, ENTRY_VIEW_URI].sort(),
+      [BALANCES_VIEW_URI, ENTRY_VIEW_URI, OVERVIEW_VIEW_URI].sort(),
     );
     // A 2025-era client cannot say, so it is given them.
-    expect(urisOf(await rpc(w.read, "resources/list", {}, "2025"))).toEqual([
-      BALANCES_VIEW_URI,
-    ]);
+    expect(urisOf(await rpc(w.read, "resources/list", {}, "2025"))).toEqual(
+      [BALANCES_VIEW_URI, OVERVIEW_VIEW_URI].sort(),
+    );
     // A 2026 client that does not draw views is not.
     expect(
       urisOf(await rpc(w.write, "resources/list", {}, "does not")),
@@ -197,6 +202,14 @@ describe("the views at /mcp", () => {
       mimeType: "text/html;profile=mcp-app",
     });
     expect(content!.text).toBe(BALANCES_HTML);
+
+    const overview = await rpc(w.read, "resources/read", {
+      uri: OVERVIEW_VIEW_URI,
+    });
+    expect(overview.error).toBeUndefined();
+    expect(
+      (overview.result?.contents as { text: string }[] | undefined)?.[0]?.text,
+    ).toBe(OVERVIEW_HTML);
 
     const refused = await rpc(w.read, "resources/read", {
       uri: ENTRY_VIEW_URI,
@@ -239,9 +252,50 @@ describe("the views at /mcp", () => {
     const group = tools.find((tool) => tool.name === "balancia_get_group");
     expect(group?._meta?.ui?.resourceUri).toBe(BALANCES_VIEW_URI);
   });
+
+  it("are linked from balancia_list_groups only for a client that draws them", async () => {
+    const w = await world();
+    const linkFor = async (client: Client) => {
+      const listed = await rpc(w.read, "tools/list", {}, client);
+      const tools = listed.result?.tools as {
+        name: string;
+        _meta?: { ui?: { resourceUri?: string } };
+      }[];
+      return tools.find((tool) => tool.name === "balancia_list_groups")?._meta
+        ?.ui?.resourceUri;
+    };
+    expect(await linkFor("draws views")).toBe(OVERVIEW_VIEW_URI);
+    expect(await linkFor("2025")).toBe(OVERVIEW_VIEW_URI);
+    expect(await linkFor("does not")).toBeUndefined();
+  });
 });
 
 describe("a tool's result", () => {
+  it("of balancia_list_groups carries what the overview draws, the same for every client", async () => {
+    const w = await world();
+    const args = { name: "balancia_list_groups", arguments: {} };
+    const drawn = await rpc(w.read, "tools/call", args, "draws views");
+    const plain = await rpc(w.read, "tools/call", args, "does not");
+    expect(drawn.result?.isError).toBeFalsy();
+    expect(drawn.result?.structuredContent).toEqual(
+      plain.result?.structuredContent,
+    );
+    const [flat] = (
+      drawn.result?.structuredContent as { groups: Record<string, unknown>[] }
+    ).groups;
+    expect(flat).toMatchObject({
+      id: w.flat.groupId,
+      name: "Flat",
+      status: "settled",
+      settleWith: [],
+      settleWithMore: 0,
+      expenses: 0,
+      totalSpent: [],
+    });
+    expect(flat).toHaveProperty("icon");
+    expect(flat).toHaveProperty("iconColor");
+  });
+
   it("is the same for a client that draws views as for one that does not", async () => {
     const w = await world();
     const args = {
