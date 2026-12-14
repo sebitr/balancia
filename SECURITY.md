@@ -222,6 +222,22 @@ addresses never reaches:
   the account already has another place are refused. The request shows no
   balance before Accept. The seat's personal link and sessions stay live
   until Accept, which retires them in the transaction that links.
+- **Two places become one only with the account holder's say-so, proven by
+  the device.** Merging a guest place into the account's own place in a group
+  (`src/modules/groups/merge.ts`) is started by the account holder from a
+  browser whose guest cookie holds a live session for that very place — the
+  server re-resolves the cookie and refuses anything else, whatever the
+  request claims — or by an owner (`removeParticipants`), in which case the
+  account holder still has to accept. When the two places were in one
+  expense, recurring expense or repayment, an owner confirms as well. Two
+  places that both have an account are refused on the server. The merge runs
+  in one transaction that computes every place's balance per currency before
+  and after with the app's own balance code and rolls back if any other
+  place's figure moved. The guest place's links and sessions are revoked in
+  that transaction. Undo is open for 30 days to the account holder and the
+  confirming owner only, and is refused once anything the merge rewrote has
+  been edited. Nothing a merge sends a reader carries another person's
+  account id.
 - Removing a group from a browser takes its session out of the cookie; it is
   not revoked, so the toast's Undo can put it back within a minute, and the
   link still opens the group anywhere.
@@ -375,8 +391,10 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   longer matches is asked about afresh. Which clients show such a question
   varies. A client that cannot be asked — every 2025-era client, since the server
   keeps no session to send a request on — writes as it did before, relying on the
-  client's own approval prompt; whether that should be stricter is an open
-  decision (`confirmationRoute` in `src/app/mcp/confirm.ts`).
+  client's own approval prompt. Decided on 2026-12-14 to leave that unchanged
+  for now, because no shipping client is yet confirmed to send form elicitation
+  and refusing would stop writing for nearly everyone; it is to be revisited
+  (`confirmationRoute` in `src/app/mcp/confirm.ts`).
 - **Nothing a stranger typed is repeated at length, and a change says where it
   went.** Names of groups and people are cut to sixty characters when an error
   quotes them, the list of groups returns a count of members rather than their
@@ -544,6 +562,8 @@ Not conventionally "security", but it is what the application is for:
 - Financial writes and their activity events commit in the same transaction.
 - Exchange rates are frozen per expense; history is never silently
   recalculated.
+- Merging two places adds their shares together and refuses, rolling
+  everything back, if any other place's balance would move in any currency.
 
 ### Privacy
 

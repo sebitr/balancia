@@ -40,6 +40,7 @@ export function destination(
     label: "Google Drive · ada@example.com",
     frequency: "daily",
     keepLast: 10,
+    retention: "count",
     excludedGroupIds: [],
     includeReceipts: false,
     status: "active",

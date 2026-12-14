@@ -123,6 +123,28 @@ export function isMetadataAddress(hostOrAddress: string): boolean {
   if (mapped || compatible || nat64) {
     return isMetadataIpv4([g6 >> 8, g6 & 0xff, g7 >> 8, g7 & 0xff]);
   }
+
+  /*
+   * 6to4 (`2002::/16`) carries its IPv4 address in bits 16-48; Teredo
+   * (`2001::/32`) carries the server's in bits 32-64 and the client's,
+   * inverted, in the last 32. `isInternalHost` refuses both prefixes outright,
+   * but that verdict is the one the local-network setting lifts, and the
+   * metadata service must stay refused whatever the setting says.
+   */
+  const octets = (high: number, low: number) => [
+    (high >> 8) & 0xff,
+    high & 0xff,
+    (low >> 8) & 0xff,
+    low & 0xff,
+  ];
+  const [, , g2 = 0, g3 = 0] = groups;
+  if (g0 === 0x2002) return isMetadataIpv4(octets(g1, g2));
+  if (g0 === 0x2001 && g1 === 0) {
+    return (
+      isMetadataIpv4(octets(g2, g3)) ||
+      isMetadataIpv4(octets(~g6 & 0xffff, ~g7 & 0xffff))
+    );
+  }
   return false;
 }
 

@@ -13,11 +13,13 @@ import {
 import { setPendingConnection } from "@/app/api/backup/oauth/cookie";
 import { beginConnection } from "./begin";
 import { BackupError, type BackupErrorCode } from "./errors";
+import { RETENTION_MODES } from "./naming";
 import { KIND_OF } from "./oauth";
 import { BACKUP_PROVIDERS, oauthAppSchema, PROVIDERS } from "./providers";
 import { estimateReceipts } from "./receipts";
 import {
   BackupInputError,
+  countRetentionPreview,
   createDestination,
   deleteDestination,
   finishSetup,
@@ -85,6 +87,7 @@ function refresh(): void {
 
 const frequency = z.enum(["daily", "weekly"]);
 const keepLast = z.number().int().min(1).max(100);
+const retention = z.enum(RETENTION_MODES);
 const groupIds = z.array(z.uuid()).max(500);
 const destinationId = z.uuid();
 
@@ -208,6 +211,7 @@ export async function beginOwnAppConnectionAction(
 const choicesSchema = z.object({
   frequency,
   keepLast,
+  retention,
   excludedGroupIds: groupIds,
   includeReceipts: z.boolean(),
   /**
@@ -321,6 +325,7 @@ const patchSchema = z
   .object({
     frequency,
     keepLast,
+    retention,
     excludedGroupIds: groupIds,
     includeReceipts: z.boolean(),
     paused: z.boolean(),
@@ -344,6 +349,32 @@ export async function updateDestinationAction(
     });
     if (outcome.ok) refresh();
     return outcome;
+  });
+}
+
+/**
+ * How many of a destination's backups going back to a count of `keep` would
+ * delete, for the question Manage asks before it switches tiers off.
+ *
+ * It lists the cloud folder, so it spends from the same allowance as the
+ * restore screen's listing. A refusal from the cloud comes back as a code like
+ * any other, and the screen then asks without a number.
+ */
+export async function previewCountRetentionAction(
+  id: string,
+  keep: number,
+): Promise<ActionResult<BackupOutcome<{ count: number }>>> {
+  const { user, refusal } = await requireUser();
+  if (!user) return refusal;
+  const parsedId = destinationId.safeParse(id);
+  const parsedKeep = keepLast.safeParse(keep);
+  if (!parsedId.success || !parsedKeep.success) return malformed();
+
+  return runAction("previewBackupRetention", async () => {
+    await spend("backupDownload", user.userId);
+    return attempt(() =>
+      countRetentionPreview(user.userId, parsedId.data, parsedKeep.data),
+    );
   });
 }
 

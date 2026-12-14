@@ -49,6 +49,9 @@ describe("an address inside the network", () => {
     "https://192.168.1.20/dav",
     "https://[::1]/",
     "https://[::ffff:127.0.0.1]/",
+    "https://[fec0::1]/",
+    "https://[2002:7f00:1::]/",
+    "https://[2002:808:808::]/",
     "https://nas/dav",
     "https://nas.local/dav",
   ])("is refused by default: %s", async (url) => {
@@ -172,6 +175,10 @@ describe("isMetadataAddress", () => {
     "fd00:ec2::254",
     "100.100.100.200",
     "::ffff:100.100.100.200",
+    "[2002:a9fe:a9fe::]",
+    "[2002:A9FE:A9FE:1::5]",
+    "2002:6464:64c8::1",
+    "[2001:0:4136:e378:8000:63bf:5601:5601]",
     "not:an:address",
   ])("refuses %s", (value) => {
     expect(isMetadataAddress(value)).toBe(true);
@@ -186,6 +193,9 @@ describe("isMetadataAddress", () => {
     "fd00:ec2::253",
     "fec0::1",
     "2001:db8::1",
+    "2002:7f00:1::",
+    "2002:808:808::",
+    "2001:0:4136:e378:8000:63bf:3f57:fefd",
     "cloud.example.com",
   ])("leaves %s to the other checks", (value) => {
     expect(isMetadataAddress(value)).toBe(false);
@@ -211,5 +221,22 @@ describe("an address that is not an address", () => {
         }),
       ),
     ).rejects.toMatchObject({ code: "unreachable" });
+  });
+});
+
+describe("the tunnel and site-local ranges", () => {
+  it("are accepted in local-network mode, like any private range", async () => {
+    await expect(
+      assertEndpointAllowed("https://[fec0::1]/dav", lan(resolving("fec0::1"))),
+    ).resolves.toBeUndefined();
+  });
+
+  it.each([
+    "https://[2002:a9fe:a9fe::]/",
+    "https://[2001:0:4136:e378:8000:63bf:5601:5601]/",
+  ])("keep the metadata service refused even then: %s", async (url) => {
+    await expect(
+      assertEndpointAllowed(url, lan(resolving("10.0.0.5"))),
+    ).rejects.toMatchObject({ code: "endpoint_blocked" });
   });
 });

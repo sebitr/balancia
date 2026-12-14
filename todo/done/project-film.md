@@ -1,3 +1,3 @@
 # Watch Balancia in action from the repository homepage
 
-Branch: `docs/project-film`
+Merged: 2026-12-14 in #560

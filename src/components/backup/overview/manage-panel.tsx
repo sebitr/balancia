@@ -22,6 +22,7 @@ import { formatBytes } from "@/components/backup/format";
 import { useDateFormatter, useNumberLocale } from "@/i18n/format-context";
 import {
   estimateReceiptsAction,
+  previewCountRetentionAction,
   removeDestinationAction,
 } from "@/modules/backup/actions";
 import { PROVIDER_NAMES } from "@/modules/backup/providers";
@@ -40,12 +41,29 @@ import type { Draft } from "./use-destination-draft";
  * Three rows end it, and they are the three things that are not a toggle:
  * moving the backup somewhere else (a screen of its own), making a new
  * recovery key (a screen of its own, after a question), and stopping (a
- * question, then gone). Those two questions are the only places the overview
- * asks twice — everything else can be pressed back.
+ * question, then gone).
+ *
+ * One control above them asks too, in one direction only. "Keep" is a choice
+ * between the tiers — a day for a month, a month for a year, a year for good —
+ * and a number. Choosing the tiers keeps more and deletes nothing, so it saves
+ * in silence like the rest. Going from the tiers to a number deletes every
+ * older backup at the next run, which pressing the chip again cannot bring
+ * back, so that direction asks first and says how many go. Those three
+ * questions are the only places the overview asks twice.
  */
 
 /** The choices for "Backups to keep". A stored value outside them is shown too. */
 const KEEP_CHOICES = [5, 10, 20, 30] as const;
+
+/**
+ * What going from the tiers to a number would delete, as the sheet asks it.
+ * `unknown` when the cloud could not be listed: the sheet still asks, without
+ * a figure, rather than leave the person unable to choose.
+ */
+type CountPreview =
+  | { readonly status: "counting" }
+  | { readonly status: "ready"; readonly count: number }
+  | { readonly status: "unknown" };
 
 /** Groups listed before "Show all": enough to see what is ticked at a glance. */
 const GROUPS_SHOWN = 4;
@@ -94,6 +112,18 @@ export function ManagePanel({
   const [showAll, setShowAll] = useState(false);
   const [rotating, setRotating] = useState(false);
   const [removing, setRemoving] = useState(false);
+  // The number a person pressed while the tiers were on, and whether its
+  // sheet is open. Kept after the sheet closes so that its words do not change
+  // under it as it slides away; `attempt` tells one press from the next.
+  const [asking, setAsking] = useState<{
+    keep: number;
+    attempt: number;
+    open: boolean;
+  } | null>(null);
+  const [preview, setPreview] = useState<{
+    attempt: number;
+    result: CountPreview;
+  } | null>(null);
   const [estimate, setEstimate] = useState<{
     count: number;
     bytes: number;
@@ -127,6 +157,54 @@ export function ManagePanel({
     keepChoices.push(draft.keepLast);
     keepChoices.sort((a, b) => a - b);
   }
+
+  // What the count would delete, asked of the cloud when the sheet opens. An
+  // answer to an earlier press is dropped.
+  const askedKeep = asking?.keep ?? null;
+  const attempt = asking?.attempt ?? 0;
+  useEffect(() => {
+    if (askedKeep === null) return;
+    let current = true;
+    const settle = (result: CountPreview) => {
+      if (current) setPreview({ attempt, result });
+    };
+    previewCountRetentionAction(destination.id, askedKeep)
+      .then((answer) => {
+        if (answer.ok && answer.data?.ok) {
+          settle({ status: "ready", count: answer.data.value.count });
+        } else {
+          settle({ status: "unknown" });
+        }
+      })
+      .catch(() => settle({ status: "unknown" }));
+    return () => {
+      current = false;
+    };
+  }, [destination.id, askedKeep, attempt]);
+
+  const counted: CountPreview =
+    preview?.attempt === attempt ? preview.result : { status: "counting" };
+  const keepAsked = askedKeep ?? draft.keepLast;
+
+  const chooseCount = (count: number) => {
+    if (draft.retention === "tiered") {
+      setAsking((before) => ({
+        keep: count,
+        attempt: (before?.attempt ?? 0) + 1,
+        open: true,
+      }));
+      return;
+    }
+    edit({ keepLast: count }, "chosen");
+  };
+
+  const closeAsking = () =>
+    setAsking((before) => before && { ...before, open: false });
+
+  const leaveTiers = () => {
+    edit({ retention: "count", keepLast: keepAsked }, "chosen");
+    closeAsking();
+  };
 
   const tick = (groupId: string, on: boolean) => {
     // A backup of nothing is not a backup. The last tick stays where it is, and
@@ -182,17 +260,24 @@ export function ManagePanel({
       <fieldset className="space-y-2">
         <legend className="text-xs font-semibold">{t("what.keepLabel")}</legend>
         <div className="flex flex-wrap gap-2">
+          <Chip
+            selected={draft.retention === "tiered"}
+            label={t("what.keepTiered")}
+            onClick={() => edit({ retention: "tiered" }, "chosen")}
+          />
           {keepChoices.map((count) => (
             <Chip
               key={count}
-              selected={draft.keepLast === count}
+              selected={draft.retention === "count" && draft.keepLast === count}
               label={String(count)}
-              onClick={() => edit({ keepLast: count }, "chosen")}
+              onClick={() => chooseCount(count)}
             />
           ))}
         </div>
         <p className="text-xs text-pretty text-muted-foreground">
-          {t("what.keepHelp")}
+          {draft.retention === "tiered"
+            ? t("what.keepTieredHelp", { count: draft.keepLast })
+            : t("what.keepHelp")}
         </p>
       </fieldset>
 
@@ -357,6 +442,26 @@ export function ManagePanel({
           {t("overview.remove")}
         </button>
       </div>
+
+      <ConfirmSheet
+        open={asking?.open ?? false}
+        onOpenChange={(open) => {
+          if (!open) closeAsking();
+        }}
+        destructive
+        title={t("keepCount.title", { keep: keepAsked })}
+        body={
+          counted.status === "ready"
+            ? t("keepCount.body", { count: counted.count, provider })
+            : counted.status === "unknown"
+              ? t("keepCount.bodyUnknown", { keep: keepAsked, provider })
+              : t("keepCount.counting", { provider })
+        }
+        confirmDisabled={counted.status === "counting"}
+        confirmLabel={t("keepCount.confirm", { keep: keepAsked })}
+        cancelLabel={t("keepCount.cancel")}
+        onConfirm={leaveTiers}
+      />
 
       <ConfirmSheet
         open={rotating}

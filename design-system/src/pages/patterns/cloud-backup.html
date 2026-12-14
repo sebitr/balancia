@@ -185,6 +185,122 @@
   </section>
 
   <section>
+    <h2>What to keep</h2>
+    <div class="spec">
+      <div class="card">
+        <div class="card-content">
+          <div style="font-size: 0.75rem; font-weight: 600">
+            Backups to keep
+          </div>
+          <div
+            style="
+              display: flex;
+              flex-wrap: wrap;
+              gap: 0.5rem;
+              margin-top: 0.5rem;
+            "
+          >
+            <button
+              aria-pressed="true"
+              style="
+                height: 2rem;
+                padding: 0 0.875rem;
+                border-radius: 9999px;
+                font: inherit;
+                font-size: 0.75rem;
+                font-weight: 600;
+                border: 0;
+                background: var(--primary);
+                color: var(--primary-foreground);
+              "
+            >
+              By day, month and year
+            </button>
+            <button
+              aria-pressed="false"
+              style="
+                height: 2rem;
+                padding: 0 0.875rem;
+                border-radius: 9999px;
+                font: inherit;
+                font-size: 0.75rem;
+                font-weight: 600;
+                border: 1px solid var(--input);
+                background: transparent;
+                color: var(--foreground);
+              "
+            >
+              5
+            </button>
+            <button
+              aria-pressed="false"
+              style="
+                height: 2rem;
+                padding: 0 0.875rem;
+                border-radius: 9999px;
+                font: inherit;
+                font-size: 0.75rem;
+                font-weight: 600;
+                border: 1px solid var(--input);
+                background: transparent;
+                color: var(--foreground);
+              "
+            >
+              10
+            </button>
+            <button
+              aria-pressed="false"
+              style="
+                height: 2rem;
+                padding: 0 0.875rem;
+                border-radius: 9999px;
+                font: inherit;
+                font-size: 0.75rem;
+                font-weight: 600;
+                border: 1px solid var(--input);
+                background: transparent;
+                color: var(--foreground);
+              "
+            >
+              20
+            </button>
+            <button
+              aria-pressed="false"
+              style="
+                height: 2rem;
+                padding: 0 0.875rem;
+                border-radius: 9999px;
+                font: inherit;
+                font-size: 0.75rem;
+                font-weight: 600;
+                border: 1px solid var(--input);
+                background: transparent;
+                color: var(--foreground);
+              "
+            >
+              30
+            </button>
+          </div>
+          <p class="note" style="margin: 0.5rem 0 0">
+            One backup a day for a month, one a month for a year and one a year
+            for good, and always the newest 10. Yearly backups stay until you
+            delete them. Receipts are never removed.
+          </p>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top: 0.75rem">
+      One row of chips, the tiers first: a destination made since December 2026
+      starts on them, and one made before keeps its number until its owner
+      presses the first chip. The tiers keep everything the number keeps and
+      more (the newest ten are always among them), so the full rule is spelled
+      out under the chips and the chip itself stays short enough for a 362px
+      column. The card's Schedule fact follows: “Daily · by day, month and
+      year”.
+    </p>
+  </section>
+
+  <section>
     <h2>What saves, and what asks first</h2>
     <div class="spec">
       <table class="tbl">
@@ -197,8 +313,8 @@
         <tbody>
           <tr>
             <td>
-              Automatic backups switch, Daily/Weekly, backups to keep, the group
-              ticks, receipts
+              Automatic backups switch, Daily/Weekly, a number to keep (while a
+              number is kept), turning the tiers on, the group ticks, receipts
             </td>
             <td>
               Written the moment it is pressed, with no Save button and no
@@ -215,11 +331,23 @@
             </td>
           </tr>
           <tr>
+            <td>A number to keep, pressed while the tiers are on</td>
+            <td>
+              A destructive <code>ConfirmSheet</code>: “Keep only the newest
+              10?”, then how many of this destination's backups would go at the
+              next backup (“The 23 older backups in Google Drive will be
+              deleted”), counted from its own folder. While the count is on its
+              way the sheet says so and the confirm waits; if the folder cannot
+              be listed it says what goes without a number. The way out is “Keep
+              by day, month and year”.
+            </td>
+          </tr>
+          <tr>
             <td>Stop backing up · Create a new recovery key</td>
             <td>
               A <code>ConfirmSheet</code>, with the way out named in the
-              reader's words (“Keep backing up”, “Keep my current key”). The
-              only two things here that ask first.
+              reader's words (“Keep backing up”, “Keep my current key”). With
+              leaving the tiers, the only three things here that ask first.
             </td>
           </tr>
         </tbody>

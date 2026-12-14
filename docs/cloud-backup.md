@@ -35,15 +35,20 @@ and wants a copy in a place the server cannot lose.
    this server has not enabled (Proton Drive, by default) is shown and says so
    ("Ask your administrator").
 3. **What and how often.** Which of the groups they own (all, to start), daily or
-   weekly, and how many backups to keep (ten). **Receipts** are a separate,
+   weekly, and what to keep: _by day, month and year_ to start, or a number
+   (five, ten, twenty, thirty). **Receipts** are a separate,
    quieter choice, off by default, with the cost stated beside the switch and a
    live estimate ("About 38 MB of receipts across 3 groups") once it is on.
 4. A first backup is made at once, as the proof that all of it works.
 
 From then on a card shows the last backup, the next, and a history of the last
 ten runs. **Back up now** makes one on demand; a pause switch stops the schedule.
-Everything under _Manage_ — the schedule, how many to keep, the groups, receipts
-— saves the moment it is touched, with no Save button. If a backup stops working
+Everything under _Manage_ — the schedule, what to keep, the groups, receipts —
+saves the moment it is touched, with no Save button, with one exception: going
+from _by day, month and year_ to a number asks first, and says how many of this
+destination's backups the number would delete at the next backup (or, if the
+cloud cannot be listed just then, that every one older than the newest few
+will go). Turning the tiers on deletes nothing and asks nothing. If a backup stops working
 — access revoked, the account full, the server unreachable — a banner says so, in
 words, the settings row shows _Needs attention_, and a revoked connection stops
 being retried until the owner reconnects it.
@@ -152,12 +157,34 @@ add them, and the screen says what that means before it lets them:
   point their backups at the same bucket or folder, one owner's two
   destinations, or two installations sharing a Nextcloud, therefore never write
   the same name, even in the same second.
-- **Retention** deletes the oldest backups beyond the number the owner chose, and
-  _only this destination's own_: files whose names match the pattern above
+- **Retention** is one of two rules, chosen per destination, and both choose
+  from _only this destination's own_ files: names that match the pattern above
   exactly, with its own tag. A README, a copy made by another tool, a renamed
-  file, another destination's backups in the same folder: none count, none are
-  touched. It runs after the new backup is written, never before. The restore
-  list offers the same files, and never another destination's.
+  file, another destination's backups in the same folder, a receipt: none
+  count, none are touched. It runs after the new backup is written, never
+  before, and a failure to delete never costs the new copy. The restore list
+  offers the same files, and never another destination's.
+  - **By day, month and year** (`tiered`), what a destination made since
+    December 2026 starts with: the newest `keep_last` (ten unless changed), and
+    on top of them, for each of the last 30 days the newest backup taken at or
+    before the end of that day, for each of the last 12 months the newest at or
+    before the month's end, and for every year the newest at or before the
+    year's end. A tier names a day, not a file, so a week in which nothing
+    changed is stood for by the backup from before it, and a weekly destination
+    keeps whatever days it has. Days are UTC: the name is a UTC timestamp, and
+    one backup holds groups in many timezones. Because the newest `keep_last`
+    is always among what is kept, turning the tiers on can only keep more.
+  - **A number** (`count`), what every destination did before, and what one
+    made before December 2026 still does until its owner chooses the tiers:
+    the newest `keep_last`, and nothing older.
+
+  The yearly backups are kept until the owner deletes them. They are the
+  owner's own record, as a file they downloaded would be: the server cannot
+  read them or rewrite them, and closing the account does not delete them.
+  They hold what the groups held at the end of each year, the names and
+  entries of everybody in them included, so taking somebody out of them is the
+  owner's to do.
+
 - **Backups from before the tag** (`balancia-backup-<UTC timestamp>.json.gz.age`,
   written until November 2026) cannot say whose they are. Retention deletes one
   only when this destination's own run history records writing it, and no other
@@ -435,7 +462,10 @@ metadata addresses are refused either way: the whole link-local range
 (`169.254.0.0/16`, `fe80::/10`), AWS's `fd00:ec2::254` and Alibaba's
 `100.100.100.200`. They are compared as numbers, not as text, so an IPv6 spelling
 that carries one of them (`[::ffff:a9fe:a9fe]`, `[64:ff9b::a9fe:a9fe]`) is
-refused like the address itself. An S3 region is letters, digits and hyphens only,
+refused like the address itself. So are the 6to4 (`2002::/16`) and Teredo
+(`2001::/32`) forms that wrap one: the IPv4 address inside is read, and with local
+addresses allowed the metadata address is still refused. Outside that setting
+both prefixes and the deprecated site-local `fec0::/10` count as private. An S3 region is letters, digits and hyphens only,
 since with no endpoint rclone builds the host name out of it.
 
 Two things this check cannot do, both because it judges the address once and
@@ -524,6 +554,9 @@ a provider, do this once with an account you can spare:
       (`Balancia Backups/balancia-backup-….json.gz.age`).
 - [ ] Download that file and open it with `age --decrypt` and your recovery key.
 - [ ] Press _Back up now_ twice; keep-last-N deletes only the oldest.
+- [ ] With _by day, month and year_ on, press a number under _Manage_: the sheet
+      names how many backups would go, and the next backup deletes exactly
+      those.
 - [ ] Revoke the app in the provider's security page. The next run fails with
       "reconnect", and the card offers it.
 - [ ] Do the above once through an app of your own, and once through a server-wide

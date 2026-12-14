@@ -219,11 +219,17 @@ export function SetupWizard(props: SetupWizardProps) {
   const words = useOutcomeText(provider ? providerName(provider) : "");
 
   const finish = async () => {
-    const { frequency, keepLast, excludedGroupIds, includeReceipts } =
-      draft.choices;
+    const {
+      frequency,
+      keepLast,
+      retention,
+      excludedGroupIds,
+      includeReceipts,
+    } = draft.choices;
     const choices = {
       frequency,
       keepLast,
+      retention,
       excludedGroupIds,
       includeReceipts,
       ...(replace ? { replaces: replace.id } : {}),

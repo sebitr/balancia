@@ -106,6 +106,18 @@ not know. The requests themselves reach it as `/api/seat-requests`, with Accept,
 Not me and its Undo beside it — see
 [mobile-api.md](mobile-api.md#requests-to-take-a-seat).
 
+### A request to merge two places
+
+Merging a guest place into an account's own place in the same group
+([design/people-across-groups.md](design/people-across-groups.md) §10) writes no
+notification yet. When an owner starts one from the People page, or an
+account holder starts one that needs an owner's confirmation, the request is
+stored (`place_merges`, read by `listWaitingMerges`) but nothing delivers it:
+the seat-request machinery above refuses, on purpose, a request into a group
+where the reader already has a place, and how the two should meet is still to
+be decided. A finished merge appears in the group's activity as
+`participant.merged`, and an undone one as `participant.merge_undone`.
+
 ## The inbox
 
 `/notifications` groups what it has rather than listing it flat.
@@ -265,5 +277,5 @@ seconds, reply included, and one that runs out counts as a temporary failure;
 of a rejection's body only the first few hundred bytes are read, for the log. An
 endpoint inside the network — loopback, a private or link-local range, the
 cloud metadata address, multicast, or any of those written as IPv6, NAT64
-included — is refused when the subscription is saved and again before every
+included, and the site-local, 6to4 and Teredo ranges — is refused when the subscription is saved and again before every
 send (`src/lib/security/internal-hosts.ts`).

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Balancia — the project film</title>
+    <!-- Served by render.mjs, which also provides /fonts.css from the build. -->
+    <link rel="stylesheet" href="/fonts.css" />
+    <link rel="stylesheet" href="timeline.css" />
+  </head>
+  <body>
+    <div id="stage">
+      <div id="bg-dark" class="bg"></div>
+
+      <!-- Scene 1: the mess -->
+      <section id="mess">
+        <p class="kicker" id="mess-kicker">
+          Three friends · One trip · One question
+        </p>
+        <div id="bubbles"></div>
+        <div id="intro">
+          <div class="mark" id="intro-mark"></div>
+          <h1 id="intro-name">Balancia</h1>
+          <p id="intro-line">Shared expenses, fairly balanced.</p>
+        </div>
+      </section>
+
+      <div id="bg-cream" class="bg">
+        <div class="blob blob-a"></div>
+        <div class="blob blob-b"></div>
+        <div class="rules"></div>
+      </div>
+
+      <!-- Scenes 2, 3 and 5: a headline beside the phone -->
+      <section class="copy" id="copy-add">
+        <p class="kicker">01 — Add</p>
+        <h1>
+          <span class="line">Add a bill</span
+          ><span class="line accent">in seconds.</span>
+        </h1>
+        <div class="readout" id="readout">
+          <div class="row" data-row="amount">
+            <span class="label">Amount</span
+            ><span class="value" id="ro-amount"></span>
+          </div>
+          <div class="row" data-row="what">
+            <span class="label">What it was</span
+            ><span class="value" id="ro-what"></span>
+          </div>
+          <div class="row" data-row="category">
+            <span class="label">Category</span
+            ><span class="value"
+              >Restaurants
+              <em id="ro-badge">suggested on your own server</em></span
+            >
+          </div>
+        </div>
+      </section>
+
+      <section class="copy" id="copy-split">
+        <p class="kicker">02 — Split</p>
+        <h1>
+          <span class="line">Split it any way.</span
+          ><span class="line accent">It always adds up.</span>
+        </h1>
+        <div id="methods">
+          <span data-method="equally">Equally</span>
+          <span data-method="shares">Shares</span>
+          <span data-method="exact">Exact</span>
+          <span data-method="percent">Percent</span>
+        </div>
+        <div id="shares">
+          <div class="share" data-i="0"><b>Ada</b><span></span></div>
+          <div class="share" data-i="1"><b>Blaise</b><span></span></div>
+          <div class="share" data-i="2"><b>Grace</b><span></span></div>
+        </div>
+        <p id="sum">= €48.60, to the cent, every time</p>
+      </section>
+
+      <section class="copy" id="copy-assistant">
+        <p class="kicker">03 — Ask</p>
+        <h1 class="small">
+          <span class="line"
+            >Or just ask <span class="accent">your assistant.</span></span
+          >
+        </h1>
+        <div id="chat">
+          <header>
+            <span class="spark"></span>
+            <b>Assistant</b>
+            <span class="connected"><i></i>Balancia connected · MCP</span>
+          </header>
+          <div id="messages"></div>
+          <div id="composer">
+            <span id="composer-text"></span><span id="caret"></span
+            ><span id="send"></span>
+          </div>
+        </div>
+        <p id="clients">Works with Claude, ChatGPT and any MCP client.</p>
+      </section>
+
+      <section class="copy" id="copy-settle">
+        <p class="kicker">04 — Settle</p>
+        <h1>
+          <span class="line">Two payments.</span
+          ><span class="line accent">All square.</span>
+        </h1>
+        <div id="counter">
+          <span class="label" id="counter-label">Owed to you</span>
+          <span class="figure" id="counter-figure">€0.00</span>
+        </div>
+        <div id="repayments"></div>
+      </section>
+
+      <!-- The phone, on screen from scene 2 to scene 5 -->
+      <div id="phone">
+        <div class="bezel">
+          <div class="screen" id="screen">
+            <div id="taps"></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="bg-dark2" class="bg"></div>
+
+      <!-- Scene 6: yours to run -->
+      <section id="yours">
+        <p class="kicker">05 — Yours</p>
+        <h1>
+          <span class="line">Free, open source,</span
+          ><span class="line accent">and yours to run.</span>
+        </h1>
+        <div id="terminal">
+          <div class="dots"><i></i><i></i><i></i></div>
+          <pre id="terminal-text"></pre>
+        </div>
+        <div id="facts"></div>
+      </section>
+
+      <!-- Scene 7: where to go -->
+      <section id="go">
+        <div class="mark" id="go-mark"></div>
+        <h1 id="go-name">Balancia</h1>
+        <p id="go-line">Shared expenses, fairly balanced.</p>
+        <div id="go-links">
+          <div class="link primary">
+            <small>Try the live demo</small><b>demo.balancia.app</b>
+          </div>
+          <div class="link">
+            <small>Self-host with Docker</small
+            ><b>github.com/sebitr/balancia</b>
+          </div>
+        </div>
+        <p id="go-foot">Or use the free hosted app at balancia.app</p>
+      </section>
+    </div>
+    <script type="module" src="timeline.js"></script>
+  </body>
+</html>

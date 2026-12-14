@@ -1,6 +1,6 @@
 # Assistants can connect by their metadata document, and the consent screen names the host Balancia checked
 
-Branch: `feat/oauth-client-metadata-documents`
+Merged: 2026-12-14 in #554
 
 MCP 2026-07-28 prefers Client ID Metadata Documents to registration: the
 `client_id` is an HTTPS address serving the application's name and redirect

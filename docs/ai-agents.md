@@ -179,7 +179,9 @@ the permissions you have there. A member who may not edit other people's
 expenses cannot make an assistant do it. The activity log records it under your name, and says it was done through an AI
 assistant: the line reads "Ada added Dinner · via an AI assistant", and so does
 the push other members get. It does not name the assistant: a connected
-application names itself, and that name is its own claim.
+application names itself, and that name is its own claim. A change made over
+the REST API with an API key is not marked this way, because that road is your
+own script rather than an assistant; the push keeps the qualifier inline.
 
 ## What it can never do
 
@@ -335,6 +337,13 @@ site (`claude.ai`, `chatgpt.com` and so on) on port 443. An instance that cannot
 will show "Balancia could not read the description the application published"
 when somebody connects one of those assistants.
 
+If your instance has no outbound HTTPS, set `AGENT_CLIENT_METADATA_DOCUMENTS=false`
+([`docs/environment.md`](environment.md#agent_client_metadata_documents)). The
+discovery document then stops offering metadata documents, a `client_id` that is
+an address is refused as an unknown application without being fetched, and
+assistants register with `POST /oauth/register` instead, which needs nothing
+outbound. It is on by default, and does nothing while `AGENT_ACCESS` is off.
+
 It adds four tables (`agent_clients`, `agent_codes`, `agent_grants`,
 `agent_refresh_history`) to the database and nothing to the file store. They are in the ordinary backup, so a
 restore brings back whatever was connected when the backup was taken — including
@@ -386,7 +395,7 @@ limited per application and registration per address.
 An application identifies itself in one of two ways. It can register
 (`POST /oauth/register`) and get a UUID as its `client_id`. Or — what MCP
 clients now prefer, and what `client_id_metadata_document_supported: true` in the
-discovery document offers — its `client_id` is an HTTPS address, such as
+discovery document offers (unless the operator has turned it off) — its `client_id` is an HTTPS address, such as
 `https://claude.ai/oauth/mcp-oauth-client-metadata`, where it publishes a small
 JSON document with its name and redirect addresses (a Client ID Metadata
 Document). Balancia fetches that document when the authorization link is
@@ -454,6 +463,13 @@ What the sign-in guarantees, and where each is enforced:
   socket's own lookup, so DNS rebinding has nothing to swap, with the same
   address rules cloud backup already had, now shared. Registration is kept for
   every client that only registers.
+- **The address rules are stricter than the draft, and stay so.** The draft
+  only discourages a query, allows a port, and does not forbid an IP literal or a short
+  cache. Balancia refuses a query, any port but the default, and an IP address
+  in place of a name, and holds a document for at least sixty seconds even when
+  it says `no-store`. Each narrows what a stranger's address can make this
+  server do, at the cost of an application that publishes its document in one
+  of those shapes. Decided on 2026-12-14 to keep them.
 - **A document's client gets a row only when somebody allows it.** Codes and
   grants belong to a row in `agent_clients`, so a document's client is kept as
   one, keyed by its address, its name and redirect addresses rewritten from the
@@ -514,15 +530,21 @@ What the sign-in guarantees, and where each is enforced:
   declared its capabilities once, at `initialize`, on a request this stateless
   server has forgotten, so it is given the links: they are metadata a client
   that does not know them ignores, and withholding them would cost every 2025
-  host that does draw views. That is the owner's call to reverse, and it is one
-  line (`hostDrawsViews`).
+  host that does draw views. Decided on 2026-12-14 to keep it that way; the
+  other choice is one line (`hostDrawsViews`).
 - **The views are written by hand, not bundled.** The extension's SDK
   (`@modelcontextprotocol/ext-apps`) offers an `App` class for the page, which
   would need a bundler step for every view; the exchange a view here needs —
   initialise, receive the result, follow the theme, report its size, ask for
   one tool call — is two hundred lines of script, kept as a string, built into the
   page when the module loads, and run as it ships in `views.test.ts`. The
-  server side needs nothing but the MCP SDK already here.
+  server side needs nothing but the MCP SDK already here. The views, about
+  20 KB each, are not minified: a build step for a few kilobytes that are sent
+  only when a host asks for a view is not worth carrying.
+- **There is no Restore on the entry card after Undo.** The card's one action is
+  Undo. Putting the entry back is a thing to ask the assistant, which can call
+  `balancia_restore_entry`; a second button would be a second way to write from
+  a view.
 - **A view carries its words, in every language, and the host picks.** A view
   cannot fetch a catalogue, so each embeds the messages it uses for every
   shipped language — the app's keys where the app says the same thing,
@@ -561,7 +583,12 @@ What the sign-in guarantees, and where each is enforced:
   just written is already in the balances. It spends one change of the allowance,
   not one per repayment: it cannot be repeated into a flood, and its size is
   bounded by the group. Repayments between other members are recorded only when
-  `everyone` is passed — any member can record those in the app too.
+  `everyone` is passed, and that follows the app's group roles — any member who
+  can record those in the app can, and no second permission system is added
+  beside them. A settle-up and a `balancia_record_repayment` for the same pair
+  at the same moment are not locked against each other: the plan is read again
+  under the lock and the person confirms the list they are shown, so the worst
+  case is a plan that no longer matches and is asked about again.
 - **The person confirms a change, not the model.** Before the five tools that
   change something write, a client of the 2026-07-28 revision that declares form
   elicitation is answered `input_required` with a question and a `requestState`,
@@ -580,12 +607,16 @@ What the sign-in guarantees, and where each is enforced:
   cannot be asked — the server is stateless, so it has no channel back to the
   client in the middle of a call — and a 2026 client may not declare that it can
   show a form. Those keep the behaviour they always had: the client's own
-  approval prompt is the confirmation. Whether a connection to every group
-  should be stricter than that when nobody can be asked is an open decision for
-  the owner, and it is one function: `confirmationRoute`.
-- **Restoring is not asked about.** `balancia_restore_entry` only undoes a
-  deletion; asking before the way out of a mistake would slow down exactly the
-  person who has just noticed one.
+  approval prompt is the confirmation. Decided on 2026-12-14 to leave it so for
+  now, with nothing stricter for a connection to every group: no shipping
+  client is yet confirmed to send form elicitation in the 2026-07-28 request,
+  and refusing would stop most assistants writing at all. It is to be revisited
+  once one is seen sending it (`todo/next/mcp-confirmation-fallback.md`), and
+  it is one function: `confirmationRoute`.
+- **Restoring is not asked about.** `balancia_restore_entry` only puts back what
+  was there, tells the other members like any change, and is the way out of a
+  mistake; asking before it would slow down exactly the person who has just
+  noticed one.
 - **The tool list may be cached for ten minutes, privately.** On the 2026-07-28
   revision `tools/list` says `cacheScope: "private"`, because the list depends on
   the credential: a read-only one is not shown the tools that write. Private means

@@ -680,6 +680,9 @@ export function serializeSettlement(settlement: SettlementSummary) {
     settledOn: settlement.settledOn,
     notes: settlement.notes,
     createdAt: settlement.createdAt.toISOString(),
+    // Paid between two places since merged into one: the same person at
+    // both ends, changing nobody's balance. See docs/mobile-api.md.
+    betweenOwnPlaces: settlement.betweenOwnPlaces,
   };
 }
 
