@@ -28,6 +28,13 @@ describe("POST /api/onboarding/step", () => {
     );
   });
 
+  it("counts a cold arrival's account coming into being, which is no screen", async () => {
+    await POST(post({ arrival: "cold", step: "signedUp" }));
+    expect(getRegistry().render()).toContain(
+      'balancia_onboarding_steps_total{arrival="cold",step="signedUp"} 1',
+    );
+  });
+
   it("refuses to open a series for a value that is not on the list", async () => {
     await POST(post({ arrival: "cold", step: "/groups/abc" }));
     await POST(post({ arrival: "1.2.3.4", step: "welcome" }));

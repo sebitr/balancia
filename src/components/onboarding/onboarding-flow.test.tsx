@@ -144,6 +144,9 @@ const passkeyClient = vi.hoisted(() => ({
 }));
 
 vi.mock("@/modules/auth/passkey-client", () => passkeyClient);
+vi.mock("@simplewebauthn/browser", () => ({
+  startRegistration: vi.fn(async () => ({ id: "credential-1" })),
+}));
 
 const group: OnboardingGroupView = {
   groupId: "group-1",
@@ -795,25 +798,102 @@ describe("the shared link at a desk's width", () => {
   });
 });
 
+/** The name and the address a cold arrival's account is made from. */
+const nameTheAccount = async (
+  user: ReturnType<typeof userEvent.setup>,
+  name = "Ada Lovelace",
+) => {
+  await user.type(screen.getByRole("textbox", { name: "Your name" }), name);
+  await user.type(
+    screen.getByRole("textbox", { name: "Email address" }),
+    "ada@example.com",
+  );
+};
+
 describe("the cold arrival", () => {
-  it("describes the product, because there is no group to describe", () => {
+  it("opens on the account, asking the name above the address", () => {
+    // "Create your account" on the homepage was the choice; a welcome asking
+    // it again was a screen in front of the one most people came for.
     renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
     expect(
-      screen.getByRole("heading", { name: "Keep track of who owes what" }),
+      screen.getByRole("heading", {
+        name: "Your name, your email, and one tap",
+      }),
     ).toBeInTheDocument();
+    const fields = screen.getAllByRole("textbox");
+    expect(fields.map((field) => field.getAttribute("autocomplete"))).toEqual([
+      "name",
+      "email",
+    ]);
+    expect(fields[0]).toHaveFocus();
+    // Nothing in the flow before it, and nothing to measure a bar against.
+    expect(screen.queryByRole("button", { name: "Back" })).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(screen.getByText("Account")).toBeInTheDocument();
+    expect(recordOnboardingStep).toHaveBeenCalledWith("cold", "identity");
   });
 
-  it("offers a group of their own instead of a guest seat, having no group to be a guest of", () => {
+  it("waits for a name as well as an address before making the account", async () => {
+    const user = userEvent.setup();
     renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Email address" }),
+      "ada@example.com",
+    );
     expect(
-      screen.getByRole("button", { name: "Create an account" }),
-    ).toBeInTheDocument();
+      screen.getByRole("button", { name: /Continue with a passkey/ }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("button", { name: "Email me a code instead" }),
+    ).toBeDisabled();
+
+    await user.type(screen.getByRole("textbox", { name: "Your name" }), "Ada");
+    expect(
+      screen.getByRole("button", { name: /Continue with a passkey/ }),
+    ).toBeEnabled();
+  });
+
+  it("keeps the welcome's other two doors as links under the buttons", () => {
+    renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
+    // Signing in is the sign-in page, which has everything a returning
+    // reader might hold: a password and its recovery, autofill, Apple.
+    expect(screen.getByRole("link", { name: "Sign in" })).toHaveAttribute(
+      "href",
+      "/sign-in",
+    );
+    // A group of their own instead of a guest seat, having no group to be a
+    // guest of.
     expect(
       screen.queryByRole("button", { name: /Continue as a guest/ }),
     ).toBeNull();
     expect(
-      screen.getByRole("button", { name: /Start a group without an account/ }),
+      screen.getByRole("button", { name: "Start a group without an account" }),
     ).toBeInTheDocument();
+  });
+
+  it("returns from the group without an account to the account, still on offer", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
+
+    await user.click(
+      screen.getByRole("button", { name: "Start a group without an account" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Back" }));
+
+    expect(
+      screen.getByRole("heading", {
+        name: "Your name, your email, and one tap",
+      }),
+    ).toBeInTheDocument();
+    await nameTheAccount(user);
+    await user.click(
+      screen.getByRole("button", { name: "Email me a code instead" }),
+    );
+    await user.type(screen.getByLabelText("The six-digit code"), "123456");
+    // An account, not a guest's group: the intent went back with the screen.
+    expect(router.push).toHaveBeenCalledWith("/dashboard?new");
+    expect(startGroupAsGuestAction).not.toHaveBeenCalled();
   });
 
   it("withholds the no-account group where registration is closed", () => {
@@ -933,11 +1013,8 @@ describe("the cold arrival", () => {
     ).toBeNull();
   });
 
-  it("leads with a passkey and keeps the code as the fallback", async () => {
-    const user = userEvent.setup();
+  it("leads with a passkey and keeps the code as the fallback", () => {
     renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
-
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
 
     expect(screen.getByPlaceholderText("you@example.com")).toBeInTheDocument();
     expect(
@@ -948,54 +1025,68 @@ describe("the cold arrival", () => {
     ).toBeInTheDocument();
   });
 
-  it("counts every screen it reaches, and the exit, for the operator's funnel", async () => {
-    const user = userEvent.setup();
-    renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
-    expect(recordOnboardingStep).toHaveBeenCalledWith("cold", "welcome");
-
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
-    expect(recordOnboardingStep).toHaveBeenLastCalledWith("cold", "identity");
-
-    auth.requestSignInCodeAction.mockResolvedValue({ ok: true });
-    auth.signInWithCodeAction.mockResolvedValue({
-      ok: true,
-      data: { joinedGroupId: null, claimedGroupId: null },
-    });
-    await user.type(
-      screen.getByPlaceholderText("you@example.com"),
-      "ada@example.com",
-    );
-    await user.click(
-      screen.getByRole("button", { name: "Email me a code instead" }),
-    );
-    await user.type(screen.getByLabelText("The six-digit code"), "123456");
-
-    expect(recordOnboardingStep).toHaveBeenLastCalledWith("cold", "left");
-  });
-
-  it("opens the create sheet from the first-group screen, not an empty list", async () => {
-    // "You're in. No groups yet. Create your first group" used to land on a
-    // dashboard saying "Nothing here yet. Create a group": two screens, two
-    // identical buttons, before the one field that matters.
+  it("makes the account named, and opens the create sheet with nothing in between", async () => {
+    // It used to be four screens: a welcome, the address, "Last thing — your
+    // name", and "You're in. No groups yet. Create your first group" in front
+    // of the sheet that button opened. The name travels with the credential
+    // now, so the server records it as chosen and nothing asks again.
     const user = userEvent.setup();
     renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
 
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
-    await user.type(
-      screen.getByPlaceholderText("you@example.com"),
-      "ada@example.com",
-    );
+    await nameTheAccount(user);
     await user.click(
       screen.getByRole("button", { name: "Email me a code instead" }),
     );
-    await user.type(screen.getByLabelText("The six-digit code"), "123456");
-    await user.type(screen.getByRole("textbox", { name: "Your name" }), "Ada");
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-    await user.click(
-      screen.getByRole("button", { name: "Create your first group" }),
+    expect(auth.startCodeSignupAction).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+      }),
     );
+    await user.type(screen.getByLabelText("The six-digit code"), "123456");
 
     expect(router.push).toHaveBeenCalledWith("/dashboard?new");
+    expect(screen.queryByRole("heading", { name: /Last thing/ })).toBeNull();
+    expect(profileActions.setDisplayNameAction).not.toHaveBeenCalled();
+    // One screen, the account counted once as it came to exist, then the
+    // exit — the same counts the operator's funnel gets.
+    expect(stepsTaken()).toEqual(["identity", "signedUp", "left"]);
+  });
+
+  it("sends the name with a passkey signup too", async () => {
+    // The signup's two requests; the proof-of-work challenge is declined, as
+    // an instance that asks for none declines it.
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url !== "/api/auth/passkey/signup") {
+        return new Response(null, { status: 404 });
+      }
+      return init?.method === "PUT"
+        ? Response.json({ joinedGroupId: null, claimedGroupId: null })
+        : Response.json({ challenge: "c" });
+    });
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const user = userEvent.setup();
+      renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
+
+      await nameTheAccount(user);
+      await user.click(
+        screen.getByRole("button", { name: /Continue with a passkey/ }),
+      );
+
+      const [, options] = fetchMock.mock.calls.find(
+        ([url, init]) =>
+          url === "/api/auth/passkey/signup" && init?.method === "POST",
+      )!;
+      expect(JSON.parse(String(options?.body))).toMatchObject({
+        name: "Ada Lovelace",
+        email: "ada@example.com",
+      });
+      expect(router.push).toHaveBeenCalledWith("/dashboard?new");
+      expect(stepsTaken()).toEqual(["identity", "signedUp", "left"]);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 
   it("makes a second code wait, so the first cannot be retired in the post", async () => {
@@ -1005,11 +1096,7 @@ describe("the cold arrival", () => {
     const user = userEvent.setup();
     renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
 
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
-    await user.type(
-      screen.getByPlaceholderText("you@example.com"),
-      "ada@example.com",
-    );
+    await nameTheAccount(user);
     await user.click(
       screen.getByRole("button", { name: "Email me a code instead" }),
     );
@@ -1024,22 +1111,27 @@ describe("the cold arrival", () => {
     // This is the journey that renamed people. Signing in through the welcome
     // screen ran the profile screen next, with an empty name field and a
     // disabled Continue, and then a "No groups yet" for an account that had
-    // several. The route ends on the credential now, and the dashboard is the
-    // welcome.
+    // several. The route ends on the credential, and the dashboard is the
+    // welcome. Only an instance with registration closed signs in here; the
+    // link under the account's buttons is the sign-in page.
     auth.requestSignInCodeAction.mockResolvedValue({ ok: true });
     auth.signInWithCodeAction.mockResolvedValue({
       ok: true,
       data: { joinedGroupId: null, claimedGroupId: null },
     });
     const user = userEvent.setup();
-    renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
+    renderWithIntl(
+      <OnboardingFlow
+        arrival="cold"
+        group={null}
+        registrationAllowed={false}
+      />,
+    );
 
-    await user.click(screen.getByRole("button", { name: "Sign in" }));
     expect(
       screen.getByRole("heading", { name: "Welcome back" }),
     ).toBeInTheDocument();
-    // The welcome is still one tap away: nothing has been committed yet.
-    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: "Your name" })).toBeNull();
 
     await user.type(
       screen.getByPlaceholderText("you@example.com"),
@@ -1055,12 +1147,12 @@ describe("the cold arrival", () => {
     expect(screen.queryByText("No groups yet")).toBeNull();
     expect(router.push).toHaveBeenCalledWith("/dashboard");
     expect(profileActions.setDisplayNameAction).not.toHaveBeenCalled();
+    // A sign-in is not a signup, and the funnel is not told it is.
+    expect(stepsTaken()).toEqual(["identity", "left"]);
   });
 
-  it("says what a passkey is, in the words people recognise", async () => {
-    const user = userEvent.setup();
+  it("says what a passkey is, in the words people recognise", () => {
     renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
 
     expect(
       screen.getByText(
@@ -1069,14 +1161,12 @@ describe("the cold arrival", () => {
     ).toBeInTheDocument();
   });
 
-  it("puts the code first on a device that cannot hold a passkey", async () => {
+  it("puts the code first on a device that cannot hold a passkey", () => {
     // A desktop with a WebAuthn API and nothing behind it: the passkey button
     // there opens a sheet asking for a phone or a security key, so it waits
     // underneath the code rather than leading with a dead end.
     passkeyDevice.platform = false;
-    const user = userEvent.setup();
     renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
 
     const buttons = screen
       .getAllByRole("button")
@@ -1085,11 +1175,9 @@ describe("the cold arrival", () => {
     expect(buttons).toEqual(["Email me a code", "Continue with a passkey"]);
   });
 
-  it("keeps the passkey first while the device is still answering", async () => {
+  it("keeps the passkey first while the device is still answering", () => {
     passkeyDevice.platform = null;
-    const user = userEvent.setup();
     renderWithIntl(<OnboardingFlow arrival="cold" group={null} />);
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
 
     const buttons = screen
       .getAllByRole("button")
@@ -1115,7 +1203,6 @@ describe("the cold arrival", () => {
         codeSignupAvailable={false}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
 
     expect(
       screen.queryByRole("link", { name: "Sign up with a password" }),
@@ -1124,14 +1211,15 @@ describe("the cold arrival", () => {
       screen.getByRole("button", { name: "Sign up with a password" }),
     );
 
-    // Still the Account step: the same bar, the same label, the same way back.
+    // Still the Account step: the same label, and the same doors under it.
     expect(
       screen.getByRole("heading", { name: "Your email, and a password" }),
     ).toBeInTheDocument();
+    expect(screen.getByText("Account")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sign in" })).toBeInTheDocument();
     expect(
-      screen.getByRole("progressbar", { name: "Account" }),
+      screen.getByRole("button", { name: "Start a group without an account" }),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Back" })).toBeInTheDocument();
     // One password, and the eye instead of a second one.
     expect(screen.queryByLabelText(/Confirm/)).toBeNull();
     expect(
@@ -1147,7 +1235,7 @@ describe("the cold arrival", () => {
     ).toBeInTheDocument();
   });
 
-  it("creates the account with a password and carries on to the name and the first group", async () => {
+  it("creates the account with a password, asking the name once, and opens the create sheet", async () => {
     const user = userEvent.setup();
     renderWithIntl(
       <OnboardingFlow
@@ -1156,15 +1244,18 @@ describe("the cold arrival", () => {
         codeSignupAvailable={false}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
+    // Typed above the address, before the password was chosen.
+    await user.type(
+      screen.getByRole("textbox", { name: "Your name" }),
+      "Ada Lovelace",
+    );
     await user.click(
       screen.getByRole("button", { name: "Sign up with a password" }),
     );
 
-    // A cold arrival has no name yet, and the account cannot exist without
-    // one, so this step asks for it.
-    await user.type(
-      screen.getByRole("textbox", { name: "Your name" }),
+    // The same field, holding what was typed into it: this step needs it
+    // for the account, and nothing after it asks again.
+    expect(screen.getByRole("textbox", { name: "Your name" })).toHaveValue(
       "Ada Lovelace",
     );
     await user.type(
@@ -1181,23 +1272,10 @@ describe("the cold arrival", () => {
         password: "analytical engine",
       }),
     );
-    // The next step of the same flow, holding the name just typed.
-    expect(
-      screen.getByRole("heading", { name: /Last thing/ }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("textbox", { name: "Your name" })).toHaveValue(
-      "Ada Lovelace",
-    );
-    await user.click(screen.getByRole("button", { name: "Continue" }));
-    expect(
-      screen.getByRole("button", { name: "Create your first group" }),
-    ).toBeInTheDocument();
-    expect(stepsTaken()).toEqual([
-      "welcome",
-      "identity",
-      "profile",
-      "firstGroup",
-    ]);
+    expect(screen.queryByRole("heading", { name: /Last thing/ })).toBeNull();
+    expect(profileActions.setDisplayNameAction).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/dashboard?new");
+    expect(stepsTaken()).toEqual(["identity", "signedUp", "left"]);
   });
 
   it("refuses a password everybody uses under the field, before anything is sent", async () => {
@@ -1209,7 +1287,6 @@ describe("the cold arrival", () => {
         codeSignupAvailable={false}
       />,
     );
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
     await user.click(
       screen.getByRole("button", { name: "Sign up with a password" }),
     );
@@ -1233,8 +1310,7 @@ describe("the cold arrival", () => {
     );
   });
 
-  it("offers no code on an instance with no mail server", async () => {
-    const user = userEvent.setup();
+  it("offers no code on an instance with no mail server", () => {
     renderWithIntl(
       <OnboardingFlow
         arrival="cold"
@@ -1242,8 +1318,6 @@ describe("the cold arrival", () => {
         codeSignupAvailable={false}
       />,
     );
-
-    await user.click(screen.getByRole("button", { name: "Create an account" }));
 
     expect(
       screen.getByRole("button", { name: /Continue with a passkey/ }),

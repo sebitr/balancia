@@ -58,8 +58,11 @@ type Rule =
  *
  * The name is asked for here only when the flow does not know one yet, which
  * is the cold arrival: the account cannot be created without one, and
- * inventing a placeholder is what `users.name_chosen_at` exists to rule out. On
- * a link the group already has a name for this person, and it is used as is.
+ * inventing a placeholder is what `users.name_chosen_at` exists to rule out.
+ * It is the same field the passkey and code buttons sit under on that
+ * arrival, holding whatever was typed there, and nothing after this step asks
+ * again. On a link the group already has a name for this person, and it is
+ * used as is.
  */
 export function PasswordSignup({
   askName,
@@ -70,6 +73,7 @@ export function PasswordSignup({
   explainer,
   solution,
   onUsePasskey,
+  footer = null,
   onDone,
 }: {
   /** The flow knows no name yet, so this step asks for one. */
@@ -83,6 +87,12 @@ export function PasswordSignup({
   solution: () => Promise<SolvedProofOfWork | null>;
   /** Back to the passkey, where the browser can hold one. */
   onUsePasskey: (() => void) | null;
+  /**
+   * Anything the step offers besides an account — on a cold arrival, the way
+   * to sign in and the group without one. Where this is the whole of the step
+   * there is nowhere else for them to be.
+   */
+  footer?: React.ReactNode;
   onDone: (outcome: { claimedGroupId: string | null }) => void;
 }) {
   const t = useTranslations("onboarding.identity");
@@ -150,7 +160,7 @@ export function PasswordSignup({
        * the instance has no mail server, and only an instance with one asks
        * for the address to be confirmed. Said rather than assumed, so that an
        * instance reconfigured between the page and the tap does not land
-       * somebody on a profile screen with no session behind it.
+       * somebody past this step with no session behind it.
        */
       setError(t("checkEmail", { email: address }));
       return;
@@ -270,6 +280,7 @@ export function PasswordSignup({
             {t("usePasskeyInstead")}
           </Button>
         )}
+        {footer}
       </div>
     </form>
   );

@@ -20,7 +20,9 @@ this document is about reading what it already allows.
 Not visitors, not page views. A visitor who reads the homepage and leaves has
 told the project nothing it can act on; an account is somebody who decided.
 It is the `signup-completed` event: a reader who arrived at `/register` with no
-invitation and came out of the credential screen with an account.
+invitation and came out of the credential screen with an account, already
+named — `/register` opens on that screen, with the name above the address, and
+leaves straight for the dashboard's create-group sheet.
 
 Two neighbours are counted beside it, because they are the same decision made
 a different way:
