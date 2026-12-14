@@ -78,3 +78,43 @@ export const CODE_CHALLENGE_METHOD = "S256";
 
 /** What an application is called when it did not say. */
 export const UNNAMED_CLIENT = "Unnamed application";
+
+/**
+ * Client ID Metadata Documents: an application whose `client_id` is an HTTPS
+ * address, and whose name and redirect addresses are the JSON document found
+ * there. See `client-metadata.ts`.
+ */
+export const CLIENT_ID_URL_MAX_LENGTH = 512;
+
+/**
+ * The most of a client metadata document that is read. The draft recommends
+ * five kilobytes, and the ones Claude and ChatGPT publish are under one.
+ */
+export const CLIENT_METADATA_MAX_BYTES = 5 * 1024;
+
+/** From opening the connection to the last byte of the document. */
+export const CLIENT_METADATA_TIMEOUT_MS = 5_000;
+
+/**
+ * How long a fetched document is believed. The document's own `Cache-Control`
+ * decides between the floor and the ceiling; one that says nothing is held for
+ * the default. The floor is what keeps an authorization link that is opened a
+ * thousand times from becoming a thousand requests to somebody's server; the
+ * ceiling is how long a document its owner has changed can go on being read
+ * in its old form.
+ */
+export const CLIENT_METADATA_CACHE_FLOOR_SECONDS = 60;
+export const CLIENT_METADATA_CACHE_DEFAULT_SECONDS = 10 * 60;
+export const CLIENT_METADATA_CACHE_CEILING_SECONDS = 6 * 60 * 60;
+
+/**
+ * Past its lifetime, a document is still used for this long when fetching it
+ * again fails for a reason that is not the document's — a timeout, a 503. The
+ * draft asks that a valid document not be thrown away on a transient failure;
+ * a document that answers with a fault of its own (a 404, invalid JSON) is
+ * dropped at once.
+ */
+export const CLIENT_METADATA_STALE_SECONDS = 24 * 60 * 60;
+
+/** Documents held in memory at once, the least recently used dropped first. */
+export const CLIENT_METADATA_CACHE_ENTRIES = 256;

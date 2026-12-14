@@ -566,10 +566,14 @@ Two things to know before leaving it on:
   put behind a login or a firewall that blocks them. Editors and Claude Code on
   the same machine reach any address.
 - **What an allowed assistant reads leaves your server** and goes to whoever runs
-  that assistant. Balancia sends nothing anywhere because of this setting; the
-  one AI service it can call itself is a server-side receipt reader, when
-  [`RECEIPT_OCR_PROVIDER`](#receipt_ocr_provider) is set and a person chooses it
-  for a scan.
+  that assistant. Balancia sends none of your data anywhere because of this
+  setting; the one AI service it can call itself is a server-side receipt
+  reader, when [`RECEIPT_OCR_PROVIDER`](#receipt_ocr_provider) is set and a
+  person chooses it for a scan. The one request it does make is a `GET` of an
+  assistant's own client metadata document (at `claude.ai`, say) when the
+  assistant identifies itself that way, so the server needs outbound HTTPS to
+  those hosts — directly, not through a proxy. See
+  [AI assistants → For operators](ai-agents.md#for-operators).
 
 See [AI assistants](ai-agents.md) for what an assistant can and cannot do, and
 how the sign-in works.

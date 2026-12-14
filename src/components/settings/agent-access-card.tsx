@@ -94,6 +94,10 @@ export function AgentAccessCard({
                   </span>
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">
+                  {/* The host Balancia checked, for an application identified
+                      by a metadata document: what tells two connections that
+                      call themselves the same thing apart. */}
+                  {connection.clientHost && `${connection.clientHost} · `}
                   {t("connectedOn", { date: dates.at(connection.createdAt) })}
                   {" · "}
                   {/* The line that makes a forgotten connection visible: "not

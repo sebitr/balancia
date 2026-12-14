@@ -132,6 +132,47 @@ describe("the consent screen", () => {
     ).toBeInTheDocument();
   });
 
+  it("names the host it checked for an application with a metadata document, and still calls the name a claim", async () => {
+    await show({ clientName: "Claude", clientHost: "claude.ai" });
+
+    expect(
+      screen.getByText(
+        "Balancia checked that this application is published at claude.ai. The name above is still its own claim.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Balancia has not checked who it really is/),
+    ).toBeNull();
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("says how little the check is worth when the answer goes to an app on this computer", async () => {
+    await show({
+      clientName: "Some editor",
+      clientHost: "editor.example",
+      redirectUri: "http://127.0.0.1:33418/callback",
+    });
+
+    expect(
+      screen.getByText(/any app on it could have used that description/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Balancia checked that/)).toBeNull();
+  });
+
+  it("warns when a document on somebody else's host claims a famous name", async () => {
+    await show({
+      clientName: "Claude",
+      clientHost: "evil.example",
+      redirectUri: "https://claude.ai/api/mcp/auth_callback",
+    });
+
+    const warning = screen.getByRole("alert");
+    expect(warning).toHaveTextContent("This is not Claude’s address");
+    expect(warning).toHaveTextContent(
+      "it is published at evil.example, which does not belong to Claude",
+    );
+  });
+
   it("says where the answer will go, in the words of the kind of address it is", async () => {
     const web = await show();
     expect(web.container).toHaveTextContent("claude.ai");
@@ -241,6 +282,7 @@ describe("a connection that cannot go ahead", () => {
   it.each([
     ["unknownClient", "does not recognise the application"],
     ["badRedirect", "an address it had not registered"],
+    ["clientMetadata", "could not read the description"],
     ["tooMany", "as many connected applications as one account can hold"],
     ["notYourGroup", "is not one of yours"],
     ["expired", "has expired"],

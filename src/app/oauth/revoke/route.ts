@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { trackRoute } from "@/lib/metrics/http";
+import { findStoredClient } from "@/modules/agent-access/clients";
+import { isClientMetadataUrl } from "@/modules/agent-access/client-metadata";
 import { revokeByToken } from "@/modules/agent-access/grants";
 import { OAuthError } from "@/modules/agent-access/errors";
 import {
@@ -39,11 +41,20 @@ async function handle(request: Request): Promise<Response> {
       );
     }
     const token = required(params, "token");
-    const clientId = single(params, "client_id");
-    if (clientId !== undefined && !uuid.safeParse(clientId).success) {
+    const named = single(params, "client_id");
+    if (named !== undefined && isClientMetadataUrl(named)) {
+      // A metadata document's client goes by its address; its tokens belong to
+      // its row. Without a row it was never allowed and owns no token, so
+      // there is nothing to do — and, as for any token that is not real,
+      // nothing to say.
+      const client = await findStoredClient(named);
+      if (client !== null) await revokeByToken(token, client.id);
+      return oauthJson({});
+    }
+    if (named !== undefined && !uuid.safeParse(named).success) {
       throw new OAuthError("invalid_client", "Unknown client.");
     }
-    await revokeByToken(token, clientId);
+    await revokeByToken(token, named);
     return oauthJson({});
   } catch (error) {
     return oauthErrorResponse(error, "/oauth/revoke");

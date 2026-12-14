@@ -448,6 +448,11 @@ export async function revokeByToken(
 export interface AgentConnection {
   readonly id: string;
   readonly clientName: string;
+  /**
+   * The host serving the application's metadata document, for one identified
+   * by a document; null for a registered one.
+   */
+  readonly clientHost: string | null;
   readonly scope: TokenScope;
   readonly groupId: string | null;
   /** Null when the connection is not pinned, or its group has since gone. */
@@ -463,10 +468,11 @@ export async function listConnections(
 ): Promise<AgentConnection[]> {
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
-  return db
+  const rows = await db
     .select({
       id: agentGrants.id,
       clientName: agentClients.name,
+      metadataUrl: agentClients.metadataUrl,
       scope: agentGrants.scope,
       groupId: agentGrants.groupId,
       groupName: groups.name,
@@ -484,6 +490,18 @@ export async function listConnections(
       ),
     )
     .orderBy(desc(agentGrants.createdAt));
+  return rows.map(({ metadataUrl, ...row }) => ({
+    ...row,
+    clientHost: metadataUrl === null ? null : hostOf(metadataUrl),
+  }));
+}
+
+function hostOf(address: string): string | null {
+  try {
+    return new URL(address).host;
+  } catch {
+    return null;
+  }
 }
 
 /** Ends one connection, if it is this account's. */

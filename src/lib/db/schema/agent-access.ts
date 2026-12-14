@@ -38,7 +38,9 @@ import { groups } from "./groups";
  *
  * Registered by the application itself (RFC 7591), unauthenticated, so a row
  * here means nothing more than "somebody posted this name and these redirect
- * addresses". It confers no access. The consent screen shows the name and the
+ * addresses" — or, for an application that publishes a Client ID Metadata
+ * Document, "somebody allowed the application described at this address". It
+ * confers no access. The consent screen shows the name and the
  * address the answer will go to, and the person decides.
  *
  * Public clients only — there is no secret column. Every client Balancia talks
@@ -66,8 +68,23 @@ export const agentClients = pgTable(
      * after a week.
      */
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    /**
+     * For an application identified by a Client ID Metadata Document, the
+     * document's address — which is the `client_id` it uses. Null for a
+     * registered one, whose `client_id` is `id`.
+     *
+     * Such a row is written when a person first allows the application, not
+     * when it asks, and its name and redirect addresses are rewritten from the
+     * document each time somebody allows it again. It exists so that codes and
+     * grants have a client to belong to, as a registered one's do; what the
+     * application is allowed to do is still read from the document.
+     */
+    metadataUrl: text("metadata_url"),
   },
-  (table) => [index("agent_clients_created_idx").on(table.createdAt)],
+  (table) => [
+    index("agent_clients_created_idx").on(table.createdAt),
+    uniqueIndex("agent_clients_metadata_url_unique").on(table.metadataUrl),
+  ],
 );
 
 /**

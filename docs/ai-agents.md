@@ -206,6 +206,15 @@ For Claude and ChatGPT on the web to reach your instance:
 - `/mcp` is a normal request/response endpoint: no WebSocket, no long-lived
   stream, so it needs no special proxy configuration.
 
+Balancia makes one outbound request for this feature: when an assistant names
+itself by the address of its client metadata document (see _How it works_), the
+instance fetches that document over HTTPS, directly — not through an
+`HTTPS_PROXY`, which would resolve the name itself and undo the check on where
+the request goes. So the instance must be able to reach the assistant's own
+site (`claude.ai`, `chatgpt.com` and so on) on port 443. An instance that cannot
+will show "Balancia could not read the description the application published"
+when somebody connects one of those assistants.
+
 It adds four tables (`agent_clients`, `agent_codes`, `agent_grants`,
 `agent_refresh_history`) to the database and nothing to the file store. They are in the ordinary backup, so a
 restore brings back whatever was connected when the backup was taken — including
@@ -230,6 +239,8 @@ limited per application and registration per address.
     │ ───────────────────────────────▶│                              │
     │  POST /oauth/register           │                              │
     │ ───────────────────────────────▶│  (a name and an address)     │
+    │   — or, instead, nothing: its client_id is the HTTPS address   │
+    │     of its metadata document, which Balancia fetches          │
     │  open /oauth/authorize?…  ─────────────────────────────────────▶ sign in,
     │                                 │ ◀──────────────────────────── read, Allow
     │  redirect to the registered address with ?code=…               │
@@ -252,12 +263,40 @@ limited per application and registration per address.
 | `POST /oauth/token`                       | RFC 6749 | A code or a refresh token in, a pair of tokens out                                   |
 | `POST /oauth/revoke`                      | RFC 7009 | An application says it is finished                                                   |
 
+An application identifies itself in one of two ways. It can register
+(`POST /oauth/register`) and get a UUID as its `client_id`. Or — what MCP
+clients now prefer, and what `client_id_metadata_document_supported: true` in the
+discovery document offers — its `client_id` is an HTTPS address, such as
+`https://claude.ai/oauth/mcp-oauth-client-metadata`, where it publishes a small
+JSON document with its name and redirect addresses (a Client ID Metadata
+Document). Balancia fetches that document when the authorization link is
+opened, and the host it came from is the one thing about the application it has
+checked: the consent screen names it, and Settings lists the connection under
+it.
+
 What the sign-in guarantees, and where each is enforced:
 
 - **PKCE (S256) on every request.** A code is useless without the verifier whose
   hash was sent before the person was; `plain` is not offered. `pkce.ts`.
+- **A metadata document is fetched as though the address were hostile.**
+  `https` only, written in canonical form, a domain name rather than an IP
+  address, the default port, a path and no query, fragment or credentials; never
+  this server itself. The name is resolved and every address it answers with is
+  judged — private, loopback, link-local, CGNAT, multicast and unspecified
+  ranges, the IPv4 ones carried inside IPv6, and cloud metadata services are all
+  refused — by the socket's own lookup, so a name that answers differently a
+  moment later cannot redirect the connection. No redirects are followed, the
+  whole fetch has five seconds, and the body is cut off past five kilobytes.
+  The document's `client_id` must equal its address exactly, its redirect
+  addresses are held to the registration rules, and it must not ask for a
+  client secret or any token endpoint method but `none`. It is cached for what
+  its `Cache-Control` says, between a minute and six hours, so a changed
+  document takes effect at the next fetch after that; a failed or invalid one
+  is never cached. Fetching is rate limited per address of whoever opened the
+  link. `client-metadata.ts`, `client-metadata-fetch.ts`, and the guard in
+  `src/lib/security/outbound-guard.ts`, which cloud backup shares.
 - **Exact redirect addresses.** The address a code is sent to must be one the
-  application registered, character for character — except that a local
+  application registered (or its document lists), character for character — except that a local
   application's port may vary (RFC 8252). A request with an address that does not
   match never redirects anywhere: it ends on a page that says so. `redirect-uri.ts`,
   `authorization.ts`.
@@ -285,10 +324,36 @@ What the sign-in guarantees, and where each is enforced:
   the account that matters is the one already signed in.
 - **Registration is dynamic (RFC 7591) and unauthenticated**, because a connector
   added by address has never met this instance. The consent screen therefore says
-  that the name is the application's own claim. Client ID Metadata Documents, the
-  specification's newer way, would need an outbound fetch of a stranger's URL and
-  the SSRF care that goes with it; they are not implemented, and Claude and ChatGPT
-  fall back to registration when a server does not offer them.
+  that the name is the application's own claim.
+- **Client ID Metadata Documents are accepted too, and registration stays.** The
+  specification's newer way lets an application be identified by an address it
+  controls, which is worth something registration cannot give: the host is
+  checked, so "published at claude.ai" is a fact while "Claude" is still a
+  claim. It was first left out because it means fetching a stranger's URL, and it
+  was added once that fetch could be made safe — resolved and judged by the
+  socket's own lookup, so DNS rebinding has nothing to swap, with the same
+  address rules cloud backup already had, now shared. Registration is kept for
+  every client that only registers.
+- **A document's client gets a row only when somebody allows it.** Codes and
+  grants belong to a row in `agent_clients`, so a document's client is kept as
+  one, keyed by its address, its name and redirect addresses rewritten from the
+  document each time it is allowed. Opening an authorization link writes
+  nothing, and the sweeps of unused registrations never see these rows. The
+  token and revocation endpoints look the address up in the table and never
+  fetch: an application nobody has allowed has no code or token to present.
+- **The document is cached in memory, not in the database.** Per process,
+  bounded, least recently used first. A restart costs one request per client; a
+  table would be one more thing a stranger could fill.
+- **Public clients only, for documents as for registrations.** A document that
+  asks for `private_key_jwt` or a client secret is refused with that said, rather
+  than accepted and then failed at the token endpoint.
+- **What the check is worth depends on where the answer goes.** A document on
+  claude.ai whose redirect address is claude.ai means the answer goes back to
+  whoever runs claude.ai. One whose redirect address is on the person's own
+  computer can be presented by any program on that computer, so the screen says
+  that instead of naming the host as checked. A document on a host that is not
+  Claude's or ChatGPT's and calls itself one of them is warned about in red, as
+  a registration sending its answer elsewhere is.
 - **A request Balancia cannot use is explained, not redirected.** RFC 6749 sends
   the error to the application's address by itself. With open registration that
   address is whatever its registrant typed, so doing it would make Balancia an
@@ -330,6 +395,7 @@ What the sign-in guarantees, and where each is enforced:
 | `src/app/oauth/`, `src/app/(auth)/oauth/`                          | The endpoints and the consent screen                                         |
 | `src/app/well-known/oauth-*`                                       | The two discovery documents, mapped by `next.config.ts`                      |
 | `src/modules/agent-access/`                                        | Everything the authorization server decides, and the grants                  |
+| `src/lib/security/outbound-guard.ts`                               | Where Balancia may connect: shared with cloud backup                         |
 | `src/components/agent-access/`, `…/settings/agent-access-card.tsx` | The consent screen and the Settings card                                     |
 | `tests/integration/agent-access*.test.ts`                          | The flow, and every door, against a real database                            |
 
@@ -347,6 +413,12 @@ What the sign-in guarantees, and where each is enforced:
   application registered, then waited more than a week before sending the person
   here, or the instance's database was restored from before it registered. Start the
   connection again from the assistant.
+- **The consent screen says Balancia could not read the application's
+  description** — the application named itself by the address of a metadata
+  document, and the document could not be fetched or was not one Balancia
+  accepts: the instance cannot reach that host on port 443, the document
+  redirected, was not JSON, or asked for a client secret. The server log says
+  which. If it is a matter of reaching the host, see _For operators_.
 - **An assistant stopped working** — look in Settings. A connection that is gone was
   disconnected, or ended by a change of password or of address; one that is
   there but "not used yet" never got as far as asking. Disconnect and connect again.
