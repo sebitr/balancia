@@ -362,6 +362,26 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   letter or a digit for one of its own included — while sending the answer
   somewhere that is not that vendor's own address is told so, in red, above the
   buttons.
+- **Views drawn by an assistant's app are sandboxed, and member text in them
+  stays text.** The two MCP Apps views (`src/app/mcp/apps/`) are fixed HTML
+  documents served as `ui://` resources through the same gate as a tool call;
+  the entry card only to a credential that may write. The host frames them
+  under a policy built from what the resource declares, and they declare no
+  origin, so a view may not fetch, connect, load anything or frame anything.
+  Each document carries a stricter policy of its own as well, which forbids
+  everything but the one inline script and one inline style it ships, named
+  by their SHA-256 — no `'unsafe-inline'`. A view draws only from the tool result
+  the host hands it, believes a message only from the window that framed it,
+  and sets every name, description and note with `textContent`; no `innerHTML`
+  exists in either script, a test fails if one appears, and another runs the
+  shipped script against names like `<img src=x onerror=…>` and checks that
+  they come out as those characters and nothing runs. So even text that did
+  become markup could not run a script or load an image. A view's one way to
+  act is the Undo on the entry card: it asks the host to call
+  `balancia_delete_entry` for that entry, only when the host says it proxies
+  tool calls, and that call reaches the server as any other — scope, permission
+  checks and the person's confirmation included. The view holds no credential.
+  What it tells the model afterwards names ids, never member-typed text.
 - **It can be switched off** with `AGENT_ACCESS=false`, which makes every route
   answer `404`.
 

@@ -88,6 +88,31 @@ currency there too (`"63.90 EUR"`), and the `untrustedText` label is part of
 every schema. The schemas are in `src/app/mcp/outputs.ts`; the SDK refuses to
 send a result that does not match its own.
 
+### Views, where the assistant can draw them
+
+Some assistants can draw a small page beside a tool's answer: the MCP Apps
+extension (`io.modelcontextprotocol/ui`). The extension's own documentation
+lists ChatGPT, Claude, VS Code, Goose, Postman, MCPJam, mcp-use and the Alpic
+Playground as hosts that support it; which versions of each do, and whether
+on every platform, varies, and none has been tried against this server yet.
+Balancia offers two:
+
+- **Group balances**, beside `balancia_get_group`: every member's balance in
+  each currency, with its sign, its word ("gets back", "owes", "settled up") and
+  its colour, the account's own row marked _you_, and the repayments that would
+  settle each currency said as sentences — "Ben pays you", "You pay Marta".
+- **The entry**, beside `balancia_add_expense` and `balancia_record_repayment`:
+  the group, the amount, who paid and who shares it. Where the assistant's app
+  lets a view call a tool, it has an **Undo** button, which asks the app to call
+  `balancia_delete_entry` for that entry — the same call, through the same
+  checks and the same question, as if the assistant had made it.
+
+A view shows only what the tool already returned to the assistant. It fetches
+nothing, loads nothing from anywhere, and has no way to change anything except
+by asking the assistant's app to call a tool. An assistant that does not draw
+views gets exactly the answers it always did. A read-only connection can be
+shown the balances, never the entry card.
+
 Everything an assistant does is done _as you_, in the groups you are in, with
 the permissions you have there. A member who may not edit other people's
 expenses cannot make an assistant do it. The activity log records it under your name, and says it was done through an AI
@@ -336,8 +361,40 @@ What the sign-in guarantees, and where each is enforced:
   identical writes race the duplicate check.
 - **Public clients only.** There is no secret to keep on a phone or in a vendor's
   cloud; PKCE binds a code to the application that asked.
-- **Tools only.** No MCP resources or prompts, no sampling. Every client supports
-  tools, and the tool list is the part with the safety properties above.
+- **Tools, and views for the hosts that draw them.** No sampling. Every client
+  supports tools, and the tool list is the part with the safety properties
+  above. The only resources are the two MCP Apps views (`src/app/mcp/apps/`),
+  and they add no way in: each is a fixed HTML document with nothing about any
+  account in it, listed and read through the same gate as a tool call, and the
+  entry card only to a credential that may write. A tool links to its view in
+  its `_meta` (`ui.resourceUri`, and the deprecated flat `ui/resourceUri` that
+  older hosts still read); the result itself is unchanged, and the view draws
+  from the `structuredContent` every client already gets.
+- **A view is offered where the extension is.** The 2026-07-28 revision uses an
+  extension only when both sides declare it, so the server lists
+  `io.modelcontextprotocol/ui` in its capabilities, and a 2026 client that does
+  not list it with the `text/html;profile=mcp-app` type gets a `tools/list`
+  without the links and a `resources/list` without the views. A 2025-era client
+  declared its capabilities once, at `initialize`, on a request this stateless
+  server has forgotten, so it is given the links: they are metadata a client
+  that does not know them ignores, and withholding them would cost every 2025
+  host that does draw views. That is the owner's call to reverse, and it is one
+  line (`hostDrawsViews`).
+- **The views are written by hand, not bundled.** The extension's SDK
+  (`@modelcontextprotocol/ext-apps`) offers an `App` class for the page, which
+  would need a bundler step for every view; the exchange a view here needs —
+  initialise, receive the result, follow the theme, report its size, ask for
+  one tool call — is two hundred lines of script, kept as a string, built into the
+  page when the module loads, and run as it ships in `views.test.ts`. The
+  server side needs nothing but the MCP SDK already here.
+- **A view looks like the app, with no stylesheet to load.** The colours are
+  the literals in `globals.css`, held to them by a test; the money colours are
+  never derived and never the accent; the accent is the default one (plum),
+  painting only the _you_ pill, because a view cannot know which the reader
+  chose. Light or dark is the host's when it says, the system's when not.
+  Instrument Sans is named and never fetched: embedding it would multiply the
+  page several times over, so a reader without it installed gets the system
+  face.
 - **The person confirms a change, not the model.** Before the four tools that
   change something write, a client of the 2026-07-28 revision that declares form
   elicitation is answered `input_required` with a question and a `requestState`,
@@ -391,6 +448,7 @@ What the sign-in guarantees, and where each is enforced:
 | Path                                                               | Is                                                                                                             |
 | ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
 | `src/app/mcp/`                                                     | `/mcp`: the gate (`route.ts`), the tools (`read-tools.ts`, `write-tools.ts`), asking the person (`confirm.ts`) |
+| `src/app/mcp/apps/`                                                | The MCP Apps views: registration (`register.ts`), the pages (`html.ts`), their scripts and their colours       |
 | `src/app/oauth/`, `src/app/(auth)/oauth/`                          | The endpoints and the consent screen                                                                           |
 | `src/app/well-known/oauth-*`                                       | The two discovery documents, mapped by `next.config.ts`                                                        |
 | `src/modules/agent-access/`                                        | Everything the authorization server decides, and the grants                                                    |
