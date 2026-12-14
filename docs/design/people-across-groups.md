@@ -8,7 +8,7 @@ line below and give every frame a code (A1, B3 …) for this page to cite.
 
 Design: https://claude.ai/artifact/5qPnYsgKeWQqhrZ2tUWbwt (private; ask the
 owner to share it). Five boards, A to E, 29 frames; codes as in §4. Drawn
-2026-12-14, not yet approved: the open questions are in §8.
+2026-12-14, approved the same day with the answers in §8.
 
 Prompts for the design agent and the implementation agents:
 `people-across-groups-agents.md`, beside this page.
@@ -152,8 +152,16 @@ change that. `docs/notifications.md` gains the C3 notification in step 3.
 
 ## 8. Open questions from the drawing
 
-Each was drawn the first way; the owner's answer goes beside it, and the
-implementation agents are given the answers.
+Each was drawn the first way. **Answered by the owner on 2026-12-14:** the
+first way for every question except 1 and 7, which go the other way:
+
+- **1 →** removing a group from the device is a toast with Undo alone, no
+  confirm sheet; the link still works, so nothing is lost.
+- **7 →** the request shows the group's name and who sent it, and the balance
+  only after Accept: a request sent to the wrong account must not show another
+  group's money.
+
+Where a board still shows the first way on 1 or 7, this section wins.
 
 1. **A3, removing a group from this device:** a confirm sheet, then a toast
    with Undo — or the toast with Undo alone.
