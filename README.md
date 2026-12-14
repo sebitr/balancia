@@ -46,7 +46,7 @@
 
 <p align="center">
   <a href="https://sebitr.github.io/balancia/">
-    <img src="./docs/assets/balancia-film-cover.jpg" alt="Play the 29-second Balancia film following three friends splitting expenses in Lisbon" width="900">
+    <img src="./docs/assets/balancia-film-cover.jpg" alt="Play the 52-second Balancia film: three friends in Lisbon add a bill, split it, ask an AI assistant to record another, and settle up" width="900">
   </a>
 </p>
 
