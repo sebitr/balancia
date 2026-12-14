@@ -86,6 +86,8 @@ export interface RecordActivityInput {
   readonly actorUserId?: string | null;
   readonly actorParticipantId?: string | null;
   readonly actorLabel?: string | null;
+  /** The change came through an AI assistant on `/mcp`. */
+  readonly viaAssistant?: boolean;
 }
 
 /**
@@ -107,6 +109,7 @@ export async function recordActivity(
     actorUserId: input.actorUserId ?? null,
     actorParticipantId: input.actorParticipantId ?? null,
     actorLabel: input.actorLabel ?? null,
+    viaAssistant: input.viaAssistant === true,
     /*
      * The clock, not the transaction. `now()` — the column's default — is the
      * moment the transaction began, so everything one transaction wrote carried
@@ -125,6 +128,7 @@ export function activityActorFrom(access: GroupAccess): {
   actorUserId: string | null;
   actorParticipantId: string | null;
   actorLabel: string;
+  viaAssistant?: true;
 } {
   if (access.actor.kind === "guest") {
     return {
@@ -139,6 +143,7 @@ export function activityActorFrom(access: GroupAccess): {
     actorUserId: access.actor.userId,
     actorParticipantId: access.participantId,
     actorLabel: access.actor.name,
+    ...(access.actor.viaAssistant ? { viaAssistant: true as const } : {}),
   };
 }
 
@@ -158,6 +163,12 @@ export interface ActivityEntry {
    * that row is gone.
    */
   readonly actorParticipantId: string | null;
+  /**
+   * Set when an AI assistant made the change through `/mcp`, for the account
+   * the event names. Absent otherwise, so an entry built by hand — in a test,
+   * or for a client older than the column — reads as the person's own.
+   */
+  readonly viaAssistant?: true;
   readonly createdAt: Date;
   /**
    * The event this one stands in for, when the two were one act.
@@ -171,7 +182,8 @@ export interface ActivityEntry {
   readonly replaces?: ReplacedEntry;
 }
 
-type EventRow = Omit<ActivityEntry, "replaces"> & {
+type EventRow = Omit<ActivityEntry, "replaces" | "viaAssistant"> & {
+  readonly viaAssistant: boolean;
   readonly actorUserId: string | null;
 };
 
@@ -291,6 +303,7 @@ export async function listGroupActivity(
       actorType: activityEvents.actorType,
       actorUserId: activityEvents.actorUserId,
       actorParticipantId: activityEvents.actorParticipantId,
+      viaAssistant: activityEvents.viaAssistant,
       createdAt: activityEvents.createdAt,
     })
     .from(activityEvents)
@@ -318,6 +331,7 @@ export async function listGroupActivity(
     actorLabel: row.actorLabel,
     actorType: row.actorType,
     actorParticipantId: row.actorParticipantId,
+    ...(row.viaAssistant ? { viaAssistant: true as const } : {}),
     createdAt: row.createdAt,
   });
 

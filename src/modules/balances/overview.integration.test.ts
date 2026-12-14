@@ -368,3 +368,85 @@ describe("loadPositionsAmong", () => {
     );
   });
 });
+
+describe("loadHomeOverview, limited to one group", () => {
+  it("gives that group the position the full load gives it, and reads no other ledger", async () => {
+    const actor = await createTestUser({ name: "Amélie" });
+    const owing = await groupWhereOwing(actor, "Flatshare", ["Mika"], "4000");
+    await groupWhereOwed(actor, "Trip", ["Jonas"], "9000");
+    const archived = await groupWhereOwing(actor, "Old", ["Ravi"], "500");
+    await setGroupArchived(archived.access, true);
+
+    const full = await loadHomeOverview(actor.userId);
+
+    const pool = getPool();
+    const original = pool.query;
+    const ledgerParameters: unknown[] = [];
+    pool.query = ((...args: Parameters<typeof original>) => {
+      const [first, second] = args as unknown[];
+      const text =
+        typeof first === "string" ? first : (first as { text: string }).text;
+      if (text.includes('"expense_payers"')) {
+        ledgerParameters.push(
+          ...(Array.isArray(second)
+            ? second
+            : ((first as { values?: unknown[] }).values ?? [])),
+        );
+      }
+      return original.apply(pool, args);
+    }) as typeof pool.query;
+
+    let pinned: Awaited<ReturnType<typeof loadHomeOverview>>;
+    try {
+      pinned = await loadHomeOverview(actor.userId, {
+        onlyGroupId: owing.created.id,
+      });
+    } finally {
+      pool.query = original;
+    }
+
+    // Guards the guard: the pinned group's ledger was read, and seen read.
+    expect(ledgerParameters).toContain(owing.created.id);
+    expect(ledgerParameters).toHaveLength(1);
+
+    const fullPosition = full.buckets.needsYou.find(
+      (p) => p.group.id === owing.created.id,
+    );
+    expect(pinned.buckets.needsYou).toHaveLength(1);
+    expect(pinned.buckets.needsYou[0]).toEqual(fullPosition);
+    expect(pinned.buckets.youAreOwed).toHaveLength(0);
+    expect(pinned.buckets.settled).toHaveLength(0);
+    expect(pinned.buckets.archived).toHaveLength(0);
+    expect(pinned.groupCount).toBe(1);
+  });
+
+  it("still lists the pinned group as archived, unread, when it is one", async () => {
+    const actor = await createTestUser({ name: "Amélie" });
+    await groupWhereOwing(actor, "Flatshare", ["Mika"], "4000");
+    const archived = await groupWhereOwing(actor, "Old", ["Ravi"], "500");
+    await setGroupArchived(archived.access, true);
+
+    const pinned = await loadHomeOverview(actor.userId, {
+      onlyGroupId: archived.created.id,
+    });
+
+    expect(pinned.buckets.archived.map((p) => p.group.id)).toEqual([
+      archived.created.id,
+    ]);
+    expect(pinned.buckets.needsYou).toHaveLength(0);
+  });
+
+  it("returns nothing for a group the user is not in", async () => {
+    const actor = await createTestUser({ name: "Amélie" });
+    const stranger = await createTestUser({ name: "Zed" });
+    const theirs = await groupWhereOwing(stranger, "Theirs", ["Mika"], "100");
+    await groupWhereOwing(actor, "Mine", ["Mika"], "4000");
+
+    const pinned = await loadHomeOverview(actor.userId, {
+      onlyGroupId: theirs.created.id,
+    });
+
+    expect(pinned.groupCount).toBe(0);
+    expect(pinned.buckets.needsYou).toHaveLength(0);
+  });
+});
