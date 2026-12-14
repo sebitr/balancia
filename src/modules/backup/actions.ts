@@ -11,6 +11,7 @@ import {
   type RateLimitBucket,
 } from "@/lib/security/rate-limit";
 import { setPendingConnection } from "@/app/api/backup/oauth/cookie";
+import { MAX_RECIPIENT_LENGTH } from "./age";
 import { beginConnection } from "./begin";
 import { BackupError, type BackupErrorCode } from "./errors";
 import { RETENTION_MODES } from "./naming";
@@ -119,7 +120,10 @@ export async function saveRecoveryKeyAction(
 ): Promise<ActionResult<BackupOutcome<{ fingerprint: string }>>> {
   const { user, refusal } = await requireUser();
   if (!user) return refusal;
-  if (typeof recipient !== "string" || recipient.length > 500) {
+  if (
+    typeof recipient !== "string" ||
+    recipient.length > MAX_RECIPIENT_LENGTH
+  ) {
     return malformed();
   }
 

@@ -24,7 +24,10 @@ and wants a copy in a place the server cannot lose.
    printout) and retype its last six characters to prove they did. Only the
    _public_ half is sent to the server. Someone who would rather not trust a key
    made by JavaScript this server serves can make one with `age-keygen` and paste
-   only its public `age1…` line (_Use a key I already have_).
+   only its public `age1…` line (_Use a key I already have_). Both kinds of
+   key are taken: the classic one (`age1…`, 62 characters) and the
+   post-quantum one (`age1pq1…`, about 2,000) that `age-keygen` makes by default
+   from age 1.4 — see [keys from `age-keygen`](#keys-from-age-keygen).
 2. **Where to back up.** Google Drive, Dropbox or OneDrive are connected through
    the provider's own sign-in page, with an _app_ (a client ID and secret) that
    is the owner's own, or, if whoever runs the server registered one for
@@ -392,8 +395,35 @@ age --decrypt --identity recovery-key.txt balancia-backup-3f2a9c1b7d4e-20261009T
   | gunzip > backup.json
 ```
 
-`recovery-key.txt` is the file holding the `AGE-SECRET-KEY-1…` line. `backup.json`
-has a `groups` array; each element is a group exactly as Export writes it.
+`recovery-key.txt` is the file holding the `AGE-SECRET-KEY-1…` line (or
+`AGE-SECRET-KEY-PQ-1…`, for a post-quantum key). `backup.json` has a `groups`
+array; each element is a group exactly as Export writes it.
+
+From age 1.4, opening a file made to a classic key — which includes every key
+made in the browser — prints `age: warning: the encrypted file could be
+decrypted by a future quantum computer` and then decrypts it anyway. It is a
+warning, not a failure: the output is complete.
+
+### Keys from `age-keygen`
+
+The key an owner makes themselves is whichever kind their `age` makes. Up to
+1.2 that is a classic pair, `age1…` and `AGE-SECRET-KEY-1…`. Version 1.3 added
+post-quantum pairs (ML-KEM-768 with X25519) behind `age-keygen -pq`, and from
+1.4 a plain `age-keygen` makes one: `age1pq1…`, a single line of about 2,000
+characters, and `AGE-SECRET-KEY-PQ-1…`.
+
+Balancia takes both, encrypts to both, and the restore screen opens both. Paste
+the public line whole: it is long, and a box that shows only the start of it is
+still holding all of it.
+
+A post-quantum key protects the backups against somebody who stores them now
+and has a quantum computer later. Its one cost: the day Balancia is gone,
+opening the files needs `age` 1.3 or newer. To make a classic
+key with age 1.4 instead, for an older `age` on the machine that will restore:
+
+```bash
+age-keygen -pq=false -o recovery-key.txt
+```
 
 ## Running it (operators)
 

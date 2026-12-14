@@ -12,7 +12,9 @@
  * anyone for a passphrase. So the key is a pair: the *recipient* (`age1…`,
  * public) lives in the database and lets the worker encrypt; the *identity*
  * (`AGE-SECRET-KEY-1…`, private) is made in the owner's browser, shown once,
- * and never sent anywhere. Whoever holds the server and the cloud account
+ * and never sent anywhere. An owner may bring their own pair from `age-keygen`
+ * instead, which since age 1.4 is post-quantum (`age1pq1…` and
+ * `AGE-SECRET-KEY-PQ-1…`); every function here takes both kinds. Whoever holds the server and the cloud account
  * still cannot read a single backup, which is the whole claim of the feature.
  *
  * `age` rather than something of our own because the format is small,
@@ -40,6 +42,18 @@ const age = (): Promise<Age> => (loaded ??= import("age-encryption"));
 const ACCEPTED_RECIPIENTS = ["age1pq1", "age1"] as const;
 
 /**
+ * The longest recipient this feature will take, in characters.
+ *
+ * An X25519 recipient is 62. A post-quantum one (`age1pq1…`, ML-KEM-768 plus
+ * X25519) is 1,959, and it is what `age-keygen` makes by default from age 1.4
+ * on — so somebody who follows the docs and makes their own key brings one of
+ * those. The server action refused anything over 500 until that was noticed,
+ * and the owner saw only "could not be saved". Twice the longest kind there is,
+ * so the next one has room, and still a bound on what a request may carry.
+ */
+export const MAX_RECIPIENT_LENGTH = 4096;
+
+/**
  * A recipient string this feature accepts, normalised — or null.
  *
  * Parsed by the library (`addRecipient` decodes the Bech32 and checks its
@@ -51,6 +65,7 @@ const ACCEPTED_RECIPIENTS = ["age1pq1", "age1"] as const;
  */
 export async function parseRecipient(value: string): Promise<string | null> {
   const recipient = value.trim();
+  if (recipient.length > MAX_RECIPIENT_LENGTH) return null;
   if (!ACCEPTED_RECIPIENTS.some((prefix) => recipient.startsWith(prefix))) {
     return null;
   }
