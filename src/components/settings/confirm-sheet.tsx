@@ -40,6 +40,7 @@ export function ConfirmSheet({
   cancelLabel,
   onConfirm,
   destructive = false,
+  confirmDisabled = false,
   children,
 }: {
   open?: boolean;
@@ -52,6 +53,8 @@ export function ConfirmSheet({
   /** May be async; the sheet stays put and busy until it settles. */
   onConfirm: () => unknown;
   destructive?: boolean;
+  /** Held off while the question cannot be answered yet, or not answered yes. */
+  confirmDisabled?: boolean;
   /** Extra content between the body and the buttons — a confirmation field. */
   children?: ReactNode;
 }) {
@@ -108,7 +111,7 @@ export function ConfirmSheet({
             </AlertDialogPrimitive.Cancel>
             <Button
               variant={destructive ? "destructive" : "default"}
-              disabled={busy}
+              disabled={busy || confirmDisabled}
               onClick={() => void confirm()}
               className="h-11 rounded-[14px] text-sm font-semibold"
             >

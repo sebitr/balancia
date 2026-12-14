@@ -654,6 +654,32 @@ describe("the group's own lines", () => {
     );
   });
 
+  it("says what a restored group was made from, and as of when", () => {
+    const restored = event("group.created", {
+      name: "Lisbon (9 Oct 2026)",
+      restoredFrom: { name: "Lisbon", asOf: "2026-10-09" },
+    });
+
+    // With the reader's own notation for the day, when the caller has it.
+    expect(
+      line(restored, { ...reader(NINA), day: (plain) => `<${plain}>` }),
+    ).toBe("made this group from “Lisbon” as it was on <2026-10-09>");
+    // Without, the day written out in the screen's language.
+    expect(line(restored, reader(NINA))).toBe(
+      "made this group from “Lisbon” as it was on 9 October 2026",
+    );
+    expect(line(restored, reader(NINA, "fr"), "fr")).toBe(
+      "a créé ce groupe à partir de «\u00a0Lisbon\u00a0» tel qu’il était le 9 octobre 2026",
+    );
+    // A restore whose source is unreadable is still the group's creation.
+    expect(
+      line(
+        event("group.created", { name: "Lisbon", restoredFrom: "nonsense" }),
+        reader(NINA),
+      ),
+    ).toBe("created the group “Lisbon”");
+  });
+
   it("says a rename as one, and a change of zone as one", () => {
     expect(
       line(

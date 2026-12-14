@@ -75,6 +75,7 @@ export async function ActivityFeed({
     ...people,
     locale: numberLocale,
     language: await getLocale(),
+    day: (plain: string) => dates.plain(plain),
   };
 
   if (entries.length === 0) {

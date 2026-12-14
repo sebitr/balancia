@@ -6,6 +6,11 @@ import { createRecoveryKey, encryptTo } from "@/modules/backup/age";
 import { renderWithIntl } from "../../../../tests/helpers/intl";
 import { RestoreScreen, type RestoreDestination } from "./restore-screen";
 
+const push = vi.hoisted(() => vi.fn());
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push, refresh: vi.fn(), replace: vi.fn() }),
+}));
+
 /**
  * The day the server is gone, or the key is all that is left.
  *
@@ -199,13 +204,15 @@ describe("opening a backup from a file", () => {
     const flat = screen.getByText("Flat").closest("li") as HTMLElement;
     expect(within(flat).getByText("2 entries")).toBeInTheDocument();
 
-    // The way back in is the group's own Import. Nothing here makes a group.
+    // Each group can come back as a new group beside the original, and
+    // nothing is made until that is pressed and confirmed.
     expect(
-      screen.getByText(/create a group, then use Import in its settings/),
+      screen.getByText(/Restoring makes a new group beside the original/),
     ).toBeInTheDocument();
     expect(
-      screen.queryByRole("button", { name: /Import into a new group/ }),
-    ).not.toBeInTheDocument();
+      within(lisbon).getByRole("button", { name: "Restore as a new group" }),
+    ).toBeInTheDocument();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 
   it("downloads a group as the JSON it was exported as", async () => {
@@ -952,6 +959,67 @@ describe("the recovery key stays in the page", () => {
     // out: the field is masked, and the key is not in the page's text.
     expect(keyField()).toHaveAttribute("type", "password");
     expect(document.body.textContent).not.toContain(identity.slice(-12));
+  });
+
+  it("is not in what Restore as a new group posts, which is the group alone", async () => {
+    const people = {
+      ...group("Flat"),
+      group: {
+        id: "id-Flat",
+        name: "Flat",
+        currencyMode: "separate",
+      },
+      participants: [
+        { id: "p1", displayName: "Ada", role: "owner" },
+        { id: "p2", displayName: "Ben", role: "member" },
+      ],
+    };
+    const { identity, bytes } = await backup([people]);
+    fetchMock.mockImplementation(async (_input, init) => {
+      const body = JSON.parse(String(init?.body)) as { preview: boolean };
+      return body.preview
+        ? json({
+            ok: true,
+            receipts: { total: 0, available: 0 },
+            recurring: 0,
+            recurringSkipped: 0,
+          })
+        : json({ ok: true, groupId: "new-group" }, { status: 201 });
+    });
+    const user = renderScreen();
+
+    await chooseFile(user, asFile(bytes));
+    enterKey(identity);
+    await user.click(openButton());
+    await foundHeading("1 group in this backup");
+    await user.click(
+      screen.getByRole("button", { name: "Restore as a new group" }),
+    );
+    const sheet = await screen.findByRole("alertdialog");
+    await waitFor(() =>
+      expect(
+        within(sheet).getByRole("button", { name: "Restore as a new group" }),
+      ).toBeEnabled(),
+    );
+    await user.click(
+      within(sheet).getByRole("button", { name: "Restore as a new group" }),
+    );
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/groups/new-group"));
+    const calls = fetchMock.mock.calls;
+    expect(calls.map(([url]) => String(url))).toEqual([
+      "/api/backup/restore",
+      "/api/backup/restore",
+    ]);
+    for (const [, init] of calls) {
+      const body = String(init?.body);
+      expect(body).not.toContain(identity.slice(-12));
+      expect(JSON.parse(body).group).toEqual(people);
+    }
+    expect(JSON.parse(String(calls[1]?.[1]?.body))).toMatchObject({
+      preview: false,
+      you: "p1",
+    });
   });
 
   it("says so beside the field, and describes the field by it", () => {

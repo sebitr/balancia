@@ -67,6 +67,44 @@ describe("openBackup", () => {
     );
   });
 
+  it("says who is in each group, and what a restore would have to carry", async () => {
+    const { identity, recipient } = await createRecoveryKey();
+    const file = await backup(recipient, [
+      {
+        ...group("Lisbon trip"),
+        participants: [
+          { id: "p1", displayName: "Ada", role: "owner", removedAt: null },
+          {
+            id: "p2",
+            displayName: "Ben",
+            role: "member",
+            removedAt: "2026-10-01T00:00:00.000Z",
+          },
+          { id: "p3" },
+        ],
+        expenses: [
+          { id: "e1", attachments: [{ id: "r1" }, { id: "r2" }] },
+          // A file from before receipts were listed only counts them.
+          { id: "e2", attachmentCount: 1 },
+          { id: "e3" },
+        ],
+        recurringExpenses: [{ id: "x1" }],
+      },
+    ]);
+
+    const [opened] = (await openBackup(file, identity)).groups;
+
+    expect(opened?.exportedAt).toBe("2026-10-09T03:30:00.000Z");
+    // Only places it can name; the server checks the choice against the
+    // whole file again.
+    expect(opened?.people).toEqual([
+      { id: "p1", displayName: "Ada", role: "owner", removed: false },
+      { id: "p2", displayName: "Ben", role: "member", removed: true },
+    ]);
+    expect(opened?.receiptCount).toBe(3);
+    expect(opened?.recurringCount).toBe(1);
+  });
+
   it("names the files so that no two collide, and none is odd", async () => {
     const { identity, recipient } = await createRecoveryKey();
     const file = await backup(recipient, [
