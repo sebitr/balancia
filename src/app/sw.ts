@@ -4,6 +4,7 @@ import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { applicationServerKey } from "@/lib/push/application-server-key";
 import { PAGES_CACHE } from "@/lib/offline/forget";
 import { saveSharedPayload } from "@/lib/offline/shared";
+import { isSignedOutPage } from "@/lib/pwa/signed-out-pages";
 
 /**
  * Balancia service worker.
@@ -17,6 +18,10 @@ import { saveSharedPayload } from "@/lib/offline/shared";
  *    cached copy exists only so a brief drop-out does not blank the screen.
  *    Because those copies are somebody's balances, signing out deletes the
  *    cache that holds them — from the page, not from here; see `forget.ts`.
+ *  - Pages whose answer depends on who is signed in — the homepage, the
+ *    comparison pages, /register, /sign-in — are NetworkOnly. Cached under the
+ *    page cache, the signed-out version was served to a signed-in reader
+ *    whenever the server took over five seconds; see `signed-out-pages.ts`.
  *  - Authentication endpoints (/api/auth/**) are NEVER cached. A cached session
  *    response is a security problem, not a performance win.
  *  - Mutations (anything not GET) are never cached or replayed by the worker,
@@ -167,6 +172,13 @@ const serwist = new Serwist({
         url.pathname === "/favicon.ico" ||
         url.pathname === "/manifest.webmanifest",
       handler: new CacheFirst({ cacheName: "balancia-assets" }),
+    },
+    {
+      // Signed-out screens: never kept, so never served to somebody who has
+      // since signed in. The offline fallback below still answers a failure.
+      matcher: ({ request, url }) =>
+        request.mode === "navigate" && isSignedOutPage(url.pathname),
+      handler: new NetworkOnly(),
     },
     {
       // Financial views: network first, cache only as a stop-gap.
