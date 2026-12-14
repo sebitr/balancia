@@ -1,6 +1,6 @@
 # Merge somebody into an existing guest when they accept an invite — `briefs/entry-friction.md` idea 7's second half. Match on name, ask, never merge silently: merging two people's balances by mistake is unrecoverable in a way nothing else in this app is
 
-Branch: `docs/merge-two-places`
+Branch: `feat/merge-two-places`
 
 See: `docs/design/people-across-groups.md` (§10, board F)
 
@@ -12,6 +12,3 @@ needs the account holder's press, and an owner's too only when the merge
 has a conflict (a shared expense or a payment between the two places). What makes it safe is that
 nobody else's balance moves by a cent, which the server checks before it
 writes, and that a record of the merge lets Undo put it back for 30 days.
-
-The branch above holds the brief and the boards. Building it is
-`feat/merge-two-places`, which moves this line to its own name.
