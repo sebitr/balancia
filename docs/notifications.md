@@ -18,6 +18,7 @@ are two surfaces, and only one of them needs configuring:
 | An import finishes                          | The person who started it                       |
 | Somebody picks you from a group you share   | You: a request to take a seat, Accept/Not me    |
 | You answer such a request with Not me       | Whoever sent it, if they are still in the group |
+| An owner makes a copy of an earlier version | Each member of the group still in it: a request |
 
 Three rules apply to all of them:
 
@@ -77,6 +78,16 @@ you", and Accept and Not me do what they do above. The guest keeps their
 personal link until Accept, which retires it with every session spent from it;
 Not me leaves it working. Withdrawing the request, from the toast's Undo or
 the row, takes only the request.
+
+An owner who makes a copy of an earlier version of a group (frame S5 of
+[design/group-snapshots.md](design/group-snapshots.md)) sends the same request
+to every member of the original who is still in it and holds a place in the
+version: "Ada made a copy of Ski trip as on 3 March. Take your place as Ben?"
+It is the D2 request — `existing_seat`, with the original's name and the day
+in `guest_invitations.copy_of` and in the payload — so Accept links the
+account to its place in the copy and Not me leaves the name and tells the
+owner, as above. One difference: these are pushed at once, not by the sweep.
+The copy has no Undo on the owner's screen, so there is nothing to wait for.
 
 Four things set these two apart from every other row:
 

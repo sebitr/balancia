@@ -486,6 +486,32 @@ The long form, and what it does not protect against, is
 - **API keys reach none of it** (`/api/backup/*` is `account` in
   `src/modules/api-tokens/scope.ts`).
 
+### Earlier versions of groups
+
+Unlike a cloud backup, these are kept by this server and readable by it. What
+it keeps, and for how long, is a claim about code, so here it is plainly:
+
+- **What**: a group's export as it stood at the end of a day it changed —
+  entries, splits, repayments, recurring expenses, balances, names, and the
+  description of each receipt (never its contents). **Every e-mail address is
+  removed** before the version is written. No account ids beyond those the
+  export already carries for its own places are added; a copy finds who to ask
+  from today's members, never from the version.
+- **How long**: the newest of each of the last 30 days and of each of the last
+  12 months, in the group's own timezone, and the newest whatever its age.
+  Nothing is kept for longer, and there is no yearly tier. Deleting a group
+  deletes its versions in the same statement (`ON DELETE CASCADE`).
+- **Where**: the `group_snapshots` table, gzipped JSON. So a database dump
+  carries them, and anyone who can read the database can read them. They are
+  not encrypted at rest beyond whatever the database's storage is.
+- **Who**: members and owners can read a version of their group; guests cannot,
+  as they cannot export it. Only an owner can make a copy. API keys and AI
+  assistants reach none of it.
+- **Off**: an instance administrator can stop new versions under
+  Administration. What is already kept stays readable and is pruned by the same
+  tiers until only the newest of each group is left; an operator who wants them
+  gone at once deletes the rows (`DELETE FROM group_snapshots`).
+
 ### Authorization
 
 Every group-scoped read and mutation goes through one function,
