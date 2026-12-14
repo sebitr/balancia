@@ -58,6 +58,17 @@ export interface UserActor {
    * is a fact about who is asking, and the actor is where such facts travel.
    */
   readonly viaApiToken?: true;
+  /**
+   * True when this actor is an AI assistant acting for the account through
+   * `/mcp`, with an OAuth grant or an API key used there.
+   *
+   * Set only by `actorOf` in `modules/agent-access/principal.ts`: the REST API
+   * (`apiActor`) is a different road, a script the owner wrote, and does not
+   * set it. It rides the actor so that every write that already derives its
+   * activity event and its notification from the access context says it
+   * without each call site having to remember.
+   */
+  readonly viaAssistant?: true;
 }
 
 export interface GuestActor {

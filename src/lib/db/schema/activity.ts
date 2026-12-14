@@ -1,4 +1,5 @@
 import {
+  boolean,
   index,
   jsonb,
   pgEnum,
@@ -70,6 +71,19 @@ export const activityEvents = pgTable(
     ),
     /** Display name captured at write time, so history survives renames. */
     actorLabel: text("actor_label"),
+    /**
+     * True when the change came in through `/mcp` — an AI assistant acting
+     * with an account holder's grant or API key — and not from the account
+     * holder's own hands.
+     *
+     * A column and not an `actor_type` value, on purpose: the actor is still
+     * the account holder (the row's `actor_user_id`, their seat, their name),
+     * which is what every join, permission and "you did this" line is keyed
+     * on. This is a fact about the *road*, kept beside the actor and not in
+     * place of it. It carries no client name: a registered client names itself,
+     * and a line printing that name would be printing a claim anybody can make.
+     */
+    viaAssistant: boolean("via_assistant").notNull().default(false),
     action: activityActionEnum("action").notNull(),
     entityType: text("entity_type").notNull(),
     entityId: uuid("entity_id"),

@@ -117,6 +117,10 @@ export function actorOf(principal: Principal): UserActor {
     email: principal.email,
     name: principal.name,
     viaApiToken: true,
+    // Every credential `/mcp` accepts is an assistant at the other end, an
+    // API key pasted into Claude Code or Cursor as much as a grant. The REST
+    // API's `apiActor` does not set this: that is the owner's own script.
+    viaAssistant: true,
     ...(principal.groupId === null ? {} : { tokenGroupId: principal.groupId }),
   };
 }
