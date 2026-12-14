@@ -18,22 +18,32 @@ import { destination, GROUPS, NOW, run } from "./fixtures";
  * manual run that failed.
  */
 
-const { update, runNow, remove, estimate, toastSuccess, toastError, router } =
-  vi.hoisted(() => ({
-    update: vi.fn(),
-    runNow: vi.fn(),
-    remove: vi.fn(),
-    estimate: vi.fn(),
-    toastSuccess: vi.fn(),
-    toastError: vi.fn(),
-    router: { push: vi.fn(), refresh: vi.fn() },
-  }));
+const {
+  update,
+  runNow,
+  remove,
+  estimate,
+  preview,
+  toastSuccess,
+  toastError,
+  router,
+} = vi.hoisted(() => ({
+  update: vi.fn(),
+  runNow: vi.fn(),
+  remove: vi.fn(),
+  estimate: vi.fn(),
+  preview: vi.fn(),
+  toastSuccess: vi.fn(),
+  toastError: vi.fn(),
+  router: { push: vi.fn(), refresh: vi.fn() },
+}));
 
 vi.mock("@/modules/backup/actions", () => ({
   updateDestinationAction: update,
   runBackupNowAction: runNow,
   removeDestinationAction: remove,
   estimateReceiptsAction: estimate,
+  previewCountRetentionAction: preview,
 }));
 vi.mock("sonner", () => ({
   toast: { success: toastSuccess, error: toastError },
@@ -90,6 +100,9 @@ beforeEach(() => {
   estimate
     .mockReset()
     .mockResolvedValue({ ok: true, data: { count: 12, bytes: 38_000_000 } });
+  preview
+    .mockReset()
+    .mockResolvedValue({ ok: true, data: { ok: true, value: { count: 23 } } });
   toastSuccess.mockReset();
   toastError.mockReset();
   router.push.mockReset();
@@ -912,6 +925,176 @@ describe("the two questions Manage asks", () => {
 
     await waitFor(() => expect(toastError).toHaveBeenCalled());
     expect(router.refresh).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * "Keep": the tiers, or a number. The tiers keep everything the number keeps
+ * and more, so turning them on deletes nothing and is saved in silence like
+ * every other control. Going from the tiers to a number deletes at the next
+ * backup, and pressing the chip again would not bring those files back, so
+ * that direction asks first and says how many go.
+ */
+describe("keeping by day, month and year", () => {
+  const TIERS = "By day, month and year";
+
+  async function openManage(retention: "count" | "tiered") {
+    const view = renderCard({ destination: destination({ retention }) });
+    await view.user.click(screen.getByRole("button", { name: "Manage" }));
+    return view;
+  }
+
+  it("is offered beside the numbers to a destination that keeps a count", async () => {
+    await openManage("count");
+
+    expect(screen.getByRole("button", { name: TIERS })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(screen.getByRole("button", { name: "10" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(factOf("Schedule")).toBe("Daily · keeps the last 10");
+  });
+
+  it("turns on as it is pressed, in silence, and asks nothing", async () => {
+    const { user } = await openManage("count");
+
+    await user.click(screen.getByRole("button", { name: TIERS }));
+
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("d1", { retention: "tiered" }),
+    );
+    expect(screen.getByRole("button", { name: TIERS })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByRole("button", { name: "10" })).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    expect(factOf("Schedule")).toBe("Daily · by day, month and year");
+    expect(
+      screen.getByText(
+        "One backup a day for a month, one a month for a year and one a year for good, and always the newest 10. Yearly backups stay until you delete them. Receipts are never removed.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("alertdialog")).toBeNull();
+    expect(preview).not.toHaveBeenCalled();
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("asks before turning off, naming how many of this destination's backups would go", async () => {
+    const { user } = await openManage("tiered");
+
+    await user.click(screen.getByRole("button", { name: "20" }));
+
+    const sheet = await screen.findByRole("alertdialog");
+    expect(
+      within(sheet).getByText("Keep only the newest 20?"),
+    ).toBeInTheDocument();
+    expect(
+      await within(sheet).findByText(
+        "The 23 older backups in Google Drive will be deleted at the next backup. Receipts are never deleted.",
+      ),
+    ).toBeInTheDocument();
+    // Counted for the number pressed, not the one stored.
+    expect(preview).toHaveBeenCalledWith("d1", 20);
+    expect(update).not.toHaveBeenCalled();
+
+    await user.click(
+      within(sheet).getByRole("button", { name: "Keep the newest 20" }),
+    );
+
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("d1", {
+        keepLast: 20,
+        retention: "count",
+      }),
+    );
+    expect(factOf("Schedule")).toBe("Daily · keeps the last 20");
+    expect(screen.getByRole("button", { name: "20" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    // The sheet was the question; once answered, nothing more is said.
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("keeps the tiers when the person says so, and writes nothing", async () => {
+    const { user } = await openManage("tiered");
+    await user.click(screen.getByRole("button", { name: "10" }));
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Keep by day, month and year",
+      }),
+    );
+
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+    expect(update).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: TIERS })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+  });
+
+  it("will not be answered before the count is in", async () => {
+    preview.mockReturnValue(new Promise(() => {}));
+    const { user } = await openManage("tiered");
+
+    await user.click(screen.getByRole("button", { name: "10" }));
+
+    const sheet = await screen.findByRole("alertdialog");
+    expect(
+      within(sheet).getByText("Counting the backups in Google Drive…"),
+    ).toBeInTheDocument();
+    expect(
+      within(sheet).getByRole("button", { name: "Keep the newest 10" }),
+    ).toBeDisabled();
+  });
+
+  it("still asks, without a number, when the cloud cannot be listed", async () => {
+    preview.mockResolvedValue({
+      ok: true,
+      data: { ok: false, code: "unreachable", detail: "" },
+    });
+    const { user } = await openManage("tiered");
+
+    await user.click(screen.getByRole("button", { name: "10" }));
+
+    const sheet = await screen.findByRole("alertdialog");
+    expect(
+      await within(sheet).findByText(
+        "Every backup in Google Drive older than the newest 10 will be deleted at the next backup. Receipts are never deleted.",
+      ),
+    ).toBeInTheDocument();
+
+    await user.click(
+      within(sheet).getByRole("button", { name: "Keep the newest 10" }),
+    );
+
+    // The number did not change, so only the rule is written.
+    await waitFor(() =>
+      expect(update).toHaveBeenCalledWith("d1", { retention: "count" }),
+    );
+  });
+
+  it("says when nothing would go", async () => {
+    preview.mockResolvedValue({
+      ok: true,
+      data: { ok: true, value: { count: 0 } },
+    });
+    const { user } = await openManage("tiered");
+
+    await user.click(screen.getByRole("button", { name: "30" }));
+
+    expect(
+      await screen.findByText(
+        "Nothing in Google Drive is older than those yet, so nothing is deleted. Receipts are never deleted.",
+      ),
+    ).toBeInTheDocument();
   });
 });
 

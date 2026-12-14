@@ -23,6 +23,7 @@ const DESTINATION = {
   provider: "dropbox",
   frequency: "weekly",
   keepLast: 20,
+  retention: "count",
   excludedGroupIds: ["g2"],
   includeReceipts: true,
 } as const;
@@ -204,6 +205,7 @@ describe("somebody who already has a destination", () => {
       provider: "dropbox",
       frequency: "weekly",
       keepLast: 20,
+      retention: "count",
       excludedGroupIds: ["g2"],
       includeReceipts: true,
     });

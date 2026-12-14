@@ -5,6 +5,7 @@ import {
   type BackupProvider,
   type S3Preset,
 } from "@/modules/backup/providers";
+import type { RetentionMode } from "@/modules/backup/naming";
 import type { Frequency } from "@/modules/backup/schedule";
 import type { SetupGroup, SetupReplaced } from "./types";
 
@@ -79,6 +80,8 @@ export type TestState =
 export interface Choices {
   frequency: Frequency;
   keepLast: number;
+  /** New destinations start tiered; a replacement starts from the one it replaces. */
+  retention: RetentionMode;
   /** Ids of the owned groups that are not ticked. */
   excludedGroupIds: string[];
   includeReceipts: boolean;
@@ -135,6 +138,7 @@ export function choicesFrom(
     return {
       frequency: "daily",
       keepLast: DEFAULT_KEEP,
+      retention: "tiered",
       excludedGroupIds: [],
       includeReceipts: false,
     };
@@ -143,6 +147,7 @@ export function choicesFrom(
   return {
     frequency: replace.frequency,
     keepLast: replace.keepLast,
+    retention: replace.retention,
     // A group that is no longer theirs is not one they can untick.
     excludedGroupIds: replace.excludedGroupIds.filter((id) => owned.has(id)),
     includeReceipts: replace.includeReceipts,

@@ -164,10 +164,14 @@ export function DestinationCard({
           <Fact label={t("overview.last")}>{last}</Fact>
           <Fact label={t("overview.next")}>{next}</Fact>
           <Fact label={t("overview.scheduleLabel")}>
-            {t("overview.scheduleValue", {
-              schedule: t(`schedule.${draft.frequency}`),
-              count: draft.keepLast,
-            })}
+            {draft.retention === "tiered"
+              ? t("overview.scheduleValueTiered", {
+                  schedule: t(`schedule.${draft.frequency}`),
+                })
+              : t("overview.scheduleValue", {
+                  schedule: t(`schedule.${draft.frequency}`),
+                  count: draft.keepLast,
+                })}
           </Fact>
           {receiptsFact && (
             <Fact label={t("overview.receipts")} className="lg:col-span-3">

@@ -47,6 +47,7 @@ const DROPBOX = {
   provider: "dropbox",
   frequency: "weekly",
   keepLast: 20,
+  retention: "count",
   excludedGroupIds: [],
   includeReceipts: false,
 } as const;

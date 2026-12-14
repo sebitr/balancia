@@ -4542,6 +4542,8 @@
       "scheduleTitle": "Fréquence",
       "keepLabel": "Sauvegardes à garder",
       "keepHelp": "Les plus anciennes sont supprimées de ton cloud. Les reçus ne sont jamais supprimés.",
+      "keepTiered": "Par jour, mois et année",
+      "keepTieredHelp": "Une sauvegarde par jour pendant un mois, une par mois pendant un an et une par an pour de bon, et dans tous les cas les {count} dernières. Les sauvegardes annuelles restent jusqu’à ce que tu les supprimes. Les reçus ne sont jamais supprimés.",
       "receiptsTitle": "Sauvegarder aussi les reçus",
       "receiptsOff": "Désactivé par défaut.",
       "receiptsBig": "Les reçus sont plus volumineux que tes données. Ils peuvent consommer ton espace de stockage cloud et ta bande passante.",
@@ -4570,6 +4572,7 @@
       "receiptsDone": "Tous envoyés",
       "nextBlocked": "En attente de ta reconnexion",
       "scheduleValue": "{schedule} · garde les {count} dernières",
+      "scheduleValueTiered": "{schedule} · par jour, mois et année",
       "groups": "{count, plural, one {# groupe} other {# groupes}}",
       "auto": "Sauvegardes automatiques",
       "autoDaily": "Se lancent toutes seules chaque jour.",
@@ -4694,6 +4697,14 @@
       "newTitle": "Crée une nouvelle clé de récupération",
       "cardTitle": "Ta nouvelle clé de récupération",
       "newIntro": "Les sauvegardes à venir seront verrouillées avec cette clé. Les anciennes ont toujours besoin de l’ancienne."
+    },
+    "keepCount": {
+      "title": "Ne garder que les {keep} dernières ?",
+      "body": "{count, plural, =0 {Rien dans {provider} n’est encore plus ancien : rien n’est supprimé.} one {La sauvegarde plus ancienne dans {provider} sera supprimée à la prochaine sauvegarde.} other {Les # sauvegardes plus anciennes dans {provider} seront supprimées à la prochaine sauvegarde.}} Les reçus ne sont jamais supprimés.",
+      "bodyUnknown": "Toutes les sauvegardes dans {provider} plus anciennes que les {keep} dernières seront supprimées à la prochaine sauvegarde. Les reçus ne sont jamais supprimés.",
+      "counting": "Décompte des sauvegardes dans {provider}…",
+      "confirm": "Garder les {keep} dernières",
+      "cancel": "Garder par jour, mois et année"
     },
     "admin": {
       "title": "Fournisseurs de sauvegarde cloud",
