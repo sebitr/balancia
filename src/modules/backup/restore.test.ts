@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync, gzipSync } from "node:zlib";
+import { generateHybridIdentity, identityToRecipient } from "age-encryption";
 import { describe, expect, it } from "vitest";
 import { createRecoveryKey, encryptTo } from "./age";
 import { openBackup, RestoreError } from "./restore";
@@ -169,6 +170,15 @@ describe("openBackup", () => {
     });
   });
 
+  it("opens a backup made to a post-quantum key, the kind age-keygen makes now", async () => {
+    const identity = await generateHybridIdentity();
+    const file = await backup(await identityToRecipient(identity), [
+      group("Flat"),
+    ]);
+
+    expect((await openBackup(file, identity)).groups[0]?.name).toBe("Flat");
+  });
+
   it("is a RestoreError, so a screen can tell it from a bug", async () => {
     const { identity } = await createRecoveryKey();
 
@@ -180,57 +190,126 @@ describe("openBackup", () => {
 
 const HAVE_AGE = spawnSync("age", ["--version"]).status === 0;
 
+/**
+ * Whether this `age` knows post-quantum keys. From 1.3 `age-keygen -pq` makes
+ * one, and from 1.4 it is what a plain `age-keygen` makes; before that the
+ * flag is unknown and the command fails. CI installs the distribution's age,
+ * which may well be older, so the post-quantum case runs where the command
+ * can make the key and is skipped, not failed, where it cannot.
+ */
+const HAVE_AGE_PQ =
+  HAVE_AGE &&
+  spawnSync("age-keygen", ["-pq"], { encoding: "utf8" }).stdout?.includes(
+    "AGE-SECRET-KEY-PQ-1",
+  ) === true;
+
+/**
+ * A key pair exactly as the docs tell an owner to make one, read the way a
+ * person reads it: the key off the last line, the public half off the
+ * `# public key:` comment above it. The identity's body is Bech32 after a
+ * `1`, so the pattern has to let `PQ-` through before it; it once stopped at
+ * the hyphen and took `AGE-SECRET-KEY-PQ` for the whole key.
+ */
+function keygen(kind: "default" | "pq" | "classic"): {
+  identity: string;
+  recipient: string;
+} {
+  const args =
+    kind === "pq"
+      ? ["-pq"]
+      : kind === "classic" && HAVE_AGE_PQ
+        ? ["-pq=false"]
+        : [];
+  const result = spawnSync("age-keygen", args, { encoding: "utf8" });
+  expect(result.status).toBe(0);
+  const identity = /AGE-SECRET-KEY-(?:PQ-)?1[A-Z0-9]+/.exec(result.stdout)?.[0];
+  const recipient = /# public key: (age1[a-z0-9]+)/.exec(result.stdout)?.[1];
+  expect(identity).toBeDefined();
+  expect(recipient).toBeDefined();
+  return { identity: identity ?? "", recipient: recipient ?? "" };
+}
+
+/**
+ * Runs `age --decrypt` on `file` with `identity`, and gunzips what comes out.
+ * Also hands back what age said on stderr: from 1.4 it warns, and still
+ * decrypts, when a file was made to a classic key.
+ */
+async function openWithAgeCommand(
+  file: Uint8Array,
+  identity: string,
+): Promise<{ groups: { group: { name: string } }[]; said: string }> {
+  const dir = await mkdtemp(join(tmpdir(), "balancia-age-"));
+  try {
+    await writeFile(join(dir, "key.txt"), `${identity}\n`, { mode: 0o600 });
+    await writeFile(join(dir, "backup.json.gz.age"), file);
+
+    const result = spawnSync(
+      "age",
+      [
+        "--decrypt",
+        "--identity",
+        join(dir, "key.txt"),
+        join(dir, "backup.json.gz.age"),
+      ],
+      { encoding: "buffer" },
+    );
+
+    expect(result.status).toBe(0);
+    const json = JSON.parse(gunzipSync(result.stdout).toString("utf8")) as {
+      groups: { group: { name: string } }[];
+    };
+    return { ...json, said: result.stderr.toString("utf8") };
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+}
+
 describe.skipIf(!HAVE_AGE)("the way out that does not need Balancia", () => {
   it("is opened by the age command and gunzip alone", async () => {
     const { identity, recipient } = await createRecoveryKey();
     const file = await backup(recipient, [group("Lisbon trip")]);
 
-    const dir = await mkdtemp(join(tmpdir(), "balancia-age-"));
-    try {
-      await writeFile(join(dir, "key.txt"), `${identity}\n`, { mode: 0o600 });
-      await writeFile(join(dir, "backup.json.gz.age"), file);
+    const json = await openWithAgeCommand(file, identity);
 
-      const result = spawnSync(
-        "age",
-        [
-          "--decrypt",
-          "--identity",
-          join(dir, "key.txt"),
-          join(dir, "backup.json.gz.age"),
-        ],
-        { encoding: "buffer" },
-      );
-
-      expect(result.status).toBe(0);
-      const json = JSON.parse(gunzipSync(result.stdout).toString("utf8")) as {
-        groups: { group: { name: string } }[];
-      };
-      expect(json.groups[0]?.group.name).toBe("Lisbon trip");
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    expect(json.groups[0]?.group.name).toBe("Lisbon trip");
   });
 
   it("encrypts to a recipient made by the age command, not only ours", async () => {
-    const dir = await mkdtemp(join(tmpdir(), "balancia-age-"));
-    try {
-      const keygen = spawnSync("age-keygen", { encoding: "utf8" });
-      const identity = /AGE-SECRET-KEY-[A-Z0-9]+/.exec(
-        keygen.stdout + keygen.stderr,
-      )?.[0];
-      const recipient = /age1[a-z0-9]+/.exec(
-        keygen.stderr + keygen.stdout,
-      )?.[0];
-      expect(identity).toBeDefined();
-      expect(recipient).toBeDefined();
+    // Whatever kind this age makes by default: post-quantum from 1.4.
+    const { identity, recipient } = keygen("default");
 
-      const file = await backup(recipient ?? "", [group("Flat")]);
+    const file = await backup(recipient, [group("Flat")]);
 
-      expect((await openBackup(file, identity ?? "")).groups[0]?.name).toBe(
-        "Flat",
-      );
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
+    expect((await openBackup(file, identity)).groups[0]?.name).toBe("Flat");
+    expect(
+      (await openWithAgeCommand(file, identity)).groups[0]?.group.name,
+    ).toBe("Flat");
   });
+
+  it("makes the classic key the docs offer for an older age", async () => {
+    const { identity, recipient } = keygen("classic");
+
+    expect(identity.startsWith("AGE-SECRET-KEY-1")).toBe(true);
+    const file = await backup(recipient, [group("Flat")]);
+    expect((await openBackup(file, identity)).groups[0]?.name).toBe("Flat");
+  });
+
+  it.skipIf(!HAVE_AGE_PQ)(
+    "takes a post-quantum key from age-keygen, both ways round",
+    async () => {
+      const { identity, recipient } = keygen("pq");
+      expect(identity.startsWith("AGE-SECRET-KEY-PQ-1")).toBe(true);
+      expect(recipient.startsWith("age1pq1")).toBe(true);
+
+      // Written by us, read by the restore screen and by the age command.
+      const file = await backup(recipient, [group("Lisbon trip")]);
+      expect((await openBackup(file, identity)).groups[0]?.name).toBe(
+        "Lisbon trip",
+      );
+      const opened = await openWithAgeCommand(file, identity);
+      expect(opened.groups[0]?.group.name).toBe("Lisbon trip");
+      // Nothing to warn about: this file is safe from a quantum computer.
+      expect(opened.said).not.toMatch(/quantum/i);
+    },
+  );
 });

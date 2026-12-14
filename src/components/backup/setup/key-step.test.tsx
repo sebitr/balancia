@@ -267,6 +267,23 @@ describe("KeyStep", () => {
       expect(saveKey).toHaveBeenCalledExactlyOnceWith(recipient);
     });
 
+    it("saves a post-quantum public key, the kind age-keygen makes from age 1.4", async () => {
+      // 1,959 characters on one line, which people paste rather than type.
+      const { generateHybridIdentity, identityToRecipient } =
+        await import("age-encryption");
+      const recipient = await identityToRecipient(
+        await generateHybridIdentity(),
+      );
+      const { user, onSaved } = await openOwn();
+
+      await user.click(screen.getByLabelText("Public key"));
+      await user.paste(recipient);
+      await user.click(screen.getByRole("button", { name: "Use this key" }));
+
+      await waitFor(() => expect(onSaved).toHaveBeenCalledOnce());
+      expect(saveKey).toHaveBeenCalledExactlyOnceWith(recipient);
+    });
+
     it("refuses what is not a public key without sending it anywhere", async () => {
       const { user, onSaved } = await openOwn();
 
