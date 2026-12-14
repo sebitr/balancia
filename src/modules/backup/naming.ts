@@ -170,6 +170,26 @@ export interface Ownership {
 }
 
 /**
+ * This destination's own backups, newest first: its tagged files, and the
+ * legacy ones its history proves it wrote. Nothing else is ever counted.
+ */
+function ownNewestFirst(
+  names: readonly string[],
+  owner: Ownership,
+): { name: string; at: number }[] {
+  const legacyOwned = owner.legacyOwned ?? new Set<string>();
+  const ours: { name: string; at: number }[] = [];
+  for (const name of new Set(names)) {
+    const parsed = parseBundle(name);
+    if (!parsed) continue;
+    const own =
+      parsed.tag === null ? legacyOwned.has(name) : parsed.tag === owner.tag;
+    if (own) ours.push({ name, at: parsed.takenAt.getTime() });
+  }
+  return ours.sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
+}
+
+/**
  * The backups beyond the newest `keepLast`, oldest first — the ones retention
  * may delete. Only this destination's own files are counted or offered: names
  * that are not ours, another destination's, and legacy files it cannot prove
@@ -182,18 +202,108 @@ export function selectExpired(
 ): string[] {
   if (!Number.isInteger(keepLast) || keepLast < 1) return [];
   if (!TAG.test(owner.tag)) return [];
-  const legacyOwned = owner.legacyOwned ?? new Set<string>();
-  const ours: { name: string; at: number }[] = [];
-  for (const name of new Set(names)) {
-    const parsed = parseBundle(name);
-    if (!parsed) continue;
-    const own =
-      parsed.tag === null ? legacyOwned.has(name) : parsed.tag === owner.tag;
-    if (own) ours.push({ name, at: parsed.takenAt.getTime() });
-  }
-  ours.sort((a, b) => b.at - a.at || (a.name < b.name ? 1 : -1));
-  return ours
+  return ownNewestFirst(names, owner)
     .slice(keepLast)
+    .reverse()
+    .map((entry) => entry.name);
+}
+
+/**
+ * How a destination decides what to keep.
+ *
+ * `count` keeps the newest `keepLast` and nothing else, which is how every
+ * destination worked until December 2026 and how those made before then still
+ * do until their owner switches. `tiered` keeps those same files and, on top
+ * of them, one a day for a month, one a month for a year and one a year for
+ * good.
+ */
+export const RETENTION_MODES = ["count", "tiered"] as const;
+export type RetentionMode = (typeof RETENTION_MODES)[number];
+
+/** How many days back the daily tier reaches, today included. */
+export const DAILY_TIER_DAYS = 30;
+/** How many months back the monthly tier reaches, this one included. */
+export const MONTHLY_TIER_MONTHS = 12;
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * The backups retention may delete under a destination's rule, oldest first.
+ *
+ * In `count` mode this is `selectExpired`, exactly. In `tiered` mode the files
+ * kept are the union of:
+ *
+ *  - the newest `keepLast`, which is the whole of the count rule, so that
+ *    switching tiers on can only ever keep more (the design's rule 4);
+ *  - for each of the last 30 days, the newest taken at or before that day's
+ *    end;
+ *  - for each of the last 12 months, the newest at or before the month's end;
+ *  - for every year, the newest at or before the year's end.
+ *
+ * Days, months and years are UTC. A backup's name is a UTC timestamp, and one
+ * backup holds every group its owner has, each with a timezone of its own, so
+ * no one of them could say where the backup's day ends; UTC is the only day
+ * the name itself can answer for.
+ *
+ * A tier names a day, not a file: "the end of 3 March" is the newest backup
+ * at or before it, even one written on 28 February because nothing changed in
+ * between. So a weekly destination, or a quiet month that wrote nothing, keeps
+ * the files it has and is not counted as short of any.
+ *
+ * Everything is chosen from this destination's own files, as `selectExpired`
+ * chooses: what is not one of ours, another destination's file in the same
+ * folder, a legacy file it cannot prove it wrote, and every receipt are never
+ * counted and never returned.
+ *
+ * A clock that has been set back leaves files named in the future. They are
+ * the newest by name, so the count keeps them, and they could crowd out the
+ * backup a run has just written under the corrected clock. So the newest file
+ * at or before `now` is kept as well, whatever else is: the copy a run has
+ * just made is never the one it deletes.
+ */
+export function selectPrunable(
+  names: readonly string[],
+  keepLast: number,
+  owner: Ownership,
+  mode: RetentionMode,
+  now: Date,
+): string[] {
+  if (mode === "count") return selectExpired(names, keepLast, owner);
+  if (!Number.isInteger(keepLast) || keepLast < 1) return [];
+  if (!TAG.test(owner.tag)) return [];
+  const today = now.getTime();
+  if (Number.isNaN(today)) return [];
+
+  const ours = ownNewestFirst(names, owner);
+  const keep = new Set(ours.slice(0, keepLast).map((entry) => entry.name));
+  // Newest first, so the first one before the end is the newest at or before it.
+  const keepNewestBefore = (end: number) => {
+    const found = ours.find((entry) => entry.at < end);
+    if (found) keep.add(found.name);
+  };
+
+  keepNewestBefore(today + 1);
+
+  const startOfToday = Math.floor(today / DAY_MS) * DAY_MS;
+  for (let back = 0; back < DAILY_TIER_DAYS; back += 1) {
+    keepNewestBefore(startOfToday - (back - 1) * DAY_MS);
+  }
+
+  const year = now.getUTCFullYear();
+  const month = now.getUTCMonth();
+  for (let back = 0; back < MONTHLY_TIER_MONTHS; back += 1) {
+    // Date.UTC carries a month past December, or before January, into the
+    // neighbouring year.
+    keepNewestBefore(Date.UTC(year, month - back + 1, 1));
+  }
+
+  const years = new Set(
+    ours.map((entry) => new Date(entry.at).getUTCFullYear()),
+  );
+  for (const each of years) keepNewestBefore(Date.UTC(each + 1, 0, 1));
+
+  return ours
+    .filter((entry) => !keep.has(entry.name))
     .reverse()
     .map((entry) => entry.name);
 }
