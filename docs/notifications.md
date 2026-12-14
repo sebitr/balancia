@@ -101,7 +101,10 @@ Four things set these two apart from every other row:
   run after that. The in-app card and badge are immediate.
 
 The native client's `/api/notifications` leaves both kinds out, list and
-unread count alike, until it has a screen with Accept and Not me on it.
+unread count alike, so an app that predates them cannot fail on a kind it does
+not know. The requests themselves reach it as `/api/seat-requests`, with Accept,
+Not me and its Undo beside it — see
+[mobile-api.md](mobile-api.md#requests-to-take-a-seat).
 
 ## The inbox
 

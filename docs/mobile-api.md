@@ -242,8 +242,9 @@ is off, which is the default.
 | GET    | `/api/groups/:groupId/stats`                             | `loadGroupStats`: all three windows, every currency and the all-time records in one read.                                                                                                                                                                                                                                         |
 | GET    | `/api/groups/:groupId/participants/:participantId/stats` | `loadMemberStats` for one member, removed people included.                                                                                                                                                                                                                                                                        |
 | GET    | `/api/groups/:groupId/settle-up`                         | `loadSettleUp`: the shortest set of transfers that clears the group, split into the reader's own and everybody else's, plus `payoutHints` — never for an API key.                                                                                                                                                                 |
-| GET    | `/api/notifications?limit&before`                        | The inbox plus `unread`. Users only. A request to take a seat (`invitation.received`) and its answer (`invitation.declined`) are left out of both until the app can show Accept and Not me; see [notifications.md](notifications.md#a-request-to-take-a-seat).                                                                    |
+| GET    | `/api/notifications?limit&before`                        | The inbox plus `unread`. Users only. A request to take a seat (`invitation.received`) and its answer (`invitation.declined`) are left out of both, so an app that does not know those kinds cannot choke on them: the requests themselves are `GET /api/seat-requests` — see [Requests to take a seat](#requests-to-take-a-seat). |
 | GET    | `/api/notifications/preferences`                         | Category switches plus `mutedGroupIds`.                                                                                                                                                                                                                                                                                           |
+| GET    | `/api/seat-requests`                                     | `{requests: [{id, groupName, seatName, inviterName, inviterHue, createdAt}]}`: the requests to take a seat waiting for the signed-in account, newest first. No money, no group id, no account id. Session only — see [Requests to take a seat](#requests-to-take-a-seat).                                                         |
 
 Every read that carries a `category` carries a `subcategory` beside it, which
 is null far more often than not: the second level is optional everywhere, and
@@ -418,6 +419,9 @@ null when nobody said, or on an expense.
 | PUT    | `/api/groups/:groupId/mute`                        | `{muted: boolean}` — per-user, needs an account                                                                                                                                                                                                                                                          |
 | POST   | `/api/notifications/read`                          | `{ids?: [uuid]}`; omit to mark all read                                                                                                                                                                                                                                                                  |
 | PUT    | `/api/notifications/preferences`                   | all five category booleans                                                                                                                                                                                                                                                                               |
+| POST   | `/api/seat-requests/:id/accept`                    | Accept → `{groupId, groupName, entryCount}`; the seat is the caller's. 410 `requestGone` for anything else                                                                                                                                                                                               |
+| POST   | `/api/seat-requests/:id/decline`                   | Not me → `{groupName, inviterName}`; the seat stays a plain name and whoever asked is told                                                                                                                                                                                                               |
+| DELETE | `/api/seat-requests/:id/decline`                   | undo for Not me → `{ok: true}`, while nothing has moved since                                                                                                                                                                                                                                            |
 | PATCH  | `/api/profile`                                     | `{name?, locale?, accentColor?: accent name, dateFormat?, numberFormat?, preferredCurrency?: code\|null, favoriteCurrencies?: [code]}` — any subset; `accentColor` is one of the seven names in `docs/appearance.md`, `"coral"` clears it                                                                |
 | GET    | `/api/profile/payouts`                             | the caller's own `{methods, address}` — how they want to be paid back; never anybody else's                                                                                                                                                                                                              |
 | PUT    | `/api/profile/payouts`                             | `{methods?: [{method, detail}], address?: {...}\|null}`; the whole ordered list, 422 `{method, reason}` on a rejected detail                                                                                                                                                                             |
@@ -910,6 +914,98 @@ Next's router skips dot-prefixed directories under `app/`; the claim is held to
 the real URL builders by `src/lib/apple-app-site-association.test.ts`, since a
 claim that drifts away from what is minted reports nothing anywhere.
 
+## Requests to take a seat
+
+An owner can add somebody they already share a group with by picking them, or
+ask an account to take a guest seat that is already there. Either way the seat
+exists at once — entries can name it straight away — and the account it is
+meant for gets a request. The seat becomes theirs only when they press
+**Accept**. **Not me** leaves it a plain name in the group and tells whoever
+asked. The web draws these as cards above the inbox; these routes are the same
+three answers for the app. The design is
+[design/people-across-groups.md](design/people-across-groups.md), and §8 and
+§9 hold the rulings they follow.
+
+| Method | Path                             | Answer                                                                   |
+| ------ | -------------------------------- | ------------------------------------------------------------------------ |
+| GET    | `/api/seat-requests`             | `{requests: [...]}`, newest first; an empty list when nothing is waiting |
+| POST   | `/api/seat-requests/:id/accept`  | `{groupId, groupName, entryCount}`                                       |
+| POST   | `/api/seat-requests/:id/decline` | `{groupName, inviterName}`                                               |
+| DELETE | `/api/seat-requests/:id/decline` | `{ok: true}` — the Undo for Not me                                       |
+
+A request in the list:
+
+```json
+{
+  "id": "6b1f2d4e-9a3c-4e5f-8b7a-0c1d2e3f4a5b",
+  "groupName": "Ski trip",
+  "seatName": "Blaise",
+  "inviterName": "Ada",
+  "inviterHue": 212,
+  "createdAt": "2026-12-14T09:12:44.000Z"
+}
+```
+
+`id` is the request's own id and what the three writes name; it is not an
+account id. `inviterName` is null once the account that asked has been
+deleted — show a word like "Someone" in its place, as the web does.
+`inviterHue` is the hue of that person's avatar on every other screen, worked
+out on the server from their account so the account id never has to travel.
+
+Three rules, and each is the web's:
+
+- **Only the account the request names can see it or answer it.** The list is
+  the signed-in account's own. Every write looks the request up _with_ that
+  account in the query, so an id belonging to somebody else finds nothing —
+  and is answered exactly as an id that was never minted. Sending a request is
+  not a way to answer it: the owner who asked gets the same refusal.
+- **No money before Accept.** The list carries the group's name, the seat's
+  name, who asked and when — no amounts, no balance, no currency, and not the
+  group's id: being asked into a group is not being in it. A request can reach
+  the wrong account, and a group's balances are not a stranger's to read.
+  Accept answers with the group's id, now the caller's to open, and
+  `entryCount`, how many entries already name the seat; the figures are on the
+  group's own screens.
+- **No other person's account id in any answer.** The inviter is a name and a
+  hue, in the list and in Not me's answer alike.
+
+**Refused to every API key**, at any scope: a request is a way into a group,
+answered on the account's own press. These routes read the session the app
+signed in with and do not look at `Authorization` at all, so a key alone is a 401. A guest has no account to be asked and gets the same 401.
+
+**Reading clears.** Listing also deletes the caller's `invitation.received`
+notifications whose request has gone by any road — withdrawn, the seat
+removed, a personal link made over it — exactly as opening the web inbox does.
+An answered request takes its own notification with it.
+
+**Undo, and how long to offer it.** `DELETE …/decline` puts the request back
+and deletes the inviter's `invitation.declined` notice, provided nothing has
+moved since: the seat still nobody's, the group open, no newer request made for
+the seat. The web offers it for eight seconds. The notice is pushed by the
+sweep two minutes after it is written, so an Undo inside that window means the
+inviter never hears of it; offer it for about as long as the web does.
+
+### When it will not answer
+
+| Status | `code`        | When                                                                                                              |
+| ------ | ------------- | ----------------------------------------------------------------------------------------------------------------- |
+| 410    | `requestGone` | The request is not waiting for this account: answered already, withdrawn, made for somebody else, or never minted |
+| 404    | —             | The path's id is not a UUID. Answered before any lookup, as on every other route                                  |
+| 401    | —             | Nobody is signed in, a guest, or only an API key                                                                  |
+
+The body of the 410 is `{error, code}`, the English sentence beside the code;
+branch on the code. On a 410, take the card away and read the list again.
+`requestGone` is one answer for four facts on purpose: telling "made for
+somebody else" from "never minted" would let an account probe for requests
+that are not its own. It is a 410 rather than a 404 because a 404 with no
+`code` is what tells the app a _group_ is out of reach, and a stale card is no
+reason to drop one.
+
+The table is `REQUEST_STATUS` in `src/app/api/mobile.ts`.
+`src/app/api/mobile.test.ts` reads `src/modules/join/requests.ts` for every
+code it throws and fails until each has a status there, so a new refusal
+cannot reach the app as an anonymous 500.
+
 ## API keys
 
 A key is what you give a piece of software instead of your account. It is
@@ -985,10 +1081,11 @@ directory and fails the build while the table and the filesystem disagree.
 | `/api/push/*`                    | Somebody's phones. Not a script's business.                         |
 | `/api/join/*`, `…/join-link`     | Handing out a standing way into a group.                            |
 | `/api/groups/:id/participants/*` | Who is in a group, and their invitations.                           |
+| `/api/seat-requests/*`           | A request to take a seat, answered on the account's own press.      |
 | `DELETE /api/groups/:id`         | Taking the group and everybody's history with it.                   |
 | `GET /api/groups/:id/export`     | The whole financial history in one request — see below.             |
 
-The first six are the account and the door: a key is a narrower thing than the
+The first seven are the account and the door: a key is a narrower thing than the
 account that minted it, so it must not be able to reach back and change who can
 get in — to the account or to a group.
 
