@@ -5,6 +5,7 @@ import {
   PROVIDERS,
   type BackupProvider,
 } from "@/modules/backup/providers";
+import type { RetentionMode } from "@/modules/backup/naming";
 import type { Frequency } from "@/modules/backup/schedule";
 import type { ProviderTile } from "@/modules/backup/view";
 import { OVERVIEW_PATH, setupUrl } from "./setup-url";
@@ -35,6 +36,7 @@ export interface SetupFacts {
     readonly provider: BackupProvider;
     readonly frequency: Frequency;
     readonly keepLast: number;
+    readonly retention: RetentionMode;
     readonly excludedGroupIds: readonly string[];
     readonly includeReceipts: boolean;
   }[];
@@ -105,6 +107,7 @@ function replacedFrom(
     provider: destination.provider,
     frequency: destination.frequency,
     keepLast: destination.keepLast,
+    retention: destination.retention,
     excludedGroupIds: destination.excludedGroupIds,
     includeReceipts: destination.includeReceipts,
   };

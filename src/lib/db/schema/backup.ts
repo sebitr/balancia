@@ -49,6 +49,21 @@ export const backupFrequencyEnum = pgEnum("backup_frequency", [
 ]);
 
 /**
+ * How a destination decides which of its backups to keep (`selectPrunable` in
+ * `src/modules/backup/naming.ts`). `count` keeps the newest `keep_last`;
+ * `tiered` keeps those and, on top, one a day for a month, one a month for a
+ * year and one a year for good.
+ *
+ * A destination made since December 2026 starts `tiered`. One made before
+ * kept its count when the column arrived, because that is the rule its owner
+ * chose, and is offered the switch.
+ */
+export const backupRetentionEnum = pgEnum("backup_retention", [
+  "count",
+  "tiered",
+]);
+
+/**
  * Whether the scheduler may use a destination.
  *
  * `needs_reconnect` is its own state rather than a failed run because the
@@ -113,8 +128,17 @@ export const backupDestinations = pgTable(
      */
     credentials: text("credentials").notNull(),
     frequency: backupFrequencyEnum("frequency").notNull().default("daily"),
-    /** How many backups to keep at the destination; older ones are deleted. */
+    /**
+     * How many backups to keep at the destination. Under `count` older ones
+     * are deleted; under `tiered` it is the floor the tiers add to, never
+     * fewer.
+     */
     keepLast: integer("keep_last").notNull().default(10),
+    /**
+     * Rows that existed when this arrived were filled in as `count` by the
+     * migration, and only the default for new rows is `tiered`.
+     */
+    retention: backupRetentionEnum("retention").notNull().default("tiered"),
     /** Groups the owner has left out. Everything else they own is backed up, new groups included. */
     excludedGroupIds: uuid("excluded_group_ids")
       .array()

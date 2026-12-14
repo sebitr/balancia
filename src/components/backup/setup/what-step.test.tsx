@@ -196,7 +196,7 @@ describe("WhatStep", () => {
   });
 
   describe("the schedule", () => {
-    it("starts on daily and keeping ten", () => {
+    it("starts on daily, keeping by day, month and year", () => {
       renderWhat();
 
       expect(screen.getByRole("button", { name: "Daily" })).toHaveAttribute(
@@ -211,15 +211,23 @@ describe("WhatStep", () => {
         screen.getByRole("group", { name: "Backups to keep" }),
       );
       expect(keep.getAllByRole("button").map((b) => b.textContent)).toEqual([
+        "By day, month and year",
         "5",
         "10",
         "20",
         "30",
       ]);
-      expect(keep.getByRole("button", { name: "10" })).toHaveAttribute(
-        "aria-pressed",
-        "true",
-      );
+      // A new destination has nothing in it for any choice to delete, so it
+      // starts on the one that keeps the most.
+      expect(
+        keep.getByRole("button", { name: "By day, month and year" }),
+      ).toHaveAttribute("aria-pressed", "true");
+      for (const count of ["5", "10", "20", "30"]) {
+        expect(keep.getByRole("button", { name: count })).toHaveAttribute(
+          "aria-pressed",
+          "false",
+        );
+      }
     });
 
     it("moves with a press and stays moved", async () => {
@@ -244,15 +252,38 @@ describe("WhatStep", () => {
         "aria-pressed",
         "false",
       );
+      expect(
+        screen.getByRole("button", { name: "By day, month and year" }),
+      ).toHaveAttribute("aria-pressed", "false");
     });
 
-    it("says what happens to the older ones", () => {
+    it("says what the tiers keep, and how long", () => {
       renderWhat();
+      expect(
+        screen.getByText(
+          "One backup a day for a month, one a month for a year and one a year for good, and always the newest 10. Yearly backups stay until you delete them. Receipts are never removed.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("says what happens to the older ones once a number is chosen, and goes back to the tiers", async () => {
+      const { user } = renderWhat();
+
+      await user.click(screen.getByRole("button", { name: "20" }));
       expect(
         screen.getByText(
           "Older backups are removed from your cloud. Receipts are never removed.",
         ),
       ).toBeInTheDocument();
+
+      // Nothing exists yet for the step to delete, so it asks nothing.
+      await user.click(
+        screen.getByRole("button", { name: "By day, month and year" }),
+      );
+      expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "By day, month and year" }),
+      ).toHaveAttribute("aria-pressed", "true");
     });
   });
 
@@ -432,6 +463,7 @@ describe("WhatStep", () => {
         id: "p1",
         frequency: "daily",
         keepLast: 10,
+        retention: "tiered",
         excludedGroupIds: [],
         includeReceipts: false,
       });
@@ -453,6 +485,7 @@ describe("WhatStep", () => {
         id: "p1",
         frequency: "weekly",
         keepLast: 20,
+        retention: "count",
         excludedGroupIds: ["g2"],
         includeReceipts: true,
       });
@@ -631,6 +664,7 @@ describe("WhatStep", () => {
         },
         frequency: "weekly",
         keepLast: 10,
+        retention: "tiered",
         excludedGroupIds: ["g3"],
         includeReceipts: false,
       });
@@ -667,6 +701,7 @@ describe("WhatStep", () => {
       provider: "dropbox",
       frequency: "weekly",
       keepLast: 20,
+      retention: "count",
       excludedGroupIds: ["g2", "gone"],
       includeReceipts: true,
     } as const;
@@ -692,6 +727,9 @@ describe("WhatStep", () => {
         "aria-pressed",
         "true",
       );
+      expect(
+        screen.getByRole("button", { name: "By day, month and year" }),
+      ).toHaveAttribute("aria-pressed", "false");
       expect(receipts()).toBeChecked();
       // And the estimate is for those, not for every group there is.
       await screen.findByText(/About 38 MB/);
@@ -710,6 +748,7 @@ describe("WhatStep", () => {
         screen.getByRole("group", { name: "Backups to keep" }),
       );
       expect(keep.getAllByRole("button").map((b) => b.textContent)).toEqual([
+        "By day, month and year",
         "5",
         "10",
         "15",
@@ -736,6 +775,8 @@ describe("WhatStep", () => {
         id: "p1",
         frequency: "weekly",
         keepLast: 20,
+        // A replacement keeps the rule the old one had, as it keeps the rest.
+        retention: "count",
         // The group that is no longer theirs is not carried along.
         excludedGroupIds: ["g2"],
         includeReceipts: true,

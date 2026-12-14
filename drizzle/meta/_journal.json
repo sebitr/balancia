@@ -330,6 +330,13 @@
       "when": 1797278062504,
       "tag": "0046_merge_two_places",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797279852494,
+      "tag": "0047_cloud_backup_tiered_retention",
+      "breakpoints": true
     }
   ]
 }

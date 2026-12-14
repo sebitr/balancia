@@ -15,7 +15,8 @@ import {
   isListedBy,
   parseBundle,
   parseBundleName,
-  selectExpired,
+  selectPrunable,
+  type RetentionMode,
 } from "./naming";
 import {
   credentialSchemas,
@@ -237,6 +238,8 @@ export interface DestinationView {
   readonly label: string;
   readonly frequency: Frequency;
   readonly keepLast: number;
+  /** Whether `keepLast` is the whole rule or the floor under the tiers. */
+  readonly retention: RetentionMode;
   readonly excludedGroupIds: readonly string[];
   readonly includeReceipts: boolean;
   readonly status: "setup" | "active" | "paused" | "needs_reconnect";
@@ -343,6 +346,7 @@ export async function listDestinations(
       label: row.label,
       frequency: row.frequency,
       keepLast: row.keepLast,
+      retention: row.retention,
       excludedGroupIds: row.excludedGroupIds,
       includeReceipts: row.includeReceipts,
       status: row.status,
@@ -409,6 +413,8 @@ export interface NewDestination {
   readonly label?: string;
   readonly frequency?: Frequency;
   readonly keepLast?: number;
+  /** Tiered unless said otherwise: a new destination starts with the tiers. */
+  readonly retention?: RetentionMode;
   readonly excludedGroupIds?: readonly string[];
   readonly includeReceipts?: boolean;
   /**
@@ -546,6 +552,7 @@ export async function createDestination(
     credentials: sealCredentials(id, proven),
     frequency: input.frequency ?? "daily",
     keepLast: input.keepLast ?? 10,
+    retention: input.retention ?? "tiered",
     excludedGroupIds: [...(input.excludedGroupIds ?? [])],
     includeReceipts: input.includeReceipts ?? false,
     status: input.draft ? "setup" : "active",
@@ -560,6 +567,7 @@ export async function createDestination(
 export interface SetupChoices {
   readonly frequency: Frequency;
   readonly keepLast: number;
+  readonly retention: RetentionMode;
   readonly excludedGroupIds: readonly string[];
   readonly includeReceipts: boolean;
 }
@@ -587,6 +595,7 @@ export async function finishSetup(
     .set({
       frequency: choices.frequency,
       keepLast: choices.keepLast,
+      retention: choices.retention,
       excludedGroupIds: [...choices.excludedGroupIds],
       includeReceipts: choices.includeReceipts,
       status: "active",
@@ -601,6 +610,13 @@ export async function finishSetup(
 export interface DestinationPatch {
   readonly frequency?: Frequency;
   readonly keepLast?: number;
+  /**
+   * Tiers on deletes nothing, so the screen saves it in silence. Tiers off
+   * deletes, at the next backup written, every file beyond the newest
+   * `keepLast`, so the screen asks first (`countRetentionPreview`). Here
+   * both are one write: the question belongs to the screen.
+   */
+  readonly retention?: RetentionMode;
   readonly excludedGroupIds?: readonly string[];
   readonly includeReceipts?: boolean;
   readonly paused?: boolean;
@@ -621,6 +637,7 @@ export async function updateDestination(
     updatedAt: now,
   };
   if (patch.keepLast !== undefined) set.keepLast = patch.keepLast;
+  if (patch.retention !== undefined) set.retention = patch.retention;
   if (patch.excludedGroupIds !== undefined) {
     set.excludedGroupIds = [...patch.excludedGroupIds];
   }
@@ -809,6 +826,40 @@ export async function readBackupFile(
   }
   const transport = await transportFor(db, dest, seams);
   return transport.read(name);
+}
+
+/**
+ * How many of a destination's backups the count rule would delete if it kept
+ * the newest `keepLast`, as the folder stands: what the screen names before
+ * tiers are switched off. The number is the one being chosen, which need not
+ * be the one stored: the floor under the tiers is not on screen while they
+ * are on.
+ *
+ * Read from the destination's own listing and chosen by the very function a
+ * run uses, with the run's proof of which legacy files are its own, so the
+ * number is the one the next run would act on — less the backup that run
+ * writes, which pushes one more out of the newest `keepLast` exactly as it
+ * would under the count today. Throws as a listing does when the cloud cannot
+ * be reached; the screen then says what goes without a number.
+ */
+export async function countRetentionPreview(
+  userId: string,
+  destinationId: string,
+  keepLast: number,
+  seams: Seams = {},
+): Promise<{ readonly count: number }> {
+  const db = seams.db ?? getDb();
+  const now = (seams.now ?? (() => new Date()))();
+  const dest = await loadOwn(userId, destinationId, db);
+  const transport = await transportFor(db, dest, seams);
+  const names = await transport.list();
+  const owner = {
+    tag: destinationTag(dest.id),
+    legacyOwned: await legacyNamesWrittenBy(db, dest.id, names),
+  };
+  return {
+    count: selectPrunable(names, keepLast, owner, "count", now).length,
+  };
 }
 
 // ── Running a backup ─────────────────────────────────────────────────────────
@@ -1161,10 +1212,17 @@ async function writeBackup(
     const deleted: string[] = [];
     try {
       const names = await transport.list();
-      for (const stale of selectExpired(names, dest.keepLast, {
+      const owner = {
         tag,
         legacyOwned: await legacyNamesWrittenBy(db, dest.id, names),
-      })) {
+      };
+      for (const stale of selectPrunable(
+        names,
+        dest.keepLast,
+        owner,
+        dest.retention,
+        startedAt,
+      )) {
         await transport.remove(stale);
         deleted.push(stale);
       }

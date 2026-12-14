@@ -4562,6 +4562,8 @@
       "scheduleTitle": "How often",
       "keepLabel": "Backups to keep",
       "keepHelp": "Older backups are removed from your cloud. Receipts are never removed.",
+      "keepTiered": "By day, month and year",
+      "keepTieredHelp": "One backup a day for a month, one a month for a year and one a year for good, and always the newest {count}. Yearly backups stay until you delete them. Receipts are never removed.",
       "receiptsTitle": "Also back up receipts",
       "receiptsOff": "Off by default.",
       "receiptsBig": "Receipts are bigger than your data. They can use up your cloud storage and bandwidth.",
@@ -4590,6 +4592,7 @@
       "receiptsDone": "All uploaded",
       "nextBlocked": "Waiting until you reconnect",
       "scheduleValue": "{schedule} · keeps the last {count}",
+      "scheduleValueTiered": "{schedule} · by day, month and year",
       "groups": "{count, plural, one {# group} other {# groups}}",
       "auto": "Automatic backups",
       "autoDaily": "Runs by itself every day.",
@@ -4714,6 +4717,14 @@
       "newTitle": "Create a new recovery key",
       "cardTitle": "Your new recovery key",
       "newIntro": "Backups from now on are locked with this key. Older backups still need your old one."
+    },
+    "keepCount": {
+      "title": "Keep only the newest {keep}?",
+      "body": "{count, plural, =0 {Nothing in {provider} is older than those yet, so nothing is deleted.} one {The # older backup in {provider} will be deleted at the next backup.} other {The # older backups in {provider} will be deleted at the next backup.}} Receipts are never deleted.",
+      "bodyUnknown": "Every backup in {provider} older than the newest {keep} will be deleted at the next backup. Receipts are never deleted.",
+      "counting": "Counting the backups in {provider}…",
+      "confirm": "Keep the newest {keep}",
+      "cancel": "Keep by day, month and year"
     },
     "admin": {
       "title": "Cloud backup providers",

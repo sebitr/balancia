@@ -33,6 +33,11 @@ export interface FinishError {
 /**
  * Step 4: which groups, how often, how many to keep, and whether receipts go.
  *
+ * "Keep" starts on the tiers — a day for a month, a month for a year, a year
+ * for good, on top of the newest ten — because a new destination has nothing
+ * in it yet for any choice to delete, and the tiers are what answers "the
+ * flat as it was at the end of last year". A number is one tap away.
+ *
  * Everything here is a draft until "Start backing up" is pressed, and the
  * button runs the first backup. Groups are only the ones the person owns — a
  * member cannot back up somebody else's — and all of them start ticked: the
@@ -214,17 +219,29 @@ export function WhatStep({
                   aria-labelledby={keepId}
                   className="flex flex-wrap gap-2"
                 >
+                  <Chip
+                    selected={choices.retention === "tiered"}
+                    label={t("what.keepTiered")}
+                    onClick={() => onChoices({ retention: "tiered" })}
+                  />
                   {keeps.map((count) => (
                     <Chip
                       key={count}
-                      selected={choices.keepLast === count}
+                      selected={
+                        choices.retention === "count" &&
+                        choices.keepLast === count
+                      }
                       label={String(count)}
-                      onClick={() => onChoices({ keepLast: count })}
+                      onClick={() =>
+                        onChoices({ retention: "count", keepLast: count })
+                      }
                     />
                   ))}
                 </div>
                 <p className="text-xs text-pretty text-muted-foreground">
-                  {t("what.keepHelp")}
+                  {choices.retention === "tiered"
+                    ? t("what.keepTieredHelp", { count: choices.keepLast })
+                    : t("what.keepHelp")}
                 </p>
               </div>
             </div>

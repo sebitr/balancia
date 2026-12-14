@@ -393,7 +393,7 @@ describe("with receipts on", () => {
     await updateDestination(
       owner.userId,
       destinationId,
-      { keepLast: 1 },
+      { keepLast: 1, retention: "count" },
       seams(),
     );
     await expenseWithReceipt(group, "first");
