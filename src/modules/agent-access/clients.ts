@@ -295,7 +295,7 @@ export async function loadClientMetadata(
   const fallBack = (error: ClientMetadataError): ClientMetadata => {
     if (cached && error.kind === "unreachable") {
       logger.warn(
-        { clientId, reason: error.message },
+        { err: error, clientId },
         "client metadata refetch failed; using the cached copy",
       );
       return cached.metadata;
