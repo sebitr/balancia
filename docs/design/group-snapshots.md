@@ -251,21 +251,30 @@ place.
 
 ### 4.8 Cost: size, and when it runs
 
-**Size, estimated, to be measured before building.** The import doc's own
-figure is about 1 MB of JSON for nine hundred entries of a three-person group,
-a little over a kilobyte an entry. Export JSON is repetitive and gzips roughly
-eight to ten times, so about 120 KB for that group.
+**Size, measured 2026-12-14** on a scratch database: the seed's groups and
+four generated ones (3–5 people, a mix of splits, a tenth with two payers,
+some in a foreign currency, some repayments), with JSON shaped exactly like
+`GroupExport`. About 0.8–0.9 KB of JSON an entry, gzipping 9–11 times, so
+**about 81 bytes an entry gzipped**: `gzip ≈ 150 B + 81 B × entries`. Ids
+are most of what is left after compression, so real descriptions, which repeat
+more than generated ones, will come out a little smaller.
 
-| Case                                            | Server, steady state            |
-| ----------------------------------------------- | ------------------------------- |
-| A group untouched for a year                    | One snapshot, ~tens of KB       |
-| A 300-entry group changed most days             | ~42 snapshots × ~40 KB ≈ 1.7 MB |
-| A 900-entry group changed every day             | ~42 × ~120 KB ≈ 5 MB            |
-| 1,000 groups all like the last row (worst case) | ~5 GB                           |
+| Entries | One snapshot, gzipped | Changed every day (~42 kept) |
+| ------: | --------------------: | ---------------------------: |
+|     100 |                  9 KB |                      ~380 KB |
+|     300 |                 27 KB |                      ~1.1 MB |
+|     900 |                 67 KB |                      ~2.8 MB |
+|   3,000 |                244 KB |                       ~10 MB |
 
-The first step of the work is to measure this on a real instance (the demo
-data and, with the owner's leave, the homelab). The bytes go in the database
-(question 3); the other option is kept here for the reasoning:
+A group untouched for a year holds one snapshot. A thousand 900-entry groups
+all changed every day, the worst case, come to about 3 GB. For scale, the same
+generated groups held 4 MB to 370 MB of receipts each: receipts are two to
+three orders of magnitude bigger than the data, which is why snapshots never
+copy them (§4.6). The scripts and the full table are kept with the session
+notes, not in the repository.
+
+The bytes go in the database (question 3); the other option is kept here for
+the reasoning:
 
 - **A table in the database** (chosen): a row per snapshot with the
   gzipped JSON, its hash and its size. Deleting a group or forgetting a person
@@ -353,7 +362,7 @@ restore screen's "Restore as a new group" on each group found in the file.
 
 ## 6. Order of work (one pull request each)
 
-1. `snapshot-restorer`: measure the sizes (§4.8); extend `GroupExport` with
+1. `snapshot-restorer`: extend `GroupExport` with
    §4.5's missing fields; a restorer that makes a new group from one export,
    on the server, as a job; wire it to the cloud restore screen (U3). This is
    `todo/next/cloud-backup-import-into-new-group.md`, so pick that item up
