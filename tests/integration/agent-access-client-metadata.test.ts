@@ -92,8 +92,13 @@ const decisionRoute =
   await import("@/app/(auth)/oauth/authorize/decision/route");
 const { parseAuthorizationRequest } =
   await import("@/modules/agent-access/authorization");
-const { clearClientMetadataCache, capUnusedClients, pruneUnusedClients } =
-  await import("@/modules/agent-access/clients");
+const {
+  clearClientMetadataCache,
+  capUnusedClients,
+  loadClientMetadata,
+  pruneUnusedClients,
+  registerClient,
+} = await import("@/modules/agent-access/clients");
 const { listConnections, resolveAccessToken } =
   await import("@/modules/agent-access/grants");
 const { MetadataFetchError } =
@@ -227,6 +232,38 @@ async function toolsList(token: string): Promise<Response> {
     }),
   );
 }
+
+describe("with metadata documents switched off", () => {
+  it("refuses an address as a client_id like an unknown client, and fetches nothing", async () => {
+    const parsed = await parseAuthorizationRequest(
+      authorizeQuery(challengeFor(randomBytes(32).toString("base64url"))),
+      ORIGIN,
+      { limitKey: "203.0.113.7", metadataDocuments: false },
+    );
+    expect(parsed).toEqual({ kind: "untrusted", reason: "unknownClient" });
+    expect(web.fetched).toEqual([]);
+  });
+
+  it("refuses to load a document even when asked to directly", async () => {
+    await expect(
+      loadClientMetadata(CLIENT_ID, ORIGIN, { metadataDocuments: false }),
+    ).rejects.toMatchObject({ kind: "invalid" });
+    expect(web.fetched).toEqual([]);
+  });
+
+  it("still lets a registered client through", async () => {
+    const registered = await registerClient({ redirect_uris: [REDIRECT] });
+    const parsed = await parseAuthorizationRequest(
+      authorizeQuery(challengeFor(randomBytes(32).toString("base64url")), {
+        client_id: registered.id,
+      }),
+      ORIGIN,
+      { metadataDocuments: false },
+    );
+    expect(parsed.kind).toBe("ok");
+    expect(web.fetched).toEqual([]);
+  });
+});
 
 describe("a client identified by a metadata document", () => {
   it("connects end to end: authorize, consent, token, /mcp, refresh, revoke", async () => {

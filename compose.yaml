@@ -112,6 +112,9 @@ x-app-environment: &app-environment
   # decides per assistant; this only decides whether anyone may. See
   # docs/ai-agents.md.
   AGENT_ACCESS: ${AGENT_ACCESS:-true}
+  # Whether assistants may identify themselves by a metadata document that this
+  # server fetches over HTTPS. Turn off on a host with no outbound HTTPS.
+  AGENT_CLIENT_METADATA_DOCUMENTS: ${AGENT_CLIENT_METADATA_DOCUMENTS:-true}
   AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-0}
   # Telemetry. Nothing is sent by default: "opt-in" means an administrator may
   # switch anonymous statistics on from Settings → Administration → Telemetry,

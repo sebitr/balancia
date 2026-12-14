@@ -1069,6 +1069,29 @@ build from source instead.'
   fi
 fi
 
+# Whether assistants may name themselves by the address of a client metadata
+# document, which this server then fetches over HTTPS. Claude and ChatGPT
+# prefer it to registering, so on a server that cannot make that request the
+# consent page shows a connection error. Written either way, so it is asked
+# once. Called from the AI assistants question and from Repairs.
+ask_client_metadata() {
+  prose <<'TEXT'
+Claude and ChatGPT prefer to introduce themselves by an address that Balancia
+fetches over HTTPS (port 443) when somebody opens the consent screen. If this
+server cannot reach the internet on 443, that fetch fails and the assistant
+shows a connection error on the consent page. Turning this off makes them
+register with Balancia instead, which needs no outbound request.
+
+TEXT
+  if ask_yes_no 'Can this server make outbound HTTPS requests?' y; then
+    write_setting AGENT_CLIENT_METADATA_DOCUMENTS true \
+      'Assistants may identify themselves by a metadata document fetched over HTTPS. Set to false on a server with no outbound HTTPS.'
+  else
+    write_setting AGENT_CLIENT_METADATA_DOCUMENTS false \
+      'Assistants register with this server instead of naming a document. Set to true once it can reach the internet on 443.'
+  fi
+}
+
 # ── Questions ───────────────────────────────────────────────────────────────
 
 if [ "$interactive" -eq 1 ]; then
@@ -1640,6 +1663,11 @@ TEXT
     if ask_yes_no 'Let people connect AI assistants?' y; then
       write_setting AGENT_ACCESS true \
         'AI assistants may be connected at /mcp, by each person, one at a time. Set to false to switch it off.'
+      # A follow-up to this question rather than a numbered one of its own: it
+      # only means something to a person who said yes, and question_keys counts
+      # blocks that are asked unconditionally. The same question is asked again
+      # under Repairs for an .env written before it existed.
+      ask_client_metadata
     else
       write_setting AGENT_ACCESS false \
         'No AI assistant access: /mcp and /oauth answer 404. Set to true to allow it.'
@@ -1815,6 +1843,22 @@ TEXT
       fi
       ;;
   esac
+
+  # An .env written before AGENT_CLIENT_METADATA_DOCUMENTS existed has AI
+  # assistants on and nothing about how they may introduce themselves, which
+  # the application reads as "by document". Right for a server with a route to
+  # the internet, and a connection error on the consent page for one without.
+  # Asked once and written either way. Nothing to ask while assistants are off
+  # (or while the answer above was no), where the setting does nothing.
+  case $(lower "$(value_of AGENT_ACCESS)") in
+    false | 0 | no | off) agent_access_on=0 ;;
+    *) agent_access_on=1 ;;
+  esac
+  if has_value AGENT_ACCESS && [ "$agent_access_on" -eq 1 ] &&
+    ! has_value AGENT_CLIENT_METADATA_DOCUMENTS; then
+    heading 'How AI assistants introduce themselves'
+    ask_client_metadata
+  fi
 
   # The two halves of "give the background jobs their own container" are a
   # Compose profile and an application setting, and nothing but this check ties
@@ -2200,7 +2244,12 @@ summary() {
   if [ "$(value_of AGENT_ACCESS)" = false ]; then
     row 'AI assistants' 'off'
   else
-    row 'AI assistants' 'people may connect their own'
+    case $(lower "$(value_of AGENT_CLIENT_METADATA_DOCUMENTS)") in
+      false | 0 | no | off)
+        row 'AI assistants' 'people may connect their own; they register, no outbound fetch'
+        ;;
+      *) row 'AI assistants' 'people may connect their own' ;;
+    esac
   fi
   if is_enabled BACKUP_ALLOW_PRIVATE_ENDPOINTS; then
     row 'Cloud backup' 'encrypted; local-network destinations allowed'
