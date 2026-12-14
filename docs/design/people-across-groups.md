@@ -262,22 +262,35 @@ guest sessions and invitations, and the group's creator seat.
    `split_input` is rewritten too, so that editing it later gives the same
    amounts: an equal split between four places becomes shares of 1, 2 and 1
    between three people, not an equal split between three.
-3. **Payments between the two places are listed, then removed.** "Benji paid
-   Ben CHF 50" would read "Ben paid Ben": it nets to nothing for Ben and
-   touches nobody else. The preview names each one before it goes.
-4. **Two people agree.** The kept place's account holder always presses. An
-   owner of the group confirms as well, because two places with the same name
-   can be two people (example 5), and the owner is who knows. Either may
-   start; the other is asked, through the C3 kind of request. Where the
-   account holder is the group's owner, their one press is both.
-5. **The preview comes first.** Both places with their names, the kept
+3. **Payments between the two places are kept, and say so.** "Benji paid Ben
+   CHF 50" becomes a payment between Ben's own two places: still in the list,
+   marked as such, changing nobody's balance (it nets to nothing for Ben). A
+   payment whose payer and receiver are one place is new to the data, so the
+   list, the exports, settle-up and the assistant's tools have to read it
+   rightly; nothing in the schema refuses it today.
+4. **The account holder's press, and an owner's only when there is a
+   conflict.** A conflict is a merge that changes more than whose name is on
+   a row: both places in one expense or one recurring expense (their shares
+   are added, as with the dinner), or a payment between the two places. A
+   merge with neither finishes on the account holder's one press. Where a
+   merge starts keeps the wrong-Ben case (example 5) out: the account holder
+   starts it only from a guest place their own device holds the link to (§3
+   rule 3), and an owner starts it from the People page, after which the
+   account holder is asked, through the C3 kind of request. Where the account
+   holder is the group's owner, their one press is both.
+5. **The preview comes first.** Both places with their names and a choice
+   of which name stays (the account's is chosen to begin with), the kept
    place's balance per currency before and after, the number of expenses,
-   payments and recurring expenses that move, each payment that will be
-   removed, and the sentence "Nobody else's balance changes."
-6. **It can be undone.** The merge keeps a record of which rows came from
-   which place, the original split inputs and the removed payments, so Undo
-   restores exactly what was there. Undo is refused, with the expense named,
-   if one of the merged expenses has been edited since.
+   payments and recurring expenses that move, each payment between the two
+   places, whether an owner will be asked and why, and the sentence "Nobody
+   else's balance changes."
+6. **It can be undone for 30 days.** The merge keeps a record of which rows
+   came from which place, the original split inputs, the payments it marked
+   and the name it replaced, so Undo restores exactly what was there. Undo is
+   refused, with the expense named, if one of the merged expenses has been
+   edited since. After 30 days the record is deleted and the merge stands.
+   Restoring a whole group to an earlier day is a different feature, group
+   snapshots (`todo/next/group-snapshots.md` once filed), not this one.
 7. **Never automatic, never by name, never across groups, never two
    accounts.** Two places that both belong to accounts are two people; this
    feature does not merge them.
@@ -300,7 +313,10 @@ Use these; they are the examples the owner was shown.
 | Ada                   | owes 25     | owes 25, unchanged |
 | Chloe                 | owes 35     | owes 35, unchanged |
 
-Plus one payment, "Benji paid Ben CHF 50", listed as removed.
+Plus one payment, "Benji paid Ben CHF 50", kept and marked as between Ben's
+own places. With the dinner, it makes this merge a conflict, so an owner
+confirms it. Draw a second, clean case too: Benji in no expense with Ben and
+no payment between them, which finishes on Ben's one press.
 
 Whether Ben should have been charged twice for the dinner is a real question,
 but answering it moves Ada's and Chloe's money, so it is an edit to that
@@ -311,22 +327,22 @@ expense that they can see, not something the merge decides.
 F1 where a merge starts: the disabled B2 row gains "This is also me", and on
 the People page an owner's menu on a place gains "Merge with…", which lists
 only the other places in that group. F2 the preview, with the numbers above.
-F3 the other person's request: the owner's approval, or the account
-holder's, with the same preview. F4 done: the People page with one Ben, and a
+F3 the other person's request: an owner's confirmation of a merge with a
+conflict, or the account holder's acceptance of one an owner started, with
+the same preview. F4 done: the People page with one Ben, and a
 toast with Undo, which also stays in the activity line. F5 a refusal: Undo
 after one of the expenses was edited ("Dinner was changed on 3 March, so this
 can't be put back as it was"). F6 the activity line: "Ben merged Benji into
-their place, confirmed by Ada".
+their place, confirmed by Ada". F7 the clean case: no shared expense and no payment
+between the two places, where the preview says nobody else is asked and Ben's
+one press finishes it.
 
-### Open questions for the drawing
+### Answered by the owner, 2026-12-14
 
-Draw the first way and list it.
-
-1. **Proof instead of an owner:** an owner always confirms — or, when the
-   device holds the guest place's own link (§3 rule 3), the account holder's
-   press is enough.
-2. **How long Undo lasts:** 30 days — or until the next edit of any merged
-   expense, however long that is.
-3. **Removed payments:** deleted, and put back by Undo — or kept, marked as
-   between one person's own places, and left out of balances.
-4. **Which name stays:** the account's — or a choice in the preview.
+1. **Who confirms:** the account holder alone, unless the merge has a conflict
+   (rule 4); then an owner as well.
+2. **How long Undo lasts:** 30 days. Longer-lived recovery is group
+   snapshots, a separate item.
+3. **Payments between the two places:** kept and marked, never deleted
+   (rule 3).
+4. **Which name stays:** Ben chooses, in the preview.
