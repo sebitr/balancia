@@ -159,7 +159,9 @@ first way for every question except 1 and 7, which go the other way:
   confirm sheet; the link still works, so nothing is lost.
 - **7 →** the request shows the group's name and who sent it, and the balance
   only after Accept: a request sent to the wrong account must not show another
-  group's money.
+  group's money. This covers D3 too, which is the same request sent from
+  D2. D1 keeps its balances: that offer goes only to the verified owner of
+  the stored address.
 
 Where a board still shows the first way on 1 or 7, this section wins.
 
