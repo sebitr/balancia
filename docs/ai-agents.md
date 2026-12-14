@@ -304,6 +304,13 @@ site (`claude.ai`, `chatgpt.com` and so on) on port 443. An instance that cannot
 will show "Balancia could not read the description the application published"
 when somebody connects one of those assistants.
 
+If your instance has no outbound HTTPS, set `AGENT_CLIENT_METADATA_DOCUMENTS=false`
+([`docs/environment.md`](environment.md#agent_client_metadata_documents)). The
+discovery document then stops offering metadata documents, a `client_id` that is
+an address is refused as an unknown application without being fetched, and
+assistants register with `POST /oauth/register` instead, which needs nothing
+outbound. It is on by default, and does nothing while `AGENT_ACCESS` is off.
+
 It adds four tables (`agent_clients`, `agent_codes`, `agent_grants`,
 `agent_refresh_history`) to the database and nothing to the file store. They are in the ordinary backup, so a
 restore brings back whatever was connected when the backup was taken — including
@@ -355,7 +362,7 @@ limited per application and registration per address.
 An application identifies itself in one of two ways. It can register
 (`POST /oauth/register`) and get a UUID as its `client_id`. Or — what MCP
 clients now prefer, and what `client_id_metadata_document_supported: true` in the
-discovery document offers — its `client_id` is an HTTPS address, such as
+discovery document offers (unless the operator has turned it off) — its `client_id` is an HTTPS address, such as
 `https://claude.ai/oauth/mcp-oauth-client-metadata`, where it publishes a small
 JSON document with its name and redirect addresses (a Client ID Metadata
 Document). Balancia fetches that document when the authorization link is

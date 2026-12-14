@@ -54,6 +54,10 @@ x-dev-environment: &dev-environment
   # On in development: it is the only way to try an AI assistant against a
   # local stack. Claude Code and the MCP Inspector can reach it on localhost.
   AGENT_ACCESS: ${DEV_AGENT_ACCESS:-true}
+  # On in development, like the setting above. Set
+  # DEV_AGENT_CLIENT_METADATA_DOCUMENTS=false to try an assistant that has to
+  # register, as it does on a server with no outbound HTTPS.
+  AGENT_CLIENT_METADATA_DOCUMENTS: ${DEV_AGENT_CLIENT_METADATA_DOCUMENTS:-true}
   # Off by default, as in production: switching it on makes real requests to a
   # third party. Set DEV_EXCHANGE_RATE_PROVIDER=frankfurter to exercise rate
   # suggestions, or point DEV_EXCHANGE_RATE_API_URL at a local stub.

@@ -27,7 +27,7 @@ below. A standalone install has no source to build, so it is not asked and
 features and writes those answers too: `APP_URL`, `ALLOW_REGISTRATION`, `EXCHANGE_RATE_PROVIDER`,
 `RECEIPT_SCANNING`, `SEMANTIC_CATEGORIZATION`, the `PUSH_VAPID_*` trio, the
 `SMTP_*` group, `TELEMETRY_MODE` with `TELEMETRY_DEFAULT`,
-`METRICS_ENABLED`, `AGENT_ACCESS`, and `BACKUP_ALLOW_PRIVATE_ENDPOINTS`. Telemetry is asked as one question with two answers —
+`METRICS_ENABLED`, `AGENT_ACCESS` (with a follow-up about `AGENT_CLIENT_METADATA_DOCUMENTS`), and `BACKUP_ALLOW_PRIVATE_ENDPOINTS`. Telemetry is asked as one question with two answers —
 whether an administrator may turn it on, and whether it starts on — and writes
 both variables. Anything it writes can be edited here afterwards; nothing here
 has to go through it.
@@ -577,6 +577,32 @@ Two things to know before leaving it on:
 
 See [AI assistants](ai-agents.md) for what an assistant can and cannot do, and
 how the sign-in works.
+
+### `AGENT_CLIENT_METADATA_DOCUMENTS`
+
+Default `true`. Whether an assistant may introduce itself by the HTTPS address of
+a Client ID Metadata Document, instead of registering. Claude and ChatGPT prefer
+that way whenever the server says it is available, and Balancia fetches the
+document, directly, when somebody opens the consent screen.
+
+Set `false` on a server that cannot reach the internet on port 443 (a host
+behind a firewall that allows no outbound HTTPS, or one that can only go out
+through a proxy). The symptom of leaving it on there is an error on the consent
+page when somebody connects Claude or ChatGPT: "Balancia could not read the
+description the application published". Off:
+
+- the authorization server's discovery document says
+  `client_id_metadata_document_supported: false`, so assistants register
+  (`POST /oauth/register`) as they did before, which needs no outbound request;
+- a `client_id` that is an address is refused as an unknown application, and
+  nothing is fetched on its say-so;
+- registration and everything else behave as they do with it on.
+
+An assistant already connected by a document keeps its tokens and can refresh
+them, but cannot start a new authorization until this is turned back on or it
+registers. The setting does nothing while [`AGENT_ACCESS`](#agent_access) is
+`false`, or on a demo. The setup script asks about it right after
+`AGENT_ACCESS`. See [AI assistants → For operators](ai-agents.md#for-operators).
 
 ### `AUTH_RATE_LIMIT_MAX`
 
