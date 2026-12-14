@@ -208,7 +208,9 @@ test("a guest keeps their group and expenses by creating an account", async ({
   const widget = guestPage.getByRole("status");
   await expect(widget).toContainText("You are in Conversion as a guest");
   await expect(widget).toContainText("the expense you added");
-  await widget.getByRole("link", { name: "Create your account" }).click();
+  // A button, not a link: it first puts this group at the front of the
+  // device's guest seats, so the account made next claims this one.
+  await widget.getByRole("button", { name: "Create your account" }).click();
   await expect(guestPage).toHaveURL(/\/register$/);
 
   /*
