@@ -8,6 +8,7 @@ import { startRegistration } from "@simplewebauthn/browser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Wordmark } from "@/components/brand/wordmark";
 import {
   usePasskeySupport,
   usePlatformAuthenticator,
@@ -55,6 +56,11 @@ const ERROR_ID = "onboarding-identity-error";
  * a passkey. Where there is no code a password stands in for it, on this same
  * step — see `PasswordSignup` — and where there is neither a code nor a
  * passkey it is the whole of the step, and the step says why.
+ *
+ * On a cold arrival this is also the first screen, and it carries what the
+ * welcome in front of it used to: the name, asked above the address so that
+ * the account is created already named and nothing after it has to ask, and
+ * the other two ways in as quiet links under the buttons — see `coldSignup`.
  */
 export function IdentityScreen({
   intent,
@@ -64,18 +70,32 @@ export function IdentityScreen({
   onEmailChange,
   codeSignupAvailable,
   join,
+  coldSignup,
   onDone,
 }: {
   intent: Intent;
   /** The name the account will carry, when the flow already knows it. */
   name: string;
-  /** Only the password asks for a name here, and only when there is none. */
+  /**
+   * The name field's, where this step has one: on a cold arrival's account,
+   * and on the password where the flow knows no name yet.
+   */
   onNameChange: (name: string) => void;
   email: string;
   onEmailChange: (email: string) => void;
   codeSignupAvailable: boolean;
   /** Set on a shared link: which listed member is being claimed, if any. */
   join?: { participantId: string | null; displayName: string };
+  /**
+   * Set on a cold arrival, where this screen opens the flow.
+   *
+   * Nobody has been asked anything yet, so the name goes above the address
+   * and travels with whichever credential is chosen; and the welcome's other
+   * two doors sit under the buttons — signing in, which is `/sign-in`, and a
+   * group with no account, which `onStartGroup` turns to. Null there where
+   * the instance has closed registration, which closes that door too.
+   */
+  coldSignup?: { onStartGroup: (() => void) | null };
   onDone: (outcome: {
     credential: "passkey" | "code" | "password";
     joinedGroupId: string | null;
@@ -139,6 +159,8 @@ export function IdentityScreen({
   });
 
   const signingIn = intent === "signin";
+  /** A cold arrival's account is named here, before the credential. */
+  const askName = coldSignup !== undefined && !signingIn;
   const address = email.trim();
   const valid = /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address);
 
@@ -155,6 +177,8 @@ export function IdentityScreen({
    * for good.
    */
   const typedName = name.trim() || null;
+  /** What the credential buttons wait for: an address, and a name if asked. */
+  const ready = valid && (!askName || typedName !== null);
 
   const fail = (message: string) => {
     setError(message);
@@ -276,7 +300,7 @@ export function IdentityScreen({
   if (usingPassword) {
     return (
       <PasswordSignup
-        askName={!nameKnown}
+        askName={askName || !nameKnown}
         name={name}
         onNameChange={onNameChange}
         email={email}
@@ -284,6 +308,11 @@ export function IdentityScreen({
         explainer={passkeys ? null : t("noCredentialRoute")}
         solution={solution}
         onUsePasskey={passkeys ? () => setPasswordChosen(false) : null}
+        footer={
+          coldSignup ? (
+            <OtherDoors onStartGroup={coldSignup.onStartGroup} />
+          ) : null
+        }
         onDone={() =>
           // A password signup carries no join: on a shared link the flow
           // joins as the account it has just signed in, as after a passkey.
@@ -295,12 +324,45 @@ export function IdentityScreen({
 
   return (
     <div className="flex flex-1 flex-col gap-5">
+      {/* The first screen of every arrival carries the mark. */}
+      {coldSignup && <Wordmark />}
+
       <div className="flex flex-col gap-2">
-        <Headline>{signingIn ? t("signInTitle") : t("title")}</Headline>
+        <Headline>
+          {signingIn ? t("signInTitle") : askName ? t("coldTitle") : t("title")}
+        </Headline>
         <Sub>{sent ? t("sentSub", { email: address }) : t("sub")}</Sub>
       </div>
 
       <div className="flex flex-col gap-2">
+        {askName && (
+          <>
+            <Label className="sr-only" htmlFor="onboarding-name">
+              {t("nameLabel")}
+            </Label>
+            <Input
+              id="onboarding-name"
+              className="h-14 rounded-xl"
+              value={name}
+              onChange={(event) => {
+                onNameChange(event.target.value);
+                // The name went out with the code, as the address did, so a
+                // new one needs a new code to travel with.
+                if (sent) {
+                  setSent(false);
+                  setCode("");
+                }
+              }}
+              placeholder={t("nameLabel")}
+              // The whole name, as a group lists it, rather than the given
+              // one: it is what everybody else in a group will read.
+              autoComplete="name"
+              autoFocus={!sent}
+              maxLength={120}
+              disabled={busy}
+            />
+          </>
+        )}
         <Label className="sr-only" htmlFor="onboarding-email">
           {t("emailLabel")}
         </Label>
@@ -325,7 +387,7 @@ export function IdentityScreen({
           placeholder={t("emailPlaceholder")}
           autoComplete="email"
           inputMode="email"
-          autoFocus={!sent}
+          autoFocus={!sent && !askName}
           disabled={busy}
         />
 
@@ -394,7 +456,7 @@ export function IdentityScreen({
                     size="lg"
                     variant={codeFirst ? "outline" : "default"}
                     className={codeFirst ? SECONDARY : PRIMARY}
-                    disabled={busy || (!signingIn && !valid)}
+                    disabled={busy || (!signingIn && !ready)}
                     onClick={() => void withPasskey()}
                   >
                     {busy && !codeFirst ? (
@@ -420,7 +482,7 @@ export function IdentityScreen({
                   size="lg"
                   variant={codeFirst || !passkeys ? "default" : "outline"}
                   className={codeFirst || !passkeys ? PRIMARY : SECONDARY}
-                  disabled={busy || !valid}
+                  disabled={busy || !ready}
                   onClick={() => void askForCode()}
                 >
                   {busy && (codeFirst || !passkeys) && (
@@ -476,9 +538,62 @@ export function IdentityScreen({
                   {t("usePasswordSignUp")}
                 </Button>
               ))}
+
+            {coldSignup && !signingIn && (
+              <OtherDoors onStartGroup={coldSignup.onStartGroup} />
+            )}
           </>
         )}
       </div>
+    </div>
+  );
+}
+
+/**
+ * The cold welcome's other two doors, under the account's buttons.
+ *
+ * Links rather than buttons in a row of their own, because they are not what
+ * most people who pressed "Create your account" on the homepage came for —
+ * and the chooser they replace was one screen in front of the one most did.
+ *
+ * Signing in leaves for `/sign-in` rather than turning this screen into a
+ * sign-in. That page already offers everything a returning reader might hold
+ * — a password and its recovery, a passkey from the address field's autofill,
+ * a code, Apple — where this step, signing in, offered a passkey and a code
+ * and sent a password to that page anyway.
+ */
+function OtherDoors({
+  onStartGroup,
+}: {
+  /** Null where registration is closed: no group can be started either. */
+  onStartGroup: (() => void) | null;
+}) {
+  const t = useTranslations("onboarding.identity");
+  return (
+    <div className="flex flex-col items-center gap-3 pt-2 text-center">
+      <p className="text-sm text-muted-foreground">
+        {t("haveAccount")}{" "}
+        <Link
+          href="/sign-in"
+          className="tap-target text-foreground underline underline-offset-4"
+        >
+          {t("signIn")}
+        </Link>
+      </p>
+      {onStartGroup && (
+        <div className="flex flex-col items-center gap-0.5">
+          <button
+            type="button"
+            onClick={onStartGroup}
+            className="tap-target text-sm text-foreground underline underline-offset-4"
+          >
+            {t("startGroup")}
+          </button>
+          <p className="text-xs text-pretty text-muted-foreground">
+            {t("startGroupNote")}
+          </p>
+        </div>
+      )}
     </div>
   );
 }

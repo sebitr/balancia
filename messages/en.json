@@ -2286,6 +2286,11 @@
     "identity": {
       "title": "Your email, and one tap",
       "signInTitle": "Welcome back",
+      "coldTitle": "Your name, your email, and one tap",
+      "haveAccount": "Already have an account?",
+      "signIn": "Sign in",
+      "startGroup": "Start a group without an account",
+      "startGroupNote": "Just a name and a group, kept in this browser.",
       "sub": "No password to invent, no confirm field to retype.",
       "sentSub": "We sent six digits to {email}.",
       "emailLabel": "Email address",

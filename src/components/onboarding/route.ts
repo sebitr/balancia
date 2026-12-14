@@ -24,7 +24,10 @@ export type Arrival =
   /** No link. Somebody who found Balancia and wants an account. */
   | "cold";
 
-/** What they chose to be — at the welcome screen, or at "keep it". */
+/**
+ * What they chose to be — at the welcome screen, at "keep it", or, on a cold
+ * arrival, from the links under the identity screen's buttons.
+ */
 export type Intent = "account" | "signin" | "guest";
 
 export type ScreenId =
@@ -43,7 +46,6 @@ export type ScreenId =
   | "bring"
   | "arrival"
   | "checklist"
-  | "firstGroup"
   /** A cold arrival naming a group and themselves, with no account. */
   | "startGroup"
   /** That group's link, handed over while the intent is warm. */
@@ -117,10 +119,26 @@ export interface OnboardingRouteState {
  *    is the guest card on the overview. Payouts, currencies and push all need
  *    an account to be kept.
  *
- *  - **Cold.** No group exists, so there is no arrival screen to land on. A
- *    new account ends at the empty state; a sign-in ends on the credential
- *    itself, and the dashboard is its welcome; and somebody who wants no
- *    account yet names a group and themselves, and leaves with its link.
+ *  - **Cold.** No group exists, so there is no arrival screen to land on,
+ *    and nothing to be welcomed to either: the route opens on the identity
+ *    screen, which asks the name above the address, so the account is named
+ *    the moment it exists. It ends there too — the flow leaves for the
+ *    dashboard's create-group sheet, which is the first thing worth doing.
+ *
+ *    Three screens left that route, and why each was safe to lose. The
+ *    welcome was a chooser in front of the one choice most people came from
+ *    the homepage having already made; its other two doors are links under
+ *    the identity screen's buttons now — signing in leaves for `/sign-in`,
+ *    and the group without an account switches the intent here. The profile
+ *    screen asked a name the identity screen now asks, and a photo that
+ *    settings already offers. "You're in" stood between a new account and
+ *    the create sheet with nothing to do but press through it.
+ *
+ *    Somebody who wants no account yet still names a group and themselves,
+ *    and leaves with its link; the identity screen stays at the head of that
+ *    route, because it is where they chose it and where back returns them.
+ *    A sign-in ends on the credential itself, and the dashboard is its
+ *    welcome.
  *
  * The checklist is the one screen a personal invitation's account can lose. It
  * is a receipt of what is set up and what is not, so an account that has all
@@ -129,20 +147,21 @@ export interface OnboardingRouteState {
  */
 export function routeFor(state: OnboardingRouteState): readonly ScreenId[] {
   if (state.arrival === "cold") {
-    /*
-     * An account that already exists has nothing left to name and no first
-     * group to be shown: its groups are on the dashboard, so the route ends
-     * the moment the credential lands and the flow leaves for it. Running the
-     * profile screen here is how a returning member was met with an empty
-     * name field, renamed by whatever they typed into it, and then told they
-     * had no groups.
-     */
-    if (state.intent === "signin") return ["welcome", "identity"];
     // No account at all: a group of their own, and its link to share. The
     // guest session that results is the same one an invitation mints, and
     // the group page's claim is how it becomes an account later.
-    if (state.intent === "guest") return ["welcome", "startGroup", "groupLink"];
-    return ["welcome", "identity", "profile", "firstGroup"];
+    if (state.intent === "guest") {
+      return ["identity", "startGroup", "groupLink"];
+    }
+    /*
+     * A new account and an existing one both end on the credential. The new
+     * one was named on the same screen, and leaves for the create sheet; the
+     * existing one has its groups on the dashboard. Running the profile
+     * screen after a sign-in is how a returning member was met with an empty
+     * name field, renamed by whatever they typed into it, and then told they
+     * had no groups.
+     */
+    return ["identity"];
   }
 
   if (state.arrival === "shared") {
@@ -182,15 +201,14 @@ export function routeFor(state: OnboardingRouteState): readonly ScreenId[] {
  * committed by the time the reader stands on them, so they offer no way back.
  *
  * A route can also stop on a screen that is not one — the identity screen of a
- * cold sign-in or a shared link's account, "keep it" for a shared link's guest
+ * cold arrival or a shared link's account, "keep it" for a shared link's guest
  * or signed-in reader, the name screen for a personal invitation's guest.
  * Nothing is committed on those until the reader acts, so their back button
- * stays.
+ * stays wherever there is something behind them.
  */
 export const ENDINGS: ReadonlySet<ScreenId> = new Set<ScreenId>([
   "arrival",
   "checklist",
-  "firstGroup",
   "groupLink",
 ]);
 
@@ -216,8 +234,9 @@ export function nextScreen(
  * How far along the bar is, as a fraction.
  *
  * Measured against the route this person is actually on rather than a fixed
- * total, because the routes run from two screens to five and a bar that
- * promised four would be lying to most of them.
+ * total, because the routes run from one screen to five and a bar that
+ * promised four would be lying to most of them. A route of one screen has no
+ * distance to measure, and the flow draws no bar for it.
  */
 export function progressOf(
   route: readonly ScreenId[],
@@ -243,7 +262,6 @@ export const STEP_LABEL_KEYS: Record<ScreenId, string> = {
   bring: "stepBring",
   arrival: "stepDone",
   checklist: "stepGroup",
-  firstGroup: "stepFirstGroup",
   startGroup: "stepStartGroup",
   groupLink: "stepShare",
 };

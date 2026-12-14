@@ -2147,6 +2147,11 @@
     "identity": {
       "title": "Din e-postadress och ett tryck",
       "signInTitle": "Välkommen tillbaka",
+      "coldTitle": "",
+      "haveAccount": "",
+      "signIn": "",
+      "startGroup": "",
+      "startGroupNote": "",
       "sub": "Du behöver inte hitta på ett lösenord eller skriva in det igen för att bekräfta.",
       "sentSub": "Vi skickade sex siffror till {email}.",
       "emailLabel": "E-postadress",

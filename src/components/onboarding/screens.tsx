@@ -3,15 +3,7 @@
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import {
-  ArrowRight,
-  Camera,
-  Check,
-  ChevronRight,
-  Loader2,
-  Lock,
-  Users,
-} from "lucide-react";
+import { Camera, Check, ChevronRight, Loader2, Lock } from "lucide-react";
 import {
   Avatar,
   AvatarFallback,
@@ -33,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { formatMoney, money } from "@/modules/currencies/money";
 import { setDisplayNameAction } from "@/modules/profile/actions";
 import { initialsOf } from "@/components/join/types";
-import type { Arrival, Intent } from "./route";
+import type { Intent } from "./route";
 import type { JoinMemberView, OnboardingGroupView } from "./types";
 
 /**
@@ -87,7 +79,7 @@ function Sub({ children }: { children: React.ReactNode }) {
 /**
  * The group, as a card: who is in it, how much has gone through it, since when.
  *
- * Shown on both linked arrivals and on neither cold one — there is nothing to
+ * Shown on both linked arrivals and never on a cold one — there is nothing to
  * describe before a group exists, and a card drawn around nothing reads as a
  * loading state that never resolves.
  */
@@ -136,18 +128,15 @@ function GroupCard({ group }: { group: OnboardingGroupView }) {
  */
 function GuestChoice({
   busy = false,
-  label,
   note,
   onSelect,
 }: {
   busy?: boolean;
-  /** The proposition. Defaults to joining as a guest. */
-  label?: string;
   note?: string;
   onSelect: () => void;
 }) {
   const t = useTranslations("onboarding.welcome");
-  const title = label ?? t("guest");
+  const title = t("guest");
   const detail = note ?? t("guestNote");
 
   return (
@@ -173,20 +162,20 @@ function GuestChoice({
 }
 
 /**
- * The first screen of a personal invitation and of a cold arrival.
+ * The first screen of a personal invitation.
  *
  * A shared link has no welcome: it opens on the list, which is the only
- * question it has to ask first — see `WhichOneScreen`.
+ * question it has to ask first — see `WhichOneScreen`. Nor has a cold arrival
+ * any longer: it opens on the account itself, with the other two ways in as
+ * links under its buttons — see `IdentityScreen`.
  */
 export function WelcomeScreen({
-  arrival,
   group,
   inviterName,
   registrationAllowed,
   guestOffered = true,
   onChoose,
 }: {
-  arrival: Exclude<Arrival, "shared">;
   group: OnboardingGroupView | null;
   inviterName: string | null;
   registrationAllowed: boolean;
@@ -196,15 +185,6 @@ export function WelcomeScreen({
 }) {
   const t = useTranslations("onboarding.welcome");
 
-  /*
-   * Which of the two welcomes this is, decided once, from `arrival` alone.
-   *
-   * The prototype tested the arrival in two places and got two different
-   * answers, which is how it ended up painting one tab while rendering
-   * another's buttons. One comparison, read throughout.
-   */
-  const cold = arrival === "cold";
-
   return (
     <div className="flex flex-1 flex-col gap-5">
       <Wordmark />
@@ -213,18 +193,16 @@ export function WelcomeScreen({
 
       <div className="flex flex-col gap-2">
         <Headline>
-          {cold
-            ? t("coldTitle")
-            : inviterName
-              ? t("personalTitle", {
-                  inviter: inviterName,
-                  group: group?.summary.groupName ?? "",
-                })
-              : t("personalTitleNoInviter", {
-                  group: group?.summary.groupName ?? "",
-                })}
+          {inviterName
+            ? t("personalTitle", {
+                inviter: inviterName,
+                group: group?.summary.groupName ?? "",
+              })
+            : t("personalTitleNoInviter", {
+                group: group?.summary.groupName ?? "",
+              })}
         </Headline>
-        <Sub>{cold ? t("coldSub") : t("personalSub")}</Sub>
+        <Sub>{t("personalSub")}</Sub>
       </div>
 
       <Spacer />
@@ -248,21 +226,11 @@ export function WelcomeScreen({
           {t("haveAccount")}
         </Button>
 
-        {/*
-          The third door. On a personal invitation it is the guest session the
-          invitation minted; on a cold arrival there is no group to be a guest
-          of yet, so the offer is a group of their own — the same guest,
-          arriving through a group they start, on the same terms as
-          registration.
-        */}
-        {((!cold && guestOffered) || (cold && registrationAllowed)) && (
+        {/* The third door: the guest session the invitation minted. */}
+        {guestOffered && (
           <>
             <Divider label={t("or")} />
-            <GuestChoice
-              label={cold ? t("startGroup") : undefined}
-              note={cold ? t("startGroupNote") : undefined}
-              onSelect={() => onChoose("guest")}
-            />
+            <GuestChoice onSelect={() => onChoose("guest")} />
           </>
         )}
       </div>
@@ -948,52 +916,6 @@ export function YourBalance({
           ? t("getBack", { amount })
           : t("settled")}
     </span>
-  );
-}
-
-/**
- * Where a cold signup lands: an account, and nothing to look at yet.
- *
- * Creating the group itself is out of scope here — `create-group-sheet.tsx`
- * owns it, from the dashboard this hands off to.
- */
-export function FirstGroupScreen({
-  name,
-  onLeave,
-}: {
-  name: string;
-  onLeave: () => void;
-}) {
-  const t = useTranslations("onboarding.firstGroup");
-
-  return (
-    <div className="flex flex-1 flex-col gap-5">
-      <div className="flex flex-col gap-2">
-        <Headline>{t("title", { name })}</Headline>
-      </div>
-
-      <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-5 py-8 text-center">
-        <span
-          aria-hidden="true"
-          className="flex size-11 items-center justify-center rounded-full bg-accent"
-        >
-          <Users className="size-5 text-accent-foreground" />
-        </span>
-        <span className="font-medium">{t("emptyTitle")}</span>
-        <span className="text-xs text-pretty text-muted-foreground">
-          {t("emptyBody")}
-        </span>
-      </div>
-
-      <Spacer />
-
-      <div className="flex flex-col gap-2.5">
-        <Button size="lg" className={PRIMARY} onClick={onLeave}>
-          {t("createGroup")}
-          <ArrowRight aria-hidden="true" className="size-4" />
-        </Button>
-      </div>
-    </div>
   );
 }
 

@@ -36,7 +36,6 @@ import { BringScreen } from "./bring-screen";
 import { ChecklistScreen } from "./checklist-screen";
 import {
   ArrivalScreen,
-  FirstGroupScreen,
   KeepItScreen,
   ProfileScreen,
   StartGroupScreen,
@@ -177,9 +176,19 @@ export function OnboardingFlow({
     // instance allows. Nothing asks them again.
     signedIn ? "signin" : registrationAllowed ? "account" : "signin",
   );
-  // A shared link opens straight onto its list; everybody else on a welcome.
+  /*
+   * Where each arrival opens. A shared link opens straight onto its list, and
+   * a personal invitation on a welcome that names who sent it. A cold arrival
+   * opens on the account: it pressed "Create your account" to get here, and
+   * a chooser asking it again was one screen in front of the one it chose.
+   * The other two doors that chooser held are under that screen's buttons.
+   */
   const [screen, setScreen] = useState<ScreenId>(
-    arrival === "shared" ? "whichOne" : "welcome",
+    arrival === "shared"
+      ? "whichOne"
+      : arrival === "cold"
+        ? "identity"
+        : "welcome",
   );
   const [name, setName] = useState(knownName || (arrivedWith?.name ?? ""));
   /** The listed name picked on a shared link; null for somebody new. */
@@ -371,6 +380,9 @@ export function OnboardingFlow({
       backToList();
       return;
     }
+    // Back from a cold arrival's group without an account is the account
+    // again — the screen that offered it, still offering it.
+    if (arrival === "cold" && previous === "identity") setIntent("account");
     setJoinError(null);
     advance(previous);
   };
@@ -494,7 +506,33 @@ export function OnboardingFlow({
   };
 
   /**
-   * A group started with no account, from the cold welcome.
+   * A new account from a cold arrival, which the identity screen has already
+   * named: straight into the dashboard's create sheet.
+   *
+   * Not onto a "You're in" screen first, which is what stood here — an empty
+   * state saying "No groups yet" above one button to the sheet — and not onto
+   * a dashboard saying "No groups yet" a second time with the same button
+   * under it. The dashboard opens its create sheet for `?new`, so the first
+   * thing on screen is the one field that matters.
+   *
+   * `signedUp` goes first, and once: the account exists by now and carries
+   * its name, which is the moment the project's own funnel counts.
+   */
+  const leaveForFirstGroup = () => {
+    recordOnboardingStep(arrival, "signedUp");
+    recordOnboardingStep(arrival, "left");
+    router.push("/dashboard?new");
+    router.refresh();
+  };
+
+  /** Turning from a cold arrival's account to a group without one. */
+  const startGroupInstead = () => {
+    setIntent("guest");
+    advance("startGroup");
+  };
+
+  /**
+   * A group started with no account, from a cold arrival.
    *
    * The action writes the group, the creator's seat and the link, and leaves
    * this browser holding a guest session for it — the same session an
@@ -547,12 +585,12 @@ export function OnboardingFlow({
     advance("groupLink");
   };
 
-  // "Invitation" is the welcome's word on a personal invitation. Nobody
-  // invited a cold arrival, so its welcome is called what it is.
-  const stepLabel =
-    screen === "welcome" && arrival === "cold"
-      ? t("stepStart")
-      : t(STEP_LABEL_KEYS[screen] as Parameters<typeof t>[0]);
+  const stepLabel = t(STEP_LABEL_KEYS[screen] as Parameters<typeof t>[0]);
+  /*
+   * A cold arrival's account is a route of one screen, and a bar that cannot
+   * move is not progress. The label stays: it still says where they are.
+   */
+  const showProgress = route.length > 1;
 
   /*
    * Nothing was ever loaded, so there is no flow to run.
@@ -584,19 +622,21 @@ export function OnboardingFlow({
           </button>
         ) : null}
         <div className="min-w-0 flex-1">
-          <div
-            className="h-1 overflow-hidden rounded-full bg-border"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={Math.round(progressOf(route, screen) * 100)}
-            aria-label={stepLabel}
-          >
+          {showProgress && (
             <div
-              className="h-full rounded-full bg-primary transition-[width] duration-200 ease-out motion-reduce:transition-none"
-              style={{ width: `${progressOf(route, screen) * 100}%` }}
-            />
-          </div>
+              className="h-1 overflow-hidden rounded-full bg-border"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={Math.round(progressOf(route, screen) * 100)}
+              aria-label={stepLabel}
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-200 ease-out motion-reduce:transition-none"
+                style={{ width: `${progressOf(route, screen) * 100}%` }}
+              />
+            </div>
+          )}
         </div>
         <span className="text-2xs font-semibold tracking-[0.07em] whitespace-nowrap text-muted-foreground uppercase">
           {stepLabel}
@@ -633,9 +673,8 @@ export function OnboardingFlow({
           </div>
         )}
 
-        {screen === "welcome" && arrival !== "shared" && (
+        {screen === "welcome" && arrival === "personal" && (
           <WelcomeScreen
-            arrival={arrival}
             group={initialGroup}
             inviterName={inviterName}
             registrationAllowed={registrationAllowed}
@@ -722,10 +761,26 @@ export function OnboardingFlow({
             onEmailChange={setEmail}
             codeSignupAvailable={codeSignupAvailable}
             join={arrival === "shared" ? joiner() : undefined}
+            coldSignup={
+              arrival === "cold"
+                ? {
+                    onStartGroup: registrationAllowed
+                      ? startGroupInstead
+                      : null,
+                  }
+                : undefined
+            }
             onDone={(outcome) => {
               setCredential(outcome.credential);
               if (arrival === "shared") {
                 void finishOnSharedLink(outcome);
+                return;
+              }
+              if (arrival === "cold") {
+                // A sign-in's groups are on the dashboard, and that is its
+                // welcome; a new account has none yet, and goes to make one.
+                if (intent === "signin") leave();
+                else leaveForFirstGroup();
                 return;
               }
               if (outcome.joinedGroupId)
@@ -734,8 +789,6 @@ export function OnboardingFlow({
               // checklist ("bring") comes next, and links only what is ticked.
               const index = route.indexOf("identity");
               const following = route[index + 1];
-              // A cold sign-in's route ends here: the account exists, its
-              // groups are on the dashboard, and that is the welcome.
               if (following) advance(following);
               else leave();
             }}
@@ -860,23 +913,6 @@ export function OnboardingFlow({
             // A guest may share the link, not move its expiry: that becomes
             // theirs with the group, once they claim it.
             canManage={false}
-          />
-        )}
-
-        {screen === "firstGroup" && (
-          <FirstGroupScreen
-            name={firstNameOf(name)}
-            /*
-              Straight into the sheet, not onto a dashboard that says "No
-              groups yet" a second time with the same button under it. The
-              dashboard opens its create sheet for `?new`, so the first thing
-              on screen is the one field that matters.
-            */
-            onLeave={() => {
-              recordOnboardingStep(arrival, "left");
-              router.push("/dashboard?new");
-              router.refresh();
-            }}
           />
         )}
       </main>

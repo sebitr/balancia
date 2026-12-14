@@ -20,10 +20,12 @@ import { getEnv } from "@/lib/env";
  * its own full-height shell with a progress header of its own — nested, the
  * two would draw two headers and two wordmarks on one phone screen.
  *
- * There is no group card here and no guest option, and neither absence is a
+ * There is no group card here and no guest seat, and neither absence is a
  * simplification. A cold arrival has no group to describe, and a guest session
- * is created by spending an invitation token and belongs to the group that
- * token came from — with no group, there is nothing to be a guest of.
+ * belongs to a group — with none, there is nothing to be a guest of. What is
+ * offered instead is a group of their own with no account, as a link under
+ * the account's buttons: the flow opens on the account itself, since that is
+ * what the button that brought them here said.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
