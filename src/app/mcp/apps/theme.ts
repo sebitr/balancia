@@ -1,8 +1,6 @@
 import "server-only";
-import { TONE } from "@/components/money/balance-tone";
 import { GROUP_ICON_COLORS } from "@/modules/groups/icons";
 import { accentTokens, DEFAULT_ACCENT } from "@/modules/profile/accent";
-import en from "../../../../messages/en.json";
 
 /**
  * How the views look: Balancia's own tokens, in a page that has no Tailwind,
@@ -121,23 +119,6 @@ const ACCENT = {
   lightMore: { "primary-ink": plum["--accent-ink-more-light"]! },
   darkMore: { "primary-ink": plum["--accent-ink-more-dark"]! },
 };
-
-/**
- * The words and signs a balance is written with, from where the app keeps
- * them: the sign from `TONE`, the word from the `money` messages it names.
- * English, because everything else this server says is.
- */
-export const BALANCE_WORDS = {
-  positive: {
-    sign: TONE.positive.sign,
-    word: en.money[TONE.positive.labelKey],
-  },
-  negative: {
-    sign: TONE.negative.sign,
-    word: en.money[TONE.negative.labelKey],
-  },
-  neutral: { word: en.money.settledUpBadge },
-} as const;
 
 /**
  * The type scale, desk and phone (`design-system/…/typography.html`): every

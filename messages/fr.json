@@ -4776,5 +4776,17 @@
     "added": "{name} est dans le groupe — en attente de sa réponse",
     "askedOnCreate": "Sollicité·e dans l’appli une fois le groupe créé",
     "failed": "Cette personne n’a pas pu être ajoutée."
+  },
+  "mcpViews": {
+    "nothingToShow": "Rien à afficher ici : l’assistant a le détail.",
+    "balancesIn": "Soldes en {currency}",
+    "suggestedRepaymentsIn": "Remboursements proposés en {currency}",
+    "expenseAddedTo": "Dépense ajoutée au groupe {group}",
+    "repaymentRecordedIn": "Remboursement enregistré dans le groupe {group}",
+    "deletedAgain": "Cette transaction a été supprimée juste après son enregistrement.",
+    "undoing": "Annulation…",
+    "undone": "Annulé. Si c’était une erreur, l’assistant peut rétablir la transaction.",
+    "notUndone": "Rien n’a été annulé.",
+    "notUndoneAsk": "Rien n’a été annulé. Demande à l’assistant de supprimer la transaction."
   }
 }
