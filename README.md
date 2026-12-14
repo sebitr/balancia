@@ -45,10 +45,8 @@
 </p>
 
 <p align="center">
-  <a href="https://demo.balancia.app">
-    <img src="./docs/assets/balancia-group-overview.png" alt="A group's balances on a phone: EUR 281.90 owed to you, two people who owe it, and a bar for each person" width="252">
-    <img src="./docs/assets/balancia-split.png" alt="Splitting a bill on a phone: who paid, who it is split between, and the choice of equally, shares, exact amounts or percent" width="252">
-    <img src="./docs/assets/balancia-settle-up.png" alt="Settling up on a phone: the two repayments that clear the whole group, each with a reminder button" width="252">
+  <a href="https://sebitr.github.io/balancia/">
+    <img src="./docs/assets/balancia-film-cover.jpg" alt="Play the 29-second Balancia film following three friends splitting expenses in Lisbon" width="900">
   </a>
 </p>
 
@@ -89,8 +87,13 @@ Every screen below is one you can reach in a click at
 **[demo.balancia.app](https://demo.balancia.app)** — they were captured from
 it, banner and all, rather than drawn for the occasion.
 
-The three above are the whole loop: see where you stand, split a bill, clear
-it. These are the rest.
+<p align="center">
+  <a href="https://demo.balancia.app">
+    <img src="./docs/assets/balancia-group-overview.png" alt="A group's balances on a phone: EUR 281.90 owed to you, two people who owe it, and a bar for each person" width="252">
+    <img src="./docs/assets/balancia-split.png" alt="Splitting a bill on a phone: who paid, who it is split between, and the choice of equally, shares, exact amounts or percent" width="252">
+    <img src="./docs/assets/balancia-settle-up.png" alt="Settling up on a phone: the two repayments that clear the whole group, each with a reminder button" width="252">
+  </a>
+</p>
 
 |                                                                                        Everything, in one figure                                                                                        |                                                                                          Adding a bill                                                                                          |                                                                         What the group spent                                                                         |
 | :-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------: | :------------------------------------------------------------------------------------------------------------------------------------------------------------------: |

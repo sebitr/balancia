@@ -7,7 +7,7 @@ import {
   ConsentScreen,
 } from "@/components/agent-access/consent-screen";
 import { getEnv } from "@/lib/env";
-import { getCurrentUser } from "@/lib/security/actor";
+import { getClientIp, getCurrentUser } from "@/lib/security/actor";
 import {
   parseAuthorizationRequest,
   refusalRedirect,
@@ -22,7 +22,12 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /** The faults the decision route sends a person back here with. */
-const PROBLEMS = ["tooMany", "notYourGroup", "expired"] as const;
+const PROBLEMS = [
+  "tooMany",
+  "notYourGroup",
+  "expired",
+  "clientMetadata",
+] as const;
 type Problem = (typeof PROBLEMS)[number];
 
 function isProblem(value: unknown): value is Problem {
@@ -36,9 +41,10 @@ function isProblem(value: unknown): value is Problem {
  * The order is the specification's, and it is the order that keeps this from
  * being an open redirect:
  *
- *  1. **Is the client one we know, and is the address it wants the answer sent
- *     to one it registered?** If not, nothing is redirected anywhere — the
- *     person is told, here, that the connection cannot go ahead. Sending an
+ *  1. **Is the client one we know — registered here, or described by a
+ *     metadata document at its `client_id` address that can be fetched and
+ *     read — and is the address it wants the answer sent to one it listed?**
+ *     If not, nothing is redirected anywhere — the person is told, here, that the connection cannot go ahead. Sending an
  *     error "back to the client" at an address nobody vouched for would be
  *     the vulnerability itself.
  *  2. **Is the rest of the request well formed?** If not, the person is told
@@ -51,8 +57,9 @@ function isProblem(value: unknown): value is Problem {
  *     dashboard.
  *  4. Only then the screen.
  *
- * Nothing is written on a GET. The code is made when the person presses Allow,
- * in `decision/route.ts`.
+ * Nothing is written on a GET — save the rate-limit count a metadata document
+ * fetch is charged to. The code, and a document's client row, are made when
+ * the person presses Allow, in `decision/route.ts`.
  */
 export default async function AuthorizePage({
   searchParams,
@@ -72,15 +79,16 @@ export default async function AuthorizePage({
     }
   }
 
-  const parsed = await parseAuthorizationRequest(search, env.appOrigin);
-  if (parsed.kind === "untrusted")
-    return (
-      <ConsentProblem
-        reason={
-          parsed.reason === "unknownClient" ? "unknownClient" : "badRedirect"
-        }
-      />
-    );
+  // A `client_id` that is an address is fetched here, before anybody is known
+  // to be signed in, because whether the request can be trusted decides what
+  // happens next. The fetch is charged to the requester's address, so a link
+  // opened in a loop spends its own allowance and not the server's goodwill.
+  const parsed = await parseAuthorizationRequest(search, env.appOrigin, {
+    limitKey: await getClientIp(),
+  });
+  if (parsed.kind === "untrusted") {
+    return <ConsentProblem reason={parsed.reason} />;
+  }
   if (parsed.kind === "refused") {
     return (
       <ConsentRefused
@@ -104,6 +112,7 @@ export default async function AuthorizePage({
   return (
     <ConsentScreen
       clientName={request.clientName}
+      clientHost={request.clientHost}
       redirectUri={request.redirectUri}
       account={{ name: user.name }}
       groups={groups

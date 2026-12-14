@@ -162,8 +162,9 @@ addresses never reaches:
   its answer slower than an unknown address's.
 - **Registration** is limited per client, per recipient and across the
   instance; **six-digit codes** per address; **API keys** per key; **AI
-  assistants** per connection, with the token endpoint per application and their
-  registration per address and across the instance.
+  assistants** per connection, with the token endpoint per application, their
+  registration per address and across the instance, and the fetching of a
+  client metadata document per requesting address.
 - **The client address** is read from the right of `X-Forwarded-For`, counting
   back `TRUSTED_PROXY_HOPS` proxies; everything left of that is the caller's to
   invent. An IPv6 client is counted by its /64, because a subscriber holds at
@@ -316,6 +317,24 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   (so a flood cannot lock real people out), the name it gives is sanitised and
   shown with the address the answer goes to and a statement that Balancia has
   not checked it, and registrations nobody allowed are swept after a week.
+- **An application may instead name itself by an HTTPS address** (a Client ID
+  Metadata Document, which MCP clients prefer), and Balancia fetches the JSON
+  there — the one request it makes to an address a stranger chose. The address
+  must be `https`, canonical, on a domain name rather than an IP literal, on the
+  default port, with a path and no query, fragment or credentials. The name is
+  resolved and every address it answers with is judged as numbers: private,
+  loopback, link-local, CGNAT, multicast, unspecified, the IPv4 forms of those
+  carried in IPv6, and cloud metadata services are refused. The judging is the
+  socket's own lookup, so the address connected to is the address checked and a
+  rebinding name has no second answer to give. No redirects, five seconds, five
+  kilobytes counted as they arrive, JSON only, no cookies or credentials sent.
+  Fetches are rate limited per requesting address and cached (the document's
+  `Cache-Control` between one minute and six hours, in a bounded in-memory
+  cache); failures and invalid documents are never cached. The document's
+  `client_id` must equal its address exactly, its redirect addresses pass the
+  registration rules, and a document that asks for a client secret or any token
+  endpoint method other than `none` is refused. The guard is
+  `src/lib/security/outbound-guard.ts`, shared with cloud backup.
 - **A request Balancia cannot use is shown to the person, not redirected.** An
   unregistered or mismatched address never redirects anywhere, and neither does a
   malformed request to a registered one: with open registration that address is a
@@ -379,8 +398,32 @@ and the sign-in is built to the current MCP and OAuth security guidance.
 - **A name on the consent screen is a claim, and one is checked.** An
   application that calls itself Claude or ChatGPT — spelled with a Cyrillic
   letter or a digit for one of its own included — while sending the answer
-  somewhere that is not that vendor's own address is told so, in red, above the
-  buttons.
+  somewhere that is not that vendor's own address, or whose metadata document is
+  published on a host that is not that vendor's, is told so, in red, above the
+  buttons. For a metadata-document client the screen names the host it checked
+  and still calls the name a claim; when the answer goes to an app on the
+  person's own computer it says the check proves little, since any local
+  program could present the same document.
+- **Views drawn by an assistant's app are sandboxed, and member text in them
+  stays text.** The two MCP Apps views (`src/app/mcp/apps/`) are fixed HTML
+  documents served as `ui://` resources through the same gate as a tool call;
+  the entry card only to a credential that may write. The host frames them
+  under a policy built from what the resource declares, and they declare no
+  origin, so a view may not fetch, connect, load anything or frame anything.
+  Each document carries a stricter policy of its own as well, which forbids
+  everything but the one inline script and one inline style it ships, named
+  by their SHA-256 — no `'unsafe-inline'`. A view draws only from the tool result
+  the host hands it, believes a message only from the window that framed it,
+  and sets every name, description and note with `textContent`; no `innerHTML`
+  exists in either script, a test fails if one appears, and another runs the
+  shipped script against names like `<img src=x onerror=…>` and checks that
+  they come out as those characters and nothing runs. So even text that did
+  become markup could not run a script or load an image. A view's one way to
+  act is the Undo on the entry card: it asks the host to call
+  `balancia_delete_entry` for that entry, only when the host says it proxies
+  tool calls, and that call reaches the server as any other — scope, permission
+  checks and the person's confirmation included. The view holds no credential.
+  What it tells the model afterwards names ids, never member-typed text.
 - **It can be switched off** with `AGENT_ACCESS=false`, which makes every route
   answer `404`.
 

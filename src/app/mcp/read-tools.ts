@@ -20,6 +20,7 @@ import {
   type EntryKind,
   type ListFilter,
 } from "@/components/expenses/list-filter";
+import { BALANCES_VIEW_URI, viewLink } from "./apps/register";
 import {
   everyonePeople,
   groupPeople,
@@ -124,6 +125,7 @@ export function registerReadTools(server: McpServer, principal: Principal) {
         idempotentHint: true,
         openWorldHint: false,
       },
+      _meta: viewLink(BALANCES_VIEW_URI),
     },
     ({ group }) =>
       runTool("balancia_get_group", principal, async (actor) => {

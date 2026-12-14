@@ -1,10 +1,10 @@
 # The same people in several groups: design brief
 
-Status: **brief, not yet drawn.** Raised in
-[#540](https://github.com/sebitr/balancia/issues/540). The four `todo/next/`
-items that point here are built from this page, one pull request each, in the
-order of §5. When the boards exist in Claude Design, put their link on the
-line below and give every frame a code (A1, B3 …) for this page to cite.
+Status: **A to D drawn and built** (#544, #545, #548, #549); E filed for
+later; **F, merging two places in one group (§10), drawn, awaiting approval.** Raised in
+[#540](https://github.com/sebitr/balancia/issues/540). Each step was built
+from this page, one pull request each, in the order of §5, and every frame has
+a code (A1, B3 …) for this page to cite.
 
 Design: https://claude.ai/artifact/5qPnYsgKeWQqhrZ2tUWbwt (private; ask the
 owner to share it). Five boards, A to E, 29 frames; codes as in §4. Drawn
@@ -168,8 +168,8 @@ settle screen. Account holders only.
 ## 6. What not to do
 
 - Do not attach an account in `addParticipant` because an email matches.
-- Do not merge two seats in one group here; that is
-  `todo/next/merge-guest-on-invite.md`, with its own ask-first rules.
+- Do not merge two seats in one group in steps 1–4. Merging is §10, its own
+  step, with its own rules.
 - Do not suggest people by name similarity across groups, and do not offer a
   server-wide search for people.
 - Do not add a cross-group total that adds currencies or groups together.
@@ -225,3 +225,142 @@ and asked. The owner's answers, 2026-12-14:
   `MEMBER_PERMISSIONS` in `src/lib/security/authorization.ts` keeps letting
   people in as the owner's alone, the same as sending a personal link. A
   member still adds a plain name.
+
+## 10. Merging two places in one group (board F)
+
+Design: https://claude.ai/artifact/WyyABnTVQDsaxiCd1g1nKD (private; a board
+of its own, so the approved A–E boards stay as they were). 14 frames, F1–F7,
+drawn 2026-12-14 with the owner's answers below.
+
+Added 2026-12-14, at the owner's request, once steps 1–4 had shipped. Item:
+`todo/now/merge-two-places.md`. Everything in §3 still holds; this section
+adds what a merge needs on top, because it is the one action in this plan that
+changes money, not only who a place belongs to.
+
+### How one person ends up with two places
+
+Flat has Ada, Ben and Chloe. In January Ben opened his guest link and was
+added as **Benji**, with no account. In March Ada, not knowing, added Ben's
+account from the C1 picker as **Ben**. Flat now shows four places for three
+people. B2 shows the row disabled ("You're already Ben in this group"), and
+today nothing more happens. The same thing happens when somebody joins with
+the group link and makes a new place instead of taking their guest name, or
+when an owner types a plain name for somebody who later joins.
+
+A merge keeps one place — the account's — and folds the other into it. Every
+row that points at the removed place points at the kept one afterwards; the
+removed place's personal link is retired. Fifteen columns in eight tables
+point at a place: expense payers and shares, settlements, the `created_by`
+and `uploaded_by` columns, recurring expenses, imports, reminders, activity,
+guest sessions and invitations, and the group's creator seat.
+
+### Rules a merge keeps
+
+1. **Nobody else's balance moves, in any currency, by a single cent.** The
+   server works out every place's balance per currency before and after,
+   inside the transaction, and refuses the merge if any other place's figure
+   differs. This is the test that matters most.
+2. **Shares are added together, never split again.** Where both places are in
+   one expense, the kept place gets the sum of both shares (and of both payer
+   amounts; one row per expense and place is a unique index). The expense's
+   `split_input` is rewritten too, so that editing it later gives the same
+   amounts: an equal split between four places becomes shares of 1, 2 and 1
+   between three people, not an equal split between three.
+3. **Payments between the two places are kept, and say so.** "Benji paid Ben
+   CHF 50" becomes a payment between Ben's own two places: still in the list,
+   marked as such, changing nobody's balance (it nets to nothing for Ben). A
+   payment whose payer and receiver are one place is new to the data, so the
+   list, the exports, settle-up and the assistant's tools have to read it
+   rightly; nothing in the schema refuses it today.
+4. **The account holder's press, and an owner's only when there is a
+   conflict.** A conflict is a merge that changes more than whose name is on
+   a row: both places in one expense or one recurring expense (their shares
+   are added, as with the dinner), or a payment between the two places. A
+   merge with neither finishes on the account holder's one press. Where a
+   merge starts keeps the wrong-Ben case (example 5) out: the account holder
+   starts it only from a guest place their own device holds the link to (§3
+   rule 3), and an owner starts it from the People page, after which the
+   account holder is asked, through the C3 kind of request. Where the account
+   holder is the group's owner, their one press is both.
+5. **The preview comes first.** Both places with their names and a choice
+   of which name stays (the account's is chosen to begin with), the kept
+   place's balance per currency before and after, the number of expenses,
+   payments and recurring expenses that move, each payment between the two
+   places, whether an owner will be asked and why, and the sentence "Nobody
+   else's balance changes."
+6. **It can be undone for 30 days.** The merge keeps a record of which rows
+   came from which place, the original split inputs, the payments it marked
+   and the name it replaced, so Undo restores exactly what was there. Undo is
+   refused, with the expense named, if one of the merged expenses has been
+   edited since. After 30 days the record is deleted and the merge stands.
+   Restoring a whole group to an earlier day is a different feature, group
+   snapshots (`todo/next/group-snapshots.md` once filed), not this one.
+7. **Never automatic, never by name, never across groups, never two
+   accounts.** Two places that both belong to accounts are two people; this
+   feature does not merge them.
+
+### The numbers to draw with
+
+Use these; they are the examples the owner was shown.
+
+| Dinner, CHF 120 split equally | Before | Re-split (wrong) | Merged |
+| ----------------------------- | -----: | ---------------: | -----: |
+| Ada                           |     30 |               40 |     30 |
+| Benji                         |     30 |                — |      — |
+| Ben                           |     30 |               40 |     60 |
+| Chloe                         |     30 |               40 |     30 |
+
+| Balance in Flat (CHF) | Before      | After              |
+| --------------------- | ----------- | ------------------ |
+| Benji                 | owes 40     | —                  |
+| Ben                   | is owed 100 | is owed 60         |
+| Ada                   | owes 25     | owes 25, unchanged |
+| Chloe                 | owes 35     | owes 35, unchanged |
+
+Plus one payment, "Benji paid Ben CHF 50", kept and marked as between Ben's
+own places. With the dinner, it makes this merge a conflict, so an owner
+confirms it. Draw a second, clean case too: Benji in no expense with Ben and
+no payment between them, which finishes on Ben's one press.
+
+Whether Ben should have been charged twice for the dinner is a real question,
+but answering it moves Ada's and Chloe's money, so it is an edit to that
+expense that they can see, not something the merge decides.
+
+### Frames
+
+F1 where a merge starts: the disabled B2 row gains "This is also me", and on
+the People page an owner's menu on a place gains "Merge with…", which lists
+only the other places in that group. F2 the preview, with the numbers above.
+F3 the other person's request: an owner's confirmation of a merge with a
+conflict, or the account holder's acceptance of one an owner started, with
+the same preview. F4 done: the People page with one Ben, and a
+toast with Undo, which also stays in the activity line. F5 a refusal: Undo
+after one of the expenses was edited ("Dinner was changed on 3 March, so this
+can't be put back as it was"). F6 the activity line: "Ben merged Benji into
+their place, confirmed by Ada". F7 the clean case: no shared expense and no payment
+between the two places, where the preview says nobody else is asked and Ben's
+one press finishes it.
+
+### Answered by the owner, 2026-12-14
+
+1. **Who confirms:** the account holder alone, unless the merge has a conflict
+   (rule 4); then an owner as well.
+2. **How long Undo lasts:** 30 days. Longer-lived recovery is group
+   snapshots, a separate item.
+3. **Payments between the two places:** kept and marked, never deleted
+   (rule 3).
+4. **Which name stays:** Ben chooses, in the preview.
+
+### Chosen while drawing, for the owner to confirm
+
+- **Who sees Undo:** only the two people who agreed to the merge. Everybody
+  else sees the activity line without it. §10 did not say.
+- **"Merge with…"** lists a place that has an account as disabled, with the
+  reason "Also has an account: two people" (rule 7).
+- **F3 shows balances before Accept.** §8 answer 7 does not stop it here: both
+  people asked are already in the group and can see its balances anyway.
+- **An owner-started merge reaches Ben as a seat request**, the same kind
+  (`invitationAsksSeat`) as D2's.
+- **The app's words over this page's:** "gets back" and "you are owed" for
+  "is owed", "repayment" for "payment"; the phone's menu is the row's panel,
+  the desktop's the "…" popover.

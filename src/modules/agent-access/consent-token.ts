@@ -2,7 +2,7 @@ import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { getEnv } from "@/lib/env";
-import { CONSENT_TTL_SECONDS } from "./constants";
+import { CLIENT_ID_URL_MAX_LENGTH, CONSENT_TTL_SECONDS } from "./constants";
 
 /**
  * The consent screen's memory of what it was asked, carried in the form.
@@ -28,8 +28,14 @@ import { CONSENT_TTL_SECONDS } from "./constants";
 const payloadSchema = z.object({
   /** The account the screen was shown to. */
   u: z.uuid(),
-  /** The client. */
-  c: z.uuid(),
+  /**
+   * The client, as it named itself: a registration's UUID, or the address of
+   * its metadata document.
+   */
+  c: z.union([
+    z.uuid(),
+    z.string().startsWith("https://").max(CLIENT_ID_URL_MAX_LENGTH),
+  ]),
   /** Where the answer goes, exactly as the request named it. */
   r: z.string().min(1).max(2048),
   /** The PKCE challenge the code will be bound to. */

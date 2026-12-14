@@ -39,6 +39,7 @@ import {
   deleteSettlement,
   restoreSettlement,
 } from "@/modules/settlements/service";
+import { ENTRY_VIEW_URI, viewLink } from "./apps/register";
 import { QUOTED_TEXT_NOTE, quoted } from "./confirm";
 import {
   ADD_EXPENSE_OUTPUT,
@@ -218,6 +219,7 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         idempotentHint: false,
         openWorldHint: true,
       },
+      _meta: viewLink(ENTRY_VIEW_URI),
     },
     (input, ctx) =>
       runWriteTool(
@@ -519,6 +521,7 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         idempotentHint: false,
         openWorldHint: true,
       },
+      _meta: viewLink(ENTRY_VIEW_URI),
     },
     (input, ctx) =>
       runWriteTool(

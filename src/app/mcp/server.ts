@@ -6,6 +6,7 @@ import {
 } from "@modelcontextprotocol/server";
 import { principalOf } from "@/modules/agent-access/principal";
 import packageJson from "../../../package.json";
+import { viewsExtension } from "./apps/register";
 import { registerBalanceWithTool } from "./balance-with-tool";
 import { registerPrompts } from "./prompts";
 import { registerReadTools } from "./read-tools";
@@ -61,7 +62,9 @@ export function serverIcons(origin: string): Icon[] {
  * needs a different cache. A credential's scope never changes under one token
  * (an access token is replaced to narrow it, and an API key's is fixed), so a
  * cached list is never one another credential was given. Ten minutes, because
- * the list changes only when the server is upgraded. Clients of the 2025
+ * the list changes only when the server is upgraded. (It also carries links to
+ * views only for a client that says it draws them — `apps/register.ts` — and a
+ * client says the same thing on every request under one token.) Clients of the 2025
  * revisions are sent no hint; the SDK leaves their answers as they were.
  */
 export const TOOL_LIST_TTL_MS = 10 * 60 * 1000;
@@ -108,6 +111,8 @@ export function createBalanciaServer(context: McpRequestContext): McpServer {
       // A bound on the arrays a call may carry, so a tool that loops over one
       // is not handed a hundred thousand elements.
       maxToolInputElements: 400,
+      // MCP Apps: views a host that supports them draws beside a result.
+      extensions: [viewsExtension(principal)],
     },
   );
   registerReadTools(server, principal);
