@@ -246,6 +246,15 @@ is off, which is the default.
 | GET    | `/api/notifications/preferences`                         | Category switches plus `mutedGroupIds`.                                                                                                                                                                                                                                                                                           |
 | GET    | `/api/seat-requests`                                     | `{requests: [{id, groupName, seatName, inviterName, inviterHue, createdAt}]}`: the requests to take a seat waiting for the signed-in account, newest first. No money, no group id, no account id. Session only — see [Requests to take a seat](#requests-to-take-a-seat).                                                         |
 
+Every settlement, in the list, on its own and in `/api/groups/:groupId/export`,
+carries `betweenOwnPlaces`. It is `true` only for a repayment made between two
+places in one group that were later merged into one
+([design/people-across-groups.md](design/people-across-groups.md) §10): its
+`fromParticipantId` and `toParticipantId` are then the same person, and it
+changes nobody's balance. Show it as "Between your own places" rather than as
+somebody paying themselves. Editing one through the PATCH below needs two
+different people, like any other, and clears the flag.
+
 Every read that carries a `category` carries a `subcategory` beside it, which
 is null far more often than not: the second level is optional everywhere, and
 an expense filed under a category with nothing beneath it is complete rather

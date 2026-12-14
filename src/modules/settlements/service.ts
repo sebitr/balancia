@@ -63,6 +63,13 @@ export interface SettlementSummary {
   readonly settledOn: string;
   readonly notes: string | null;
   readonly createdAt: Date;
+  /**
+   * Paid between two places that were since merged into one, so payer and
+   * receiver are the same person (`settlements.betweenOwnPlaces`). Still a
+   * repayment that happened, and listed; it changes nobody's balance, and a
+   * screen says whose own places it was between rather than "Ben paid Ben".
+   */
+  readonly betweenOwnPlaces: boolean;
 }
 
 /** A settlement as the transactions list reads it. See `ListedExpense`. */
@@ -459,6 +466,10 @@ export async function updateSettlement(
       .set({
         fromParticipantId: input.fromParticipantId,
         toParticipantId: input.toParticipantId,
+        // The input names two different people (the schema refuses one), so
+        // a repayment between two merged places that is edited is a
+        // repayment between two people again, and counts like one.
+        betweenOwnPlaces: false,
         amount: BigInt(input.amount),
         currency: input.currency,
         convertedAmount: conversion.frozenRate
@@ -709,6 +720,7 @@ export async function listSettlements(
       notes: settlements.notes,
       paymentMethod: settlements.paymentMethod,
       createdAt: settlements.createdAt,
+      betweenOwnPlaces: settlements.betweenOwnPlaces,
     })
     .from(settlements)
     .where(
@@ -876,6 +888,7 @@ export async function getSettlement(
       paymentMethod: settlements.paymentMethod,
       notes: settlements.notes,
       createdAt: settlements.createdAt,
+      betweenOwnPlaces: settlements.betweenOwnPlaces,
     })
     .from(settlements)
     .where(

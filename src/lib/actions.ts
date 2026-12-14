@@ -19,6 +19,7 @@ import { UploadRejectedError } from "@/modules/attachments/service";
 import { ImportError } from "@/modules/imports/service";
 import { JoinError } from "@/modules/join/service";
 import { OpenBalanceError } from "@/modules/balances/open-balance";
+import { MergeError } from "@/modules/groups/merge";
 import { PasswordError } from "@/modules/auth/passwords";
 import { ReminderError } from "@/modules/reminders/service";
 import { RateLimitedError } from "@/lib/security/rate-limit";
@@ -121,6 +122,7 @@ const SAFE_ERRORS = [
   ImportError,
   InvalidAmountError,
   JoinError,
+  MergeError,
   OpenBalanceError,
   PasswordError,
   ProofOfWorkError,

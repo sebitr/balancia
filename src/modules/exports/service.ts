@@ -122,6 +122,8 @@ export interface GroupExport {
     readonly settledOn: string;
     readonly notes: string | null;
     readonly createdAt: string;
+    /** Between two places since merged into one: payer and receiver are one person. */
+    readonly betweenOwnPlaces: boolean;
   }[];
   readonly recurringExpenses: readonly {
     readonly id: string;
@@ -240,6 +242,7 @@ export async function buildGroupExport(
       settledOn: settlement.settledOn,
       notes: settlement.notes,
       createdAt: settlement.createdAt.toISOString(),
+      betweenOwnPlaces: settlement.betweenOwnPlaces,
     })),
     recurringExpenses: recurring.map((template) => ({
       id: template.id,

@@ -319,10 +319,17 @@ export async function loadTransactionPage(
           date: settlement.settledOn,
           // Named from the reader's side when they are on one: "Sam paid you
           // back", never their own name in a sentence about somebody else.
-          title: t(REPAYMENT_TITLE[side], {
-            from: settlement.fromName,
-            to: settlement.toName,
-          }),
+          // A repayment between two places since merged into one has the
+          // same person at both ends, and "Ben paid Ben" says nothing; it is
+          // named as what it now is, from the reader's side as ever.
+          title: settlement.betweenOwnPlaces
+            ? side === "between"
+              ? t("settlementTitleOwnPlaces", { name: settlement.fromName })
+              : t("settlementTitleYourOwnPlaces")
+            : t(REPAYMENT_TITLE[side], {
+                from: settlement.fromName,
+                to: settlement.toName,
+              }),
           amount: money.amount.toString(),
           currency: money.currency,
           note: settlement.notes,
@@ -332,8 +339,10 @@ export async function loadTransactionPage(
           // shown neutrally — and only to the two people it names. Signed by
           // which way the money went for the reader: in when they received
           // it, out when they paid it, which is the word the row prints.
-          position:
-            side === "received"
+          // Neither in nor out for anybody, the one person on it included.
+          position: settlement.betweenOwnPlaces
+            ? null
+            : side === "received"
               ? money.amount.toString()
               : side === "paid"
                 ? (-money.amount).toString()

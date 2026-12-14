@@ -528,6 +528,16 @@ function describePersonEvent(
   const name = textOf(metadata.displayName);
   if (!name) return null;
 
+  // F6: a merge an owner confirmed says who, and says "you" to that owner.
+  // A clean merge, the account holder's alone, falls through to the plain
+  // named line below.
+  const owner = textOf(metadata.ownerName);
+  if (entry.action === "participant.merged" && owner) {
+    return reader.you !== null && metadata.ownerParticipantId === reader.you
+      ? t("mergeConfirmed.byYou", { from: name })
+      : t("mergeConfirmed.byOwner", { from: name, owner });
+  }
+
   const was = textOf(metadata.previousName);
   if (entry.action === "participant.updated" && was && was !== name) {
     return t("participantRenamed", { before: was, name });
