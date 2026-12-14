@@ -1,7 +1,7 @@
 # The same people in several groups: design brief
 
 Status: **A to D drawn and built** (#544, #545, #548, #549); E filed for
-later; **F, merging two places in one group (§10), not yet drawn.** Raised in
+later; **F, merging two places in one group (§10), drawn, awaiting approval.** Raised in
 [#540](https://github.com/sebitr/balancia/issues/540). Each step was built
 from this page, one pull request each, in the order of §5, and every frame has
 a code (A1, B3 …) for this page to cite.
@@ -226,7 +226,11 @@ and asked. The owner's answers, 2026-12-14:
   people in as the owner's alone, the same as sending a personal link. A
   member still adds a plain name.
 
-## 10. Merging two places in one group (board F, not yet drawn)
+## 10. Merging two places in one group (board F)
+
+Design: https://claude.ai/artifact/WyyABnTVQDsaxiCd1g1nKD (private; a board
+of its own, so the approved A–E boards stay as they were). 14 frames, F1–F7,
+drawn 2026-12-14 with the owner's answers below.
 
 Added 2026-12-14, at the owner's request, once steps 1–4 had shipped. Item:
 `todo/now/merge-two-places.md`. Everything in §3 still holds; this section
@@ -346,3 +350,17 @@ one press finishes it.
 3. **Payments between the two places:** kept and marked, never deleted
    (rule 3).
 4. **Which name stays:** Ben chooses, in the preview.
+
+### Chosen while drawing, for the owner to confirm
+
+- **Who sees Undo:** only the two people who agreed to the merge. Everybody
+  else sees the activity line without it. §10 did not say.
+- **"Merge with…"** lists a place that has an account as disabled, with the
+  reason "Also has an account: two people" (rule 7).
+- **F3 shows balances before Accept.** §8 answer 7 does not stop it here: both
+  people asked are already in the group and can see its balances anyway.
+- **An owner-started merge reaches Ben as a seat request**, the same kind
+  (`invitationAsksSeat`) as D2's.
+- **The app's words over this page's:** "gets back" and "you are owed" for
+  "is owed", "repayment" for "payment"; the phone's menu is the row's panel,
+  the desktop's the "…" popover.
