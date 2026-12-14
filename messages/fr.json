@@ -1053,6 +1053,7 @@
       "theirsToYou": "a enregistré t’avoir remboursé {amount}"
     },
     "withAmount": "{action} : {description} ({amount})",
+    "viaAssistant": "via un assistant IA",
     "repaymentWas": "{line} (avant : {before})",
     "participantRenamed": "a renommé {before} en {name}",
     "groupCreated": "a créé le groupe « {name} »",
@@ -3445,6 +3446,7 @@
   },
   "notifications": {
     "someone": "Quelqu’un",
+    "viaAssistant": "via un assistant IA",
     "expenseCreated": "{actor} a ajouté {description}",
     "expenseUpdated": "{actor} a modifié {description}",
     "expenseDeleted": "{actor} a supprimé {description}",

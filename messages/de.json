@@ -1124,6 +1124,7 @@
       "theirsToYou": "hat die Rückzahlung an dich über {amount} erfasst"
     },
     "withAmount": "{action}: {description} ({amount})",
+    "viaAssistant": "über einen KI-Assistenten",
     "repaymentWas": "{line} (vorher: {before})",
     "participantRenamed": "hat {before} in {name} umbenannt",
     "groupCreated": "hat die Gruppe „{name}“ erstellt",
@@ -3054,6 +3055,7 @@
   },
   "notifications": {
     "someone": "Jemand",
+    "viaAssistant": "über einen KI-Assistenten",
     "expenseCreated": "{actor} hat {description} hinzugefügt",
     "expenseUpdated": "{actor} hat {description} bearbeitet",
     "expenseDeleted": "{actor} hat {description} gelöscht",

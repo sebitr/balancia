@@ -28,6 +28,13 @@ function actingUserId(access: GroupAccess): string | null {
   return access.actor.kind === "user" ? access.actor.userId : null;
 }
 
+/** The payload's marker for a change an AI assistant made on `/mcp`. */
+function viaAssistantOf(access: GroupAccess): { viaAssistant?: true } {
+  return access.actor.kind === "user" && access.actor.viaAssistant
+    ? { viaAssistant: true }
+    : {};
+}
+
 function actorLabel(access: GroupAccess): string {
   return access.actor.kind === "guest"
     ? access.actor.displayName
@@ -84,6 +91,7 @@ export async function recordExpenseNotification(
     excludeUserId: actingUserId(access),
     payload: {
       kind: "expense",
+      ...viaAssistantOf(access),
       groupName: access.group.name,
       description: input.description,
       amount: input.amount.toString(),
@@ -154,6 +162,7 @@ export async function recordSettlementNotification(
       excludeUserId: actingUserId(access),
       payload: {
         kind: "settlement",
+        ...viaAssistantOf(access),
         groupName: access.group.name,
         amount: input.amount.toString(),
         currency: input.currency,

@@ -1,0 +1,1 @@
+ALTER TABLE "activity_events" ADD COLUMN "via_assistant" boolean DEFAULT false NOT NULL;
