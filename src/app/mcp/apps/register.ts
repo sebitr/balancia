@@ -6,22 +6,23 @@ import {
   type ServerExtension,
 } from "@modelcontextprotocol/server";
 import type { Principal } from "@/modules/agent-access/principal";
-import { BALANCES_HTML, ENTRY_HTML } from "./html";
+import { BALANCES_HTML, ENTRY_HTML, OVERVIEW_HTML } from "./html";
 
 /**
  * Views for the hosts that can draw them: MCP Apps.
  *
  * MCP Apps (`io.modelcontextprotocol/ui`) lets a tool name a `ui://` resource
  * — an HTML document — that a host which supports the extension draws in a
- * sandboxed frame beside the tool's result, and hands that result to. Two
- * here: the group's balances for `balancia_get_group`, and a card for what was
- * just written by `balancia_add_expense` and `balancia_record_repayment`.
+ * sandboxed frame beside the tool's result, and hands that result to. Three
+ * here: a card per group for `balancia_list_groups`, the group's balances for
+ * `balancia_get_group`, and a card for what was just written by
+ * `balancia_add_expense` and `balancia_record_repayment`.
  *
  * What it changes for a host that does not draw views is nothing. The tools'
  * results are exactly what they were — the view reads the same
  * `structuredContent` every client gets — and the only additions are a link
  * in a tool's `_meta`, which a client that does not know the key ignores, and
- * two resources.
+ * the resources.
  *
  * ## Where a view is offered
  *
@@ -38,8 +39,9 @@ import { BALANCES_HTML, ENTRY_HTML } from "./html";
  * not know them, and a 2025 host that does draw views would otherwise get
  * none. That is a decision, and it is one line in `hostDrawsViews`.
  *
- * A read-only credential gets the balances view and not the entry card, which
- * only the write tools link to and which it would never be shown.
+ * A read-only credential gets the overview and the balances view and not the
+ * entry card, which only the write tools link to and which it would never be
+ * shown.
  *
  * ## The sandbox
  *
@@ -55,6 +57,7 @@ export const VIEW_MIME_TYPE = "text/html;profile=mcp-app";
 
 export const BALANCES_VIEW_URI = "ui://balancia/group-balances.html";
 export const ENTRY_VIEW_URI = "ui://balancia/entry-card.html";
+export const OVERVIEW_VIEW_URI = "ui://balancia/groups-overview.html";
 
 /**
  * A tool's link to its view, for the tool's `_meta`.
@@ -122,6 +125,14 @@ export function viewsExtension(principal: Principal): ServerExtension {
     id: UI_EXTENSION,
     setup(ctx) {
       const views = [
+        {
+          name: "groups-overview",
+          uri: OVERVIEW_VIEW_URI,
+          title: "Your groups",
+          description:
+            "A card per group: where the account stands, with its sign and word, and whom it would settle with, drawn from balancia_list_groups' result.",
+          html: OVERVIEW_HTML,
+        },
         {
           name: "group-balances",
           uri: BALANCES_VIEW_URI,

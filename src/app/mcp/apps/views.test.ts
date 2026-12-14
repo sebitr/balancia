@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { BALANCES_HTML, ENTRY_HTML } from "./html";
+import { BALANCES_HTML, ENTRY_HTML, OVERVIEW_HTML } from "./html";
 
 /**
  * The views as a host runs them: the very script each document ships, in a
@@ -184,6 +184,70 @@ const REPAYMENT = {
   },
   recipientNotified: true,
   undo: "…",
+  untrustedText: TYPED_BY_MEMBERS,
+};
+
+const OVERVIEW = {
+  groups: [
+    {
+      id: "g-flat",
+      name: `Flat ${HOSTILE}`,
+      status: "owes",
+      balances: ["-750.00 EUR"],
+      owesTo: "Clémence",
+      members: 3,
+      yourRole: "member",
+      baseCurrency: "EUR",
+      lastActivity: "2026-12-10T09:00:00.000Z",
+      icon: "house",
+      iconColor: "blue",
+      settleWith: [
+        { member: "Clémence", memberId: "m-cl", balance: "-750.00 EUR" },
+      ],
+      settleWithMore: 0,
+      expenses: 4,
+      totalSpent: ["2250.00 EUR"],
+    },
+    {
+      id: "g-lisbon",
+      name: "Lisbon",
+      status: "owed",
+      balances: ["+42.00 EUR"],
+      owesTo: null,
+      members: 5,
+      yourRole: "owner",
+      baseCurrency: "EUR",
+      lastActivity: "2026-12-09T09:00:00.000Z",
+      icon: "plane",
+      iconColor: "not-a-colour",
+      settleWith: [
+        { member: SCRIPTED, memberId: "m-ben", balance: "+30.00 EUR" },
+        { member: "Ravi", memberId: "m-ravi", balance: "+8.00 EUR" },
+        { member: "Jonas", memberId: "m-jo", balance: "+4.00 EUR" },
+      ],
+      settleWithMore: 1,
+      expenses: 12,
+      totalSpent: ["610.00 EUR"],
+    },
+    {
+      id: "g-dinner",
+      name: "Dinner",
+      status: "settled",
+      balances: [],
+      owesTo: null,
+      members: 2,
+      yourRole: "owner",
+      baseCurrency: "EUR",
+      lastActivity: "2026-11-02T09:00:00.000Z",
+      icon: null,
+      iconColor: null,
+      settleWith: [],
+      settleWithMore: 0,
+      expenses: 2,
+      totalSpent: ["90.00 EUR"],
+    },
+  ],
+  note: "Balances: positive = you are owed, negative = you owe.",
   untrustedText: TYPED_BY_MEMBERS,
 };
 
@@ -479,5 +543,155 @@ describe("the entry card", () => {
       name: "balancia_delete_entry",
       arguments: { kind: "repayment", id: REPAYMENT.created.id },
     });
+  });
+});
+
+describe("the groups overview", () => {
+  const cardsOf = (main: HTMLElement) => [...main.querySelectorAll(".card")];
+  /** What is read, with the no-break spaces the figures carry as spaces. */
+  const said = (node: Element | null | undefined) =>
+    node?.textContent?.replace(/\u00a0/g, " ");
+
+  it("draws a card per group, names as typed and never as markup", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize();
+    await view.result(OVERVIEW);
+    expect(view.main.querySelector("h1")?.textContent).toBe("Your groups");
+    const cards = cardsOf(view.main);
+    expect(cards).toHaveLength(3);
+    expect(
+      cards.map((card) => card.querySelector(".gname")?.textContent),
+    ).toEqual(OVERVIEW.groups.map((group) => group.name));
+    expect(cards[0]!.querySelector(".sub")?.textContent).toBe("3 people");
+
+    // The tiles are the one place the view draws SVG, from its own table.
+    expect(view.main.querySelector("img, script, iframe, object")).toBeNull();
+    expect(
+      (window as unknown as { __pwned?: unknown }).__pwned,
+    ).toBeUndefined();
+    for (const element of view.main.querySelectorAll("*")) {
+      const allowed = element.closest("svg")
+        ? /^(viewBox|d|cx|cy|r|x|y|width|height|rx|fill)$/
+        : /^(class|aria-hidden)$/;
+      for (const attribute of element.getAttributeNames()) {
+        expect(attribute).toMatch(allowed);
+      }
+    }
+    const names = [...view.main.querySelectorAll(".name")].map(
+      (node) => node.textContent,
+    );
+    expect(names).toContain(SCRIPTED);
+  });
+
+  it("says what the reader owes with a minus, a word and the owing ink", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize();
+    await view.result(OVERVIEW);
+    const flat = cardsOf(view.main)[0]!;
+    const pill = flat.querySelector(".pill")!;
+    expect(pill.textContent).toBe("You owe");
+    expect(pill.className).toContain("negative");
+    const amount = flat.querySelector(".amount")!;
+    expect(amount.className).toContain("negative");
+    expect(said(amount)).toBe("− €750.00");
+    const row = flat.querySelector("li")!;
+    expect(row.querySelector(".line")?.textContent).toBe("You owe Clémence");
+    expect(row.querySelector(".fig")?.className).toContain("negative");
+    expect(said(row.querySelector(".fig"))).toBe("− €750.00");
+    // The group's chosen icon, in its own colour: content, not a figure.
+    expect(flat.querySelector(".tile")?.className).toBe("tile blue");
+    expect(flat.querySelector(".tile svg path")).not.toBeNull();
+  });
+
+  it("says what the reader is owed with a plus, a word and the owed ink", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize();
+    await view.result(OVERVIEW);
+    const lisbon = cardsOf(view.main)[1]!;
+    const pill = lisbon.querySelector(".pill")!;
+    expect(pill.textContent).toBe("You are owed");
+    expect(pill.className).toContain("positive");
+    expect(said(lisbon.querySelector(".amount"))).toBe("+ €42.00");
+    const rows = [...lisbon.querySelectorAll("li")];
+    expect(rows[0]!.querySelector(".line")?.textContent).toBe(
+      `${SCRIPTED} owes you`,
+    );
+    expect(rows[0]!.querySelector(".fig")?.className).toContain("positive");
+    expect(said(rows[0]!.querySelector(".fig"))).toBe("+ €30.00");
+    expect(rows[3]!.textContent).toBe("and 1 other");
+    // A colour the catalogue does not have falls back to the default one.
+    expect(lisbon.querySelector(".tile")?.className).toBe("tile coral");
+  });
+
+  it("says a settled group in words, with what it spent, and no figure in a tone", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize();
+    await view.result(OVERVIEW);
+    const dinner = cardsOf(view.main)[2]!;
+    const pill = dinner.querySelector(".pill")!;
+    expect(pill.textContent).toBe("Settled");
+    expect(pill.className).toBe("pill");
+    expect(dinner.querySelector(".amount")).toBeNull();
+    expect([...dinner.querySelectorAll("li")].map((li) => said(li))).toEqual([
+      "2 expenses",
+      "€90.00 spent",
+    ]);
+    expect(dinner.querySelector(".positive, .negative")).toBeNull();
+    // No icon chosen: the initial, on a quiet tile.
+    expect(dinner.querySelector(".tile")?.className).toBe("tile");
+    expect(dinner.querySelector(".tile")?.textContent).toBe("D");
+  });
+
+  it("tells a group with nothing in it from a settled one, and an archived one from both", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize();
+    const [, , dinner] = OVERVIEW.groups;
+    await view.result({
+      ...OVERVIEW,
+      groups: [
+        { ...dinner, expenses: 0, totalSpent: [] },
+        { ...dinner, status: "archived", expenses: null, totalSpent: [] },
+      ],
+    });
+    const pills = [...view.main.querySelectorAll(".pill")].map(
+      (pill) => pill.textContent,
+    );
+    expect(pills).toEqual(["No expenses yet", "Archived"]);
+    expect(view.main.querySelector("li")).toBeNull();
+  });
+
+  it("never says You owe over a figure that is owed, and words each figure", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize();
+    const [flat] = OVERVIEW.groups;
+    await view.result({
+      ...OVERVIEW,
+      groups: [{ ...flat, balances: ["-750.00 EUR", "+20.00 CHF"] }],
+    });
+    expect(view.main.querySelector(".pill")?.textContent).toBe("Needs you");
+    const amounts = [...view.main.querySelectorAll(".amount")];
+    expect(amounts.map(said)).toEqual([
+      "− €750.00you owe",
+      "+ CHF 20.00you are owed",
+    ]);
+  });
+
+  it("formats figures in the host's locale", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize({}, { locale: "fr-FR" });
+    await view.result(OVERVIEW);
+    const figure = said(view.main.querySelector(".amount")) ?? "";
+    expect(figure.startsWith("−")).toBe(true);
+    expect(figure.replace(/\s/g, " ")).toMatch(/750,00 €$/);
+  });
+
+  it("says so when there is no group", async () => {
+    const view = frame(OVERVIEW_HTML);
+    await view.initialize();
+    await view.result({ ...OVERVIEW, groups: [] });
+    expect(view.main.querySelector(".card")).toBeNull();
+    expect(view.main.querySelector(".empty")?.textContent).toBe(
+      "Nothing here yet",
+    );
   });
 });

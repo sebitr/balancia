@@ -23,6 +23,7 @@ import {
   type Money,
 } from "@/modules/currencies/money";
 import { isSupportedCurrency } from "@/modules/currencies/iso-4217";
+import { isSpending } from "@/modules/expenses/direction";
 import { todayIso } from "@/modules/currencies/provider";
 import { lookupRate } from "@/modules/currencies/rates";
 import { listGroupsForUser, type GroupSummary } from "@/modules/groups/service";
@@ -78,6 +79,30 @@ export interface GroupPosition {
    * apart. Null for an archived group, whose ledger this screen does not read.
    */
   readonly hasEntries: boolean | null;
+  /**
+   * Everybody the user would settle with here, from the simplified repayment
+   * plan — the same people, in the same order, as the group screen's position
+   * card (`counterpartiesOf`). Signed from the user's side: positive is what
+   * that person owes the user, negative what the user owes them. Largest
+   * first within each currency. Empty when the user is square, and for an
+   * archived group.
+   */
+  readonly settleWith: readonly {
+    readonly participantId: string;
+    readonly name: string;
+    readonly amount: Money;
+  }[];
+  /**
+   * How many spending entries the group holds, income left out as the group
+   * screen's "N expenses" leaves it out. Counted off rows the balances were
+   * already read from. Null for an archived group.
+   */
+  readonly expenseCount: number | null;
+  /**
+   * What the group has spent, per currency, income left out — the group
+   * screen's "€90.00 spent". Empty for an archived group.
+   */
+  readonly totalSpent: readonly Money[];
 }
 
 export type PositionDirection = "owes" | "owed" | "settled";
@@ -360,6 +385,48 @@ function counterpartyOf(
   return { kind: "several", count: creditors.size };
 }
 
+/**
+ * The user's own side of the simplified repayment plan, signed from where
+ * they stand: what each person would pay them (positive) or be paid by them
+ * (negative). Ordered as `counterpartiesOf` orders the group screen's list —
+ * by currency as the group balances in them, then largest first.
+ */
+function settleWithOf(
+  group: GroupSummary,
+  balances: Awaited<ReturnType<typeof loadGroupBalances>>,
+): GroupPosition["settleWith"] {
+  return balances.currencies.flatMap((entry) =>
+    (balances.suggestionsByCurrency.get(entry.currency) ?? [])
+      .flatMap((suggestion) => {
+        if (suggestion.toParticipantId === group.participantId) {
+          return [
+            {
+              participantId: suggestion.fromParticipantId,
+              signed: 1n,
+              ...suggestion,
+            },
+          ];
+        }
+        if (suggestion.fromParticipantId === group.participantId) {
+          return [
+            {
+              participantId: suggestion.toParticipantId,
+              signed: -1n,
+              ...suggestion,
+            },
+          ];
+        }
+        return [];
+      })
+      .sort((a, b) => (b.amount > a.amount ? 1 : b.amount < a.amount ? -1 : 0))
+      .map((party) => ({
+        participantId: party.participantId,
+        name: balances.participantNames.get(party.participantId) ?? "",
+        amount: money(party.signed * party.amount, entry.currency),
+      })),
+  );
+}
+
 /** The user's own balances in one group, zero-filtered. */
 function ownAmounts(
   group: GroupSummary,
@@ -421,13 +488,30 @@ async function readPositions(
 
   return groups.map((group) => {
     if (group.archivedAt !== null) {
-      return { group, amounts: [], net: null, owedTo: null, hasEntries: null };
+      return {
+        group,
+        amounts: [],
+        net: null,
+        owedTo: null,
+        hasEntries: null,
+        settleWith: [],
+        expenseCount: null,
+        totalSpent: [],
+      };
     }
     const balances = balancesByGroup.get(group.id);
     if (!balances) {
       throw new Error(`Balances missing for group ${group.id}`);
     }
     return {
+      // Off the rows and the plan already in hand: no query of its own.
+      settleWith: settleWithOf(group, balances),
+      expenseCount: balances.spendingFacts.filter((fact) =>
+        isSpending(fact.direction),
+      ).length,
+      totalSpent: [...balances.totalSpend]
+        .filter(([, amount]) => amount !== 0n)
+        .map(([currency, amount]) => money(amount, currency)),
       group,
       amounts: ownAmounts(group, balances.currencies),
       net: null,
