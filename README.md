@@ -45,7 +45,7 @@
 </p>
 
 <p align="center">
-  <a href="https://rawcdn.githack.com/sebitr/balancia/97eb3966ae6338d970b04485e835fb996a57feea/docs/assets/watch-balancia.html">
+  <a href="https://sebitr.github.io/balancia/">
     <img src="./docs/assets/balancia-film-cover.jpg" alt="Play the 29-second Balancia film following three friends splitting expenses in Lisbon" width="900">
   </a>
 </p>
