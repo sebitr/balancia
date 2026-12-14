@@ -55,6 +55,7 @@ export type RateLimitBucket =
   | "backupTest"
   | "backupRun"
   | "backupDownload"
+  | "groupRestore"
   | "telemetryCrash"
   | "telemetryCrashTotal"
   | "telemetryTest"
@@ -294,6 +295,11 @@ function policies(): Record<RateLimitBucket, RateLimitPolicy> {
     // Reading a backup back from the cloud, for the restore screen. Each is a
     // download through this server of a file the size of the whole backup.
     backupDownload: { limit: 20, windowSeconds: 3600 },
+    // Making a group out of one in a backup, and the look at what it would
+    // bring back that comes before it. Each reads a whole group's JSON and
+    // the second writes a group, so a handful an hour is a person restoring
+    // what they lost and anything more is not.
+    groupRestore: { limit: 30, windowSeconds: 3600 },
     // One report per error class per hour. The second occurrence of a failure
     // adds nothing the first did not say, and an instance in a crash loop must
     // not turn itself into a load generator.

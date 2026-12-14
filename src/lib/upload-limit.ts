@@ -95,3 +95,41 @@ export async function readUploadForm(
     headers: { "content-type": request.headers.get("content-type") ?? "" },
   }).formData();
 }
+
+/**
+ * Reads a request body as text, or answers `null` when it is longer than
+ * `maxBytes` — for a route that takes a large JSON document rather than a
+ * multipart file, and has to know it got all of it.
+ *
+ * The same two checks as `readUploadForm`, for the same reasons: a declared
+ * `Content-Length` refused for free, and the body counted as it arrives so a
+ * chunked request cannot slip past. A body the proxy cut short ends below the
+ * proxy's limit and so, past `UPLOAD_CEILING_BYTES`, still reads as too long
+ * here rather than as a document that happens to end early.
+ */
+export async function readBodyText(
+  request: Request,
+  maxBytes: number,
+): Promise<string | null> {
+  const declared = Number(request.headers.get("content-length") ?? "0");
+  if (Number.isFinite(declared) && declared > maxBytes) return null;
+
+  const chunks: Uint8Array[] = [];
+  if (request.body) {
+    const reader = request.body.getReader();
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => undefined);
+        return null;
+      }
+      chunks.push(value);
+    }
+  }
+  return new TextDecoder().decode(
+    new Uint8Array(await new Blob(chunks as BlobPart[]).arrayBuffer()),
+  );
+}
