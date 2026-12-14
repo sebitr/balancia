@@ -18,6 +18,7 @@ import { SidebarGroupsFallback } from "./sidebar-groups";
 import { SidebarGroupsLoader } from "./sidebar-groups-loader";
 import { UserMenu } from "./user-menu";
 import { cn } from "@/lib/utils";
+import { continueToAccountAction } from "@/modules/guests/actions";
 
 /**
  * Shell for signed-in pages.
@@ -178,12 +179,18 @@ export function AppShell({
               <p className="text-xs text-pretty text-muted-foreground">
                 {t("sidebarGuestNote")}
               </p>
-              <Link
-                href="/register"
-                className="tap-target inline-flex h-9 items-center justify-center rounded-xl border border-input bg-background px-3 text-sm font-medium transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
-              >
-                {tGuest("cta")}
-              </Link>
+              {/* A form, as the guest widget's button is: the account claims
+                  one of this browser's guest seats, and this makes it the
+                  one for the group on screen (`continueToAccountAction`). */}
+              <form action={continueToAccountAction} className="contents">
+                <input type="hidden" name="groupId" value={group.id} />
+                <button
+                  type="submit"
+                  className="tap-target inline-flex h-9 items-center justify-center rounded-xl border border-input bg-background px-3 text-sm font-medium transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                >
+                  {tGuest("cta")}
+                </button>
+              </form>
             </div>
           ) : undefined
         }

@@ -49,7 +49,9 @@ export async function searchPaletteAction(
   const { query, groupId } = parsed.data;
 
   return runAction("search.palette", async () => {
-    const actor = await getCurrentActor();
+    // Asked about the group being searched, so a browser holding guest
+    // sessions for several groups searches as the one for this group.
+    const actor = await getCurrentActor(groupId ?? undefined);
     if (!actor) throw new AuthenticationRequiredError();
     const access = groupId === null ? null : await requireGroupAccess(groupId);
     return searchPalette(actor, access, query);

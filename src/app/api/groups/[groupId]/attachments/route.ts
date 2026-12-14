@@ -46,6 +46,7 @@ async function handlePost(
       request,
       "/api/groups/[groupId]/attachments",
       "POST",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,

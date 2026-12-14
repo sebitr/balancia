@@ -67,7 +67,10 @@ describe("robots.txt", () => {
 
   it("keeps the application itself out", () => {
     const { disallow } = rules();
-    for (const prefix of ["/api/", "/groups/", "/dashboard", "/join/"]) {
+    // `/groups` rather than `/groups/`: the prefix covers every group and
+    // the guest's own list of them at `/groups`, which has nothing for an
+    // index either.
+    for (const prefix of ["/api/", "/groups", "/dashboard", "/join/"]) {
       expect(disallow).toContain(prefix);
     }
   });

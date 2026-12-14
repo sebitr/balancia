@@ -31,7 +31,7 @@ export default function robots(): MetadataRoute.Robots {
         "/confirm-email",
         "/dashboard",
         "/forgot-password",
-        "/groups/",
+        "/groups",
         "/invite",
         "/join/",
         "/mcp",

@@ -43,6 +43,7 @@ async function handleGet(request: Request, context: Context) {
       request,
       "/api/groups/[groupId]/settlements/[settlementId]",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const settlement = await getSettlement(access.groupId, settlementId);
@@ -87,6 +88,7 @@ async function handlePatch(request: Request, context: Context) {
       request,
       "/api/groups/[groupId]/settlements/[settlementId]",
       "PATCH",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,
@@ -118,6 +120,7 @@ async function handleDelete(request: Request, context: Context) {
       request,
       "/api/groups/[groupId]/settlements/[settlementId]",
       "DELETE",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,

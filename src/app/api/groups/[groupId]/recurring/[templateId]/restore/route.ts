@@ -27,6 +27,7 @@ async function handlePost(request: Request, context: Context) {
       request,
       "/api/groups/[groupId]/recurring/[templateId]/restore",
       "POST",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,

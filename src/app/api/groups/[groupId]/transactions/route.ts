@@ -71,6 +71,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/transactions",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     if (filter === null) {

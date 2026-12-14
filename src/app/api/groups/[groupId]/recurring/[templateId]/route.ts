@@ -46,6 +46,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/recurring/[templateId]",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const template = await getRecurringExpense(access.groupId, templateId);
@@ -99,6 +100,7 @@ async function handlePut(
       request,
       "/api/groups/[groupId]/recurring/[templateId]",
       "PUT",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,
@@ -155,6 +157,7 @@ async function handlePatch(
       request,
       "/api/groups/[groupId]/recurring/[templateId]",
       "PATCH",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,
@@ -195,6 +198,7 @@ async function handleDelete(
       request,
       "/api/groups/[groupId]/recurring/[templateId]",
       "DELETE",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,

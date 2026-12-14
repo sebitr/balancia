@@ -178,6 +178,20 @@ addresses never reaches:
 - Redemption is rate limited per IP.
 - A guest session is pinned to **one participant in one group**. Passing a
   different group ID cannot widen it; it fails.
+- **One browser can hold several guest sessions, one per group**, each from
+  its own link: the cookie carries a short list (at most 10) rather than a
+  single token. A request acts as the one session for the group it names and
+  is pinned exactly as above; a request for a group the browser holds no
+  session for is refused. Opening a second link for the same group replaces
+  the first; past the cap, the group opened longest ago is dropped from the
+  browser, and its link and seat are untouched.
+- **Signing in claims one guest seat**, the group being used — the link
+  opened last, or the group "Create your account" was pressed in — and leaves
+  the browser's other guest seats unlinked. No seat is linked to an account
+  its owner was not shown.
+- Removing a group from a browser takes its session out of the cookie; it is
+  not revoked, so the toast's Undo can put it back within a minute, and the
+  link still opens the group anywhere.
 - Guests can do everything financial and nothing administrative: no managing
   people, links, settings, ownership or deletion, and no import.
 - A guest is sent **no email address and no account id** for anybody in the

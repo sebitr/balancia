@@ -35,6 +35,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/categories",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const [frequent, mappings] = await Promise.all([

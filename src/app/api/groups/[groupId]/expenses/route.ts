@@ -51,6 +51,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/expenses",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const expenses = await listExpenses(access.groupId, { limit, offset });
@@ -97,6 +98,7 @@ async function handlePost(
       request,
       "/api/groups/[groupId]/expenses",
       "POST",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,

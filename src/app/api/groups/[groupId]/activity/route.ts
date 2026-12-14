@@ -40,6 +40,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/activity",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     // Raw: the events as they were written. Clients word them themselves, and

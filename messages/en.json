@@ -2465,6 +2465,26 @@
     "bodyGetBack": "This browser is the only place your access lives. An account keeps {group}, the <balance></balance> you get back and {count, plural, =0 {everything you add} one {the expense you added} other {the # expenses you added}}, and lets you say how to be paid.",
     "cta": "Create your account"
   },
+  "guestDevice": {
+    "metaTitle": "Your groups on this device",
+    "title": "Your groups on this device",
+    "intro": "Each one came from its own link. Only this browser holds them.",
+    "badge": "Guest",
+    "seat": "You're {name} here",
+    "open": "Open",
+    "options": "Options for {group}",
+    "remove": "Remove from this device",
+    "removed": "{group} removed from this device",
+    "undoGone": "{group} couldn't be put back. Open its link again to come back to it.",
+    "settled": "Settled up",
+    "emptyTitle": "No groups on this device",
+    "emptyBody": "Open a group's link again to come back to it, or sign in if you have an account.",
+    "signIn": "Sign in",
+    "createAccount": "Create an account",
+    "arrived": "You're in {group}",
+    "othersStay": "{count, plural, one {{groups} stays on this device too.} other {{groups} stay on this device too.}}",
+    "seeAll": "Your groups on this device ({count})"
+  },
   "registerDone": {
     "metaTitle": "Account created",
     "title": "You're set, {name}",

@@ -111,9 +111,16 @@ export async function apiActor(
   request: Request,
   route: ApiRoute,
   method: string,
+  /**
+   * The group the route names, when it names one. Read only on the cookie
+   * path, to pick which of a browser's guest sessions answers — the one for
+   * this group (see `getCurrentActor`). A key ignores it: its pin is checked
+   * by `authorizeGroup` against the same id.
+   */
+  groupId?: string,
 ): Promise<Actor | null> {
   const bearer = bearerToken(request);
-  if (bearer === null) return getCurrentActor();
+  if (bearer === null) return getCurrentActor(groupId);
 
   const decision = decideScope(route, method);
   if (!decision.allowed) {

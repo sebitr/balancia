@@ -51,6 +51,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/settlements",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const settlements = await listSettlements(access.groupId, { limit });
@@ -96,6 +97,7 @@ async function handlePost(
       request,
       "/api/groups/[groupId]/settlements",
       "POST",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,

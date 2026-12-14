@@ -45,7 +45,12 @@ async function handleGet(
   }
 
   try {
-    const actor = await apiActor(request, "/api/groups/[groupId]", "GET");
+    const actor = await apiActor(
+      request,
+      "/api/groups/[groupId]",
+      "GET",
+      groupId,
+    );
     const access = await authorizeGroup(actor, groupId);
 
     const [overview, participants, profile] = await Promise.all([
@@ -97,7 +102,12 @@ async function handlePatch(
   }
 
   try {
-    const actor = await apiActor(request, "/api/groups/[groupId]", "PATCH");
+    const actor = await apiActor(
+      request,
+      "/api/groups/[groupId]",
+      "PATCH",
+      groupId,
+    );
     const access = await authorizeGroup(actor, groupId);
     const raw = body as Record<string, unknown>;
 
@@ -145,7 +155,12 @@ async function handleDelete(
   }
 
   try {
-    const actor = await apiActor(request, "/api/groups/[groupId]", "DELETE");
+    const actor = await apiActor(
+      request,
+      "/api/groups/[groupId]",
+      "DELETE",
+      groupId,
+    );
     const access = await authorizeGroup(actor, groupId);
     await deleteGroup(access);
     return noStore({ ok: true });

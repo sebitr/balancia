@@ -39,10 +39,15 @@ vi.mock("@/lib/security/actor", () => ({
 
 const cookies = vi.hoisted(() => ({
   setJoinCookie: vi.fn(async () => undefined),
-  setGuestCookie: vi.fn(async () => undefined),
 }));
 
 vi.mock("@/modules/auth/cookies", () => cookies);
+
+const device = vi.hoisted(() => ({
+  keepGuestSession: vi.fn(async () => ({ others: [], dropped: [] })),
+}));
+
+vi.mock("@/modules/guests/device", () => device);
 
 /**
  * The real catalogue, formatted the way `next-intl` would. Mocking `t()` to
@@ -84,7 +89,7 @@ async function decoratedGroup(name: string) {
 
 beforeEach(() => {
   cookies.setJoinCookie.mockClear();
-  cookies.setGuestCookie.mockClear();
+  device.keepGuestSession.mockClear();
 });
 
 describe("the group-wide join link, fetched by a chat app", () => {
@@ -222,7 +227,7 @@ describe("a personal invitation link, fetched by a chat app", () => {
     expect(history.map((event) => event.action)).toEqual([
       "guest_link.created",
     ]);
-    expect(cookies.setGuestCookie).not.toHaveBeenCalled();
+    expect(device.keepGuestSession).not.toHaveBeenCalled();
   });
 
   it("says nothing about an invitation that was revoked", async () => {
@@ -253,7 +258,7 @@ describe("a personal invitation link, fetched by a chat app", () => {
 
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toContain("/invite");
-    expect(cookies.setGuestCookie).toHaveBeenCalled();
+    expect(device.keepGuestSession).toHaveBeenCalled();
     await expect(getDb().select().from(guestSessions)).resolves.toHaveLength(1);
   });
 });

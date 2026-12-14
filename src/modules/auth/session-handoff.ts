@@ -2,7 +2,12 @@ import "server-only";
 import { logger } from "@/lib/logger";
 import { claimGuestSession } from "@/modules/guests/service";
 import { joinFromLink } from "@/modules/join/signup-join";
-import { clearGuestCookie, readGuestCookie, setSessionCookie } from "./cookies";
+import { resolveGuestSessions } from "@/lib/security/guest-session";
+import {
+  readGuestTokens,
+  setSessionCookie,
+  writeGuestSessions,
+} from "./cookies";
 
 /**
  * What happens to a browser the moment it becomes signed in.
@@ -23,6 +28,15 @@ import { clearGuestCookie, readGuestCookie, setSessionCookie } from "./cookies";
  * the first sign-in instead. It is also what makes "I already have an account"
  * work from the invite screen.
  *
+ * A browser may hold guest sessions for several groups. This claims one: the
+ * first, which is the group being used — the link opened last, or the group
+ * "Create your account" was pressed in, which moves it there first
+ * (`focusGroupOnDevice`). The registration screen shows that same group, so
+ * what is claimed is what the reader was shown. The other seats stay on this
+ * device as guest seats, unlinked: nothing joins an account that its owner
+ * was not shown and did not ask for. Bringing several in at once, from a list
+ * the reader ticks, is `todo/next/claim-all-guest-seats.md`.
+ *
  * Failures are logged and swallowed. The authentication has already succeeded,
  * and nobody should be left without a session because the link they arrived on
  * could not be retired.
@@ -30,21 +44,20 @@ import { clearGuestCookie, readGuestCookie, setSessionCookie } from "./cookies";
 export async function claimGuestIdentity(
   userId: string,
 ): Promise<string | null> {
-  const guestToken = await readGuestCookie();
-  if (!guestToken) return null;
+  const tokens = await readGuestTokens();
+  const [first] = tokens;
+  if (!first) return null;
 
   try {
-    const outcome = await claimGuestSession(userId, guestToken);
-    if (outcome.status === "claimed") {
-      await clearGuestCookie();
-      return outcome.groupId;
+    const outcome = await claimGuestSession(userId, first);
+    // A claimed seat's session is retired, and a dead one buys nobody
+    // anything: both leave the list, and the rest stays. A conflicting one is
+    // kept: the claim was skipped, so signing out should still return them to
+    // the guest.
+    if (outcome.status !== "conflict") {
+      await writeGuestSessions(await resolveGuestSessions(tokens.slice(1)));
     }
-    // A dead cookie buys nobody anything. A conflicting one is kept: the claim
-    // was skipped, so signing out should still return them to the guest.
-    if (outcome.status === "none") {
-      await clearGuestCookie();
-    }
-    return null;
+    return outcome.status === "claimed" ? outcome.groupId : null;
   } catch (error) {
     logger.error({ err: error }, "Guest claim failed after authentication");
     return null;

@@ -2,6 +2,10 @@ import "server-only";
 import { cookies } from "next/headers";
 import { getEnv } from "@/lib/env";
 import { GUEST_COOKIE_NAME } from "@/lib/security/guest-session";
+import {
+  parseGuestCookie,
+  serializeGuestCookie,
+} from "@/lib/security/guest-device";
 import { JOIN_COOKIE_NAME, JOIN_COOKIE_TTL_MS } from "@/lib/security/join-link";
 import { SESSION_COOKIE_NAME } from "./sessions";
 import {
@@ -19,6 +23,12 @@ import {
   encodeRegistration,
   registeredHere,
 } from "./registration-browser";
+
+/** Where a group taken off this device waits for its Undo; see `writeGuestUndo`. */
+const GUEST_UNDO_COOKIE_NAME = "balancia_guest_undo";
+
+/** Long enough to outlast the toast's eight seconds, and not much more. */
+const GUEST_UNDO_TTL_SECONDS = 60;
 
 /**
  * Cookie handling.
@@ -67,31 +77,74 @@ export async function readSessionCookie(): Promise<string | undefined> {
  * The guest session cookie, which carries the same three attributes for the
  * same three reasons. It is here rather than in the redemption handler so that
  * the two cookies that stand for an identity cannot drift apart: sign-in reads
- * this one to claim the guest's participant, and clears it once it has.
+ * this one to claim the guest's participant, and takes that session out of it
+ * once it has.
+ *
+ * It holds a list — every guest session this browser keeps, newest first, one
+ * per group — written whole each time and never by hand: the arithmetic on it
+ * is `guest-device.ts`, and what decides what goes in is
+ * `modules/guests/device.ts`. It lives as long as the longest-lived session in
+ * it; one that dies earlier is dropped the next time the list is written.
  */
-export async function setGuestCookie(
-  token: string,
-  expiresAt: Date,
+export async function writeGuestSessions(
+  held: readonly { readonly token: string; readonly expiresAt: Date }[],
 ): Promise<void> {
-  const env = getEnv();
   const cookieStore = await cookies();
-  cookieStore.set(GUEST_COOKIE_NAME, token, {
+  if (held.length === 0) {
+    cookieStore.delete(GUEST_COOKIE_NAME);
+    return;
+  }
+  const env = getEnv();
+  const expires = new Date(
+    Math.max(...held.map((session) => session.expiresAt.getTime())),
+  );
+  cookieStore.set(
+    GUEST_COOKIE_NAME,
+    serializeGuestCookie(held.map((session) => session.token)),
+    {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: env.appOrigin.startsWith("https://"),
+      path: "/",
+      expires,
+    },
+  );
+}
+
+/** The session tokens this browser holds, newest first. */
+export async function readGuestTokens(): Promise<string[]> {
+  const cookieStore = await cookies();
+  return parseGuestCookie(cookieStore.get(GUEST_COOKIE_NAME)?.value);
+}
+
+/**
+ * The groups just taken off this device, for the toast's Undo.
+ *
+ * The session token cannot go to the browser's script — it is the guest's
+ * whole identity, and the main cookie is HttpOnly for that reason — so the
+ * removal parks it here instead, beside the cookie it came out of, with the
+ * same three attributes and a life a little longer than the toast's. Undo
+ * moves it back; nothing else reads it, and it expires on its own.
+ */
+export async function writeGuestUndo(tokens: readonly string[]): Promise<void> {
+  const cookieStore = await cookies();
+  if (tokens.length === 0) {
+    cookieStore.delete(GUEST_UNDO_COOKIE_NAME);
+    return;
+  }
+  const env = getEnv();
+  cookieStore.set(GUEST_UNDO_COOKIE_NAME, serializeGuestCookie(tokens), {
     httpOnly: true,
     sameSite: "lax",
     secure: env.appOrigin.startsWith("https://"),
     path: "/",
-    expires: expiresAt,
+    maxAge: GUEST_UNDO_TTL_SECONDS,
   });
 }
 
-export async function clearGuestCookie(): Promise<void> {
+export async function readGuestUndo(): Promise<string[]> {
   const cookieStore = await cookies();
-  cookieStore.delete(GUEST_COOKIE_NAME);
-}
-
-export async function readGuestCookie(): Promise<string | undefined> {
-  const cookieStore = await cookies();
-  return cookieStore.get(GUEST_COOKIE_NAME)?.value;
+  return parseGuestCookie(cookieStore.get(GUEST_UNDO_COOKIE_NAME)?.value);
 }
 
 /**

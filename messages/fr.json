@@ -2465,6 +2465,26 @@
     "bodyGetBack": "Ton accès n’existe que dans ce navigateur. Un compte conserve {group}, les <balance></balance> que tu récupères et {count, plural, =0 {tout ce que tu ajoutes} one {la dépense que tu as ajoutée} other {les # dépenses que tu as ajoutées}}, et te permet d’indiquer comment on doit te rembourser.",
     "cta": "Créer ton compte"
   },
+  "guestDevice": {
+    "metaTitle": "Tes groupes sur cet appareil",
+    "title": "Tes groupes sur cet appareil",
+    "intro": "Chacun vient de son propre lien. Seul ce navigateur les garde.",
+    "badge": "Invité",
+    "seat": "Ici, tu es {name}",
+    "open": "Ouvrir",
+    "options": "Options pour {group}",
+    "remove": "Retirer de cet appareil",
+    "removed": "{group} retiré de cet appareil",
+    "undoGone": "Impossible de remettre {group}. Rouvre son lien pour y revenir.",
+    "settled": "Soldé",
+    "emptyTitle": "Aucun groupe sur cet appareil",
+    "emptyBody": "Rouvre le lien d’un groupe pour y revenir, ou connecte-toi si tu as un compte.",
+    "signIn": "Se connecter",
+    "createAccount": "Créer un compte",
+    "arrived": "Tu es dans {group}",
+    "othersStay": "{count, plural, one {{groups} reste aussi sur cet appareil.} other {{groups} restent aussi sur cet appareil.}}",
+    "seeAll": "Tes groupes sur cet appareil ({count})"
+  },
   "registerDone": {
     "metaTitle": "Compte créé",
     "title": "C’est fait, {name}",

@@ -52,6 +52,15 @@ Guests cannot manage people, invitations, ownership or group settings.
 The link grants access to that participant, so it should be shared privately
 and revoked if it reaches the wrong person.
 
+A guest link opens one seat in one group. Somebody who is a guest in several
+groups can open each group's link in the same browser: each is added beside
+the others, and `/groups` lists them as "Your groups on this device". The
+browser keeps up to ten; opening an eleventh takes the one opened longest ago
+off the device, and its link still opens it. Removing a group from the device
+leaves the seat and its link as they were. Making an account brings in the
+group it was made from; the other guest seats stay on the device until their
+own turn.
+
 ## Which split methods are supported?
 
 An expense or income entry can be divided:

@@ -2168,6 +2168,26 @@
     "bodyOwe": "Du bist nur in diesem Browser angemeldet. Mit einem Konto bleiben {group}, dein geschuldeter <balance></balance> und {count, plural, =0 {alles, was du einträgst} one {die Ausgabe, die du eingetragen hast} other {die # Ausgaben, die du eingetragen hast}} erhalten.",
     "bodyGetBack": "Du bist nur in diesem Browser angemeldet. Mit einem Konto bleiben {group}, dein <balance></balance>, das du zurückbekommst, und {count, plural, =0 {alles, was du einträgst} one {die Ausgabe, die du eingetragen hast} other {die # Ausgaben, die du eingetragen hast}} erhalten. Außerdem kannst du angeben, wie man dir Geld zurückzahlt."
   },
+  "guestDevice": {
+    "metaTitle": "Deine Gruppen auf diesem Gerät",
+    "title": "Deine Gruppen auf diesem Gerät",
+    "intro": "Jede kam über ihren eigenen Link. Nur dieser Browser bewahrt sie auf.",
+    "badge": "Gast",
+    "seat": "Hier bist du {name}",
+    "open": "Öffnen",
+    "options": "Optionen für {group}",
+    "remove": "Von diesem Gerät entfernen",
+    "removed": "{group} von diesem Gerät entfernt",
+    "undoGone": "{group} konnte nicht zurückgeholt werden. Öffne den Link erneut, um zur Gruppe zurückzukehren.",
+    "settled": "Beglichen",
+    "emptyTitle": "Keine Gruppen auf diesem Gerät",
+    "emptyBody": "Öffne den Link einer Gruppe erneut, um zu ihr zurückzukehren, oder melde dich an, wenn du ein Konto hast.",
+    "signIn": "Einloggen",
+    "createAccount": "Konto erstellen",
+    "arrived": "Du bist in {group}",
+    "othersStay": "{count, plural, one {{groups} bleibt ebenfalls auf diesem Gerät.} other {{groups} bleiben ebenfalls auf diesem Gerät.}}",
+    "seeAll": "Deine Gruppen auf diesem Gerät ({count})"
+  },
   "registerDone": {
     "metaTitle": "Konto erstellt",
     "title": "Alles bereit, {name}",

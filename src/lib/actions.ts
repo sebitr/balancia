@@ -82,9 +82,11 @@ export async function requireGroupAccess(
 }
 
 /*
- * The actor is not part of the key because a render has exactly one:
- * `getCurrentActor` is itself remembered for the render, so within it the
- * group id and the flag are the whole question. The flag stays in the key so
+ * The actor is not part of the key because a render has exactly one per
+ * group: `getCurrentActor` is itself remembered for the render, and is asked
+ * about this group — a browser holding guest sessions for several groups acts
+ * as the one for this group, and only here. So within a render the group id
+ * and the flag are the whole question. The flag stays in the key so
  * that a read-only answer the layout was given can never stand in for a page
  * that asks to write to an archived group.
  *
@@ -96,7 +98,7 @@ export async function requireGroupAccess(
  */
 const authorizeOncePerRender = cache(
   async (groupId: string, requireActive: boolean): Promise<GroupAccess> =>
-    authorizeGroup(await getCurrentActor(), groupId, { requireActive }),
+    authorizeGroup(await getCurrentActor(groupId), groupId, { requireActive }),
 );
 
 /**

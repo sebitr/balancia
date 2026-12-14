@@ -29,7 +29,7 @@ async function handlePost(
   }
 
   try {
-    const actor = await getCurrentActor();
+    const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,
     });

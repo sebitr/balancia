@@ -45,6 +45,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/reminders",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const recipients = await listRemindRecipients(access);
@@ -100,6 +101,7 @@ async function handlePost(
       request,
       "/api/groups/[groupId]/reminders",
       "POST",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,

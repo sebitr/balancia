@@ -128,6 +128,8 @@ export const AREA_NAMESPACES = {
     "transactionDetail.delete",
     "transactionDetail.gone",
   ],
+  // "Your groups on this device", a guest's one screen outside any group.
+  guestDevice: ["guestDevice"],
   // The cloud backup screens, which are the only readers of the namespace: the
   // hub row and the administration cards render theirs on the server.
   backup: ["cloudBackup"],

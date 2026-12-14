@@ -49,7 +49,7 @@ async function handlePut(
       );
     }
     const access = await authorizeGroup(
-      await apiActor(request, "/api/groups/[groupId]/mute", "PUT"),
+      await apiActor(request, "/api/groups/[groupId]/mute", "PUT", groupId),
       groupId,
     );
     await setGroupMuted(user.userId, access.groupId, raw.muted);

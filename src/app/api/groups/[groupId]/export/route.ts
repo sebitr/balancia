@@ -56,7 +56,7 @@ async function handleGet(
   );
 
   try {
-    const actor = await getCurrentActor();
+    const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId);
 
     // Everything below is built in memory at once, so how often one person
