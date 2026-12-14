@@ -1012,7 +1012,8 @@
         "created": "a créé le groupe",
         "updated": "a mis à jour le groupe",
         "archived": "a archivé le groupe",
-        "unarchived": "a sorti le groupe des archives"
+        "unarchived": "a sorti le groupe des archives",
+        "copied": "a fait une copie du groupe"
       },
       "reminder": {
         "sent": "a envoyé une relance"
@@ -1064,6 +1065,7 @@
     "participantRenamed": "a renommé {before} en {name}",
     "groupCreated": "a créé le groupe « {name} »",
     "groupRestored": "a créé ce groupe à partir de « {name} » tel qu’il était le {date}",
+    "groupCopied": "a fait une copie de ce groupe tel qu’il était le {date}",
     "groupChanged": {
       "renamed": "a renommé le groupe « {before} » en « {name} »",
       "timezone": "a réglé le fuseau horaire du groupe sur {timezone}",
@@ -1173,7 +1175,8 @@
           "created": "as créé le groupe",
           "updated": "as mis à jour le groupe",
           "archived": "as archivé le groupe",
-          "unarchived": "as sorti le groupe des archives"
+          "unarchived": "as sorti le groupe des archives",
+          "copied": "a fait une copie du groupe"
         },
         "reminder": {
           "sent": "as envoyé une relance"
@@ -1224,6 +1227,7 @@
       "participantRenamed": "as renommé {before} en {name}",
       "groupCreated": "as créé le groupe « {name} »",
       "groupRestored": "as créé ce groupe à partir de « {name} » tel qu’il était le {date}",
+      "groupCopied": "a fait une copie de ce groupe tel qu’il était le {date}",
       "groupChanged": {
         "renamed": "as renommé le groupe « {before} » en « {name} »",
         "timezone": "as réglé le fuseau horaire du groupe sur {timezone}",
@@ -3487,7 +3491,8 @@
     "reminderTitle": "{amount} à régler pour {group}",
     "invitationReceived": "{actor} t’ajoute à {group}",
     "invitationDeclined": "{name} indique que l’invitation à {group} ne lui était pas destinée",
-    "invitationAsksSeat": "{actor} te demande si tu es {name} dans {group}"
+    "invitationAsksSeat": "{actor} te demande si tu es {name} dans {group}",
+    "invitationCopy": "{actor} a fait une copie du groupe {group} tel qu’il était le {date}. Reprendre ta place, {name} ?"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -3554,7 +3559,8 @@
     "declined": "{actor} saura que ce n’est pas toi",
     "declinedBody": "Rien dans {group} n’a été lié à ton compte.",
     "requestFailed": "Impossible de répondre à cette demande. Elle a peut-être été retirée.",
-    "requestAsksSeat": "{actor} te demande si tu es {name} dans {group}"
+    "requestAsksSeat": "{actor} te demande si tu es {name} dans {group}",
+    "requestCopy": "{actor} a fait une copie du groupe {group} tel qu’il était le {date}. Reprendre ta place, {name} ?"
   },
   "notificationSettings": {
     "categoriesTitle": "Préviens-moi de",
@@ -4807,5 +4813,62 @@
     "added": "{name} est dans le groupe — en attente de sa réponse",
     "askedOnCreate": "Sollicité·e dans l’appli une fois le groupe créé",
     "failed": "Cette personne n’a pas pu être ajoutée."
+  },
+  "earlierVersions": {
+    "title": "Versions précédentes",
+    "settingsIntro": "Le groupe tel qu’il était à la fin de chacun des 30 derniers jours, et de chacun des 12 derniers mois, gardé par ce serveur.",
+    "open": "Voir les versions précédentes",
+    "newest": "La plus récente : {date}",
+    "kept": "{count, plural, one {# version gardée} other {# versions gardées}}",
+    "empty": "La première version précédente est gardée cette nuit.",
+    "emptyBody": "Ensuite, le groupe est gardé tel qu’il était à la fin de chaque jour où il change.",
+    "off": "Ce serveur ne garde plus de nouvelles versions. Celles déjà gardées restent jusqu’à ce qu’elles soient trop anciennes.",
+    "offEmpty": "Ce serveur ne garde pas de versions précédentes des groupes.",
+    "notBackup": "Elles sont gardées sur ce serveur, qui peut les lire : ce n’est donc pas une sauvegarde. Pour une copie que personne d’autre ne peut ouvrir, configure la sauvegarde cloud.",
+    "recent": "30 derniers jours",
+    "monthly": "Chaque mois",
+    "entries": "{count, plural, one {# transaction} other {# transactions}}",
+    "lastChangedBy": "dernier changement par {name}",
+    "lastChangedByYou": "dernier changement par toi",
+    "quietOne": "Aucun changement le {date}",
+    "quietRange": "Aucun changement du {from} au {to}",
+    "pageIntro": "Ouvre un jour pour voir le groupe tel qu’il était ce soir-là. Rien ici ne modifie le groupe.",
+    "asOf": "{name}, tel qu’il était le {date}",
+    "readOnly": "Lecture seule : le groupe tel qu’il était à la fin de ce jour. Rien ici ne le modifie.",
+    "makeCopy": "Faire une copie",
+    "balances": "Soldes",
+    "entriesTitle": "Transactions",
+    "noEntries": "Rien n’avait encore été saisi.",
+    "more": "{count, plural, one {# transaction plus ancienne n’est pas affichée ici. Une copie la contient.} other {# transactions plus anciennes ne sont pas affichées ici. Une copie les contient toutes.}}",
+    "repayment": "{from} a remboursé {to}",
+    "paidBy": "Payé par {names}",
+    "receivedBy": "Reçu par {names}",
+    "unreadable": "Impossible d’ouvrir cette version.",
+    "copy": {
+      "title": "Copier le groupe {name} tel qu’il était le {date}",
+      "body": "Un nouveau groupe est créé à partir de cette version, et c’est toi qui en es propriétaire. Le groupe {name} lui-même ne change pas.",
+      "confirm": "Faire la copie",
+      "cancel": "Ne pas faire de copie",
+      "youKnown": "Ta place, {name}, est liée à ton compte.",
+      "askedTitle": "Qui est invité à la rejoindre",
+      "asked": "{count, plural, one {Invité à reprendre sa place :} other {Invités à reprendre leur place :}} {names}.",
+      "askedRest": "Les autres reviennent sous forme de nom jusqu’à ce que tu les invites.",
+      "askedNone": "Personne n’est invité : les autres reviennent sous forme de nom jusqu’à ce que tu les invites.",
+      "gone": "Cette version n’est plus gardée.",
+      "failed": "La copie n’a pas pu être faite. Réessaie.",
+      "invalid": "Quelque chose dans cette version ne tombe pas juste, aucune copie ne peut donc en être faite.",
+      "tooNew": "Cette version a été gardée par une version plus récente de Balancia."
+    },
+    "banner": {
+      "copyOf": "Copie du groupe {name} tel qu’il était le {date}",
+      "asked": "{count, plural, one {# personne invitée} other {# personnes invitées}} à la rejoindre"
+    },
+    "admin": {
+      "title": "Versions précédentes des groupes",
+      "label": "Garder les versions précédentes de chaque groupe",
+      "help": "Chaque nuit, chaque groupe modifié est gardé tel qu’il était : un par jour pendant 30 jours, un par mois pendant 12 mois. Les propriétaires peuvent en faire une copie, et les membres peuvent les consulter. Ce serveur peut les lire, ce n’est donc pas une sauvegarde.",
+      "offNote": "Désactiver ceci arrête de garder de nouvelles versions. Celles déjà gardées restent, et sont supprimées quand elles deviennent trop anciennes.",
+      "saveFailed": "Le paramètre n’a pas pu être enregistré."
+    }
   }
 }

@@ -266,6 +266,22 @@ export async function buildGroupExport(
   options: { db?: Database; now?: Date } = {},
 ): Promise<GroupExport> {
   requirePermission(access, "exportData");
+  return assembleGroupExport(access, options);
+}
+
+/**
+ * The export itself, with nobody asking.
+ *
+ * For the server's own earlier versions of a group (`modules/snapshots/`),
+ * which a job takes at night for every group with no person behind it, and
+ * which no one reads except through `authorizeGroup` again. Every other caller
+ * goes through `buildGroupExport`, which checks who is asking first. One body
+ * for both, so a version kept on the server is the export, field for field.
+ */
+export async function assembleGroupExport(
+  access: Pick<GroupAccess, "groupId" | "group">,
+  options: { db?: Database; now?: Date } = {},
+): Promise<GroupExport> {
   const { db } = options;
 
   const [participants, expenses, settlements, recurring, balances, details] =

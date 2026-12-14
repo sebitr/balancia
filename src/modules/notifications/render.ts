@@ -202,6 +202,20 @@ function withoutSelfLink(message: string, url: string): string {
 const AMOUNT_SEPARATOR = " · ";
 
 /** Joins the two halves into the `body` a push message sends. */
+/**
+ * A stored calendar day, "3 March", in the reader's language. Read at noon
+ * UTC and written in UTC, so no zone can move it to the day before.
+ */
+function dayOf(plain: string, locale: string): string {
+  const at = new Date(`${plain}T12:00:00Z`);
+  if (Number.isNaN(at.getTime())) return plain;
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    timeZone: "UTC",
+  }).format(at);
+}
+
 function line(parts: Omit<RenderedNotification, "body">): RenderedNotification {
   return {
     ...parts,
@@ -372,16 +386,23 @@ export function renderNotification(
     case "invitation":
       return line({
         title,
-        sentence: payload.existingSeat
-          ? t("invitationAsksSeat", {
+        sentence: payload.copyOf
+          ? t("invitationCopy", {
               actor,
               name: payload.seatName,
-              group: payload.groupName,
+              group: payload.copyOf.name,
+              date: dayOf(payload.copyOf.asOf, locale),
             })
-          : t("invitationReceived", {
-              actor,
-              group: payload.groupName,
-            }),
+          : payload.existingSeat
+            ? t("invitationAsksSeat", {
+                actor,
+                name: payload.seatName,
+                group: payload.groupName,
+              })
+            : t("invitationReceived", {
+                actor,
+                group: payload.groupName,
+              }),
         amount: null,
         url,
         tag,

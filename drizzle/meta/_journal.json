@@ -337,6 +337,13 @@
       "when": 1797279852494,
       "tag": "0047_cloud_backup_tiered_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797281487458,
+      "tag": "0048_group_snapshots",
+      "breakpoints": true
     }
   ]
 }

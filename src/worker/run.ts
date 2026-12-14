@@ -17,7 +17,12 @@ import {
   type BackupRunPayload,
   type ImportCommitPayload,
   type NotificationsDeliverPayload,
+  type SnapshotTakePayload,
 } from "@/lib/jobs/queue";
+import {
+  sweepGroupVersions,
+  takeGroupVersion,
+} from "@/modules/snapshots/service";
 import {
   closeRunsInHand,
   pruneRuns,
@@ -269,6 +274,33 @@ export async function startWorker(): Promise<void> {
     }
   });
 
+  /**
+   * Earlier versions of every group, in two halves like cloud backup's.
+   *
+   * The sweep runs hourly and finds the groups whose own clock has just
+   * reached three in the morning; the take keeps one group's version, if it
+   * changed, and prunes the rest by the tiers. One job per group, so a large
+   * group delays only itself. `takeGroupVersion` never rejects: what went
+   * wrong is in the log, and the next night is the retry.
+   */
+  await boss.work(QUEUES.snapshotSweep, async () => {
+    const jobLogger = logger.child({ queue: QUEUES.snapshotSweep });
+    const report = await instrumented(QUEUES.snapshotSweep, () =>
+      sweepGroupVersions(),
+    );
+    if (report.queued > 0) {
+      jobLogger.info(report, "Queued earlier versions of groups");
+    }
+  });
+
+  await boss.work<SnapshotTakePayload>(QUEUES.snapshotTake, async (jobs) => {
+    for (const job of jobs) {
+      await instrumented(QUEUES.snapshotTake, () =>
+        takeGroupVersion(job.data.groupId),
+      );
+    }
+  });
+
   await boss.work(QUEUES.maintenance, async () => {
     const jobLogger = logger.child({ queue: QUEUES.maintenance });
     const now = new Date();
@@ -362,6 +394,11 @@ export async function startWorker(): Promise<void> {
   // queue on almost every tick: the schedule itself lives in each
   // destination's `next_run_at`, not here.
   await boss.schedule(QUEUES.backupSweep, "*/10 * * * *");
+  // Hourly, at a quarter past: each group's version is taken when its own
+  // clock reads three in the morning, so one tick an hour reaches every
+  // timezone, as recurring generation's does. Off the hour so it does not
+  // land on top of that one.
+  await boss.schedule(QUEUES.snapshotSweep, "15 * * * *");
 
   logger.info(
     { queues: Object.values(QUEUES), nodeEnv: getEnv().NODE_ENV },

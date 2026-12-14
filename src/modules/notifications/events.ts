@@ -278,6 +278,8 @@ export async function recordSeatRequestNotification(
     readonly seatName: string;
     /** A guest seat already in the group (D2), not one made by picking. */
     readonly existingSeat?: boolean;
+    /** A place in a copy made from an earlier version of another group. */
+    readonly copyOf?: { readonly name: string; readonly asOf: string };
   },
 ): Promise<string[]> {
   return recordNotifications(tx, {
@@ -292,6 +294,9 @@ export async function recordSeatRequestNotification(
       groupName: input.groupName,
       seatName: input.seatName,
       ...(input.existingSeat ? { existingSeat: true } : {}),
+      ...(input.copyOf
+        ? { copyOf: { name: input.copyOf.name, asOf: input.copyOf.asOf } }
+        : {}),
     },
   });
 }
