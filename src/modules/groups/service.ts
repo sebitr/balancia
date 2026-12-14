@@ -106,10 +106,13 @@ const lastActivityAt = sql`GREATEST(
     WHERE ${activityEvents.groupId} = ${groups.id})
 )`.mapWith(groups.createdAt);
 
-/** Groups the signed-in user belongs to. */
+/**
+ * Groups the signed-in user belongs to — or, with `groupId`, that one of them
+ * and nothing else (an empty list when the user is not a member of it).
+ */
 export async function listGroupsForUser(
   userId: string,
-  options: { db?: Database } = {},
+  options: { db?: Database; groupId?: string } = {},
 ): Promise<GroupSummary[]> {
   const db = options.db ?? getDb();
   const rows = await db
@@ -168,7 +171,14 @@ export async function listGroupsForUser(
     })
     .from(groupMembers)
     .innerJoin(groups, eq(groups.id, groupMembers.groupId))
-    .where(eq(groupMembers.userId, userId))
+    .where(
+      options.groupId === undefined
+        ? eq(groupMembers.userId, userId)
+        : and(
+            eq(groupMembers.userId, userId),
+            eq(groupMembers.groupId, options.groupId),
+          ),
+    )
     // NULLS FIRST is not decoration: an active group has no `archivedAt`, and
     // PostgreSQL sorts nulls last under a plain ASC — which would file every
     // live group below the archived ones.
