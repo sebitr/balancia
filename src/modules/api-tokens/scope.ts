@@ -127,6 +127,11 @@ export const API_ROUTES = {
   "/api/backup/destinations/[id]/files/[name]": "account",
   "/api/backup/oauth/[kind]/callback": "account",
   "/api/backup/oauth/[kind]/start": "account",
+  // Making a group out of a group taken from a backup. The recovery key that
+  // opened it is never sent; what is sent is the decrypted group, and a key
+  // that could post one would be a key that creates groups in the account's
+  // name from data the owner never saw.
+  "/api/backup/restore": "account",
   "/api/profile": "account",
   "/api/profile/avatar": "account",
   "/api/profile/payouts": "account",

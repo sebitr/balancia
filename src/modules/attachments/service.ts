@@ -5,7 +5,7 @@ import { fileTypeFromBuffer } from "file-type";
 import { getDb, type Database } from "@/lib/db/client";
 import { attachments, groups } from "@/lib/db/schema";
 import { getEnv } from "@/lib/env";
-import { getStorage } from "@/lib/storage";
+import { getStorage, type StoredObject } from "@/lib/storage";
 import { logger } from "@/lib/logger";
 import { telemetry } from "@/lib/telemetry";
 import {
@@ -107,6 +107,29 @@ function generateStorageKey(groupId: string): string {
   // is what actually makes the key unguessable.
   const random = randomBytes(24).toString("hex");
   return `receipts/${groupId}/${random}`;
+}
+
+/**
+ * A stored receipt, copied to a new object for another group.
+ *
+ * Storage keys are unique (`attachments_storage_key_unique`), and a receipt's
+ * object goes when its row goes, so two groups can never share one file: the
+ * second group's delete would take the first group's receipt with it. A copy
+ * of a group therefore gets copies of the files, under keys of its own,
+ * generated here like every other key.
+ *
+ * Authorisation is the caller's. This reads whatever key it is given, so it
+ * is only ever handed a key read from a row the caller has already checked
+ * belongs to a group the person may see (`restoreGroupAsCopy`).
+ */
+export async function copyStoredReceipt(
+  sourceKey: string,
+  groupId: string,
+  contentType: string,
+): Promise<StoredObject> {
+  const storage = getStorage();
+  const bytes = await storage.get(sourceKey);
+  return storage.put(generateStorageKey(groupId), bytes, contentType);
 }
 
 /**

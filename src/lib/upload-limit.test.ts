@@ -3,6 +3,7 @@ import {
   MULTIPART_ENVELOPE_BYTES,
   PROXY_BODY_LIMIT_BYTES,
   UPLOAD_CEILING_BYTES,
+  readBodyText,
   readUploadForm,
 } from "./upload-limit";
 import nextConfig from "../../next.config";
@@ -123,6 +124,47 @@ describe("the ceiling", () => {
   it("is the proxy limit the build is configured with", () => {
     expect(nextConfig.experimental?.proxyClientMaxBodySize).toBe(
       PROXY_BODY_LIMIT_BYTES,
+    );
+  });
+});
+
+describe("readBodyText", () => {
+  /** A body that says nothing about its size, as a chunked upload does. */
+  const streamed = (parts: string[]) =>
+    new Request("http://localhost/api", {
+      method: "POST",
+      body: new ReadableStream({
+        start(controller) {
+          for (const part of parts) {
+            controller.enqueue(new TextEncoder().encode(part));
+          }
+          controller.close();
+        },
+      }),
+      duplex: "half",
+    } as RequestInit);
+
+  it("reads a body within the limit, whole and as UTF-8", async () => {
+    expect(await readBodyText(streamed(['{"name":', '"Amélie"}']), 64)).toBe(
+      '{"name":"Amélie"}',
+    );
+  });
+
+  it("refuses a body that says it is too large, before reading it", async () => {
+    const request = new Request("http://localhost/api", {
+      method: "POST",
+      headers: { "Content-Length": "1000" },
+      body: "{}",
+    });
+    expect(await readBodyText(request, 999)).toBeNull();
+  });
+
+  it("stops at the limit when the body does not say its size", async () => {
+    expect(
+      await readBodyText(streamed(["x".repeat(60), "x".repeat(60)]), 100),
+    ).toBeNull();
+    expect(await readBodyText(streamed(["x".repeat(100)]), 100)).toBe(
+      "x".repeat(100),
     );
   });
 });

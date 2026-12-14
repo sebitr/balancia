@@ -6,20 +6,85 @@ backup, or from another app.
 ## Restoring a Balancia backup
 
 Group settings → **Export** → **JSON** produces the canonical file: integer
-minor units, every payer and every share, exactly as stored. That file goes
-back in through the same import screen — group settings → **Import data**, or
-the _Import a backup_ link under the export list.
+minor units, every payer and every share, exactly as stored. There are two
+ways back in, and they do different things.
 
-Restore it into a group you create for it. The import writes into whichever
-group you run it from; it does not create one, and it never edits the group's
-name, currency mode or timezone.
+**Restore as a new group** — from a cloud backup, on the restore screen
+(Settings → Data → Cloud backup → Restore a backup), each group in the backup
+has the button. It makes a new group beside whatever is on the server, owned
+by you, and brings the group back as it was: the copy's balances are the
+original's, cent for cent, in every currency. It never writes into a group
+that exists. See _Restoring as a new group_ below.
 
-A backup restores through the import screen only up to 1 MB — about nine
-hundred entries of a three-person group. See _How large a file_ below.
+**Import into a group you made** — group settings → **Import data**, or the
+_Import a backup_ link under the export list. The import writes the file's
+entries into whichever group you run it from; it does not create one, and it
+never edits the group's name, currency mode or timezone. It is the way to fold
+one group's entries into another, and it reads a file of up to 1 MB — about
+nine hundred entries of a three-person group. See _How large a file_ below.
 
-### What comes back, and what does not
+### Restoring as a new group
 
-| In the file             | On restore                                              |
+| In the file             | In the new group                                                     |
+| ----------------------- | -------------------------------------------------------------------- |
+| Expenses and repayments | Every one, amount for amount, with its date and notes                |
+| Spending or income      | The way each entry was recorded                                      |
+| Splits                  | As stored — and as typed, so editing an entry shows the same split   |
+| Multiple payers         | Restored                                                             |
+| Categories              | Restored                                                             |
+| Converted amounts       | **Restored as stored** — every total, part and rate, none recomputed |
+| People                  | Every place, under its name; who had left stays left                 |
+| Recurring expenses      | Restored **paused**, with how far each had got                       |
+| Receipts                | Copied, where this server still has them and you may see them        |
+| Links and invitations   | **Not restored** — send new ones from People                         |
+
+You choose which place is yours; that one is linked to your account and you
+own the copy. Everybody else comes back as a name with no account, as a
+person added by name would be, until you invite them again. Recurring
+expenses come back paused so that nothing is charged twice while the original
+is still running; resume each one when you are ready. Guest links, the group's
+join link, reminders, notifications and the import's memory of what it has
+already read do not come back.
+
+A place that carried an address in the original keeps it in the copy, as
+Export does. So once its owner has a verified account with that address, they
+are offered the place at sign-in, unticked, beside any guest seats they hold —
+and only if it is the one place with that address in the copy and they have no
+place there already. Someone who had joined with their own account carried no
+address on their place, and is invited from People instead.
+
+Two places that were merged into one in the original come back as one: the
+folded place is not in the export, since its history became the kept place's,
+and a repayment that ran between the two comes back marked as between one
+person's own places, out of everybody's balance as before.
+
+The copy's activity starts with one line saying what it was made from and as
+of which day. Its own name defaults to the original's with the backup's date
+after it, and can be changed on the sheet.
+
+**Receipts** are files, and a backup holds only their names. A receipt comes
+back only when the file is still on this server, belongs to the very group and
+entry the backup says it does, and you are still a member of that group — the
+copy then gets its own file, not a share of the original's, so deleting one
+group never takes the other's receipts with it. A receipt that fails any of
+those is left out, and the sheet says how many before you press Restore.
+
+The 1 MB limit of the import screen does not apply: a restore reads up to
+25 MiB of JSON, the ceiling every upload on the server has. A file that does
+not add up — a share that does not sum to its entry, a person named who is not
+in the group, an amount that is not whole cents — is refused whole, with
+nothing written.
+
+A backup written before December 2026 restores too, with less: it does not
+say who had left, how each split was typed, or a recurring expense's payers.
+Everybody comes back in the group, the shares stand as stored, and a recurring
+expense the file cannot describe is left out and counted on the sheet. Its
+converted parts are worked out again from the stored totals by the function
+that first split them, and the totals themselves are the file's.
+
+### Importing into a group you made
+
+| In the file             | On import                                               |
 | ----------------------- | ------------------------------------------------------- |
 | Expenses and repayments | Restored, amount for amount                             |
 | Spending or income      | Restored the way each entry was recorded                |
@@ -27,7 +92,7 @@ hundred entries of a three-person group. See _How large a file_ below.
 | Categories              | Restored as the code they were filed under              |
 | People                  | Offered in the preview, matched by name or added as new |
 | Recurring expenses      | **Not restored** — set them up again                    |
-| Receipts                | **Not in the export at all**                            |
+| Receipts                | **Not restored** — the file lists them, not their bytes |
 | Converted amounts       | **Not restored** — see _Currency handling_ below        |
 
 Whether an entry was money out or money in comes back with it. A backup
@@ -347,7 +412,9 @@ is some fifteen thousand rows of a Splitwise CSV, but only about nine hundred
 entries of a Balancia backup, whose JSON spells out every payer and share; a
 Splitwise JSON backup is wordier still. A Splitwise history too long for its
 JSON backup can come across as per-group CSV exports instead. A Balancia backup
-past the limit cannot be restored through the import screen yet.
+past the limit cannot go through the import screen; one from a cloud backup can
+be restored as a new group, which reads up to 25 MiB (see _Restoring as a new
+group_ above).
 
 ### Currency handling
 

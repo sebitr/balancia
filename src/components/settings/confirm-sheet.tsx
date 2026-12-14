@@ -55,7 +55,8 @@ export function ConfirmSheet({
   destructive?: boolean;
   /**
    * Holds the confirm back while the question is still being worked out — a
-   * figure it names that has not arrived yet. The way out stays open.
+   * figure it names that has not arrived yet, or an answer it needs (a name)
+   * that has not been given. The way out stays open.
    */
   confirmDisabled?: boolean;
   /** Extra content between the body and the buttons — a confirmation field. */

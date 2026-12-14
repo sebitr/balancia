@@ -814,7 +814,9 @@ export async function listParticipants(
             isNull(participants.removedAt),
           ),
     )
-    .orderBy(asc(participants.createdAt));
+    // The balance service's order, ties included, so that a list of places
+    // and an export of them agree with the order its remainders go in.
+    .orderBy(asc(participants.createdAt), asc(participants.id));
 
   return rows.map((row) => {
     const link = row.invitationId !== null;

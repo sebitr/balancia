@@ -20,6 +20,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * read from their disk, and the recovery key is typed into the page and never
  * leaves it. So the page passes down two plain facts and nothing that could
  * identify a backup, and there is no action here for a key to be sent to.
+ * The one thing the screen ever posts is a group it has already decrypted,
+ * when the person restores it as a new group (`/api/backup/restore`).
  *
  * Reachable with no cloud connected at all (the empty state links here for
  * somebody holding a file), which is why a missing destination is a normal

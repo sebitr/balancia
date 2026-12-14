@@ -79,8 +79,17 @@ New groups are included by default; an owner can leave any out.
 For each group, exactly what **Export → JSON** produces: people, expenses and
 repayments with every payer and share, recurring expenses, and the balances at
 that moment. Amounts are integer minor units, so no digit is lost. The same
-format restores through the import screen, so there is no second format to
-trust.
+format restores, as a new group or through the import screen, so there is no
+second format to trust.
+
+Since December 2026 each group also carries what a faithful restore needs and
+the import never read: who had left, each split as it was typed, each payer's
+and person's part of a converted total, a recurring expense's payers and
+progress, and the receipts' names and sizes (never their files, and never
+where the server keeps them). Adding them changed every group's export, so
+the first run after the upgrade writes a new backup to every destination even
+where nothing in the groups had changed; the runs after it skip again as
+before.
 
 ### Receipts, if asked for
 
@@ -382,9 +391,21 @@ arrived from the cloud, never held whole. A file larger than 64 MiB is not passe
 on at all (a backup is a few megabytes after years of use; one that size would
 have been several hundred megabytes of JSON to write): download it from your
 cloud and open it here or with `age` as below. You get the
-groups found in the backup, each with **Download as JSON**. Create a group for it
-and use _Import a backup_ in group settings; the details, and what does and does
-not come back, are in [data-migration.md](data-migration.md#restoring-a-balancia-backup).
+groups found in the backup, each with two buttons.
+
+**Restore as a new group** makes a new group from it, beside whatever is on the
+server — never a write into a group that exists, and never without asking
+first. The sheet suggests a name (the original's, with the backup's date), asks
+which place in it is yours, and says what will come back and what will not:
+how many recurring expenses will be paused, how many receipts this server no
+longer has, and that invitation links are not restored. The browser then posts
+that one group's JSON to `/api/backup/restore`; the key stays in the page, and
+the server only ever sees what it is about to hold anyway. You land in the new
+group, which is yours. What comes back, cent for cent, is in
+[data-migration.md](data-migration.md#restoring-as-a-new-group).
+
+**Download as JSON** saves the group exactly as Export writes it, to keep, or
+to fold into a group you made with _Import a backup_ in its settings.
 
 ### Without Balancia
 

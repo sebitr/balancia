@@ -237,6 +237,8 @@ describe("message catalogues", () => {
       // Placeholders around a separator dot: nothing in them to translate.
       "cloudBackup.hub.summary",
       "cloudBackup.overview.lastValue",
+      // A name and a date in brackets: the restored copy's suggested name.
+      "cloudBackup.restore.copy.nameDefault",
       // A shell command and a key prefix, typed exactly as they are.
       "cloudBackup.restore.selfCommand",
       "cloudBackup.restore.keyPlaceholder",
