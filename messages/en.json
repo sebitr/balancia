@@ -1053,6 +1053,7 @@
       "theirsToYou": "recorded their repayment of {amount} to you"
     },
     "withAmount": "{action}: {description} ({amount})",
+    "viaAssistant": "via an AI assistant",
     "repaymentWas": "{line} (was {before})",
     "participantRenamed": "renamed {before} to {name}",
     "groupCreated": "created the group “{name}”",
@@ -3449,6 +3450,7 @@
   },
   "notifications": {
     "someone": "Someone",
+    "viaAssistant": "via an AI assistant",
     "expenseCreated": "{actor} added {description}",
     "expenseUpdated": "{actor} edited {description}",
     "expenseDeleted": "{actor} deleted {description}",

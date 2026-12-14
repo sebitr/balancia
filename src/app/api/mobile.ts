@@ -537,6 +537,9 @@ export function serializeActivity(entry: ActivityEntry) {
     actorLabel: entry.actorLabel,
     actorType: entry.actorType,
     actorParticipantId: entry.actorParticipantId,
+    // True when an AI assistant made the change through `/mcp`. Additive: a
+    // client that does not know it ignores it. The iOS app does not read it yet.
+    viaAssistant: entry.viaAssistant === true,
     createdAt: entry.createdAt.toISOString(),
   };
 }

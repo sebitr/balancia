@@ -1,5 +1,5 @@
 {
-  "id": "6a22eb50-1ca0-40f0-9b71-5568668d3458",
+  "id": "68e12964-c1b1-4584-9e4d-402a96eec9e5",
   "prevId": "717cf807-4c29-4648-9d7e-62d0c615f99f",
   "version": "7",
   "dialect": "postgresql",
@@ -3183,6 +3183,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "via_assistant": {
+          "name": "via_assistant",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "action": {
           "name": "action",
           "type": "activity_action",
@@ -6068,12 +6075,6 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
-        },
-        "metadata_url": {
-          "name": "metadata_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
         }
       },
       "indexes": {
@@ -6088,21 +6089,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "agent_clients_metadata_url_unique": {
-          "name": "agent_clients_metadata_url_unique",
-          "columns": [
-            {
-              "expression": "metadata_url",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
           "concurrently": false,
           "method": "btree",
           "with": {}
