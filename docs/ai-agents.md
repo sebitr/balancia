@@ -426,7 +426,7 @@ What the sign-in guarantees, and where each is enforced:
   address rules cloud backup already had, now shared. Registration is kept for
   every client that only registers.
 - **The address rules are stricter than the draft, and stay so.** The draft
-  allows a query and a port, and does not forbid an IP literal or a short
+  only discourages a query, allows a port, and does not forbid an IP literal or a short
   cache. Balancia refuses a query, any port but the default, and an IP address
   in place of a name, and holds a document for at least sixty seconds even when
   it says `no-store`. Each narrows what a stranger's address can make this
