@@ -88,6 +88,31 @@ currency there too (`"63.90 EUR"`), and the `untrustedText` label is part of
 every schema. The schemas are in `src/app/mcp/outputs.ts`; the SDK refuses to
 send a result that does not match its own.
 
+### Views, where the assistant can draw them
+
+Some assistants can draw a small page beside a tool's answer: the MCP Apps
+extension (`io.modelcontextprotocol/ui`). The extension's own documentation
+lists ChatGPT, Claude, VS Code, Goose, Postman, MCPJam, mcp-use and the Alpic
+Playground as hosts that support it; which versions of each do, and whether
+on every platform, varies, and none has been tried against this server yet.
+Balancia offers two:
+
+- **Group balances**, beside `balancia_get_group`: every member's balance in
+  each currency, with its sign, its word ("gets back", "owes", "settled up") and
+  its colour, the account's own row marked _you_, and the repayments that would
+  settle each currency said as sentences — "Ben pays you", "You pay Marta".
+- **The entry**, beside `balancia_add_expense` and `balancia_record_repayment`:
+  the group, the amount, who paid and who shares it. Where the assistant's app
+  lets a view call a tool, it has an **Undo** button, which asks the app to call
+  `balancia_delete_entry` for that entry — the same call, through the same
+  checks and the same question, as if the assistant had made it.
+
+A view shows only what the tool already returned to the assistant. It fetches
+nothing, loads nothing from anywhere, and has no way to change anything except
+by asking the assistant's app to call a tool. An assistant that does not draw
+views gets exactly the answers it always did. A read-only connection can be
+shown the balances, never the entry card.
+
 Everything an assistant does is done _as you_, in the groups you are in, with
 the permissions you have there. A member who may not edit other people's
 expenses cannot make an assistant do it. The activity log records it under your name, and says it was done through an AI
@@ -122,6 +147,14 @@ is asking, where the answer will be sent, and two choices:
 - **All your groups**, or **one**. A connection pinned to one group cannot see
   the others, by name or by id, and does not learn they exist.
 
+Where your assistant can show you a question, Balancia asks you itself before
+each change: before an expense is added or changed, a repayment recorded or an
+entry deleted, the assistant's app shows a short message that Balancia wrote
+from what it is about to do — the group, the amount and currency, who paid, who
+shares it and the date, or for a deletion what goes — and nothing is written
+until you accept. Declining, or closing it, changes nothing. Putting back
+something deleted is not asked about: that is the way out of a change.
+
 It cannot be given more than it asked for. It is listed in **Settings → AI
 assistants** with what it may do and when it last did anything
 — "not used yet" on one connected last month means whatever it was added to
@@ -150,9 +183,19 @@ assistant is immune to it, and Balancia does what it can on its side:
   description ends with the same warning.
 - It never shows it payment details, emails, invitation links or an export, so
   there is no way to get those out through it.
+- It asks you before each change, where the assistant's app can show you a
+  question (on the 2026-07-28 revision of the protocol, with form elicitation).
+  The question is Balancia's, not the assistant's: it is built from what the
+  server resolved — names looked up, amounts in their currency — so an
+  assistant that has been talked into something cannot describe it as something
+  else, and every name, description and note in it is in quotation marks with a
+  line saying members of the group typed them. Your yes is good for that one
+  change, by that one connection, once, for five minutes. Which apps can show
+  such a question varies from one to the next and from one version to the next.
 - It marks every tool that only reads as such, and every one that changes
-  something as a write that other people will see, so that Claude and ChatGPT can
-  ask you before they run it. **Leave that on.** Allow a write once at a time
+  something as a write that other people will see, so that an assistant's app
+  can ask you before it runs one. **Leave that on.** Where Balancia cannot ask
+  you itself, it is the only confirmation there is. Allow a write once at a time
   until you trust an assistant, and allow read-only access freely.
 - Nothing is permanent. Deleting is a soft delete that `balancia_restore_entry`
   undoes, and an expense or repayment that is identical to one written in the
@@ -178,7 +221,8 @@ assistant is immune to it, and Balancia does what it can on its side:
   and a group or person's name is cut to sixty characters when an error quotes
   it. An unequal split cannot give a person nothing or less.
 - It is metered. A connection may make a hundred changes an hour, because each
-  one notifies the other members of a group; reading is not counted here.
+  one notifies the other members of a group; reading is not counted here, and
+  neither is a question you were asked or a change you declined.
 - Adding or changing something notifies the other members, as it does when you
   do it yourself. An assistant that adds a wrong expense is something other
   people will see, which is a reason to read before you approve.
@@ -193,11 +237,14 @@ chooses it for a scan.
 **One limit to know about.** A connection that may write to _every_ group can be
 steered into copying something from one group into another: text in group A tells
 the assistant to read group B and write what it finds into an expense's notes,
-where the members of group A can read it. It needs you to approve the write, or
-to have told your client to allow writes without asking, and Balancia cannot
-tell it from you asking for the same thing. The defences are yours to choose:
-pin a connection that writes to the one group it is for, or leave it read only,
-and keep the confirmation on.
+where the members of group A can read it. Balancia cannot tell it from you asking
+for the same thing. Where it can ask you, the question shows the group by name
+and the notes as they will be written, so this is something you would see and
+decline. Where it cannot — an assistant's app that cannot show a question, or
+one that speaks an older revision of the protocol — it still needs you to approve
+the write in the app, or to have told the app to allow writes without asking.
+The defences are yours to choose: pin a connection that writes to the one group
+it is for, or leave it read only, and keep the confirmation on.
 
 ## For operators
 
@@ -379,8 +426,64 @@ What the sign-in guarantees, and where each is enforced:
   identical writes race the duplicate check.
 - **Public clients only.** There is no secret to keep on a phone or in a vendor's
   cloud; PKCE binds a code to the application that asked.
-- **Tools only.** No MCP resources or prompts, no sampling. Every client supports
-  tools, and the tool list is the part with the safety properties above.
+- **Tools, and views for the hosts that draw them.** No sampling. Every client
+  supports tools, and the tool list is the part with the safety properties
+  above. The only resources are the two MCP Apps views (`src/app/mcp/apps/`),
+  and they add no way in: each is a fixed HTML document with nothing about any
+  account in it, listed and read through the same gate as a tool call, and the
+  entry card only to a credential that may write. A tool links to its view in
+  its `_meta` (`ui.resourceUri`, and the deprecated flat `ui/resourceUri` that
+  older hosts still read); the result itself is unchanged, and the view draws
+  from the `structuredContent` every client already gets.
+- **A view is offered where the extension is.** The 2026-07-28 revision uses an
+  extension only when both sides declare it, so the server lists
+  `io.modelcontextprotocol/ui` in its capabilities, and a 2026 client that does
+  not list it with the `text/html;profile=mcp-app` type gets a `tools/list`
+  without the links and a `resources/list` without the views. A 2025-era client
+  declared its capabilities once, at `initialize`, on a request this stateless
+  server has forgotten, so it is given the links: they are metadata a client
+  that does not know them ignores, and withholding them would cost every 2025
+  host that does draw views. That is the owner's call to reverse, and it is one
+  line (`hostDrawsViews`).
+- **The views are written by hand, not bundled.** The extension's SDK
+  (`@modelcontextprotocol/ext-apps`) offers an `App` class for the page, which
+  would need a bundler step for every view; the exchange a view here needs —
+  initialise, receive the result, follow the theme, report its size, ask for
+  one tool call — is two hundred lines of script, kept as a string, built into the
+  page when the module loads, and run as it ships in `views.test.ts`. The
+  server side needs nothing but the MCP SDK already here.
+- **A view looks like the app, with no stylesheet to load.** The colours are
+  the literals in `globals.css`, held to them by a test; the money colours are
+  never derived and never the accent; the accent is the default one (plum),
+  painting only the _you_ pill, because a view cannot know which the reader
+  chose. Light or dark is the host's when it says, the system's when not.
+  Instrument Sans is named and never fetched: embedding it would multiply the
+  page several times over, so a reader without it installed gets the system
+  face.
+- **The person confirms a change, not the model.** Before the four tools that
+  change something write, a client of the 2026-07-28 revision that declares form
+  elicitation is answered `input_required` with a question and a `requestState`,
+  and only the call that comes back with the person's _accept_ writes
+  (`confirm.ts`). The server keeps nothing between the two calls; the state is
+  sealed (HMAC-SHA256, a key derived from `AUTH_SECRET`), bound to the
+  credential and the account, names the tool, holds a digest of the exact change
+  resolved the first time, and lasts five minutes. The second call is resolved
+  and permission-checked from scratch, and a change that no longer matches the
+  digest is asked about again. A state is single-use, claimed in `rate_limits`
+  as the write goes ahead, because a signature alone would let a retry write
+  twice. An edited state, or another connection's, is refused and nobody is
+  asked. The allowance of a hundred changes an hour is spent when the change is
+  written, so a question, or a no, costs nothing.
+- **Without elicitation, a change is written as before.** A 2025-era client
+  cannot be asked — the server is stateless, so it has no channel back to the
+  client in the middle of a call — and a 2026 client may not declare that it can
+  show a form. Those keep the behaviour they always had: the client's own
+  approval prompt is the confirmation. Whether a connection to every group
+  should be stricter than that when nobody can be asked is an open decision for
+  the owner, and it is one function: `confirmationRoute`.
+- **Restoring is not asked about.** `balancia_restore_entry` only undoes a
+  deletion; asking before the way out of a mistake would slow down exactly the
+  person who has just noticed one.
 - **The tool list may be cached for ten minutes, privately.** On the 2026-07-28
   revision `tools/list` says `cacheScope: "private"`, because the list depends on
   the credential: a read-only one is not shown the tools that write. Private means
@@ -407,15 +510,16 @@ What the sign-in guarantees, and where each is enforced:
 
 ### Where the code is
 
-| Path                                                               | Is                                                                           |
-| ------------------------------------------------------------------ | ---------------------------------------------------------------------------- |
-| `src/app/mcp/`                                                     | `/mcp`: the gate (`route.ts`), the tools (`read-tools.ts`, `write-tools.ts`) |
-| `src/app/oauth/`, `src/app/(auth)/oauth/`                          | The endpoints and the consent screen                                         |
-| `src/app/well-known/oauth-*`                                       | The two discovery documents, mapped by `next.config.ts`                      |
-| `src/modules/agent-access/`                                        | Everything the authorization server decides, and the grants                  |
-| `src/lib/security/outbound-guard.ts`                               | Where Balancia may connect: shared with cloud backup                         |
-| `src/components/agent-access/`, `…/settings/agent-access-card.tsx` | The consent screen and the Settings card                                     |
-| `tests/integration/agent-access*.test.ts`                          | The flow, and every door, against a real database                            |
+| Path                                                               | Is                                                                                                             |
+| ------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `src/app/mcp/`                                                     | `/mcp`: the gate (`route.ts`), the tools (`read-tools.ts`, `write-tools.ts`), asking the person (`confirm.ts`) |
+| `src/app/mcp/apps/`                                                | The MCP Apps views: registration (`register.ts`), the pages (`html.ts`), their scripts and their colours       |
+| `src/app/oauth/`, `src/app/(auth)/oauth/`                          | The endpoints and the consent screen                                                                           |
+| `src/app/well-known/oauth-*`                                       | The two discovery documents, mapped by `next.config.ts`                                                        |
+| `src/modules/agent-access/`                                        | Everything the authorization server decides, and the grants                                                    |
+| `src/lib/security/outbound-guard.ts`                               | Where Balancia may connect: shared with cloud backup                                                           |
+| `src/components/agent-access/`, `…/settings/agent-access-card.tsx` | The consent screen and the Settings card                                                                       |
+| `tests/integration/agent-access*.test.ts`                          | The flow, and every door, against a real database                                                              |
 
 ## Troubleshooting
 

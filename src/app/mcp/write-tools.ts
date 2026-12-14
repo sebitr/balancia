@@ -5,7 +5,10 @@ import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { withTryLock } from "@/lib/db/try-lock";
 import { activityEvents, expenses, settlements } from "@/lib/db/schema";
-import type { GroupAccess } from "@/lib/security/authorization";
+import {
+  AuthorizationError,
+  type GroupAccess,
+} from "@/lib/security/authorization";
 import type { Principal } from "@/modules/agent-access/principal";
 import {
   classifyTransactionSync,
@@ -36,6 +39,8 @@ import {
   deleteSettlement,
   restoreSettlement,
 } from "@/modules/settlements/service";
+import { ENTRY_VIEW_URI, viewLink } from "./apps/register";
+import { QUOTED_TEXT_NOTE, quoted } from "./confirm";
 import {
   ADD_EXPENSE_OUTPUT,
   DELETE_ENTRY_OUTPUT,
@@ -43,7 +48,13 @@ import {
   RESTORE_ENTRY_OUTPUT,
   UPDATE_EXPENSE_OUTPUT,
 } from "./outputs";
-import { groupPeople, pickPerson, resolveGroup, type Person } from "./resolve";
+import {
+  everyonePeople,
+  groupPeople,
+  pickPerson,
+  resolveGroup,
+  type Person,
+} from "./resolve";
 import {
   amountText,
   decimalText,
@@ -208,40 +219,60 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         idempotentHint: false,
         openWorldHint: true,
       },
+      _meta: viewLink(ENTRY_VIEW_URI),
     },
-    (input) =>
-      runWriteTool("balancia_add_expense", principal, async (actor) => {
-        const access = await resolveGroup(actor, input.group, {
-          requireActive: true,
-        });
-        const people = await groupPeople(access.groupId);
-        const built = await buildExpense(access, people, input);
+    (input, ctx) =>
+      runWriteTool(
+        "balancia_add_expense",
+        principal,
+        ctx,
+        async (actor, confirm) => {
+          const access = await resolveGroup(actor, input.group, {
+            requireActive: true,
+          });
+          const people = await groupPeople(access.groupId);
+          const built = await buildExpense(access, people, input);
 
-        const id = await onlyOnce(
-          input.allowDuplicate,
-          expenseLockKey(access.groupId, built),
-          async () => {
-            if (!input.allowDuplicate) {
-              const twin = await recentTwin(access.groupId, built);
-              if (twin) {
-                throw new ToolFailure(
-                  `An identical expense ("${shown(twin.description)}", ${amountText(twin.amount, twin.currency)}, ${twin.expenseDate}) was added a few minutes ago (id ${twin.id}). Nothing was added. If the person really wants another, call again with allowDuplicate: true.`,
-                  { quotesMembers: true },
-                );
+          await confirm({
+            change: {
+              groupId: access.groupId,
+              built,
+              allowDuplicate: input.allowDuplicate ?? false,
+            },
+            message: () =>
+              expenseQuestion(
+                `Add this expense to ${quoted(access.group.name)}?`,
+                access,
+                people,
+                built,
+              ),
+            beforeAsking: async () => {
+              if (!input.allowDuplicate) {
+                await refuseExpenseTwin(access.groupId, built);
               }
-            }
-            return inMajorUnits(built.currency, people, () =>
-              createExpense(access, built),
-            );
-          },
-        );
-        return {
-          group: groupRef(access),
-          created: await describeExpense(access.groupId, id),
-          groupNotified: true,
-          undo: `balancia_delete_entry with kind "expense" and id ${id}`,
-        };
-      }),
+            },
+          });
+
+          const id = await onlyOnce(
+            input.allowDuplicate,
+            expenseLockKey(access.groupId, built),
+            async () => {
+              if (!input.allowDuplicate) {
+                await refuseExpenseTwin(access.groupId, built);
+              }
+              return inMajorUnits(built.currency, people, () =>
+                createExpense(access, built),
+              );
+            },
+          );
+          return {
+            group: groupRef(access),
+            created: await describeExpense(access.groupId, id),
+            groupNotified: true,
+            undo: `balancia_delete_entry with kind "expense" and id ${id}`,
+          };
+        },
+      ),
   );
 
   server.registerTool(
@@ -287,146 +318,169 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         openWorldHint: true,
       },
     },
-    (input) =>
-      runWriteTool("balancia_update_expense", principal, async (actor) => {
-        const access = await resolveGroup(actor, input.group, {
-          requireActive: true,
-        });
-        const current = await getExpense(access.groupId, input.expenseId);
-        if (!current) {
-          throw new ToolFailure(
-            "No such expense in this group. It may have been deleted.",
-          );
-        }
-        const people = await groupPeople(access.groupId);
-
-        const currency = input.currency
-          ? currencyCodeSchema.parse(input.currency)
-          : current.currency;
-        // The stored amount is minor units of the stored currency. Read under
-        // another currency it is a different sum — 1000 yen is 10.00 euros —
-        // so a new currency has to come with the amount in it.
-        const currencyChanged = currency !== current.currency;
-        if (currencyChanged && input.amount === undefined) {
-          throw new ToolFailure(
-            `This expense is in ${current.currency}. To change its currency to ${currency}, give the amount in ${currency} as well; it is not converted.`,
-          );
-        }
-        const amount =
-          input.amount === undefined
-            ? current.amount
-            : majorAmount(input.amount, currency, "amount");
-        const amountChanged = currencyChanged || amount !== current.amount;
-        const date = input.date ?? current.expenseDate;
-
-        // Who paid. Replaced outright, or carried over — and when the total
-        // moved, a lone payer carries it with them, because there is no other
-        // reading. Several payers and a new total have no single right answer.
-        let payers: ExpenseInput["payers"];
-        if (input.paidBy !== undefined) {
-          payers = [
-            {
-              participantId: pickPerson(people, input.paidBy, access, "payer")
-                .id,
-              amount: amount.toString(),
-            },
-          ];
-        } else if (!amountChanged) {
-          payers = current.payers.map((payer) => ({
-            participantId: payer.participantId,
-            amount: payer.amount.toString(),
-          }));
-        } else if (current.payers.length === 1) {
-          payers = [
-            {
-              participantId: current.payers[0]!.participantId,
-              amount: amount.toString(),
-            },
-          ];
-        } else {
-          throw new ToolFailure(
-            "This expense was paid by several people, so changing the amount needs to say who paid what. Delete and re-add it with balancia_add_expense and `payers`.",
-          );
-        }
-
-        // How it is shared. Replaced, or carried over as it was stored. An
-        // exact split is in amounts, so a new total makes it meaningless.
-        let split: Pick<ExpenseInput, "splitMethod" | "splitEntries">;
-        if (input.customSplit || input.splitBetween) {
-          split = await splitFrom(input, people, access, currency);
-        } else {
-          const stored = current.splitInput;
-          if (stored?.method === "exact" && amountChanged) {
+    (input, ctx) =>
+      runWriteTool(
+        "balancia_update_expense",
+        principal,
+        ctx,
+        async (actor, confirm) => {
+          const access = await resolveGroup(actor, input.group, {
+            requireActive: true,
+          });
+          const current = await getExpense(access.groupId, input.expenseId);
+          if (!current) {
             throw new ToolFailure(
-              "This expense is split by exact amounts, so changing the total needs a new split: pass splitBetween (equal) or customSplit.",
+              "No such expense in this group. It may have been deleted.",
             );
           }
-          split = stored
-            ? {
-                splitMethod: stored.method,
-                splitEntries: stored.entries.map((entry) => ({
-                  participantId: entry.participantId,
-                  ...(entry.value === undefined ? {} : { value: entry.value }),
-                })),
-              }
-            : {
-                splitMethod: "equal",
-                splitEntries: current.shares.map((share) => ({
-                  participantId: share.participantId,
-                })),
-              };
-        }
+          const people = await groupPeople(access.groupId);
 
-        // Left alone unless the caller names one: an edit that fixes a typo in
-        // the description is not a reason to refile the expense.
-        const keepsCategory = input.category === undefined;
-        const category = keepsCategory
-          ? null
-          : await chosenCategory(access, {
-              requested: input.category,
-              description: input.description ?? current.description,
-              notes: input.notes ?? current.notes ?? undefined,
-            });
+          const currency = input.currency
+            ? currencyCodeSchema.parse(input.currency)
+            : current.currency;
+          // The stored amount is minor units of the stored currency. Read under
+          // another currency it is a different sum — 1000 yen is 10.00 euros —
+          // so a new currency has to come with the amount in it.
+          const currencyChanged = currency !== current.currency;
+          if (currencyChanged && input.amount === undefined) {
+            throw new ToolFailure(
+              `This expense is in ${current.currency}. To change its currency to ${currency}, give the amount in ${currency} as well; it is not converted.`,
+            );
+          }
+          const amount =
+            input.amount === undefined
+              ? current.amount
+              : majorAmount(input.amount, currency, "amount");
+          const amountChanged = currencyChanged || amount !== current.amount;
+          const date = input.date ?? current.expenseDate;
 
-        // A converted group's rate is frozen on the expense. Keep it while the
-        // currency and day stand; look a new one up when either moves.
-        const rateStands =
-          currency === current.currency && date === current.expenseDate;
-        const exchangeRate =
-          input.exchangeRate ??
-          (rateStands
-            ? (current.exchangeRate ?? undefined)
-            : await suggestedRate(access, currency, date));
+          // Who paid. Replaced outright, or carried over — and when the total
+          // moved, a lone payer carries it with them, because there is no other
+          // reading. Several payers and a new total have no single right answer.
+          let payers: ExpenseInput["payers"];
+          if (input.paidBy !== undefined) {
+            payers = [
+              {
+                participantId: pickPerson(people, input.paidBy, access, "payer")
+                  .id,
+                amount: amount.toString(),
+              },
+            ];
+          } else if (!amountChanged) {
+            payers = current.payers.map((payer) => ({
+              participantId: payer.participantId,
+              amount: payer.amount.toString(),
+            }));
+          } else if (current.payers.length === 1) {
+            payers = [
+              {
+                participantId: current.payers[0]!.participantId,
+                amount: amount.toString(),
+              },
+            ];
+          } else {
+            throw new ToolFailure(
+              "This expense was paid by several people, so changing the amount needs to say who paid what. Delete and re-add it with balancia_add_expense and `payers`.",
+            );
+          }
 
-        const next = expenseInputSchema.parse({
-          direction: current.direction,
-          description: input.description ?? current.description,
-          notes: input.notes ?? current.notes ?? "",
-          category: keepsCategory
-            ? (current.category ?? "")
-            : (category?.category ?? ""),
-          subcategory: keepsCategory
-            ? (current.subcategory ?? "")
-            : (category?.subcategory ?? ""),
-          amount: amount.toString(),
-          currency,
-          exchangeRate,
-          expenseDate: date,
-          payers,
-          ...split,
-        });
+          // How it is shared. Replaced, or carried over as it was stored. An
+          // exact split is in amounts, so a new total makes it meaningless.
+          let split: Pick<ExpenseInput, "splitMethod" | "splitEntries">;
+          if (input.customSplit || input.splitBetween) {
+            split = await splitFrom(input, people, access, currency);
+          } else {
+            const stored = current.splitInput;
+            if (stored?.method === "exact" && amountChanged) {
+              throw new ToolFailure(
+                "This expense is split by exact amounts, so changing the total needs a new split: pass splitBetween (equal) or customSplit.",
+              );
+            }
+            split = stored
+              ? {
+                  splitMethod: stored.method,
+                  splitEntries: stored.entries.map((entry) => ({
+                    participantId: entry.participantId,
+                    ...(entry.value === undefined
+                      ? {}
+                      : { value: entry.value }),
+                  })),
+                }
+              : {
+                  splitMethod: "equal",
+                  splitEntries: current.shares.map((share) => ({
+                    participantId: share.participantId,
+                  })),
+                };
+          }
 
-        await inMajorUnits(next.currency, people, () =>
-          updateExpense(access, input.expenseId, next, {
-            expectedVersion: current.version,
-          }),
-        );
-        return {
-          group: groupRef(access),
-          updated: await describeExpense(access.groupId, input.expenseId),
-          groupNotified: true,
-        };
-      }),
+          // Left alone unless the caller names one: an edit that fixes a typo in
+          // the description is not a reason to refile the expense.
+          const keepsCategory = input.category === undefined;
+          const category = keepsCategory
+            ? null
+            : await chosenCategory(access, {
+                requested: input.category,
+                description: input.description ?? current.description,
+                notes: input.notes ?? current.notes ?? undefined,
+              });
+
+          // A converted group's rate is frozen on the expense. Keep it while the
+          // currency and day stand; look a new one up when either moves.
+          const rateStands =
+            currency === current.currency && date === current.expenseDate;
+          const exchangeRate =
+            input.exchangeRate ??
+            (rateStands
+              ? (current.exchangeRate ?? undefined)
+              : await suggestedRate(access, currency, date));
+
+          const next = expenseInputSchema.parse({
+            direction: current.direction,
+            description: input.description ?? current.description,
+            notes: input.notes ?? current.notes ?? "",
+            category: keepsCategory
+              ? (current.category ?? "")
+              : (category?.category ?? ""),
+            subcategory: keepsCategory
+              ? (current.subcategory ?? "")
+              : (category?.subcategory ?? ""),
+            amount: amount.toString(),
+            currency,
+            exchangeRate,
+            expenseDate: date,
+            payers,
+            ...split,
+          });
+
+          await confirm({
+            change: {
+              groupId: access.groupId,
+              expenseId: input.expenseId,
+              version: current.version,
+              next,
+            },
+            message: () =>
+              expenseQuestion(
+                `Change the ${current.direction === "in" ? "income" : "expense"} ${quoted(current.description)} in ${quoted(access.group.name)} to this?`,
+                access,
+                people,
+                next,
+              ),
+          });
+
+          await inMajorUnits(next.currency, people, () =>
+            updateExpense(access, input.expenseId, next, {
+              expectedVersion: current.version,
+            }),
+          );
+          return {
+            group: groupRef(access),
+            updated: await describeExpense(access.groupId, input.expenseId),
+            groupNotified: true,
+          };
+        },
+      ),
   );
 
   server.registerTool(
@@ -467,64 +521,97 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         idempotentHint: false,
         openWorldHint: true,
       },
+      _meta: viewLink(ENTRY_VIEW_URI),
     },
-    (input) =>
-      runWriteTool("balancia_record_repayment", principal, async (actor) => {
-        const access = await resolveGroup(actor, input.group, {
-          requireActive: true,
-        });
-        const people = await groupPeople(access.groupId);
-        const from = pickPerson(people, input.from, access, "payer");
-        const to = pickPerson(people, input.to, access, "recipient");
-        const currency = resolveCurrency(access, input.currency);
-        const date = input.date ?? todayIn(access.group.timezone);
-        const amount = majorAmount(input.amount, currency, "amount");
+    (input, ctx) =>
+      runWriteTool(
+        "balancia_record_repayment",
+        principal,
+        ctx,
+        async (actor, confirm) => {
+          const access = await resolveGroup(actor, input.group, {
+            requireActive: true,
+          });
+          const people = await groupPeople(access.groupId);
+          const from = pickPerson(people, input.from, access, "payer");
+          const to = pickPerson(people, input.to, access, "recipient");
+          const currency = resolveCurrency(access, input.currency);
+          const date = input.date ?? todayIn(access.group.timezone);
+          const amount = majorAmount(input.amount, currency, "amount");
 
-        const built: SettlementInput = settlementInputSchema.parse({
-          fromParticipantId: from.id,
-          toParticipantId: to.id,
-          amount: amount.toString(),
-          currency,
-          exchangeRate:
-            input.exchangeRate ?? (await suggestedRate(access, currency, date)),
-          settledOn: date,
-          paymentMethod: input.paymentMethod ?? "",
-          notes: input.notes ?? "",
-        });
+          const built: SettlementInput = settlementInputSchema.parse({
+            fromParticipantId: from.id,
+            toParticipantId: to.id,
+            amount: amount.toString(),
+            currency,
+            exchangeRate:
+              input.exchangeRate ??
+              (await suggestedRate(access, currency, date)),
+            settledOn: date,
+            paymentMethod: input.paymentMethod ?? "",
+            notes: input.notes ?? "",
+          });
 
-        const id = await onlyOnce(
-          input.allowDuplicate,
-          repaymentLockKey(access.groupId, built),
-          async () => {
-            if (!input.allowDuplicate) {
-              const twin = await recentRepaymentTwin(access.groupId, built);
-              if (twin) {
-                throw new ToolFailure(
-                  `An identical repayment (${shown(from.name)} → ${shown(to.name)}, ${amountText(twin.amount, twin.currency)}, ${twin.settledOn}) was recorded a few minutes ago (id ${twin.id}). Nothing was added. If it really happened twice, call again with allowDuplicate: true.`,
-                  { quotesMembers: true },
-                );
-              }
+          const refuseTwin = async () => {
+            const twin = await recentRepaymentTwin(access.groupId, built);
+            if (twin) {
+              throw new ToolFailure(
+                `An identical repayment (${shown(from.name)} → ${shown(to.name)}, ${amountText(twin.amount, twin.currency)}, ${twin.settledOn}) was recorded a few minutes ago (id ${twin.id}). Nothing was added. If it really happened twice, call again with allowDuplicate: true.`,
+                { quotesMembers: true },
+              );
             }
-            return createSettlement(access, built);
-          },
-        );
-        return {
-          group: groupRef(access),
-          created: {
-            id,
-            kind: "repayment",
-            from: from.name,
-            fromId: from.id,
-            to: to.name,
-            toId: to.id,
-            amount: amountText(amount, currency),
-            date,
-            paymentMethod: input.paymentMethod ?? null,
-          },
-          recipientNotified: true,
-          undo: `balancia_delete_entry with kind "repayment" and id ${id}`,
-        };
-      }),
+          };
+
+          await confirm({
+            change: {
+              groupId: access.groupId,
+              built,
+              allowDuplicate: input.allowDuplicate ?? false,
+            },
+            message: () => {
+              const who = named(access, people);
+              return lines(
+                `Record this repayment in ${quoted(access.group.name)}?`,
+                `${who(from.id)} paid ${who(to.id)} ${amountText(amount, currency)} on ${date}`,
+                rateLine(access, built.currency, built.exchangeRate),
+                built.paymentMethod
+                  ? `How: ${quoted(built.paymentMethod)}`
+                  : null,
+                built.notes ? `Notes: ${quoted(built.notes, 200)}` : null,
+                QUOTED_TEXT_NOTE,
+              );
+            },
+            beforeAsking: async () => {
+              if (!input.allowDuplicate) await refuseTwin();
+            },
+          });
+
+          const id = await onlyOnce(
+            input.allowDuplicate,
+            repaymentLockKey(access.groupId, built),
+            async () => {
+              if (!input.allowDuplicate) await refuseTwin();
+              return createSettlement(access, built);
+            },
+          );
+          return {
+            group: groupRef(access),
+            created: {
+              id,
+              kind: "repayment",
+              from: from.name,
+              fromId: from.id,
+              to: to.name,
+              toId: to.id,
+              amount: amountText(amount, currency),
+              date,
+              paymentMethod: input.paymentMethod ?? null,
+            },
+            recipientNotified: true,
+            undo: `balancia_delete_entry with kind "repayment" and id ${id}`,
+          };
+        },
+      ),
   );
 
   server.registerTool(
@@ -546,19 +633,28 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         openWorldHint: true,
       },
     },
-    ({ group, kind, id }) =>
-      runWriteTool("balancia_delete_entry", principal, async (actor) => {
-        const access = await resolveGroup(actor, group, {
-          requireActive: true,
-        });
-        if (kind === "expense") await deleteExpense(access, id);
-        else await deleteSettlement(access, id);
-        return {
-          group: groupRef(access),
-          deleted: { kind, id },
-          undo: `balancia_restore_entry with kind "${kind}" and id ${id}`,
-        };
-      }),
+    ({ group, kind, id }, ctx) =>
+      runWriteTool(
+        "balancia_delete_entry",
+        principal,
+        ctx,
+        async (actor, confirm) => {
+          const access = await resolveGroup(actor, group, {
+            requireActive: true,
+          });
+          await confirm({
+            change: { groupId: access.groupId, kind, id },
+            message: () => deletionQuestion(access, kind, id),
+          });
+          if (kind === "expense") await deleteExpense(access, id);
+          else await deleteSettlement(access, id);
+          return {
+            group: groupRef(access),
+            deleted: { kind, id },
+            undo: `balancia_restore_entry with kind "${kind}" and id ${id}`,
+          };
+        },
+      ),
   );
 
   server.registerTool(
@@ -580,16 +676,24 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         openWorldHint: true,
       },
     },
-    ({ group, kind, id }) =>
-      runWriteTool("balancia_restore_entry", principal, async (actor) => {
-        const access = await resolveGroup(actor, group, {
-          requireActive: true,
-        });
-        await assertNotReplaced(access.groupId, kind, id);
-        if (kind === "expense") await restoreExpense(access, id);
-        else await restoreSettlement(access, id);
-        return { group: groupRef(access), restored: { kind, id } };
-      }),
+    ({ group, kind, id }, ctx) =>
+      runWriteTool(
+        "balancia_restore_entry",
+        principal,
+        ctx,
+        async (actor) => {
+          const access = await resolveGroup(actor, group, {
+            requireActive: true,
+          });
+          await assertNotReplaced(access.groupId, kind, id);
+          if (kind === "expense") await restoreExpense(access, id);
+          else await restoreSettlement(access, id);
+          return { group: groupRef(access), restored: { kind, id } };
+        },
+        // Putting back what was deleted is the way out of a change, and is
+        // not asked about: see `runWriteTool`.
+        { confirms: false },
+      ),
   );
 }
 
@@ -987,6 +1091,163 @@ async function assertNotReplaced(
       "That entry was not deleted: somebody changed its type and it was replaced by another entry. Putting it back would count the money twice. Look in balancia_list_transactions for the entry that replaced it.",
     );
   }
+}
+
+/** Refuses an expense identical to one written in the last ten minutes. */
+async function refuseExpenseTwin(
+  groupId: string,
+  built: ExpenseInput,
+): Promise<void> {
+  const twin = await recentTwin(groupId, built);
+  if (twin) {
+    throw new ToolFailure(
+      `An identical expense ("${shown(twin.description)}", ${amountText(twin.amount, twin.currency)}, ${twin.expenseDate}) was added a few minutes ago (id ${twin.id}). Nothing was added. If the person really wants another, call again with allowDuplicate: true.`,
+      { quotesMembers: true },
+    );
+  }
+}
+
+/* ------------------------- what the person is asked ------------------------- */
+
+/*
+ * The questions `confirm.ts` puts to the person before a change. Written here,
+ * from what the tool resolved — ids turned back into names, minor units back
+ * into amounts — and never from the model's own words, which are what an
+ * injected instruction would have shaped. Every name, description and note is
+ * somebody's typing, so each is quoted, and the question says so.
+ */
+
+function lines(...parts: (string | null)[]): string {
+  return parts.filter((part) => part !== null).join("\n");
+}
+
+/** A member as the question names them: quoted, and marked when it is the person. */
+function named(
+  access: Pick<GroupAccess, "participantId">,
+  people: readonly Person[],
+): (id: string) => string {
+  return (id) => {
+    const name = people.find((person) => person.id === id)?.name ?? "someone";
+    return `${quoted(name, 40)}${id === access.participantId ? " (you)" : ""}`;
+  };
+}
+
+/** The rate a converted entry is frozen at, when it has one. */
+function rateLine(
+  access: GroupAccess,
+  currency: string,
+  rate: string | undefined,
+): string | null {
+  const base = access.group.baseCurrency;
+  if (!rate || !base || currency === base) return null;
+  return `Rate: 1 ${currency} = ${rate} ${base}`;
+}
+
+function expenseQuestion(
+  heading: string,
+  access: GroupAccess,
+  people: readonly Person[],
+  expense: ExpenseInput,
+): string {
+  const who = named(access, people);
+  const money = (minor: string) => amountText(BigInt(minor), expense.currency);
+  const total = BigInt(expense.amount);
+
+  const payers =
+    expense.payers.length === 1 && BigInt(expense.payers[0]!.amount) === total
+      ? who(expense.payers[0]!.participantId)
+      : expense.payers
+          .map((payer) => `${who(payer.participantId)} ${money(payer.amount)}`)
+          .join(", ");
+
+  const entries = expense.splitEntries;
+  const split =
+    expense.splitMethod === "equal"
+      ? `Shared equally by: ${entries.map((entry) => who(entry.participantId)).join(", ")}`
+      : `Shared by ${expense.splitMethod === "exact" ? "amount" : expense.splitMethod}: ${entries
+          .map((entry) => {
+            const value = entry.value ?? "";
+            const part =
+              expense.splitMethod === "exact"
+                ? money(value)
+                : expense.splitMethod === "percentage"
+                  ? `${value}%`
+                  : `${value} ${value === "1" ? "share" : "shares"}`;
+            return `${who(entry.participantId)} ${part}`;
+          })
+          .join(", ")}`;
+
+  return lines(
+    heading,
+    `${quoted(expense.description)}: ${amountText(total, expense.currency)} on ${expense.expenseDate}`,
+    rateLine(access, expense.currency, expense.exchangeRate),
+    `Paid by: ${payers}`,
+    split,
+    expense.notes ? `Notes: ${quoted(expense.notes, 200)}` : null,
+    QUOTED_TEXT_NOTE,
+  );
+}
+
+/**
+ * What a deletion takes away, read from the entry itself.
+ *
+ * An entry that is not in the group — or is already deleted — is refused the way
+ * the service would refuse it, without asking anybody about it.
+ */
+async function deletionQuestion(
+  access: GroupAccess,
+  kind: "expense" | "repayment",
+  id: string,
+): Promise<string> {
+  const missing = () =>
+    new AuthorizationError(
+      `That ${kind} is not part of this group.`,
+      "notInGroup",
+    );
+  const heading = `Delete this ${kind} from ${quoted(access.group.name)}? It can be put back afterwards.`;
+
+  if (kind === "expense") {
+    const expense = await getExpense(access.groupId, id);
+    if (!expense) throw missing();
+    const who = named(
+      access,
+      expense.payers.map((payer) => ({
+        id: payer.participantId,
+        name: payer.displayName,
+      })),
+    );
+    return lines(
+      heading,
+      `${quoted(expense.description)}: ${amountText(expense.amount, expense.currency)} on ${expense.expenseDate}`,
+      `Paid by: ${expense.payers.map((payer) => who(payer.participantId)).join(", ")}`,
+      QUOTED_TEXT_NOTE,
+    );
+  }
+
+  const [settlement] = await getDb()
+    .select({
+      from: settlements.fromParticipantId,
+      to: settlements.toParticipantId,
+      amount: settlements.amount,
+      currency: settlements.currency,
+      settledOn: settlements.settledOn,
+    })
+    .from(settlements)
+    .where(
+      and(
+        eq(settlements.id, id),
+        eq(settlements.groupId, access.groupId),
+        isNull(settlements.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!settlement) throw missing();
+  const who = named(access, await everyonePeople(access.groupId));
+  return lines(
+    heading,
+    `${who(settlement.from)} paid ${who(settlement.to)} ${amountText(settlement.amount, settlement.currency)} on ${settlement.settledOn}`,
+    QUOTED_TEXT_NOTE,
+  );
 }
 
 /** The expense as it now stands, in the shape the read tools use. */

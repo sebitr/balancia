@@ -69,8 +69,12 @@ Anything that lets someone:
     allow — writes on a read-only connection, reads a group it was not pinned
     to, reaches anything an API key cannot — is. That includes a connection
     that may write to every group being steered to copy one group's text into
-    another's; the answer is to pin it or leave it read only, as
-    [AI assistants](docs/ai-agents.md) says.
+    another's. Where the assistant's app can show a question, Balancia asks the
+    person before each change, in its own words; where it cannot, the answer is
+    to pin the connection or leave it read only, as
+    [AI assistants](docs/ai-agents.md) says. A change written after the person
+    declined, or under a confirmation given for a different change, by another
+    connection or a second time, is a vulnerability.
   - **A guest who owes someone sees how to pay them** — the IBAN or handle and
     the payment code — and a guest can create that debt by recording an
     expense "paid by X, split on me". Guests keep this so that a group whose
@@ -338,6 +342,22 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   writes need. A connection may make a hundred changes an hour,
   because each one tells the other members of a group; write tools are
   annotated so clients can ask first.
+- **The person confirms each change, where the client can ask.** On the
+  2026-07-28 revision, a client that declares form elicitation is answered
+  `input_required` before an expense is added or changed, a repayment recorded or
+  an entry deleted, with a question the server builds from what it resolved —
+  group, amount and currency, payers, sharers, date, and every member-typed name
+  or note in quotation marks. Only a call that carries the person's accept and a
+  `requestState` for that exact change writes. The state is HMAC-sealed under a
+  key derived from `AUTH_SECRET`, bound to the credential and account, five
+  minutes long, and holds a digest of the resolved change; it is claimed in the
+  database as the write proceeds, so it works once. It authorizes nothing: the
+  second call is resolved and permission-checked again, and a change that no
+  longer matches is asked about afresh. Which clients show such a question
+  varies. A client that cannot be asked — every 2025-era client, since the server
+  keeps no session to send a request on — writes as it did before, relying on the
+  client's own approval prompt; whether that should be stricter is an open
+  decision (`confirmationRoute` in `src/app/mcp/confirm.ts`).
 - **Nothing a stranger typed is repeated at length, and a change says where it
   went.** Names of groups and people are cut to sixty characters when an error
   quotes them, the list of groups returns a count of members rather than their
@@ -365,6 +385,26 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   and still calls the name a claim; when the answer goes to an app on the
   person's own computer it says the check proves little, since any local
   program could present the same document.
+- **Views drawn by an assistant's app are sandboxed, and member text in them
+  stays text.** The two MCP Apps views (`src/app/mcp/apps/`) are fixed HTML
+  documents served as `ui://` resources through the same gate as a tool call;
+  the entry card only to a credential that may write. The host frames them
+  under a policy built from what the resource declares, and they declare no
+  origin, so a view may not fetch, connect, load anything or frame anything.
+  Each document carries a stricter policy of its own as well, which forbids
+  everything but the one inline script and one inline style it ships, named
+  by their SHA-256 — no `'unsafe-inline'`. A view draws only from the tool result
+  the host hands it, believes a message only from the window that framed it,
+  and sets every name, description and note with `textContent`; no `innerHTML`
+  exists in either script, a test fails if one appears, and another runs the
+  shipped script against names like `<img src=x onerror=…>` and checks that
+  they come out as those characters and nothing runs. So even text that did
+  become markup could not run a script or load an image. A view's one way to
+  act is the Undo on the entry card: it asks the host to call
+  `balancia_delete_entry` for that entry, only when the host says it proxies
+  tool calls, and that call reaches the server as any other — scope, permission
+  checks and the person's confirmation included. The view holds no credential.
+  What it tells the model afterwards names ids, never member-typed text.
 - **It can be switched off** with `AGENT_ACCESS=false`, which makes every route
   answer `404`.
 

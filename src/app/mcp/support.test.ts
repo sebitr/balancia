@@ -36,6 +36,9 @@ const PRINCIPAL: Principal = {
 };
 
 function textOf(result: Awaited<ReturnType<typeof runTool>>): string {
+  if (!("content" in result) || !Array.isArray(result.content)) {
+    throw new Error("expected a complete result");
+  }
   const [block] = result.content;
   if (block?.type !== "text") throw new Error("expected a text block");
   return block.text;
