@@ -36,6 +36,13 @@ import {
   deleteSettlement,
   restoreSettlement,
 } from "@/modules/settlements/service";
+import {
+  ADD_EXPENSE_OUTPUT,
+  DELETE_ENTRY_OUTPUT,
+  RECORD_REPAYMENT_OUTPUT,
+  RESTORE_ENTRY_OUTPUT,
+  UPDATE_EXPENSE_OUTPUT,
+} from "./outputs";
 import { groupPeople, pickPerson, resolveGroup, type Person } from "./resolve";
 import {
   amountText,
@@ -194,6 +201,7 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
             "Set true only when the person really wants a second identical expense.",
           ),
       }),
+      outputSchema: ADD_EXPENSE_OUTPUT,
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -271,6 +279,7 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         notes: z.string().max(2000).optional(),
         exchangeRate: decimalText.optional(),
       }),
+      outputSchema: UPDATE_EXPENSE_OUTPUT,
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -439,9 +448,19 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
           .optional()
           .describe('How it was paid, e.g. "cash", "bank transfer", "PayPal".'),
         notes: z.string().max(2000).optional(),
-        exchangeRate: decimalText.optional(),
-        allowDuplicate: z.boolean().optional(),
+        exchangeRate: decimalText
+          .optional()
+          .describe(
+            "Only for a group that converts currencies, when the repayment is in another currency: 1 unit of the repayment currency = this many units of the group's currency. Looked up if omitted.",
+          ),
+        allowDuplicate: z
+          .boolean()
+          .optional()
+          .describe(
+            "Set true only when the person really made a second identical repayment.",
+          ),
       }),
+      outputSchema: RECORD_REPAYMENT_OUTPUT,
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -519,6 +538,7 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         kind: z.enum(["expense", "repayment"]),
         id: z.uuid().describe("The entry's id."),
       }),
+      outputSchema: DELETE_ENTRY_OUTPUT,
       annotations: {
         readOnlyHint: false,
         destructiveHint: true,
@@ -552,6 +572,7 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
         kind: z.enum(["expense", "repayment"]),
         id: z.uuid().describe("The deleted entry's id."),
       }),
+      outputSchema: RESTORE_ENTRY_OUTPUT,
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,

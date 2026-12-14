@@ -81,6 +81,13 @@ connection allowed to read only is never shown them. People are named, not
 numbered: the assistant says "Marta", or "me", and Balancia works out who is
 meant — and asks which one when a name could mean two.
 
+Every tool says what it answers as well as what it takes: an `outputSchema`,
+and a result whose `structuredContent` matches it, with the same data as JSON
+in a text block for a client that reads only text. Amounts are text with their
+currency there too (`"63.90 EUR"`), and the `untrustedText` label is part of
+every schema. The schemas are in `src/app/mcp/outputs.ts`; the SDK refuses to
+send a result that does not match its own.
+
 Everything an assistant does is done _as you_, in the groups you are in, with
 the permissions you have there. A member who may not edit other people's
 expenses cannot make an assistant do it. The activity log records it under your name, and says it was done through an AI
@@ -374,6 +381,14 @@ What the sign-in guarantees, and where each is enforced:
   cloud; PKCE binds a code to the application that asked.
 - **Tools only.** No MCP resources or prompts, no sampling. Every client supports
   tools, and the tool list is the part with the safety properties above.
+- **The tool list may be cached for ten minutes, privately.** On the 2026-07-28
+  revision `tools/list` says `cacheScope: "private"`, because the list depends on
+  the credential: a read-only one is not shown the tools that write. Private means
+  a cache is never shared between two tokens, and a credential's scope never
+  changes under one token, so a cached list is never another credential's.
+- **The server names its icon, the tools do not.** The app's own 192 and 512
+  pixel icons, at the instance's address (`/icons/` needs no session). The same
+  picture beside nine tools would say nothing their names do not.
 - **Allow answers with a page, not a redirect.** The obvious reply to the consent
   form is a `303` to the assistant's address, and Chromium refuses to follow it:
   the site's `form-action 'self'` policy applies to the redirect a form post

@@ -1,6 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { count, eq } from "drizzle-orm";
 import { IntlMessageFormat } from "intl-messageformat";
+import { fromJsonSchema } from "@modelcontextprotocol/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import {
@@ -130,7 +131,12 @@ async function connect(
 }
 
 interface Rpc {
-  result?: { content?: { type: string; text: string }[]; isError?: boolean };
+  result?: {
+    content?: { type: string; text: string }[];
+    structuredContent?: Record<string, unknown>;
+    isError?: boolean;
+    tools?: { name: string; outputSchema?: Record<string, unknown> }[];
+  };
   error?: { code: number; message: string };
 }
 
@@ -181,7 +187,9 @@ async function tool(
     json = undefined;
   }
   return {
+    name,
     failed: message.result?.isError === true || message.error !== undefined,
+    structured: message.result?.structuredContent,
     text,
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     json: json as any,
@@ -983,6 +991,110 @@ describe("what every tool answers", () => {
       expect(answer.text).not.toMatch(/iban|invitation|join-link|payout/i);
       expect(answer.text).not.toContain(w.eve.email);
       expect(answer.text).not.toContain(w.ada.email);
+    }
+  });
+
+  it("answers every tool in the shape its schema told the client to expect", async () => {
+    const w = await world();
+    const { message } = await rpc(w.adaToken, "tools/list");
+    const declared = new Map(
+      (message.result?.tools ?? []).map((t) => [t.name, t.outputSchema]),
+    );
+    expect(declared.size).toBe(9);
+
+    const dinner = await tool(w.adaToken, "balancia_add_expense", {
+      group: w.lisbon.groupId,
+      description: "Dinner",
+      amount: "30",
+      currency: "EUR",
+      payers: [
+        { who: "me", amount: "20" },
+        { who: "Marta", amount: "10" },
+      ],
+      customSplit: {
+        method: "shares",
+        entries: [
+          { who: "me", value: "2" },
+          { who: "Marta", value: "1" },
+        ],
+      },
+      notes: "A note",
+    });
+    const id = dinner.json.created.id as string;
+    // A foreign currency in a group that converts: the converted amount and
+    // the rate are filled, where elsewhere they are null.
+    const abroad = await tool(w.adaToken, "balancia_add_expense", {
+      group: w.lisbon.groupId,
+      description: "Taxi",
+      amount: "100",
+      currency: "USD",
+      exchangeRate: "0.9",
+    });
+    const answers = [
+      dinner,
+      abroad,
+      await tool(w.adaToken, "balancia_list_groups", {}),
+      await tool(w.adaToken, "balancia_list_groups", { includeArchived: true }),
+      await tool(w.adaToken, "balancia_get_group", {
+        group: w.lisbon.groupId,
+      }),
+      await tool(w.adaToken, "balancia_list_transactions", {
+        group: w.lisbon.groupId,
+        limit: 1,
+      }),
+      await tool(w.adaToken, "balancia_get_expense", {
+        group: w.lisbon.groupId,
+        expenseId: id,
+      }),
+      await tool(w.adaToken, "balancia_get_expense", {
+        group: w.lisbon.groupId,
+        expenseId: abroad.json.created.id,
+      }),
+      await tool(w.adaToken, "balancia_update_expense", {
+        group: w.lisbon.groupId,
+        expenseId: id,
+        description: "Dinner at Taberna",
+      }),
+      await tool(w.adaToken, "balancia_record_repayment", {
+        group: w.lisbon.groupId,
+        from: "Marta",
+        to: "me",
+        amount: "5",
+        currency: "EUR",
+        paymentMethod: "cash",
+        notes: "Thanks",
+      }),
+      await tool(w.adaToken, "balancia_delete_entry", {
+        group: w.lisbon.groupId,
+        kind: "expense",
+        id,
+      }),
+      await tool(w.adaToken, "balancia_restore_entry", {
+        group: w.lisbon.groupId,
+        kind: "expense",
+        id,
+      }),
+    ];
+    // After the repayment and everything else, so each list has rows in it.
+    answers.push(
+      await tool(w.adaToken, "balancia_list_transactions", {
+        group: w.lisbon.groupId,
+      }),
+      await tool(w.adaToken, "balancia_get_group", { group: w.lisbon.groupId }),
+    );
+
+    expect(new Set(answers.map((answer) => answer.name)).size).toBe(9);
+    for (const answer of answers) {
+      expect(answer.failed, answer.text).toBe(false);
+      // Checked against the JSON Schema the client was shown, not against
+      // the zod object it was made from: extra fields are what a client's own
+      // validator would refuse, and zod would let through.
+      const schema = fromJsonSchema(declared.get(answer.name)!);
+      const checked = await schema["~standard"].validate(answer.structured);
+      expect(checked.issues, `${answer.name}: ${answer.text}`).toBeUndefined();
+      // The text block is the same answer, for a client that reads only text.
+      expect(answer.structured).toEqual(answer.json);
+      expect(answer.structured?.untrustedText).toBeTruthy();
     }
   });
 

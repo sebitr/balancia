@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { createMcpHandler } from "@modelcontextprotocol/server";
 import { toAuthInfo, type Principal } from "@/modules/agent-access/principal";
-import { createBalanciaServer, SERVER_INSTRUCTIONS } from "./server";
+import {
+  createBalanciaServer,
+  SERVER_INSTRUCTIONS,
+  TOOL_LIST_TTL_MS,
+} from "./server";
 
 /**
  * The MCP server as a client meets it: JSON-RPC over HTTP, through the real
@@ -118,6 +122,12 @@ interface Tool {
     idempotentHint?: boolean;
   };
   inputSchema?: { type?: string; properties?: Record<string, unknown> };
+  outputSchema?: {
+    type?: string;
+    properties?: Record<string, unknown>;
+    required?: string[];
+  };
+  icons?: unknown[];
 }
 
 async function toolsFor(
@@ -229,6 +239,18 @@ describe("the tools themselves", async () => {
     }
   });
 
+  it("each declare what they answer, label included", () => {
+    // The label is what tells a client that reads only structured content
+    // that the names in it were typed by other people.
+    for (const tool of tools) {
+      expect(tool.outputSchema?.type, tool.name).toBe("object");
+      expect(tool.outputSchema?.properties, tool.name).toHaveProperty(
+        "untrustedText",
+      );
+      expect(tool.outputSchema?.required, tool.name).toContain("untrustedText");
+    }
+  });
+
   it("take a group by name, because that is what a person says", () => {
     // Every tool but the one that lists them.
     for (const tool of tools.filter((t) => t.name !== "balancia_list_groups")) {
@@ -256,6 +278,50 @@ describe("what the server tells a model about itself", () => {
   it("is delivered with the server's description", async () => {
     const discovered = await modernCall(principal("read"), "server/discover");
     expect(JSON.stringify(discovered.result)).toContain("Untrusted text");
+  });
+
+  it("names the app's own icon, at the instance's own address", async () => {
+    const icons = [
+      {
+        src: `${ORIGIN}/icons/icon-192.png`,
+        mimeType: "image/png",
+        sizes: ["192x192"],
+      },
+      {
+        src: `${ORIGIN}/icons/icon-512.png`,
+        mimeType: "image/png",
+        sizes: ["512x512"],
+      },
+    ];
+    type Info = { icons?: unknown };
+
+    const discovered = await modernCall(principal("read"), "server/discover");
+    const meta = discovered.result?._meta as Record<string, Info>;
+    expect(meta["io.modelcontextprotocol/serverInfo"]?.icons).toEqual(icons);
+
+    const initialized = await legacyCall(principal("read"), "initialize", {
+      protocolVersion: "2025-06-18",
+      capabilities: {},
+      clientInfo: { name: "test", version: "0" },
+    });
+    expect((initialized.result?.serverInfo as Info).icons).toEqual(icons);
+  });
+});
+
+describe("how long a client may keep the list of tools", () => {
+  it("is a while, and only for the credential that asked", async () => {
+    // The list depends on the credential, so it must never be `public`: a
+    // shared cache would hand a read-only connection the tools that write.
+    const listed = await modernCall(principal("read"), "tools/list");
+    expect(listed.result?.cacheScope).toBe("private");
+    expect(listed.result?.ttlMs).toBe(TOOL_LIST_TTL_MS);
+    expect(TOOL_LIST_TTL_MS).toBeGreaterThan(0);
+  });
+
+  it("is not said to a 2025-era client, whose revision has no such field", async () => {
+    const listed = await legacyCall(principal("read"), "tools/list");
+    expect(listed.result).not.toHaveProperty("cacheScope");
+    expect(listed.result).not.toHaveProperty("ttlMs");
   });
 });
 
