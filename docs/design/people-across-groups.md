@@ -109,8 +109,9 @@ using the same picker for its first people.
 
 **D. Linking older guest seats to an account.**
 D1 "We found you in 2 other groups": seats whose stored email equals the
-account's verified address, in the B1 checklist. D2 from a group, a member with
-`manageParticipants` on a guest seat's row: "Ask someone to take this place",
+account's verified address, in the B1 checklist. D2 from a group, an owner
+(a request is a way in, and who is let in is the owner's alone; §9) on a guest
+seat's row: "Ask someone to take this place",
 which opens the C1 "From your groups" picker so the member chooses whose
 account to ask, and sends that account the C3 request. The app never guesses
 the account from the seat's name (§6), and never links outright. D3 what the requested person
@@ -185,3 +186,13 @@ Where a board still shows the first way on 1 or 7, this section wins.
 In French, "Invited" is "Invitation envoyée", because "Invité" already means
 Guest in the catalogue. The 52 new strings, English and French, are on the
 canvas note at the foot of board D.
+
+## 9. Rulings made while building
+
+Where an agent found a comment in the code arguing against a board, it stopped
+and asked. The owner's answers, 2026-12-14:
+
+- **Only owners are offered the picker** (step 3, and D2 in step 4).
+  `MEMBER_PERMISSIONS` in `src/lib/security/authorization.ts` keeps letting
+  people in as the owner's alone, the same as sending a personal link. A
+  member still adds a plain name.
