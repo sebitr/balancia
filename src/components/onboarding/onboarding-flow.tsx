@@ -32,6 +32,7 @@ import {
 import { checklistIsComplete } from "./checklist";
 import { DeadLinkScreen } from "./dead-link-screen";
 import { IdentityScreen } from "./identity-screen";
+import { BringScreen } from "./bring-screen";
 import { ChecklistScreen } from "./checklist-screen";
 import {
   ArrivalScreen,
@@ -132,6 +133,7 @@ export function OnboardingFlow({
   alreadyGuest?: boolean;
 }) {
   const t = useTranslations("onboarding");
+  const tBring = useTranslations("bringGroups");
   const router = useRouter();
 
   /*
@@ -728,9 +730,8 @@ export function OnboardingFlow({
               }
               if (outcome.joinedGroupId)
                 setJoinedGroupId(outcome.joinedGroupId);
-              if (outcome.claimedGroupId) {
-                setJoinedGroupId(outcome.claimedGroupId);
-              }
+              // A personal invitation's seat is not the account's yet: the
+              // checklist ("bring") comes next, and links only what is ticked.
               const index = route.indexOf("identity");
               const following = route[index + 1];
               // A cold sign-in's route ends here: the account exists, its
@@ -763,6 +764,45 @@ export function OnboardingFlow({
               if (groupId) arrive(groupId);
               else leave();
             }}
+          />
+        )}
+
+        {screen === "bring" && (
+          <BringScreen
+            onDone={(outcomes) => {
+              const claimed = outcomes.filter(
+                (outcome) => outcome.status === "claimed",
+              );
+              if (claimed.length > 1) {
+                toast.success(tBring("broughtIn", { count: claimed.length }), {
+                  description: tBring("broughtInBody", {
+                    count: claimed.length,
+                  }),
+                });
+              }
+              const invited = initialGroup?.groupId ?? null;
+              const mine = outcomes.find(
+                (outcome) => outcome.groupId === invited,
+              );
+              // The invitation's group came in: the arrival screen is true.
+              if (invited && mine?.status === "claimed") {
+                setJoinedGroupId(invited);
+                const following = nextScreen(route, "bring");
+                if (following) advance(following);
+                else leaveFor(invited);
+                return;
+              }
+              // Already in it as somebody else: it opens as the account's.
+              if (invited && mine?.status === "conflict") {
+                leaveFor(invited);
+                return;
+              }
+              // Left unticked, or gone: it stays a guest place on this device,
+              // and Home is where the account's groups are.
+              leaveFor(null);
+            }}
+            onNotNow={() => leaveFor(null)}
+            onEmpty={() => leaveFor(null)}
           />
         )}
 

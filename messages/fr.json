@@ -139,7 +139,8 @@
       "noPasswordHint": "Compte créé avec un code ou une clé d’accès ? Demande plutôt un code de connexion.",
       "noAccount": "Pas encore de compte ?",
       "createOne": "Créer un compte",
-      "metaTitle": "Connexion"
+      "metaTitle": "Connexion",
+      "bringSubtitle": "{count, plural, one {Une fois connecté·e sur cet appareil, tu choisis si tu ajoutes ton groupe.} other {Une fois connecté·e sur cet appareil, tu choisis lesquels de tes # groupes ajouter.}}"
     },
     "panel": {
       "headline": "Où en suis-je ?",
@@ -2157,7 +2158,10 @@
       "passwordPersonal": "Laisse ton nom et ton adresse e-mail en dehors",
       "mismatch": "Les mots de passe ne correspondent pas"
     },
-    "createFailed": "Ce compte n’a pas pu être créé."
+    "createFailed": "Ce compte n’a pas pu être créé.",
+    "waitTitle": "{count, plural, one {Ton groupe t’attend sur cet appareil} other {Tes # groupes t’attendent sur cet appareil}}",
+    "waitBody": "D’ici là, tu y restes sans compte. Une fois l’adresse confirmée, connecte-toi ici et choisis lesquels ajouter.",
+    "waitSeat": "sous le nom {name}"
   },
   "forgotPassword": {
     "metaTitle": "Réinitialiser le mot de passe",
@@ -2405,7 +2409,8 @@
         "nameLabel": "Ton nom",
         "done": "Terminé"
       }
-    }
+    },
+    "stepBring": "Tes groupes"
   },
   "inviteLink": {
     "heading": "Lien du groupe",
@@ -4666,5 +4671,22 @@
       "lanOn": "Activé",
       "lanEnv": "À définir avec {name}."
     }
+  },
+  "bringGroups": {
+    "metaTitle": "Ajoute tes groupes à ton compte",
+    "title": "Ajoute tes groupes à ton compte",
+    "intro": "{count, plural, one {Sur cet appareil, tu es dans un groupe sans compte. Laisse-le coché pour le garder. Rien ne bouge tant que tu n’as pas confirmé.} other {Sur cet appareil, tu es dans # groupes sans compte. Coche ceux à garder. Rien ne bouge tant que tu n’as pas confirmé.}}",
+    "signedInAs": "Ta session est ouverte au nom de <name>{name}</name>.",
+    "legend": "Sur cet appareil",
+    "seat": "sous le nom {name}",
+    "expenses": "{count, plural, one {# dépense} other {# dépenses}}",
+    "settled": "Soldé",
+    "already": "Tu es déjà {name} dans ce groupe",
+    "staysHere": "Sa place d’invité reste sur cet appareil.",
+    "untickedStay": "Les groupes que tu ne coches pas restent sur cet appareil, comme avant.",
+    "confirm": "{count, plural, =0 {Rien de coché} one {Ajouter le groupe} other {Ajouter les # groupes}}",
+    "notNow": "Plus tard",
+    "broughtIn": "{count, plural, one {# groupe est dans ton compte} other {# groupes sont dans ton compte}}",
+    "broughtInBody": "{count, plural, one {Retrouve-le sur tous les appareils où tu te connectes.} other {Retrouve-les sur tous les appareils où tu te connectes.}}"
   }
 }

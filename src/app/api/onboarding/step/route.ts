@@ -30,6 +30,7 @@ export const STEPS = [
   "keepIt",
   "identity",
   "profile",
+  "bring",
   "arrival",
   "checklist",
   "firstGroup",

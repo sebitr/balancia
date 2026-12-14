@@ -18,6 +18,7 @@ import {
   signInWithApple,
 } from "@/modules/auth/service";
 import { applyStoredPreferences } from "@/i18n/cookie";
+import { offerGuestSeats } from "@/modules/auth/session-handoff";
 import { trackRoute } from "@/lib/metrics/http";
 
 /**
@@ -179,6 +180,8 @@ async function handlePost(request: Request) {
     await setSessionCookie(result.session.token, result.session.expiresAt);
     // Seed the display cookies from the account, as password sign-in does.
     await applyStoredPreferences(result.preferences);
+    // Guest seats on this device wait for the checklist Home opens on.
+    await offerGuestSeats();
   } catch (error) {
     if (error instanceof AuthError) {
       return backToSignIn(error.code ?? "generic");

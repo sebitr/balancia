@@ -28,13 +28,14 @@ import {
 import { revokeSession } from "./sessions";
 import { afterResponse } from "./deliver";
 import {
+  clearGuestOffer,
   clearSessionCookie,
   readSessionCookie,
   setRegistrationCookie,
   setSessionCookie,
 } from "./cookies";
 import {
-  claimGuestIdentity,
+  offerGuestSeats,
   settleNewSession,
   type CodeAuthResult,
 } from "./session-handoff";
@@ -113,8 +114,6 @@ async function requestContext(): Promise<{
 
 export interface RegisterActionResult {
   readonly verificationRequired: boolean;
-  /** The group carried over from a guest session, when there was one. */
-  readonly claimedGroupId: string | null;
 }
 
 export async function registerAction(
@@ -136,20 +135,18 @@ export async function registerAction(
     });
 
     const result = await registerUser(credentials, context);
-    let claimedGroupId: string | null = null;
     if (result.session) {
       await setSessionCookie(result.session.token, result.session.expiresAt);
-      claimedGroupId = await claimGuestIdentity(result.user.userId);
+      // Any guest seats this browser holds wait for the checklist Home opens
+      // on; nothing is linked here.
+      await offerGuestSeats();
     }
     if (result.verificationRequired) {
       // The link in that mail signs in this browser and no other one; see
       // registration-browser.ts.
       await setRegistrationCookie(result.user.userId);
     }
-    return {
-      verificationRequired: result.verificationRequired,
-      claimedGroupId,
-    };
+    return { verificationRequired: result.verificationRequired };
   });
 }
 
@@ -178,10 +175,11 @@ export async function signInAction(input: unknown): Promise<ActionResult> {
     // Seed the display cookies from the account, so a new browser opens in the
     // language and notation this person already chose elsewhere.
     await applyStoredPreferences(result.preferences);
-    // Signing in from a guest browser is the other way an account claims what
-    // the guest did — the invite screen's third button, and the path taken
-    // when sign-up required an email confirmation first.
-    await claimGuestIdentity(result.user.userId);
+    // Signing in from a guest browser is the other way an account comes to
+    // what the guest did — the invite screen's third button, and the path
+    // taken when sign-up required an email confirmation first (board B4). It
+    // offers the seats; the checklist Home opens on is where they are linked.
+    await offerGuestSeats();
   });
 }
 
@@ -191,6 +189,8 @@ export async function signOutAction(): Promise<void> {
     await revokeSession(token);
   }
   await clearSessionCookie();
+  // An offer made to this account is not one to make to the next.
+  await clearGuestOffer();
   redirect(signOutDestination(getEnv()));
 }
 

@@ -70,7 +70,8 @@ const {
   putGroupBackOnDevice,
   takeGroupOffDevice,
 } = await import("@/modules/guests/device");
-const { claimGuestIdentity } = await import("@/modules/auth/session-handoff");
+const { offerGuestSeats } = await import("@/modules/auth/session-handoff");
+const { listBringableSeats } = await import("@/modules/guests/bring");
 const { GET: openInvitation } = await import("@/app/join/[token]/route");
 
 beforeEach(() => {
@@ -318,31 +319,31 @@ describe("no seat is linked to an account without that account's own request", (
     expect(await seatOwner(ski.participantId)).toBeNull();
   });
 
-  it("claims, on sign-in, only the seat of the group being used", async () => {
+  it("claims nothing on sign-in: every seat waits for the checklist", async () => {
     const flat = await groupWithLink("Flat");
     const ski = await groupWithLink("Ski trip");
     await holdLink(flat.invitation.token);
     await holdLink(ski.invitation.token);
     const ben = await createTestUser({ name: "Ben" });
 
-    // The ski trip's link was opened last, so it is the group being used.
-    expect(await claimGuestIdentity(ben.userId)).toBe(ski.group.groupId);
+    // Sign-in used to claim the seat at the front of the cookie on the spot.
+    // It offers them all instead, and links none until the reader confirms
+    // (`tests/integration/claim-all-guest-seats.test.ts`).
+    expect(await offerGuestSeats()).toBe(2);
 
-    expect(await seatOwner(ski.participantId)).toBe(ben.userId);
-    // The flat was not shown and not asked for: it stays a guest seat, on
-    // this device, unlinked.
+    expect(await seatOwner(ski.participantId)).toBeNull();
     expect(await seatOwner(flat.participantId)).toBeNull();
     const memberships = await getDb()
       .select({ groupId: groupMembers.groupId })
       .from(groupMembers)
       .where(eq(groupMembers.userId, ben.userId));
-    expect(memberships.map((row) => row.groupId)).toEqual([ski.group.groupId]);
+    expect(memberships).toEqual([]);
     expect(
       (await getDeviceGuestSessions()).map((session) => session.groupId),
-    ).toEqual([flat.group.groupId]);
+    ).toEqual([ski.group.groupId, flat.group.groupId]);
   });
 
-  it("claims the group 'Create your account' was pressed in", async () => {
+  it("puts the group 'Create your account' was pressed in first on the checklist", async () => {
     const flat = await groupWithLink("Flat");
     const ski = await groupWithLink("Ski trip");
     await holdLink(flat.invitation.token);
@@ -350,10 +351,10 @@ describe("no seat is linked to an account without that account's own request", (
     const ben = await createTestUser({ name: "Ben" });
 
     expect(await focusGroupOnDevice(flat.group.groupId)).toBe(true);
-    expect(await claimGuestIdentity(ben.userId)).toBe(flat.group.groupId);
-
-    expect(await seatOwner(flat.participantId)).toBe(ben.userId);
-    expect(await seatOwner(ski.participantId)).toBeNull();
+    expect(
+      (await listBringableSeats(ben.userId)).map((seat) => seat.groupId),
+    ).toEqual([flat.group.groupId, ski.group.groupId]);
+    expect(await seatOwner(flat.participantId)).toBeNull();
   });
 
   it("cannot be pointed at a group the device holds no seat in", async () => {
@@ -363,7 +364,9 @@ describe("no seat is linked to an account without that account's own request", (
     const ben = await createTestUser({ name: "Ben" });
 
     expect(await focusGroupOnDevice(strangers.group.groupId)).toBe(false);
-    expect(await claimGuestIdentity(ben.userId)).toBe(flat.group.groupId);
+    expect(
+      (await listBringableSeats(ben.userId)).map((seat) => seat.groupId),
+    ).toEqual([flat.group.groupId]);
     expect(await seatOwner(strangers.participantId)).toBeNull();
   });
 });

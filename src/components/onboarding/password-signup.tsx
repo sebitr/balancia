@@ -83,7 +83,7 @@ export function PasswordSignup({
   solution: () => Promise<SolvedProofOfWork | null>;
   /** Back to the passkey, where the browser can hold one. */
   onUsePasskey: (() => void) | null;
-  onDone: (outcome: { claimedGroupId: string | null }) => void;
+  onDone: () => void;
 }) {
   const t = useTranslations("onboarding.identity");
   const [password, setPassword] = useState("");
@@ -155,7 +155,7 @@ export function PasswordSignup({
       setError(t("checkEmail", { email: address }));
       return;
     }
-    onDone({ claimedGroupId: result.data.claimedGroupId });
+    onDone();
   };
 
   return (

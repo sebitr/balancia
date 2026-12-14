@@ -67,7 +67,7 @@ beforeEach(() => {
   requestSignInCodeAction.mockResolvedValue({ ok: true });
   signInWithCodeAction.mockResolvedValue({
     ok: true,
-    data: { joinedGroupId: null, claimedGroupId: null, taken: false },
+    data: { joinedGroupId: null, taken: false },
   });
   startDemoAction.mockResolvedValue({ ok: true });
   // `clearAllMocks` forgets the calls, not the implementations, so every

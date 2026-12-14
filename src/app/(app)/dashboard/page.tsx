@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Plus, Users } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CreateGroupLauncher } from "@/components/groups/create-group-launcher";
@@ -22,7 +23,8 @@ import {
 import { InstallPrompt } from "@/components/pwa/install-prompt";
 import { NameNudge } from "@/components/dashboard/name-nudge";
 import { resolveFormatPreferences } from "@/i18n/preferences";
-import { getCurrentUser } from "@/lib/security/actor";
+import { getCurrentUser, getDeviceGuestSessions } from "@/lib/security/actor";
+import { readGuestOffer } from "@/modules/auth/cookies";
 import {
   displayAmountsOf,
   loadHomeOverviewOnce,
@@ -127,6 +129,16 @@ export default async function DashboardPage() {
   const user = await getCurrentUser();
   // The layout has already redirected when there is no user.
   if (!user) return null;
+
+  /*
+   * Signed in on a device that holds guest seats: the checklist comes first
+   * (board B1). Nothing has been linked — the sign-in only raised the flag —
+   * and Home is where every way of signing in lands, so it is the one place
+   * that has to ask. Answering it, either way, lowers the flag.
+   */
+  if ((await readGuestOffer()) && (await getDeviceGuestSessions()).length > 0) {
+    redirect("/bring-groups");
+  }
 
   // Independent of each other; only the overview waits on the currency.
   const [t, preferredCurrency, formats] = await Promise.all([

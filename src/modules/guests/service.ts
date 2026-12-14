@@ -12,7 +12,9 @@ import {
 } from "@/lib/db/schema";
 import {
   resolveGuestSession,
+  resolveGuestSessions,
   revokeSessionsForInvitation,
+  type GuestSessionContext,
 } from "@/lib/security/guest-session";
 import { recordActivity } from "@/modules/activity/service";
 import { logger } from "@/lib/logger";
@@ -27,10 +29,15 @@ import { logger } from "@/lib/logger";
  * row that gives the new account a role, and the retirement of the link that
  * stood in for the account until now.
  *
- * It runs on *any* authentication that happens while a guest cookie is
- * present, not only on registration: an instance with SMTP configured issues
- * no session at sign-up, so a register-only claim would revoke the guest's
- * link while they still could not sign in.
+ * It runs only when the account's owner asks, from the checklist that
+ * follows an authentication on a device holding guest seats ("Bring your
+ * groups into your account", `components/guests/bring-groups.tsx`). It used to
+ * run on *any* authentication, silently, on the seat behind the cookie, and
+ * the reason it was never register-only still holds for the offer that
+ * replaced it: an instance with SMTP configured issues no session at sign-up,
+ * so a claim tied to registration would revoke the guest's link while they
+ * still could not sign in. The offer is made at the first sign-in instead
+ * (`offerGuestSeats`), on the device that holds the seats.
  */
 
 export type ClaimOutcome =
@@ -45,12 +52,12 @@ export type ClaimOutcome =
   | { readonly status: "claimed"; readonly groupId: string };
 
 /**
- * Links the participant behind a guest cookie to a user account.
+ * Links the participant behind one guest session token to a user account.
  *
- * Safe to call with no cookie, a stale cookie or a revoked one: all of those
- * are `none`. Never throws for the sake of an authentication that has already
- * succeeded — the caller is mid sign-in, and a failed claim must not cost the
- * person their session.
+ * Safe to call with no token, a stale token or a revoked one: all of those
+ * are `none`. It is the claim of one seat; what decides *which* seats an
+ * account takes is `claimGuestSessions` below, and the reader's ticks before
+ * it.
  */
 export async function claimGuestSession(
   userId: string,
@@ -59,7 +66,62 @@ export async function claimGuestSession(
 ): Promise<ClaimOutcome> {
   const session = await resolveGuestSession(rawGuestToken, options);
   if (!session) return { status: "none" };
+  return claimSeat(userId, session, options);
+}
 
+/** What happened to one seat the reader ticked; see `claimGuestSessions`. */
+export type SeatClaimOutcome =
+  | { readonly status: "claimed"; readonly groupId: string }
+  /** The account already has a seat in that group: nothing was merged. */
+  | { readonly status: "conflict"; readonly groupId: string }
+  /** This device holds no live session for that group, so nothing was asked. */
+  | { readonly status: "gone"; readonly groupId: string };
+
+/**
+ * Brings the seats the reader ticked into their account, one outcome each.
+ *
+ * Holding the link is the proof (§3 rule 3 of
+ * `docs/design/people-across-groups.md`). `rawGuestTokens` is what this
+ * device's cookie holds, and every one is resolved again here, now; the group
+ * ids are only the reader's ticks, and pick among the seats those tokens
+ * still open. An id the device holds no live session for — another group's,
+ * a seat's, a session revoked or expired since the list was drawn — is
+ * `gone` and touches nothing. So no id a browser can post reaches a seat its
+ * cookie does not already hold.
+ *
+ * Each seat is its own transaction, so a conflict in one group leaves the
+ * others to go ahead, and a conflict leaves its seat and its session exactly
+ * as they were: two seats in one group are never merged here.
+ */
+export async function claimGuestSessions(
+  userId: string,
+  rawGuestTokens: readonly string[],
+  groupIds: readonly string[],
+  options: { db?: Database; now?: Date } = {},
+): Promise<SeatClaimOutcome[]> {
+  const held = await resolveGuestSessions(rawGuestTokens, options);
+  const outcomes: SeatClaimOutcome[] = [];
+  for (const groupId of new Set(groupIds)) {
+    const session = held.find((candidate) => candidate.groupId === groupId);
+    if (!session) {
+      outcomes.push({ status: "gone", groupId });
+      continue;
+    }
+    const outcome = await claimSeat(userId, session.context, options);
+    outcomes.push(
+      outcome.status === "claimed"
+        ? { status: "claimed", groupId }
+        : { status: "conflict", groupId },
+    );
+  }
+  return outcomes;
+}
+
+async function claimSeat(
+  userId: string,
+  session: GuestSessionContext,
+  options: { db?: Database; now?: Date },
+): Promise<Exclude<ClaimOutcome, { status: "none" }>> {
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
   const { groupId, participantId, invitationId, displayName } = session;

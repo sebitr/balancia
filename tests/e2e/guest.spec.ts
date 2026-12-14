@@ -239,6 +239,17 @@ test("a guest keeps their group and expenses by creating an account", async ({
   ).toHaveValue("Grace");
   await guestPage.getByRole("button", { name: "Continue" }).click();
 
+  // Nothing is linked yet. The account is shown the seat this browser holds,
+  // with what would move, and brings it in only on Confirm.
+  await expect(
+    guestPage.getByRole("heading", {
+      name: "Bring your groups into your account",
+    }),
+  ).toBeVisible();
+  const seat = guestPage.getByRole("checkbox", { name: /Conversion/ });
+  await expect(seat).toBeChecked();
+  await guestPage.getByRole("button", { name: "Bring 1 group in" }).click();
+
   // The group came across with the account, and so did the expense filed
   // under the guest's name. The badge that said "Guest" is gone.
   await expect(

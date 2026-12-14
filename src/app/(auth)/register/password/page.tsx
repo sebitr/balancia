@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { RegisterForm } from "@/components/auth/register-form";
-import { getCurrentActor } from "@/lib/security/actor";
+import { getCurrentActor, getDeviceGuestSessions } from "@/lib/security/actor";
+import { loadDeviceGroupLinks } from "@/modules/guests/device";
 import { getEnv } from "@/lib/env";
 
 /**
@@ -34,6 +35,17 @@ export default async function PasswordRegisterPage() {
 
   const env = getEnv();
   if (!env.ALLOW_REGISTRATION) redirect("/register");
+  const held = await getDeviceGuestSessions();
+
+  // What waits on this device while the address is confirmed (board B4):
+  // the groups' names and this browser's seat names in them, and nothing
+  // about anybody else.
+  const waitingGroups = (await loadDeviceGroupLinks(held)).map((group) => ({
+    name: group.name,
+    seatName:
+      held.find((session) => session.groupId === group.id)?.context
+        .displayName ?? "",
+  }));
 
   return (
     <RegisterForm
@@ -41,6 +53,7 @@ export default async function PasswordRegisterPage() {
       // A guest arrives with a name the group already uses for them; asking
       // for it again would only invite a second spelling of the same person.
       guestName={actor?.kind === "guest" ? actor.displayName : null}
+      waitingGroups={waitingGroups}
     />
   );
 }

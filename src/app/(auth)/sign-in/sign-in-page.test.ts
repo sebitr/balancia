@@ -19,8 +19,10 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async () =>
     Object.assign((key: string) => key, { has: () => true }),
 }));
+const held = vi.hoisted(() => ({ sessions: [] as { groupId: string }[] }));
 vi.mock("@/lib/security/actor", () => ({
   getCurrentUser: async () => null,
+  getDeviceGuestSessions: async () => held.sessions,
 }));
 vi.mock("@/lib/env", () => ({
   getEnv: () => ({
@@ -50,6 +52,7 @@ async function saysPrivate(
 
 beforeEach(() => {
   vi.clearAllMocks();
+  held.sessions = [];
 });
 
 describe("the private group line", () => {
@@ -80,5 +83,24 @@ describe("the private group line", () => {
   /** A repeated parameter is not something the shell ever writes. */
   it("stays away from a parameter given twice", async () => {
     expect(await saysPrivate({ next: ["/groups/a", "/groups/b"] })).toBe(false);
+  });
+});
+
+describe("on a device holding guest seats", () => {
+  async function subtitle(): Promise<string | null | undefined> {
+    const page = (await SignInPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({ verified: "1" }),
+    } as PageProps<"/sign-in">)) as ReactElement<{ subtitle?: string | null }>;
+    return page.props.subtitle;
+  }
+
+  it("says the reader chooses which groups to bring once signed in (board B4)", async () => {
+    held.sessions = [{ groupId: "flat" }, { groupId: "ski" }];
+    expect(await subtitle()).toBe("bringSubtitle");
+  });
+
+  it("keeps the usual line on a device that holds none", async () => {
+    expect(await subtitle()).toBeNull();
   });
 });
