@@ -2268,6 +2268,11 @@
     "identity": {
       "title": "Ton e-mail, et un geste",
       "signInTitle": "Content de te revoir",
+      "coldTitle": "Ton nom, ton e-mail, et un geste",
+      "haveAccount": "Tu as déjà un compte ?",
+      "signIn": "Se connecter",
+      "startGroup": "Créer un groupe sans compte",
+      "startGroupNote": "Juste un prénom et un groupe, gardés dans ce navigateur.",
       "sub": "Aucun mot de passe à inventer, aucun champ de confirmation à retaper.",
       "sentSub": "On a envoyé six chiffres à {email}.",
       "emailLabel": "Adresse e-mail",

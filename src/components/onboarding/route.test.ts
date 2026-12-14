@@ -119,20 +119,25 @@ describe("routeFor", () => {
     }
   });
 
-  it("gives a cold arrival no group screens and no guest anything", () => {
+  it("opens a cold arrival on the account, and ends it there", () => {
+    // No welcome to choose from — "Create your account" was the choice — no
+    // name screen after the credential, the name having been asked above the
+    // address, and no "You're in" in front of the create sheet the flow
+    // leaves for.
     const route = routeFor(state("cold", "account"));
-    expect(route).toEqual(["welcome", "identity", "profile", "firstGroup"]);
+    expect(route).toEqual(["identity"]);
+    expect(route).not.toContain("welcome");
+    expect(route).not.toContain("profile");
     expect(route).not.toContain("arrival");
     expect(route).not.toContain("checklist");
   });
 
-  it("ends a cold sign-in on the credential, never on a name or a first group", () => {
+  it("ends a cold sign-in on the credential, never on a name", () => {
     // The account exists and its groups are on the dashboard. Running the
     // profile screen here renamed a returning member with whatever they typed
-    // into its empty field, and the first-group screen then told them they
-    // had no groups.
+    // into its empty field.
     const route = routeFor(state("cold", "signin"));
-    expect(route).toEqual(["welcome", "identity"]);
+    expect(route).toEqual(["identity"]);
     expect(nextScreen(route, "identity")).toBeNull();
   });
 
@@ -145,28 +150,28 @@ describe("routeFor", () => {
   });
 
   it("lets a cold arrival start a group with no account, and leave with its link", () => {
-    // The third door on the cold welcome: the same guest an invitation
-    // mints, arriving through a group of their own. No credential screen,
-    // no profile screen — a name is asked with the group's.
+    // The link under the account's buttons: the same guest an invitation
+    // mints, arriving through a group of their own. No credential and no
+    // profile screen — a name is asked with the group's — but the account
+    // it turned away from is where back returns to.
     const route = routeFor(state("cold", "guest"));
-    expect(route).toEqual(["welcome", "startGroup", "groupLink"]);
-    expect(route).not.toContain("identity");
-    expect(route).not.toContain("firstGroup");
+    expect(route).toEqual(["identity", "startGroup", "groupLink"]);
+    expect(previousScreen(route, "startGroup")).toBe("identity");
+    expect(route).not.toContain("profile");
   });
 
-  it("keeps the way back open on the last screen of a cold sign-in", () => {
-    // Nothing is committed on the identity screen until the credential
-    // lands, so unlike every other route's last screen it is not an ending.
-    const route = routeFor(state("cold", "signin"));
-    expect(previousScreen(route, "identity")).toBe("welcome");
+  it("commits nothing on a cold arrival's only screen until the credential lands", () => {
+    // So unlike the last screen of the routes that end on a receipt, it is
+    // not an ending — there is simply nothing in the flow before it.
+    expect(ENDINGS.has("identity")).toBe(false);
+    expect(previousScreen(routeFor(state("cold", "signin")), "identity")).toBe(
+      null,
+    );
   });
 
   it("leaves a cold arrival alone, having no checklist to drop", () => {
     expect(routeFor(state("cold", "account", false, true))).toEqual([
-      "welcome",
       "identity",
-      "profile",
-      "firstGroup",
     ]);
   });
 
@@ -182,7 +187,7 @@ describe("routeFor", () => {
             );
             expect(new Set(route).size).toBe(route.length);
             // Whatever else it drops, a route always has somewhere to land.
-            expect(route.length).toBeGreaterThan(1);
+            expect(route.length).toBeGreaterThan(0);
           }
         }
       }
@@ -203,9 +208,9 @@ describe("previousScreen and nextScreen", () => {
   });
 
   it("has nothing before the first screen or after the last", () => {
-    const route = routeFor(state("cold", "account"));
-    expect(previousScreen(route, "welcome")).toBeNull();
-    expect(nextScreen(route, "firstGroup")).toBeNull();
+    const route = routeFor(state("cold", "guest"));
+    expect(previousScreen(route, "identity")).toBeNull();
+    expect(nextScreen(route, "groupLink")).toBeNull();
     expect(previousScreen(routeFor(state("shared", "guest")), "whichOne")).toBe(
       null,
     );
@@ -225,11 +230,20 @@ describe("previousScreen and nextScreen", () => {
 
 describe("progressOf", () => {
   it("runs from nothing to full across whichever route this is", () => {
-    for (const arrival of ["personal", "shared", "cold"] as Arrival[]) {
-      const route = routeFor(state(arrival, "account"));
+    for (const [arrival, intent] of [
+      ["personal", "account"],
+      ["shared", "account"],
+      ["cold", "guest"],
+    ] as [Arrival, Intent][]) {
+      const route = routeFor(state(arrival, intent));
       expect(progressOf(route, route[0])).toBe(0);
       expect(progressOf(route, route[route.length - 1])).toBe(1);
     }
+  });
+
+  it("measures nothing on a route of one screen", () => {
+    // A cold arrival's account: the flow draws no bar for it at all.
+    expect(progressOf(routeFor(state("cold", "account")), "identity")).toBe(0);
   });
 
   it("reaches full on the arrival screen when that is where a route ends", () => {

@@ -12,7 +12,8 @@ import {
  * Getting in, from the two directions somebody can arrive from.
  *
  * The cold journey is the one worth driving end to end, because it is the only
- * place where the whole passkey signup runs for real: the browser produces an
+ * place where the whole passkey signup runs for real, with the name typed on
+ * the same screen: the browser produces an
  * attestation for an account that does not exist yet, and the server creates
  * the user and the credential in one transaction on the strength of it. There
  * is no password anywhere in it and no mail server involved.
@@ -30,33 +31,31 @@ test.describe("onboarding", () => {
 
     await page.goto("/register");
 
-    // No group card and no guest option: there is no group to describe, and
-    // nothing to be a guest of.
+    // No welcome in front of it: the account is the first screen, and the
+    // name is asked above the address so the account is created named. The
+    // other two ways in are links under the buttons — and there is no guest
+    // seat, there being no group to be a guest of.
     await expect(
-      page.getByRole("heading", { name: "Keep track of who owes what" }),
+      page.getByRole("heading", { name: "Your name, your email, and one tap" }),
+    ).toBeVisible();
+    await expect(page.getByRole("link", { name: "Sign in" })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Start a group without an account" }),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: /Continue as a guest/ }),
     ).toBeHidden();
 
-    await page.getByRole("button", { name: "Create an account" }).click();
-
+    await page.getByRole("textbox", { name: "Your name" }).fill("Ada Lovelace");
     await page.getByPlaceholder("you@example.com").fill(email);
     await page.getByRole("button", { name: /Continue with a passkey/ }).click();
 
-    // The name is asked for after the account exists, not before it.
+    // Straight into the create sheet: no name screen after the credential,
+    // and no "You're in" in front of the one field that matters.
+    await expect(page).toHaveURL(/\/dashboard\?new/);
     await expect(
       page.getByRole("heading", { name: /Last thing — your name/ }),
-    ).toBeVisible();
-    await page.getByRole("textbox", { name: "Your name" }).fill("Ada Lovelace");
-    // "Continue" rather than "Create my account": the passkey already created
-    // it, and this screen is naming an account that exists.
-    await page.getByRole("button", { name: "Continue" }).click();
-
-    await expect(
-      page.getByRole("heading", { name: "You're in, Ada" }),
-    ).toBeVisible();
-    await expect(page.getByText("No groups yet")).toBeVisible();
+    ).toBeHidden();
 
     // A real credential now sits on the authenticator, which is what makes the
     // account reachable again on this device.
@@ -65,8 +64,11 @@ test.describe("onboarding", () => {
     });
     expect(credentials.length).toBe(1);
 
-    await page.getByRole("button", { name: "Create your first group" }).click();
-    await expect(page).toHaveURL(/\/dashboard/);
+    // The name was chosen, not derived from the address, so the dashboard
+    // under the sheet does not ask for it again.
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText(/What should people call you/)).toBeHidden();
   });
 
   test("walks an invited guest to the group without asking for an address", async ({

@@ -32,9 +32,10 @@ export const STEPS = [
   "profile",
   "arrival",
   "checklist",
-  "firstGroup",
   "startGroup",
   "groupLink",
+  /** A cold arrival's account exists, named. Not a screen: see `funnel.ts`. */
+  "signedUp",
   /** The flow was left for a group or the dashboard: the funnel's floor. */
   "left",
 ] as const;

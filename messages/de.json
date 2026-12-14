@@ -4208,6 +4208,11 @@
     "identity": {
       "title": "Deine E-Mail-Adresse – und ein Tippen",
       "signInTitle": "Willkommen zurück",
+      "coldTitle": "Dein Name, deine E-Mail-Adresse – und ein Tippen",
+      "haveAccount": "Du hast schon ein Konto?",
+      "signIn": "Anmelden",
+      "startGroup": "Gruppe ohne Konto erstellen",
+      "startGroupNote": "Nur ein Name und eine Gruppe – in diesem Browser gespeichert.",
       "sub": "Kein Passwort, das du dir ausdenken musst, und kein Bestätigungsfeld zum erneuten Ausfüllen.",
       "sentSub": "Wir haben einen sechsstelligen Code an {email} gesendet.",
       "emailLabel": "E-Mail-Adresse",

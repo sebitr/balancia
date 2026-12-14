@@ -50,10 +50,12 @@ function Harness({
   intent,
   knownName = "Ada Lovelace",
   codeSignupAvailable = true,
+  coldSignup,
 }: {
   intent: Intent;
   knownName?: string;
   codeSignupAvailable?: boolean;
+  coldSignup?: { onStartGroup: (() => void) | null };
 }) {
   const [name, setName] = useState(knownName);
   const [email, setEmail] = useState("");
@@ -65,6 +67,7 @@ function Harness({
       email={email}
       onEmailChange={setEmail}
       codeSignupAvailable={codeSignupAvailable}
+      coldSignup={coldSignup}
       onDone={onDone}
     />
   );
@@ -279,5 +282,113 @@ describe("with neither a code nor a passkey to offer", () => {
     expect(password).toHaveAccessibleDescription(
       `${strings.passwordHint} ${strings.passwordPersonal}`,
     );
+  });
+});
+
+/**
+ * A cold arrival's first screen, which used to be the second, behind a
+ * welcome that asked what the homepage's button had already asked.
+ */
+describe("on a cold arrival", () => {
+  const strings = en.onboarding.identity;
+  const onStartGroup = vi.fn();
+
+  beforeEach(() => onStartGroup.mockReset());
+
+  it("asks the name above the address, and sends it with the code", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <Harness intent="account" knownName="" coldSignup={{ onStartGroup }} />,
+    );
+
+    const name = screen.getByRole("textbox", { name: strings.nameLabel });
+    expect(name).toHaveFocus();
+    expect(name).toHaveAttribute("autocomplete", "name");
+    await user.type(name, "Ada Lovelace");
+    await user.type(
+      screen.getByLabelText(strings.emailLabel),
+      "ada@example.com",
+    );
+    await user.click(
+      screen.getByRole("button", { name: strings.emailMeACode }),
+    );
+
+    expect(auth.startCodeSignupAction).toHaveBeenCalledWith({
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      proofOfWork: null,
+    });
+  });
+
+  it("asks for a new code when the name changes under one already sent", async () => {
+    // The name went out with the code, as the address did.
+    const user = userEvent.setup();
+    renderWithIntl(
+      <Harness intent="account" knownName="" coldSignup={{ onStartGroup }} />,
+    );
+    const name = screen.getByRole("textbox", { name: strings.nameLabel });
+    await user.type(name, "Ada");
+    await user.type(
+      screen.getByLabelText(strings.emailLabel),
+      "ada@example.com",
+    );
+    await user.click(
+      screen.getByRole("button", { name: strings.emailMeACode }),
+    );
+    expect(screen.getByLabelText(strings.codeLabel)).toBeInTheDocument();
+
+    await user.type(name, " Lovelace");
+    expect(screen.queryByLabelText(strings.codeLabel)).toBeNull();
+  });
+
+  it("offers signing in and a group without an account under the buttons", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(
+      <Harness intent="account" knownName="" coldSignup={{ onStartGroup }} />,
+    );
+
+    expect(screen.getByRole("link", { name: strings.signIn })).toHaveAttribute(
+      "href",
+      "/sign-in",
+    );
+    await user.click(screen.getByRole("button", { name: strings.startGroup }));
+    expect(onStartGroup).toHaveBeenCalledOnce();
+  });
+
+  it("offers no group without an account where registration is closed", () => {
+    renderWithIntl(
+      <Harness
+        intent="account"
+        knownName=""
+        coldSignup={{ onStartGroup: null }}
+      />,
+    );
+    expect(
+      screen.queryByRole("button", { name: strings.startGroup }),
+    ).toBeNull();
+    expect(screen.getByRole("link", { name: strings.signIn })).toBeVisible();
+  });
+
+  it("keeps both doors where a password is the whole of the step", () => {
+    // No code and no passkey: without them here, this reader could neither
+    // sign in nor start a group without an account from this screen.
+    renderWithIntl(
+      <Harness
+        intent="account"
+        knownName=""
+        codeSignupAvailable={false}
+        coldSignup={{ onStartGroup }}
+      />,
+    );
+    expect(
+      screen.getByRole("heading", { name: strings.passwordTitle }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("textbox", { name: strings.nameLabel }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: strings.signIn })).toBeVisible();
+    expect(
+      screen.getByRole("button", { name: strings.startGroup }),
+    ).toBeVisible();
   });
 });
