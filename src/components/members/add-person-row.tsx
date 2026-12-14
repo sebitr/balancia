@@ -7,11 +7,20 @@ import { Loader2, Plus, UserPlus, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { toastUndoable } from "@/components/ui/sonner";
 import {
+  addKnownPersonAction,
   addParticipantAction,
   createInvitationAction,
+  removeParticipantAction,
 } from "@/modules/groups/actions";
 import { cn } from "@/lib/utils";
+import {
+  KnownPeopleList,
+  matchKnownPeople,
+  useKnownPeople,
+  type KnownPerson,
+} from "./known-people";
 
 /**
  * The last row of the People card: add someone else.
@@ -26,6 +35,13 @@ import { cn } from "@/lib/utils";
  * table's measure — a 52px row, a 32px circle where the avatars are — and its
  * form lays the name and the address side by side rather than stretching each
  * across the table's whole width.
+ *
+ * For a reader who may send requests, the name field first offers the people
+ * they already share a group with (board C1). Picking one is the whole
+ * gesture — a seat now, a request to that account, and a toast with Undo —
+ * so the address and the "Then" choice belong only to a name typed as
+ * somebody new (§8, answer 5): an account needs neither an address nor a
+ * link. A reader with nobody to offer sees the form exactly as before.
  */
 
 const FIELD =
@@ -54,11 +70,22 @@ export function AddPersonRow({
   const [email, setEmail] = useState("");
   const [invite, setInvite] = useState<"link" | "later">("link");
   const [pending, setPending] = useState(false);
+  /** The reader chose to add what they typed rather than anybody offered. */
+  const [asNew, setAsNew] = useState(false);
+  const tKnown = useTranslations("knownPeople");
+  const known = useKnownPeople(groupId, open && canInvite);
+  const matches = matchKnownPeople(known, name);
+  const offering =
+    canInvite &&
+    known.length > 0 &&
+    !asNew &&
+    (name.trim() === "" || matches.length > 0);
 
   const reset = () => {
     setName("");
     setEmail("");
     setInvite("link");
+    setAsNew(false);
   };
 
   if (!open) {
@@ -75,6 +102,33 @@ export function AddPersonRow({
       </button>
     );
   }
+
+  const onPick = async (person: KnownPerson) => {
+    setPending(true);
+    try {
+      const added = await addKnownPersonAction(groupId, person.handle);
+      if (!added.ok || !added.data) {
+        toast.error(added.error ?? tKnown("failed"));
+        return;
+      }
+      const { participantId, displayName } = added.data;
+      reset();
+      onClose();
+      router.refresh();
+      // The row left the field for the list above it, and taking it back is
+      // not the same press again: so a toast, with the way back on it.
+      toastUndoable(tKnown("added", { name: displayName }), {
+        label: tCommon("undo"),
+        onUndo: async () => {
+          const undone = await removeParticipantAction(groupId, participantId);
+          if (!undone.ok) toast.error(undone.error ?? t("removeFailed"));
+          router.refresh();
+        },
+      });
+    } finally {
+      setPending(false);
+    }
+  };
 
   const onSubmit = async () => {
     const trimmed = name.trim();
@@ -149,31 +203,48 @@ export function AddPersonRow({
             maxLength={120}
             autoFocus
             placeholder={t("namePlaceholder")}
-            onChange={(event) => setName(event.target.value)}
+            onChange={(event) => {
+              setName(event.target.value);
+              if (event.target.value.trim() === "") setAsNew(false);
+            }}
             className={FIELD}
           />
         </label>
 
-        <label htmlFor="add-person-email" className="flex flex-col gap-1.5">
-          <span className="flex items-baseline gap-1.5 text-xs font-medium">
-            {t("email")}
-            <span className="text-xs font-normal text-muted-foreground">
-              {tCommon("optional")}
-            </span>
-          </span>
-          <Input
-            id="add-person-email"
-            type="email"
-            inputMode="email"
-            value={email}
-            placeholder="name@example.com"
-            onChange={(event) => setEmail(event.target.value)}
-            className={FIELD}
+        {offering && (
+          <KnownPeopleList
+            people={matches}
+            query={name}
+            disabled={pending}
+            showHint={name.trim() === ""}
+            onPick={(person) => void onPick(person)}
+            onAddNew={() => setAsNew(true)}
+            className="lg:col-span-2"
           />
-        </label>
+        )}
+
+        {!offering && (
+          <label htmlFor="add-person-email" className="flex flex-col gap-1.5">
+            <span className="flex items-baseline gap-1.5 text-xs font-medium">
+              {t("email")}
+              <span className="text-xs font-normal text-muted-foreground">
+                {tCommon("optional")}
+              </span>
+            </span>
+            <Input
+              id="add-person-email"
+              type="email"
+              inputMode="email"
+              value={email}
+              placeholder="name@example.com"
+              onChange={(event) => setEmail(event.target.value)}
+              className={FIELD}
+            />
+          </label>
+        )}
       </div>
 
-      {canInvite && (
+      {canInvite && !offering && (
         <fieldset className="flex flex-col gap-1.5">
           <legend className="pb-1.5 text-xs font-medium">{t("then")}</legend>
           <span className="grid grid-cols-2 gap-2">
@@ -193,18 +264,20 @@ export function AddPersonRow({
         </fieldset>
       )}
 
-      <Button
-        className="h-11 font-semibold lg:h-10 lg:self-start lg:px-5"
-        onClick={() => void onSubmit()}
-        disabled={pending || name.trim() === ""}
-      >
-        {pending ? (
-          <Loader2 aria-hidden="true" className="animate-spin" />
-        ) : (
-          <UserPlus aria-hidden="true" />
-        )}
-        {t("addPerson")}
-      </Button>
+      {!offering && (
+        <Button
+          className="h-11 font-semibold lg:h-10 lg:self-start lg:px-5"
+          onClick={() => void onSubmit()}
+          disabled={pending || name.trim() === ""}
+        >
+          {pending ? (
+            <Loader2 aria-hidden="true" className="animate-spin" />
+          ) : (
+            <UserPlus aria-hidden="true" />
+          )}
+          {t("addPerson")}
+        </Button>
+      )}
     </div>
   );
 }

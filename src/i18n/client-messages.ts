@@ -58,6 +58,9 @@ export const ROOT_NAMESPACES: readonly string[] = [
   "errorBoundary",
   "groupForm",
   "inviteLink",
+  // "From your groups", under the add-person field on the People screen, in an
+  // entry's split and on the new-group sheet, which is not in a group's area.
+  "knownPeople",
   "money",
   // The desktop sidebar, on every signed-in screen — Home's as much as a
   // group's — and the group rows it shares with the phone's switcher.
@@ -147,6 +150,9 @@ export const OFFLINE_NAMESPACES: readonly string[] = [
   "currencyPicker",
   "exchangeRate",
   "expenses",
+  // The split sheet's "From your groups", which has nobody to offer offline
+  // but is still the same component asking for its words.
+  "knownPeople",
   "offline",
   "paymentMethods",
   "receiptScanner",

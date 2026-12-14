@@ -110,6 +110,7 @@ export default async function MembersPage({
     email: showsEmail ? (participant.email ?? "") : "",
     isOwner: participant.role === "owner",
     access: accessOf(participant),
+    awaitingAnswer: participant.awaitingAnswer,
     link:
       participant.hasActiveInvitation && participant.invitationCreatedAt
         ? {

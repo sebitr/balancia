@@ -29,11 +29,24 @@ import type { CurrencyMode } from "@/modules/currencies/conversion";
 import { rovingChoice } from "@/components/ui/roving-choice";
 import { timezoneCity } from "@/lib/timezones";
 import { cn } from "@/lib/utils";
+import {
+  KnownFace,
+  KnownPeopleList,
+  matchKnownPeople,
+  useKnownPeople,
+  type KnownPerson,
+} from "@/components/members/known-people";
 
 interface Member {
   readonly name: string;
   /** The creator, who is always first and cannot be removed. */
   readonly you: boolean;
+  /**
+   * Picked from "From your groups" rather than typed (board C6). Sent as a
+   * handle the server resolves; the seat is asked for in the app once the
+   * group exists, and becomes theirs only when they accept.
+   */
+  readonly handle?: string;
 }
 
 /**
@@ -118,6 +131,27 @@ export function CreateGroupSheet({
     });
 
   const draftRef = useRef<HTMLInputElement>(null);
+
+  // Asked for on the first letter typed: most groups are made of new names.
+  const known = useKnownPeople(null, draft.trim() !== "");
+  const pickedHandles = new Set(
+    members.flatMap((member) => member.handle ?? []),
+  );
+  const offered =
+    draft.trim() === ""
+      ? []
+      : matchKnownPeople(known, draft).filter(
+          (person) => !pickedHandles.has(person.handle),
+        );
+
+  const pickMember = (person: KnownPerson) => {
+    setMembers((current) => [
+      ...current,
+      { name: person.name, you: false, handle: person.handle },
+    ]);
+    setDraft("");
+    draftRef.current?.focus();
+  };
 
   const addMember = () => {
     const value = draft.trim();
@@ -241,6 +275,11 @@ export function CreateGroupSheet({
                 draftRef={draftRef}
                 onDraft={setDraft}
                 onAdd={addMember}
+                offered={offered}
+                hues={Object.fromEntries(
+                  known.map((person) => [person.handle, person.hue]),
+                )}
+                onPick={pickMember}
                 onRemove={(index) =>
                   setMembers((current) =>
                     current.filter((_, position) => position !== index),
@@ -270,14 +309,23 @@ export function CreateGroupSheet({
             />
             {members
               .filter((member) => !member.you)
-              .map((member, index) => (
-                <input
-                  key={`${member.name}-${index}`}
-                  type="hidden"
-                  name="participantNames"
-                  value={member.name}
-                />
-              ))}
+              .map((member, index) =>
+                member.handle ? (
+                  <input
+                    key={member.handle}
+                    type="hidden"
+                    name="knownPeople"
+                    value={member.handle}
+                  />
+                ) : (
+                  <input
+                    key={`${member.name}-${index}`}
+                    type="hidden"
+                    name="participantNames"
+                    value={member.name}
+                  />
+                ),
+              )}
 
             <footer className="flex shrink-0 flex-col gap-2 bg-linear-to-t from-card from-62% to-transparent px-5 pt-3 pb-[22px]">
               {/*
@@ -316,8 +364,10 @@ export function CreateGroupSheet({
           <GroupReady
             groupId={created.groupId}
             groupName={name.trim()}
+            // The people the shared link is for. Somebody picked from the
+            // reader's groups is asked in the app instead, and needs no link.
             others={members
-              .filter((member) => !member.you)
+              .filter((member) => !member.you && !member.handle)
               .map((member) => member.name)}
             invite={created.invite}
             onSkip={() => leave(created.groupId)}
@@ -466,6 +516,9 @@ function Participants({
   draftRef,
   onDraft,
   onAdd,
+  offered,
+  hues,
+  onPick,
   onRemove,
 }: {
   members: Member[];
@@ -473,9 +526,15 @@ function Participants({
   draftRef: React.RefObject<HTMLInputElement | null>;
   onDraft: (value: string) => void;
   onAdd: () => void;
+  /** People from the reader's groups whose name matches the draft. */
+  offered: readonly KnownPerson[];
+  /** Each picked person's face hue, by handle. */
+  hues: Readonly<Record<string, number>>;
+  onPick: (person: KnownPerson) => void;
   onRemove: (index: number) => void;
 }) {
   const t = useTranslations("groupForm");
+  const tKnown = useTranslations("knownPeople");
 
   return (
     <section className="flex flex-col gap-1.5">
@@ -493,11 +552,25 @@ function Participants({
             key={`${member.name}-${index}`}
             className="flex h-12 items-center gap-2.5 rounded-[14px] bg-wash-1 pr-2 pl-2.5 inset-ring inset-ring-foreground/7"
           >
-            <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-2xs font-semibold text-accent-foreground">
-              {member.name.trim().slice(0, 1).toUpperCase()}
-            </span>
-            <span className="flex-1 truncate text-sm font-medium">
-              {member.name}
+            {member.handle && hues[member.handle] !== undefined ? (
+              <KnownFace
+                person={{ name: member.name, hue: hues[member.handle]! }}
+                className="size-7"
+              />
+            ) : (
+              <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-2xs font-semibold text-accent-foreground">
+                {member.name.trim().slice(0, 1).toUpperCase()}
+              </span>
+            )}
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="truncate text-sm font-medium">
+                {member.name}
+              </span>
+              {member.handle && (
+                <span className="truncate text-xs text-muted-foreground">
+                  {tKnown("askedOnCreate")}
+                </span>
+              )}
             </span>
             {member.you && (
               <span className="flex h-5 shrink-0 items-center rounded-full bg-primary/16 px-2 text-2xs font-semibold text-primary-ink">
@@ -565,6 +638,15 @@ function Participants({
           {t("add")}
         </button>
       </div>
+
+      {offered.length > 0 && (
+        <KnownPeopleList
+          people={offered}
+          query={draft}
+          onPick={onPick}
+          onAddNew={onAdd}
+        />
+      )}
 
       <p className="text-xs text-muted-foreground/90">
         {t("participantsHelp")}

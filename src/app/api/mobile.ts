@@ -304,6 +304,10 @@ const IN_GROUP_STATUS: Partial<Record<AuthorizationCode, 403 | 409 | 422>> = {
   // to pick again — so it is the same 422.
   participantNotInGroup: 422,
   importParticipantUnknown: 422,
+  // A person picked from the reader's other groups whom the reader shares no
+  // open group with any more (`requestSeatFor`). Says nothing about anybody:
+  // a stale handle and a made-up one are the same 422.
+  personNotKnown: 422,
   // The group's own state forbids it, whoever asks and however often: the
   // owner cannot be taken out of their own group, nor leave it while it is
   // theirs, a person who signs in has no use for a guest link, and an
@@ -312,6 +316,8 @@ const IN_GROUP_STATUS: Partial<Record<AuthorizationCode, 403 | 409 | 422>> = {
   ownerCannotLeave: 409,
   participantHasAccount: 409,
   groupArchived: 409,
+  // That account already has a seat here, or a request waiting for it.
+  personAlreadyInGroup: 409,
   // Somebody may do this, and it is not the caller: an owner-only action asked
   // for by a member or a guest, another person's own name and address, an
   // instance setting.

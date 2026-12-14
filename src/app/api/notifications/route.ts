@@ -10,11 +10,24 @@ import {
 } from "@/app/api/mobile";
 import { MAX_CALENDAR_YEAR, MIN_CALENDAR_YEAR } from "@/lib/calendar-date";
 import { trackRoute } from "@/lib/metrics/http";
+import type { NotificationType } from "@/modules/notifications/types";
 
 /**
  * The inbox, newest first, with the unread count the badge shows. Guests have
  * no account and therefore no inbox.
  */
+/**
+ * Kinds the native client has no screen for yet: a request to take a seat is
+ * answered with Accept and Not me, which only the web inbox draws. Sent to a
+ * client that decodes `type` against the list it shipped with, an unknown kind
+ * could cost the reader the whole inbox, so they are left out here — the
+ * request is still in the web inbox, and in the push the sweep sends.
+ */
+const NOT_FOR_NATIVE = [
+  "invitation.received",
+  "invitation.declined",
+] as const satisfies readonly NotificationType[];
+
 export async function GET(request: Request) {
   return trackRoute("/api/notifications", "GET", () => handleGet(request));
 }
@@ -49,8 +62,12 @@ async function handleGet(request: Request) {
     }
 
     const [notifications, unread] = await Promise.all([
-      listNotifications(user.userId, { limit, before }),
-      countUnread(user.userId),
+      listNotifications(user.userId, {
+        limit,
+        before,
+        excludeTypes: NOT_FOR_NATIVE,
+      }),
+      countUnread(user.userId, { excludeTypes: NOT_FOR_NATIVE }),
     ]);
     return noStore({
       notifications: notifications.map(serializeNotification),
