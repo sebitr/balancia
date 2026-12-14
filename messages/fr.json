@@ -2161,7 +2161,7 @@
     "createFailed": "Ce compte n’a pas pu être créé.",
     "waitTitle": "{count, plural, one {Ton groupe t’attend sur cet appareil} other {Tes # groupes t’attendent sur cet appareil}}",
     "waitBody": "D’ici là, tu y restes sans compte. Une fois l’adresse confirmée, connecte-toi ici et choisis lesquels ajouter.",
-    "waitSeat": "tu y es {name}"
+    "waitSeat": "sous le nom {name}"
   },
   "forgotPassword": {
     "metaTitle": "Réinitialiser le mot de passe",
@@ -4678,7 +4678,7 @@
     "intro": "{count, plural, one {Sur cet appareil, tu es dans un groupe sans compte. Laisse-le coché pour le garder. Rien ne bouge tant que tu n’as pas confirmé.} other {Sur cet appareil, tu es dans # groupes sans compte. Coche ceux à garder. Rien ne bouge tant que tu n’as pas confirmé.}}",
     "signedInAs": "Ta session est ouverte au nom de <name>{name}</name>.",
     "legend": "Sur cet appareil",
-    "seat": "tu y es {name}",
+    "seat": "sous le nom {name}",
     "expenses": "{count, plural, one {# dépense} other {# dépenses}}",
     "settled": "Soldé",
     "already": "Tu es déjà {name} dans ce groupe",
