@@ -66,6 +66,9 @@ function Glyph({
       viewBox={GLYPH_VIEWBOX}
       fill="none"
       stroke={accent}
+      // lucide's bike dot is filled with currentColor; without this it would
+      // inherit the card's cream and not the group's accent.
+      style={{ color: accent }}
       strokeWidth={1.6}
       strokeLinecap="round"
       strokeLinejoin="round"
