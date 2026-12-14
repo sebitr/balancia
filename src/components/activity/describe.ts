@@ -94,6 +94,28 @@ export function describeActivity(
   translate: ActivityTranslate,
   reader: ActivityReader = { ...NOBODY, locale: "en" },
 ): string {
+  const line = describeLine(entry, translate, reader);
+  /*
+   * An assistant did it, with the account holder's say-so. The line is still
+   * the account holder's — their name in front, their verb — and this is the
+   * road it came by, in words every reader has. It names no client: a
+   * registered name is the application's own claim, and printing it would be
+   * printing something anyone can type. A verified host could be shown here
+   * later; until one is checked, "an AI assistant" is all that is known.
+   */
+  return entry.viaAssistant === true && translate.has("viaAssistant")
+    ? `${line}${VIA_SEPARATOR}${translate("viaAssistant")}`
+    : line;
+}
+
+/** The middle dot the lists use between a thing and what qualifies it. */
+const VIA_SEPARATOR = " · ";
+
+function describeLine(
+  entry: ActivityEntry,
+  translate: ActivityTranslate,
+  reader: ActivityReader,
+): string {
   const t = byReader(entry, translate, reader.you);
   /*
    * Somebody who left. Leaving writes the removal event, because the action

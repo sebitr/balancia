@@ -50,6 +50,23 @@ const CACHE = "public, max-age=31536000, immutable";
  * carries no `currentColor`. Its weight is the tile's, and it is in viewBox
  * units, so the glyph scales up at exactly the weight it has on screen.
  */
+/**
+ * A shape's attributes with `currentColor` named as the accent, for the same
+ * reason: a lucide glyph that fills a dot (the bike's, since 1.91) says
+ * `currentColor`, and satori has nothing to resolve it against.
+ */
+function named(
+  attributes: GlyphShape[1],
+  accent: string,
+): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(attributes).map(([key, value]) => [
+      key,
+      value === "currentColor" ? accent : value,
+    ]),
+  );
+}
+
 function Glyph({
   shapes,
   size,
@@ -71,7 +88,7 @@ function Glyph({
       strokeLinejoin="round"
     >
       {shapes.map(([tag, attributes], index) =>
-        createElement(tag, { key: index, ...attributes }),
+        createElement(tag, { key: index, ...named(attributes, accent) }),
       )}
     </svg>
   );

@@ -53,6 +53,13 @@ interface BasePayload {
 
 export interface ExpensePayload extends BasePayload {
   readonly kind: "expense";
+  /**
+   * Set when an AI assistant made the change through `/mcp`. A fact and not a
+   * name: the push says "via an AI assistant" and never the client's own
+   * self-declared name. Absent on every notification written before it
+   * existed, which reads as the person's own.
+   */
+  readonly viaAssistant?: true;
   readonly description: string;
   /** Minor units, as a string. */
   readonly amount: string;
@@ -67,6 +74,8 @@ export interface ExpensePayload extends BasePayload {
  */
 export interface SettlementPayload extends BasePayload {
   readonly kind: "settlement";
+  /** See `ExpensePayload.viaAssistant`. */
+  readonly viaAssistant?: true;
   readonly amount: string;
   readonly currency: string;
   /** "incoming" — the reader received it. "outgoing" — the reader paid. */

@@ -490,10 +490,22 @@ export async function loadHomeOverview(
     preferredCurrency?: string | null;
     now?: Date;
     db?: Database;
+    /**
+     * Read this one group and none of the others, for a connection pinned to
+     * it. Its buckets, directions and per-currency amounts are the ones the
+     * full load gives it; `groupCount` is 1, and without a stated currency
+     * the display currency (which only decides a mixed-currency group's
+     * direction, and the totals) is the group's own commonest rather than
+     * the account's, which would take every group's ledger to learn.
+     */
+    onlyGroupId?: string;
   } = {},
 ): Promise<HomeOverview> {
   const now = options.now ?? new Date();
-  const groups = await listGroupsForUser(userId, { db: options.db });
+  const groups = await listGroupsForUser(userId, {
+    db: options.db,
+    groupId: options.onlyGroupId,
+  });
   const unconverted = await readPositions(groups, options.db);
 
   const displayCurrency = resolveDisplayCurrency(

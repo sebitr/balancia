@@ -90,7 +90,10 @@ send a result that does not match its own.
 
 Everything an assistant does is done _as you_, in the groups you are in, with
 the permissions you have there. A member who may not edit other people's
-expenses cannot make an assistant do it. The activity log records it as yours.
+expenses cannot make an assistant do it. The activity log records it under your name, and says it was done through an AI
+assistant: the line reads "Ada added Dinner · via an AI assistant", and so does
+the push other members get. It does not name the assistant: a connected
+application names itself, and that name is its own claim.
 
 ## What it can never do
 

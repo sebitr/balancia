@@ -887,3 +887,40 @@ describe("a line the reader wrote", () => {
     expect(actorOf(system, translator("en"), NAMES, SAM)).toBe("Balancia");
   });
 });
+
+describe("a change made through an AI assistant", () => {
+  const added = (): ActivityEntry => ({
+    id: "a9",
+    action: "expense.created",
+    entityType: "expense",
+    entityId: "e1",
+    metadata: { description: "Dinner", amount: "2000", currency: "EUR" },
+    actorLabel: "Ada",
+    actorType: "user",
+    actorParticipantId: OTTO,
+    createdAt: new Date("2026-09-01T10:00:00Z"),
+  });
+
+  it("says so in English, in plain words and without naming the client", () => {
+    expect(line({ ...added(), viaAssistant: true }, reader(null))).toMatch(
+      /Dinner.* · via an AI assistant$/,
+    );
+  });
+
+  it("says so in French", () => {
+    expect(
+      line({ ...added(), viaAssistant: true }, reader(null, "fr"), "fr"),
+    ).toMatch(/ · via un assistant IA$/);
+  });
+
+  it("says so when the reader is the account holder", () => {
+    expect(line({ ...added(), viaAssistant: true }, reader(OTTO))).toMatch(
+      / · via an AI assistant$/,
+    );
+  });
+
+  it("is unchanged when the person did it", () => {
+    expect(line(added(), reader(null))).not.toContain("assistant");
+    expect(line(added(), reader(null, "fr"), "fr")).not.toContain("assistant");
+  });
+});

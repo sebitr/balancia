@@ -55,6 +55,23 @@ export interface RenderedNotification {
   readonly tag: string;
 }
 
+/**
+ * The sentence, with the road it came by when it was an assistant's doing.
+ *
+ * Joined with the middle dot the body already uses before the amount, so the
+ * lock screen reads "Ada added Dinner · via an AI assistant · €20". No client
+ * name: it is the application's own claim and could be anything.
+ */
+function withRoute(
+  sentence: string,
+  payload: { readonly viaAssistant?: true },
+  t: Translate,
+): string {
+  return payload.viaAssistant
+    ? `${sentence}${AMOUNT_SEPARATOR}${t("viaAssistant")}`
+    : sentence;
+}
+
 function amountOf(
   payload: Extract<NotificationPayload, { amount: string }>,
   locale: string,
@@ -238,7 +255,11 @@ export function renderNotification(
             : "expenseCreated";
       return line({
         title,
-        sentence: t(key, { actor, description: payload.description }),
+        sentence: withRoute(
+          t(key, { actor, description: payload.description }),
+          payload,
+          t,
+        ),
         // A deletion names no figure: the expense is gone, and reporting what
         // it used to be worth invites the reader to look for it.
         amount:
@@ -281,7 +302,11 @@ export function renderNotification(
       const key = payload.direction === "incoming" ? incomingKey : outgoingKey;
       return line({
         title,
-        sentence: t(key, { actor, counterpart: payload.counterpartName }),
+        sentence: withRoute(
+          t(key, { actor, counterpart: payload.counterpartName }),
+          payload,
+          t,
+        ),
         amount: amountOf(payload, amountLocale),
         url,
         tag,

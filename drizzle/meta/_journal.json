@@ -309,6 +309,13 @@
       "when": 1797257204760,
       "tag": "0043_link_guest_seats",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797261599002,
+      "tag": "0044_via_assistant_in_activity",
+      "breakpoints": true
     }
   ]
 }
