@@ -146,7 +146,7 @@ export type TakeOutcome =
   /** Something failed; logged. */
   | { readonly status: "failed"; readonly pruned: number };
 
-interface GroupRow {
+export interface GroupRow {
   readonly id: string;
   readonly name: string;
   readonly currencyMode: "separate" | "converted";
@@ -156,7 +156,7 @@ interface GroupRow {
   readonly defaultSplit: unknown;
 }
 
-async function readGroup(
+export async function readGroup(
   db: Database,
   groupId: string,
 ): Promise<GroupRow | null> {

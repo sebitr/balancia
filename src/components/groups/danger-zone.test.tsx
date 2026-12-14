@@ -26,11 +26,16 @@ vi.mock("next/navigation", () => ({
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
-function renderZone(groupName = "trip to rome") {
+function renderZone(groupName = "trip to rome", recoverable = false) {
   deleteGroupAction.mockReset();
   deleteGroupAction.mockResolvedValue(undefined);
   renderWithIntl(
-    <DangerZone groupId="g1" groupName={groupName} archived={false} />,
+    <DangerZone
+      groupId="g1"
+      groupName={groupName}
+      archived={false}
+      recoverable={recoverable}
+    />,
   );
   return userEvent.setup();
 }
@@ -93,5 +98,50 @@ describe("the delete confirmation", () => {
 
     expect(confirmField()).toHaveValue("");
     expect(deleteButton()).toBeDisabled();
+  });
+});
+
+/**
+ * What the dialog says about getting the group back is what `deleteGroup`
+ * will do: held for thirty days when there are earlier versions and the
+ * switch is on, final otherwise. The settings page decides which.
+ */
+describe("the delete confirmation's two wordings", () => {
+  it("says it cannot be undone when nothing will be held", async () => {
+    const user = renderZone("trip to rome", false);
+    expect(
+      screen.getByText(
+        "Removes every expense, repayment and receipt. Cannot be undone.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+    expect(screen.getByText(/This cannot be undone\./)).toBeInTheDocument();
+    expect(screen.queryByText(/Deleted groups/)).toBeNull();
+    expect(deleteButton()).toBeInTheDocument();
+  });
+
+  it("says where it can be restored for 30 days when its versions will be held", async () => {
+    const user = renderZone("trip to rome", true);
+    expect(
+      screen.getByText(
+        "Removes every expense, repayment and receipt, for everyone. You can restore it as a new group for 30 days.",
+      ),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    const body = screen.getByText(/For 30 days you alone can restore it/);
+    expect(body).toHaveTextContent(
+      "Settings → Data & imports → Deleted groups",
+    );
+    expect(body).toHaveTextContent("without its receipts");
+    expect(screen.queryByText(/This cannot be undone/)).toBeNull();
+    // Not "permanently": it is not, for thirty days.
+    expect(
+      screen.queryByRole("button", { name: "Delete permanently" }),
+    ).toBeNull();
+
+    await user.type(confirmField(), "trip to rome");
+    await user.click(screen.getByRole("button", { name: "Delete group" }));
+    expect(deleteGroupAction).toHaveBeenCalledWith("g1");
   });
 });

@@ -7,14 +7,20 @@ import {
   runAction,
   type ActionResult,
 } from "@/lib/actions";
+import { getCurrentUser } from "@/lib/security/actor";
 import { requireInstanceAdmin } from "@/lib/security/admin";
+import { AuthenticationRequiredError } from "@/lib/security/authorization";
 import { consumeRateLimit, RateLimitedError } from "@/lib/security/rate-limit";
 import { copyFromVersion, previewCopyFromVersion } from "./copy";
+import {
+  copyFromDeletedVersion,
+  previewCopyFromDeletedVersion,
+} from "./deleted";
 import { setGroupSnapshotsEnabled } from "./settings";
 
 /**
- * The writes behind the earlier versions of a group (frames S2–S3) and the
- * administrator's switch.
+ * The writes behind the earlier versions of a group (frames S2–S3), the
+ * copies made from a deleted group's (T2), and the administrator's switch.
  *
  * Each resolves its caller itself — a Server Action is an endpoint whether or
  * not a button for it is drawn — and answers a refusal by its code, for the
@@ -119,6 +125,75 @@ export async function copyVersionAction(
     revalidatePath(`/groups/${groupId}`);
     revalidatePath("/dashboard");
   }
+  return result;
+}
+
+/**
+ * Frame T2's preview: what a new group made from a version of a group this
+ * account deleted would bring back. Writes nothing. Answers `gone` for a
+ * deleted group that is not this account's, as for one that is not there.
+ */
+export async function previewDeletedVersionCopyAction(
+  deletedGroupId: string,
+  versionId: string,
+): Promise<ActionResult<CopyPreviewAnswer>> {
+  return runAction("snapshots.previewDeletedCopy", async () => {
+    if (
+      !idSchema.safeParse(deletedGroupId).success ||
+      !idSchema.safeParse(versionId).success
+    ) {
+      return { ok: false, code: "gone" } as const;
+    }
+    const user = await getCurrentUser();
+    if (!user) throw new AuthenticationRequiredError();
+    const preview = await previewCopyFromDeletedVersion(
+      user,
+      deletedGroupId,
+      versionId,
+    );
+    if (!preview.ok) return { ok: false, code: preview.code } as const;
+    return {
+      ok: true,
+      groupName: preview.groupName,
+      coversDay: preview.coversDay,
+      entryCount: preview.entryCount,
+      peopleCount: preview.peopleCount,
+      receipts: preview.receipts,
+      recurring: preview.recurring,
+      recurringSkipped: preview.recurringSkipped,
+      you: preview.you,
+      places: preview.places,
+      asked: preview.asked,
+    } as const;
+  });
+}
+
+/** Frame T2's confirm: the new group, made from a deleted group's version. */
+export async function copyDeletedVersionAction(
+  deletedGroupId: string,
+  versionId: string,
+  answers: { you: string; name: string },
+): Promise<ActionResult<CopyAnswer>> {
+  const result = await runAction("snapshots.copyDeleted", async () => {
+    if (
+      !idSchema.safeParse(deletedGroupId).success ||
+      !idSchema.safeParse(versionId).success
+    ) {
+      return { ok: false, code: "gone" } as const;
+    }
+    const user = await getCurrentUser();
+    if (!user) throw new AuthenticationRequiredError();
+    // The same allowance as every other copy: one restorer, one limit.
+    const limit = await consumeRateLimit("groupRestore", user.userId);
+    if (!limit.allowed) throw new RateLimitedError(limit.retryAfterSeconds);
+    const made = await copyFromDeletedVersion(user, deletedGroupId, versionId, {
+      you: typeof answers?.you === "string" ? answers.you : "",
+      name: typeof answers?.name === "string" ? answers.name : "",
+    });
+    if (!made.ok) return { ok: false, code: made.code } as const;
+    return { ok: true, groupId: made.groupId, asked: 0 } as const;
+  });
+  if (result.ok && result.data?.ok) revalidatePath("/dashboard");
   return result;
 }
 

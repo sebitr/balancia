@@ -344,6 +344,13 @@
       "when": 1797281487458,
       "tag": "0048_group_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797283229547,
+      "tag": "0049_deleted_group_recovery",
+      "breakpoints": true
     }
   ]
 }

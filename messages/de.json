@@ -2346,11 +2346,14 @@
     "restored": "Gruppe wiederhergestellt",
     "deleteTitle": "Diese Gruppe löschen",
     "deleteBody": "Entfernt alle Ausgaben, Rückzahlungen und Belege. Das lässt sich nicht rückgängig machen.",
+    "deleteBodyRecoverable": "Entfernt alle Ausgaben, Rückzahlungen und Belege, für alle. Du kannst sie 30 Tage lang als neue Gruppe wiederherstellen.",
     "delete": "Löschen",
     "confirmTitle": "„{name}“ löschen?",
     "confirmBody": "Die Gruppe wird für alle Mitglieder gelöscht – einschließlich aller Ausgaben, Rückzahlungen, Belege und Einladungen. Das lässt sich nicht rückgängig machen. Exportiere die Gruppe vorher, wenn du eine Kopie behalten möchtest.",
+    "confirmBodyRecoverable": "Die Gruppe wird für alle Mitglieder gelöscht – einschließlich aller Ausgaben, Rückzahlungen, Belege und Einladungen. 30 Tage lang kannst nur du sie ohne ihre Belege als neue Gruppe wiederherstellen, unter Einstellungen → Daten & Importe → Gelöschte Gruppen. Danach ist sie endgültig weg.",
     "typeToConfirm": "Gib zur Bestätigung <name></name> ein",
     "deletePermanently": "Endgültig löschen",
+    "deleteRecoverable": "Gruppe löschen",
     "deleteFailed": "Die Gruppe konnte nicht gelöscht werden.",
     "failed": "Das hat nicht funktioniert."
   },
@@ -5198,6 +5201,20 @@
       "failed": "Die Kopie konnte nicht erstellt werden. Versuch es noch einmal.",
       "invalid": "In dieser Version geht etwas nicht auf, deshalb kann keine Kopie davon erstellt werden.",
       "tooNew": "Diese Version wurde von einer neueren Balancia-Version aufbewahrt."
+    },
+    "deleted": {
+      "title": "Gelöschte Gruppen",
+      "cardHelp": "Gruppen, die du in den letzten 30 Tagen gelöscht hast, aufbewahrt, damit du eine als neue Gruppe wiederherstellen kannst. Nur du siehst sie.",
+      "deletedOn": "Gelöscht am {date}",
+      "daysLeft": "{count, plural, one {noch # Tag} other {noch # Tage}}",
+      "pageIntro": "{name} wurde am {date} gelöscht. Öffne einen Tag, um die Gruppe so zu sehen, wie sie damals war, und sie von dort als neue Gruppe wiederherzustellen.",
+      "until": "Aufbewahrt bis {date}, danach mit allen Versionen endgültig gelöscht.",
+      "readOnly": "Nur lesen: die Gruppe, wie sie am Ende dieses Tages war. Sie wurde am {date} gelöscht.",
+      "copy": {
+        "title": "{name}, Stand vom {date}, wiederherstellen",
+        "body": "Aus dieser Version wird eine neue Gruppe erstellt, die dir gehört. Die gelöschte Gruppe bleibt hier, bis ihre Frist abläuft, du kannst das also wiederholen.",
+        "nobodyAsked": "Niemand. Die Gruppe gibt es nicht mehr, daher kann dieser Server nicht wissen, wer noch dabei war. Alle anderen kommen als Name zurück: Lade sie unter „Personen“ ein."
+      }
     },
     "banner": {
       "copyOf": "Kopie von {name}, Stand vom {date}",

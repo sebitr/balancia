@@ -135,7 +135,7 @@ describe("deleting a group", () => {
     await upload(group);
     storage.failDeletes = true;
 
-    await expect(deleteGroup(group.access)).resolves.toBeUndefined();
+    await expect(deleteGroup(group.access)).resolves.toEqual({ held: 0 });
   });
 });
 

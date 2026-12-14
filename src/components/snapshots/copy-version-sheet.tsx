@@ -8,7 +8,9 @@ import { Input } from "@/components/ui/input";
 import { ConfirmSheet } from "@/components/settings/confirm-sheet";
 import { useDateFormatter } from "@/i18n/format-context";
 import {
+  copyDeletedVersionAction,
   copyVersionAction,
+  previewDeletedVersionCopyAction,
   previewVersionCopyAction,
   type CopyPreviewView,
   type CopyRefusalCode,
@@ -33,6 +35,14 @@ const ABOUT_THE_VERSION: ReadonlySet<CopyRefusalCode> = new Set([
 ]);
 
 /**
+ * Where the version comes from: a live group (S3), or a group the reader
+ * deleted and this server is holding for them (T2).
+ */
+export type CopySource =
+  | { readonly kind: "group"; readonly groupId: string }
+  | { readonly kind: "deleted"; readonly deletedGroupId: string };
+
+/**
  * Frame S3: making a copy of the group as it stood on an earlier day.
  *
  * The same question the restore screen asks of a group out of a backup, and
@@ -46,9 +56,16 @@ const ABOUT_THE_VERSION: ReadonlySet<CopyRefusalCode> = new Set([
  * group and asks people into it, and neither is one press to take back. The
  * way out says what it keeps: no copy is made, and the group is untouched
  * either way.
+ *
+ * Frame T2 is the same sheet over a group the reader deleted. It says
+ * "Restore as a new group", because that is what it does for a group that is
+ * gone, and where S3 names who will be asked it says that nobody is: who was
+ * still in a group that no longer exists is not known to anything, so the
+ * reader invites people from People. Its receipts went with the group, and
+ * `CopyDetails` counts them as not coming back, as it counts any.
  */
 export function CopyVersionSheet({
-  groupId,
+  source,
   versionId,
   groupName,
   coversDay,
@@ -57,7 +74,7 @@ export function CopyVersionSheet({
   open,
   onOpenChange,
 }: {
-  groupId: string;
+  source: CopySource;
   versionId: string;
   /** The group's name as the version has it. */
   groupName: string;
@@ -69,6 +86,10 @@ export function CopyVersionSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations("earlierVersions.copy");
+  const tDeleted = useTranslations("earlierVersions.deleted.copy");
+  const deleted = source.kind === "deleted";
+  const sourceId =
+    source.kind === "deleted" ? source.deletedGroupId : source.groupId;
   const tRestore = useTranslations("cloudBackup.restore.copy");
   const dates = useDateFormatter();
   const locale = useLocale();
@@ -98,7 +119,10 @@ export function CopyVersionSheet({
   useEffect(() => {
     if (!open) return;
     let cancelled = false;
-    previewVersionCopyAction(groupId, versionId)
+    (source.kind === "deleted"
+      ? previewDeletedVersionCopyAction(sourceId, versionId)
+      : previewVersionCopyAction(sourceId, versionId)
+    )
       .then((result) => {
         if (cancelled) return;
         const answer = result.ok ? result.data : undefined;
@@ -118,7 +142,7 @@ export function CopyVersionSheet({
     return () => {
       cancelled = true;
     };
-  }, [open, groupId, versionId]);
+  }, [open, source.kind, sourceId, versionId]);
 
   const ready = preview.status === "ready" ? preview.preview : null;
   const refused = problem !== null && ABOUT_THE_VERSION.has(problem);
@@ -134,10 +158,10 @@ export function CopyVersionSheet({
 
   const copy = async () => {
     setProblem(null);
-    const result = await copyVersionAction(groupId, versionId, {
-      you,
-      name: name.trim(),
-    });
+    const answers = { you, name: name.trim() };
+    const result = deleted
+      ? await copyDeletedVersionAction(sourceId, versionId, answers)
+      : await copyVersionAction(sourceId, versionId, answers);
     if (!result.ok || !result.data) {
       toast.error(result.error ?? t("failed"));
       return;
@@ -172,10 +196,14 @@ export function CopyVersionSheet({
     <ConfirmSheet
       open={open}
       onOpenChange={onOpenChange}
-      title={t("title", { name: groupName, date: day })}
-      body={t("body", { name: groupName })}
-      confirmLabel={t("confirm")}
-      cancelLabel={t("cancel")}
+      title={
+        deleted
+          ? tDeleted("title", { name: groupName, date: day })
+          : t("title", { name: groupName, date: day })
+      }
+      body={deleted ? tDeleted("body") : t("body", { name: groupName })}
+      confirmLabel={deleted ? tRestore("confirm") : t("confirm")}
+      cancelLabel={deleted ? tRestore("cancel") : t("cancel")}
       confirmDisabled={!canCopy}
       onConfirm={copy}
     >
@@ -210,20 +238,29 @@ export function CopyVersionSheet({
           recurringSkipped={ready?.recurringSkipped ?? 0}
         />
 
-        {ready && (
+        {deleted ? (
           <section className="space-y-1">
             <h3 className="text-xs font-semibold">{t("askedTitle")}</h3>
             <p className="text-xs text-pretty text-muted-foreground">
-              {asked.length > 0
-                ? `${t("asked", {
-                    count: asked.length,
-                    names: new Intl.ListFormat(locale, {
-                      type: "conjunction",
-                    }).format(asked.map((place) => place.displayName)),
-                  })} ${t("askedRest")}`
-                : t("askedNone")}
+              {tDeleted("nobodyAsked")}
             </p>
           </section>
+        ) : (
+          ready && (
+            <section className="space-y-1">
+              <h3 className="text-xs font-semibold">{t("askedTitle")}</h3>
+              <p className="text-xs text-pretty text-muted-foreground">
+                {asked.length > 0
+                  ? `${t("asked", {
+                      count: asked.length,
+                      names: new Intl.ListFormat(locale, {
+                        type: "conjunction",
+                      }).format(asked.map((place) => place.displayName)),
+                    })} ${t("askedRest")}`
+                  : t("askedNone")}
+              </p>
+            </section>
+          )
         )}
 
         {problem && (
