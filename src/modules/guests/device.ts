@@ -125,9 +125,10 @@ export async function putGroupBackOnDevice(groupId: string): Promise<boolean> {
  * Makes `groupId` the session a request that names no group acts as.
  *
  * Pressed inside a group, "Create your account" goes through here first, so
- * that the registration screen shows that group and the sign-in that follows
- * claims that seat (`claimGuestIdentity`) — rather than whichever link was
- * opened last. False when the device holds no session for the group.
+ * that the registration screen shows that group and the checklist that
+ * follows the sign-in lists that seat first (`listBringableSeats`) — rather
+ * than whichever link was opened last. False when the device holds no
+ * session for the group.
  */
 export async function focusGroupOnDevice(groupId: string): Promise<boolean> {
   const held = await resolveGuestSessions(await readGuestTokens());

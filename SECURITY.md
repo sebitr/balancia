@@ -185,10 +185,18 @@ addresses never reaches:
   session for is refused. Opening a second link for the same group replaces
   the first; past the cap, the group opened longest ago is dropped from the
   browser, and its link and seat are untouched.
-- **Signing in claims one guest seat**, the group being used — the link
-  opened last, or the group "Create your account" was pressed in — and leaves
-  the browser's other guest seats unlinked. No seat is linked to an account
-  its owner was not shown.
+- **Signing in claims no guest seat.** It shows the account every seat the
+  browser holds — group, seat name, balance per currency, number of expenses
+  — ticked by default, and links only those ticked when the account's owner
+  presses Confirm. A seat left unticked stays on the browser as a guest seat.
+  Confirm posts only which groups were ticked: the server reads the seats
+  from the browser's own guest cookie again and re-resolves every session,
+  so a group the browser holds no live session for (forged, revoked,
+  expired) claims nothing. A seat in a group the account is already in is
+  shown disabled with the reason and is never merged. On an instance that
+  confirms addresses first, the checklist appears at the first sign-in on the
+  browser holding the seats, never on another device. The list carries the
+  reader's own seat names and no account id.
 - Removing a group from a browser takes its session out of the cookie; it is
   not revoked, so the toast's Undo can put it back within a minute, and the
   link still opens the group anywhere.

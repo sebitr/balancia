@@ -30,6 +30,12 @@ const GUEST_UNDO_COOKIE_NAME = "balancia_guest_undo";
 /** Long enough to outlast the toast's eight seconds, and not much more. */
 const GUEST_UNDO_TTL_SECONDS = 60;
 
+/** Says a sign-in on this device has a checklist to show; see `setGuestOffer`. */
+const GUEST_OFFER_COOKIE_NAME = "balancia_guest_offer";
+
+/** A day: the sign-in it follows, and the first visit Home after it. */
+const GUEST_OFFER_TTL_SECONDS = 24 * 60 * 60;
+
 /**
  * Cookie handling.
  *
@@ -145,6 +151,38 @@ export async function writeGuestUndo(tokens: readonly string[]): Promise<void> {
 export async function readGuestUndo(): Promise<string[]> {
   const cookieStore = await cookies();
   return parseGuestCookie(cookieStore.get(GUEST_UNDO_COOKIE_NAME)?.value);
+}
+
+/**
+ * That an account signed in on this device while it held guest seats, and has
+ * not yet answered "Bring your groups into your account".
+ *
+ * A flag and nothing more: it names no seat, no group and no account. The
+ * seats are the guest cookie's, read again when the checklist is drawn and
+ * again when it is confirmed; this only says that Home should show the
+ * checklist first (`/bring-groups`). Confirming it, "Not now" and signing out
+ * all clear it, and it lapses on its own after a day.
+ */
+export async function setGuestOffer(): Promise<void> {
+  const env = getEnv();
+  const cookieStore = await cookies();
+  cookieStore.set(GUEST_OFFER_COOKIE_NAME, "1", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: env.appOrigin.startsWith("https://"),
+    path: "/",
+    maxAge: GUEST_OFFER_TTL_SECONDS,
+  });
+}
+
+export async function clearGuestOffer(): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.delete(GUEST_OFFER_COOKIE_NAME);
+}
+
+export async function readGuestOffer(): Promise<boolean> {
+  const cookieStore = await cookies();
+  return cookieStore.get(GUEST_OFFER_COOKIE_NAME)?.value === "1";
 }
 
 /**

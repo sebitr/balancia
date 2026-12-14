@@ -72,6 +72,8 @@ vi.mock("next/headers", () => ({
 
 const { GET: openLink } = await import("@/app/verify-email/route");
 const { registerAction } = await import("@/modules/auth/actions");
+const { readGuestOffer } = await import("@/modules/auth/cookies");
+const { bringSeatsIntoAccount } = await import("@/modules/guests/bring");
 
 function withSmtp(enabled: boolean): void {
   if (enabled) {
@@ -179,7 +181,7 @@ async function seatOf(participantId: string) {
 }
 
 describe("opening the link", () => {
-  it("signs in the browser that registered, and brings its guest seat along", async () => {
+  it("signs in the browser that registered, and offers its guest seat there (board B4)", async () => {
     const guest = await guestInThisBrowser();
     const email = `grace-${Date.now()}@example.test`;
 
@@ -197,22 +199,30 @@ describe("opening the link", () => {
 
     const opened = await openInThisBrowser(linkToken(sent[0]!.text));
 
-    expect(opened).toEqual({
-      status: 303,
-      location: `/register/done?group=${guest.groupId}`,
-    });
+    // Home, which opens on the checklist: the seat was offered, not linked.
+    expect(opened).toEqual({ status: 303, location: "/dashboard" });
     expect(browser.jar.has(SESSION_COOKIE_NAME)).toBe(true);
     // Spent with the link: it vouched for one confirmation, not for ever.
     expect(browser.jar.has(REGISTRATION_COOKIE_NAME)).toBe(false);
-    expect(browser.jar.has(GUEST_COOKIE_NAME)).toBe(false);
+    expect(browser.jar.get(GUEST_COOKIE_NAME)).toBe(guest.guestToken);
+    expect(await readGuestOffer()).toBe(true);
+    expect(await seatOf(guest.seat)).toEqual({
+      userId: null,
+      linkRevokedAt: null,
+    });
 
+    // Confirmed on the checklist, it comes across and its link is retired.
     const [account] = await getDb()
       .select({ id: users.id })
       .from(users)
       .where(eq(users.email, email));
+    expect(await bringSeatsIntoAccount(account!.id, [guest.groupId])).toEqual([
+      { status: "claimed", groupId: guest.groupId },
+    ]);
     const seat = await seatOf(guest.seat);
     expect(seat.userId).toBe(account!.id);
     expect(seat.linkRevokedAt).not.toBeNull();
+    expect(browser.jar.has(GUEST_COOKIE_NAME)).toBe(false);
   });
 
   it("confirms the address from another browser without signing it in", async () => {

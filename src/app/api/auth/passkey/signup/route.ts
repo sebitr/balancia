@@ -153,8 +153,8 @@ async function handleFinish(request: Request) {
       await context(request),
     );
     // The same three steps every other new session takes: the cookie, the
-    // guest identity this browser was holding, and the group whose link it
-    // arrived on.
+    // offer of the guest seats this browser holds, and the group whose link
+    // it arrived on.
     const settled = await settleNewSession(
       created.user.userId,
       created.session,

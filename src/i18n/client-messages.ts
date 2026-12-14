@@ -103,7 +103,8 @@ export const AREA_NAMESPACES = {
     "resetPassword",
     "serverErrors",
   ],
-  onboarding: ["group", "joinError", "onboarding"],
+  // The flow's "bring your groups" screen is the checklist of `bringGroups`.
+  onboarding: ["bringGroups", "group", "joinError", "onboarding"],
   group: [
     "activity.restore",
     "addEntry",
@@ -130,6 +131,9 @@ export const AREA_NAMESPACES = {
   ],
   // "Your groups on this device", a guest's one screen outside any group.
   guestDevice: ["guestDevice"],
+  // "Bring your groups into your account", the checklist after a sign-in on
+  // a device holding guest seats (`/bring-groups`).
+  bringGroups: ["bringGroups"],
   // The cloud backup screens, which are the only readers of the namespace: the
   // hub row and the administration cards render theirs on the server.
   backup: ["cloudBackup"],

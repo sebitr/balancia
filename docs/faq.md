@@ -57,9 +57,17 @@ groups can open each group's link in the same browser: each is added beside
 the others, and `/groups` lists them as "Your groups on this device". The
 browser keeps up to ten; opening an eleventh takes the one opened longest ago
 off the device, and its link still opens it. Removing a group from the device
-leaves the seat and its link as they were. Making an account brings in the
-group it was made from; the other guest seats stay on the device until their
-own turn.
+leaves the seat and its link as they were.
+
+Making an account, or signing in, on a device that holds guest seats shows
+"Bring your groups into your account": every group on the device, with the
+name you have there, where you stand in each currency and how many expenses
+you are in, all ticked. Nothing moves until you confirm, and a group you
+untick stays on the device as a guest place. A group you are already in with
+your account is shown but cannot be ticked: the two places are never merged.
+Where the instance asks you to confirm your email address first, the list
+appears once you have confirmed it and signed in on the device that holds
+the groups.
 
 ## Which split methods are supported?
 

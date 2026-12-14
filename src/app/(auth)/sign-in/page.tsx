@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { SignInForm } from "@/components/auth/sign-in-form";
-import { getCurrentUser } from "@/lib/security/actor";
+import { getCurrentUser, getDeviceGuestSessions } from "@/lib/security/actor";
 import { getEnv } from "@/lib/env";
 import { signInDestination } from "@/modules/agent-access/sign-in-return";
 
@@ -69,6 +69,9 @@ export default async function SignInPage({
   }
 
   const env = getEnv();
+  // The guest seats this device holds: after signing in here, the reader
+  // chooses which to bring (board B4), and the form says so beforehand.
+  const held = await getDeviceGuestSessions();
   const code = typeof error === "string" ? error : undefined;
   const changeOutcome =
     typeof emailChange === "string" ? emailChange : undefined;
@@ -106,6 +109,13 @@ export default async function SignInPage({
       privateGroup={cameFromGroupPage(next)}
       demoMode={env.DEMO_MODE}
       afterSignIn={destination}
+      subtitle={
+        held.length > 0
+          ? (await getTranslations("auth.signIn"))("bringSubtitle", {
+              count: held.length,
+            })
+          : null
+      }
     />
   );
 }

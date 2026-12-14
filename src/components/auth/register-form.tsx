@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
-import { Loader2 } from "lucide-react";
+import { Loader2, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,10 +83,18 @@ type ValidationKey =
 export function RegisterForm({
   appleEnabled = false,
   guestName = null,
+  waitingGroups = [],
 }: {
   appleEnabled?: boolean;
   /** The name the group already knows a guest by, prefilled for them. */
   guestName?: string | null;
+  /**
+   * The groups this browser holds a guest seat in, by name and seat name.
+   * Shown under "Check your email" when the address must be confirmed first
+   * (board B4): they wait here, as guest places, for the first sign-in on
+   * this device.
+   */
+  waitingGroups?: readonly { name: string; seatName: string }[];
 }) {
   const router = useRouter();
   const t = useTranslations("register");
@@ -144,16 +152,15 @@ export function RegisterForm({
     if (result.data?.verificationRequired) {
       // With SMTP configured the account needs email verification before it
       // can sign in, so show a confirmation notice instead of signing in. A
-      // guest keeps their session until then; the claim lands on first sign-in.
+      // guest keeps their seats until then; they are offered at the first
+      // sign-in on this device (board B4).
       setVerificationSent(true);
       return;
     }
 
-    // A guest whose group came across is shown what moved before anything else.
-    const claimedGroupId = result.data?.claimedGroupId;
-    router.push(
-      claimedGroupId ? `/register/done?group=${claimedGroupId}` : "/dashboard",
-    );
+    // Home, which opens on "Bring your groups into your account" when this
+    // browser holds guest seats: nothing has been linked yet.
+    router.push("/dashboard");
     router.refresh();
   });
 
@@ -172,6 +179,33 @@ export function RegisterForm({
             ),
           })}
         </p>
+        {waitingGroups.length > 0 && (
+          <section className="flex flex-col gap-3 rounded-2xl border bg-popover px-4 py-3.5 shadow-raised">
+            <span className="flex items-start gap-2 text-sm font-medium">
+              <Smartphone
+                aria-hidden="true"
+                className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+              />
+              {t("waitTitle", { count: waitingGroups.length })}
+            </span>
+            <p className="text-sm text-muted-foreground">{t("waitBody")}</p>
+            <ul className="overflow-hidden rounded-xl border">
+              {waitingGroups.map((group) => (
+                <li
+                  key={`${group.name}-${group.seatName}`}
+                  className="flex items-center justify-between gap-3 border-t px-3.5 py-3 first:border-t-0"
+                >
+                  <span className="truncate text-sm font-medium">
+                    {group.name}
+                  </span>
+                  <span className="shrink-0 text-xs text-muted-foreground">
+                    {t("waitSeat", { name: group.seatName })}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <Button asChild variant="outline" className="w-full">
           <Link href="/sign-in">{t("backToSignIn")}</Link>
         </Button>

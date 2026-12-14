@@ -14,6 +14,7 @@ import {
 import { getEnv } from "@/lib/env";
 import { createSession } from "@/modules/auth/sessions";
 import { setSessionCookie } from "@/modules/auth/cookies";
+import { offerGuestSeats } from "@/modules/auth/session-handoff";
 import { logger } from "@/lib/logger";
 import { trackRoute } from "@/lib/metrics/http";
 
@@ -111,6 +112,8 @@ async function handlePost(request: Request) {
       ipAddress: ip,
     });
     await setSessionCookie(session.token, session.expiresAt);
+    // Guest seats on this device wait for the checklist Home opens on.
+    await offerGuestSeats();
 
     /*
      * Every sign-in is also a chance to tidy: the reader's password manager

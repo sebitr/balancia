@@ -103,6 +103,15 @@ landing on Home with the groups present. B4 an instance with SMTP on, where the
 account is not usable until the address is verified: the seats wait and the
 checklist appears after verification.
 
+Built as drawn, with three choices the boards left open. A device holding a
+single seat gets the checklist too: rule 1 is about who presses the button,
+not how many rows there are, and a browser somebody else signs in on is the
+case it exists for. The flow's personal invitation shows it as a screen
+between the name and "You're in"; every other sign-in raises a flag that
+makes Home open on `/bring-groups`. Confirming one group lands on its
+`/register/done` receipt, which also says the old link is retired; several
+land on Home with B3's toast.
+
 **C. Adding a person you already know.**
 C1 the add-person field with a "From your groups" section under what is typed:
 name, the face in its hue, and "in Flat, Ski trip" as the reason it is offered.
