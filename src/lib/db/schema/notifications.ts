@@ -34,6 +34,8 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "recurring.generated",
   "import.completed",
   "reminder.received",
+  "invitation.received",
+  "invitation.declined",
 ]);
 
 /**
@@ -47,6 +49,9 @@ export const notificationCategoryEnum = pgEnum("notification_category", [
   "recurring",
   "imports",
   "reminders",
+  // No switch: a request waiting for an answer, and the answer to one, are
+  // not news a person can opt out of without losing the way to reply.
+  "invitations",
 ]);
 
 /**

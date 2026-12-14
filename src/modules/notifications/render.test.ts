@@ -562,3 +562,67 @@ describe("a recurring expense added on its own", () => {
     );
   });
 });
+
+describe("a request for a seat, and the answer to one", () => {
+  function request(
+    type: "invitation.received" | "invitation.declined",
+  ): NotificationEntry {
+    return {
+      id: "n2",
+      groupId: "g-ski",
+      type,
+      category: "invitations",
+      entityType: "guest_invitation",
+      entityId: "inv-1",
+      actorLabel: type === "invitation.received" ? "Ada" : "Blaise",
+      payload:
+        type === "invitation.received"
+          ? { kind: "invitation", groupName: "Ski trip", seatName: "Blaise" }
+          : {
+              kind: "invitationDeclined",
+              groupName: "Ski trip",
+              seatName: "Blaise",
+            },
+      createdAt: new Date("2026-12-14T09:00:00Z"),
+      readAt: null,
+    };
+  }
+
+  /**
+   * A request can reach the wrong account, so it names the group and who
+   * asked, and no money (§8, answer 7) — and it opens the inbox where its
+   * Accept and Not me are, not a group the reader is not in yet.
+   */
+  it("asks without a figure, and lands on the inbox", () => {
+    const rendered = renderNotification(
+      request("invitation.received"),
+      translate,
+      "en",
+    );
+
+    expect(rendered.body).toBe("Ada added you to Ski trip");
+    expect(rendered.amount).toBeNull();
+    expect(rendered.url).toBe("/notifications");
+  });
+
+  it("tells the inviter, in French too, and opens the group's people", () => {
+    const english = renderNotification(
+      request("invitation.declined"),
+      translate,
+      "en",
+    );
+    const french = renderNotification(
+      request("invitation.declined"),
+      translateIn(fr),
+      "fr",
+    );
+
+    expect(english.body).toBe(
+      "Blaise says the invitation to Ski trip wasn't for them",
+    );
+    expect(french.body).toBe(
+      "Blaise indique que l’invitation à Ski trip ne lui était pas destinée",
+    );
+    expect(english.url).toBe("/groups/g-ski/members");
+  });
+});

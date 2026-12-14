@@ -54,6 +54,11 @@ export interface PersonView {
   readonly isOwner: boolean;
   /** `account` signs in, `link` holds a live invite, `none` has neither. */
   readonly access: "account" | "link" | "none";
+  /**
+   * Picked from the inviter's groups and asked in the app, not answered yet.
+   * Still `none` above — nothing opens the seat until that account accepts.
+   */
+  readonly awaitingAnswer?: boolean;
   readonly link: {
     readonly createdAt: string;
     readonly expiresAt: string | null;

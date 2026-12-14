@@ -1,7 +1,12 @@
 import "server-only";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, isNull } from "drizzle-orm";
 import type { Database } from "@/lib/db/client";
-import { expensePayers, expenseShares, participants } from "@/lib/db/schema";
+import {
+  expensePayers,
+  expenseShares,
+  notifications,
+  participants,
+} from "@/lib/db/schema";
 import type { GroupAccess } from "@/lib/security/authorization";
 import { recordNotifications } from "./service";
 import type { NotificationType } from "./types";
@@ -242,4 +247,102 @@ export async function recordImportNotification(
       failed: input.failed,
     },
   });
+}
+
+/**
+ * A request for a seat, told to the account it names.
+ *
+ * Neither this nor the answer below is handed to `dispatchNotifications`: the
+ * delivery sweep pushes them a couple of minutes later (`SWEEP_DELAY_MS`). The
+ * gesture that wrote each one has an Undo on screen for eight seconds, and a
+ * request withdrawn in that time — or a "Not me" taken back — deletes its row
+ * before anything has left for a lock screen. The inbox shows it at once.
+ */
+export async function recordSeatRequestNotification(
+  tx: Database,
+  input: {
+    readonly groupId: string;
+    readonly groupName: string;
+    readonly invitationId: string;
+    readonly invitedUserId: string;
+    readonly inviterLabel: string;
+    readonly seatName: string;
+  },
+): Promise<string[]> {
+  return recordNotifications(tx, {
+    type: "invitation.received",
+    groupId: input.groupId,
+    entityType: "guest_invitation",
+    entityId: input.invitationId,
+    actorLabel: input.inviterLabel,
+    userIds: [input.invitedUserId],
+    payload: {
+      kind: "invitation",
+      groupName: input.groupName,
+      seatName: input.seatName,
+    },
+  });
+}
+
+/** "Not me", told to whoever sent the request, if they are still in the group. */
+export async function recordSeatDeclinedNotification(
+  tx: Database,
+  input: {
+    readonly groupId: string;
+    readonly groupName: string;
+    readonly invitationId: string;
+    readonly inviterUserId: string;
+    readonly seatName: string;
+  },
+): Promise<string[]> {
+  const [inviter] = await tx
+    .select({ id: participants.id })
+    .from(participants)
+    .where(
+      and(
+        eq(participants.groupId, input.groupId),
+        eq(participants.userId, input.inviterUserId),
+        isNull(participants.removedAt),
+      ),
+    )
+    .limit(1);
+  if (!inviter) return [];
+
+  return recordNotifications(tx, {
+    type: "invitation.declined",
+    groupId: input.groupId,
+    entityType: "guest_invitation",
+    entityId: input.invitationId,
+    // The name the inviter gave the seat, not the account's own: what they
+    // are told is no more than what they already wrote.
+    actorLabel: input.seatName,
+    userIds: [input.inviterUserId],
+    payload: {
+      kind: "invitationDeclined",
+      groupName: input.groupName,
+      seatName: input.seatName,
+    },
+  });
+}
+
+/**
+ * A request that will never be answered takes its "added you" row with it.
+ *
+ * Called wherever an invitation is revoked on the group's side — the seat
+ * removed, a personal link made over the request — so a withdrawn request
+ * neither sits in the badge nor reaches a lock screen when the sweep comes by.
+ */
+export async function retireSeatRequestNotifications(
+  tx: Database,
+  invitationIds: readonly string[],
+): Promise<void> {
+  if (invitationIds.length === 0) return;
+  await tx
+    .delete(notifications)
+    .where(
+      and(
+        eq(notifications.type, "invitation.received"),
+        inArray(notifications.entityId, [...invitationIds]),
+      ),
+    );
 }

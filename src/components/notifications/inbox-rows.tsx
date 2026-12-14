@@ -11,6 +11,8 @@ import {
   Plus,
   Repeat,
   Trash2,
+  UserPlus,
+  UserX,
   type LucideIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -63,6 +65,8 @@ const EVENT_ICONS: Record<NotificationType, LucideIcon> = {
   "recurring.generated": Repeat,
   "import.completed": Download,
   "reminder.received": Bell,
+  "invitation.received": UserPlus,
+  "invitation.declined": UserX,
 };
 
 /**

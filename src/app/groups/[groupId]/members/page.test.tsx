@@ -66,6 +66,7 @@ function participant(
     role,
     createdAt: new Date("2026-08-02T00:00:00Z"),
     hasActiveInvitation: false,
+    awaitingAnswer: false,
     invitationPrefix: null,
     invitationCreatedAt: null,
     invitationExpiresAt: null,

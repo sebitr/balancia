@@ -64,6 +64,15 @@ export const createGroupSchema = z
       .array(z.string().trim().min(1, "Enter a name").max(120))
       .max(50, "Add up to 50 people here — you can add more afterwards")
       .optional(),
+    /**
+     * People picked from the creator's other groups, as the handles
+     * `listKnownPeople` handed out — never an account id. Each becomes a seat
+     * and a request that only its account can accept (`requestSeatFor`).
+     */
+    knownPeople: z
+      .array(z.string().uuid())
+      .max(50, "Add up to 50 people here — you can add more afterwards")
+      .optional(),
   })
   .refine(
     (value) =>

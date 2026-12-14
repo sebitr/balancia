@@ -1,5 +1,5 @@
 import "server-only";
-import { and, count, eq, isNull } from "drizzle-orm";
+import { and, count, eq, isNull, type SQL } from "drizzle-orm";
 import { getDb, type Database } from "@/lib/db/client";
 import {
   groupJoinLinks,
@@ -192,6 +192,11 @@ interface ResolvedInvitation {
    * Null for a link that is simply live.
    */
   readonly claimedBy: string | null;
+  /**
+   * The account a request picked from the inviter's groups is for; null for a
+   * personal link. See `guestInvitations.invitedUserId`.
+   */
+  readonly invitedUserId: string | null;
 }
 
 /**
@@ -208,7 +213,26 @@ async function resolveInvitation(
   now: Date,
 ): Promise<ResolvedInvitation> {
   if (!isWellFormedToken(token)) throw new JoinLinkRefused("invalid");
+  return resolveInvitationWhere(
+    db,
+    eq(guestInvitations.tokenHash, hashToken(token)),
+    now,
+  );
+}
 
+/**
+ * The same checks, for a row found by something other than its token.
+ *
+ * A request sent in the app has no token anybody holds: the invited account
+ * answers it by the row's id, from its own inbox. Finding the row is the only
+ * part that differs, so it is the only part that is a parameter — every way an
+ * invitation can be over is judged by the one function below, for both.
+ */
+async function resolveInvitationWhere(
+  db: Database,
+  where: SQL,
+  now: Date,
+): Promise<ResolvedInvitation> {
   const [row] = await db
     .select({
       id: guestInvitations.id,
@@ -222,6 +246,7 @@ async function resolveInvitation(
       participantRemovedAt: participants.removedAt,
       participantUserId: participants.userId,
       inviterName: users.name,
+      invitedUserId: guestInvitations.invitedUserId,
     })
     .from(guestInvitations)
     .innerJoin(groups, eq(groups.id, guestInvitations.groupId))
@@ -230,7 +255,7 @@ async function resolveInvitation(
       eq(participants.id, guestInvitations.participantId),
     )
     .leftJoin(users, eq(users.id, guestInvitations.createdByUserId))
-    .where(eq(guestInvitations.tokenHash, hashToken(token)))
+    .where(where)
     .limit(1);
 
   // A deleted group takes its invitations with it, so a vanished row and a typo
@@ -261,6 +286,7 @@ async function resolveInvitation(
     inviterName: row.inviterName,
     expiresAt: row.expiresAt,
     claimedBy: row.revokedAt !== null ? row.participantUserId : null,
+    invitedUserId: row.invitedUserId,
   };
 }
 
@@ -378,12 +404,64 @@ export async function redeemInvitationAs(
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
   const invitation = await resolveInvitation(db, input.token, now);
+  return takeInvitation(db, invitation, input.userId, now);
+}
+
+/**
+ * Answering Accept on a request somebody sent in the app.
+ *
+ * The same taking as `redeemInvitationAs` — `takeInvitation` below, through
+ * `claimMember` — reached by the row's id instead of a token, because nobody
+ * was ever handed one. What stands in for holding the token is being the
+ * account the request names: the row is looked up *with* that account in the
+ * predicate, so an id guessed or copied by anybody else finds nothing and is
+ * told exactly what a typo is told.
+ *
+ * This is the only way a seat picked from somebody's groups becomes an
+ * account's, and it runs only on that account's own press.
+ */
+export async function acceptInvitationFor(
+  input: { readonly invitationId: string; readonly userId: string },
+  options: { db?: Database; now?: Date } = {},
+): Promise<JoinResult> {
+  const db = options.db ?? getDb();
+  const now = options.now ?? new Date();
+  const invitation = await resolveInvitationWhere(
+    db,
+    and(
+      eq(guestInvitations.id, input.invitationId),
+      eq(guestInvitations.invitedUserId, input.userId),
+    )!,
+    now,
+  );
+  return takeInvitation(db, invitation, input.userId, now);
+}
+
+/** The mutation both ways of taking an invitation share. */
+async function takeInvitation(
+  db: Database,
+  invitation: ResolvedInvitation,
+  userId: string,
+  now: Date,
+): Promise<JoinResult> {
+  /*
+   * A request names its account, and nobody else may take it. Nobody else
+   * holds its token either — it is discarded the moment it is minted — so
+   * this is the belt to that brace: were a token ever to leak, it still could
+   * not hand one person's seat to another account.
+   */
+  if (
+    invitation.invitedUserId !== null &&
+    invitation.invitedUserId !== userId
+  ) {
+    throw new JoinLinkRefused("invalid");
+  }
 
   const outcome = await claimMember(
     {
       groupId: invitation.groupId,
       participantId: invitation.participantId,
-      userId: input.userId,
+      userId,
     },
     { db },
   );

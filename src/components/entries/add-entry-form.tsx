@@ -178,12 +178,14 @@ import {
   type GroupSplitDefault,
 } from "@/modules/groups/split-default";
 import {
+  addKnownPersonAction,
   addParticipantAction,
   setGroupSplitDefaultAction,
 } from "@/modules/groups/actions";
 import { findDuplicate, type RecentEntry } from "./duplicate-note";
 import { useDebounced } from "./use-debounced";
 import type { EntryMember } from "./pills";
+import type { KnownPerson } from "@/components/members/known-people";
 
 /**
  * One adaptive form for expense, income and settlement.
@@ -1172,6 +1174,22 @@ export function AddEntryForm({
     }
     const id = createdParticipantId(result);
     if (id) setIncludedIds((current) => [...current, id]);
+    router.refresh();
+  };
+
+  /**
+   * Somebody picked from the reader's other groups rather than typed: a seat
+   * at once, with a request to their account that only they can accept, and
+   * — for the same reason as `addGuest` — in this entry's split straight away.
+   */
+  const addKnown = async (person: KnownPerson): Promise<void> => {
+    const result = await addKnownPersonAction(groupId, person.handle);
+    if (!result.ok || !result.data) {
+      setError(result.error ?? t("errors.saveFailed"));
+      return;
+    }
+    const id = result.data.participantId;
+    setIncludedIds((current) => [...current, id]);
     router.refresh();
   };
 
@@ -2503,6 +2521,7 @@ export function AddEntryForm({
       : null,
     onAlwaysSplitChange: setAlwaysSplit,
     onAddGuest: canAddGuests ? addGuest : undefined,
+    addKnown: canAddGuests ? { groupId, onAdd: addKnown } : undefined,
     // An income has a receiver and a repayment has a pair; neither
     // has anything to divide the paying between.
     several,

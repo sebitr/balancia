@@ -1,5 +1,7 @@
 # Add somebody you already share a group with by picking them, and let them accept with one tap
 
+Branch: `feat/add-known-person`
+
 See: `docs/design/people-across-groups.md` (§4 C, §5 step 3)
 
 From #540. Suggest account holders you are in an active group with now, never

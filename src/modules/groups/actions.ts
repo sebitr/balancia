@@ -37,6 +37,11 @@ import {
   updateParticipant,
 } from "./service";
 import { getEnv } from "@/lib/env";
+import {
+  addKnownPerson,
+  listKnownPeople,
+  type KnownPerson,
+} from "./known-people";
 
 /**
  * Server Actions for groups, participants and invitations.
@@ -127,6 +132,9 @@ export async function createGroupAction(
       .getAll("participantNames")
       .map((value) => String(value))
       .filter((value) => value.trim() !== ""),
+    knownPeople: [
+      ...new Set(formData.getAll("knownPeople").map((value) => String(value))),
+    ],
   });
   if (!parsed.success) {
     return actionError(parsed.error.issues[0]?.message ?? "Check the form.");
@@ -271,6 +279,62 @@ export async function addParticipantAction(
     const access = await requireGroupAccess(groupId, { requireActive: true });
     const participantId = await addParticipant(access, parsed.data);
     return { participantId };
+  });
+
+  if (result.ok) {
+    revalidatePath(`/groups/${groupId}/members`);
+    revalidatePath(`/groups/${groupId}`);
+  }
+  return result;
+}
+
+/**
+ * "From your groups": who the reader may pick, for one group or for a group
+ * not made yet (`groupId` null, the new-group sheet).
+ *
+ * Empty, rather than refused, for a reader who could not send a request in
+ * this group — a member without the door, a guest — so every surface can ask
+ * without knowing the rule and simply offers nothing.
+ */
+export async function listKnownPeopleAction(
+  groupId: string | null,
+): Promise<ActionResult<{ people: KnownPerson[] }>> {
+  return runAction("participants.known", async () => {
+    if (groupId === null) {
+      const user = await getCurrentUser();
+      if (!user) return { people: [] };
+      return { people: await listKnownPeople(user.userId) };
+    }
+    const access = await requireGroupAccess(groupId, { requireActive: true });
+    if (
+      access.actor.kind !== "user" ||
+      !access.permissions.manageParticipants ||
+      !access.permissions.manageInvitations
+    ) {
+      return { people: [] };
+    }
+    return {
+      people: await listKnownPeople(access.actor.userId, {
+        forGroupId: access.groupId,
+      }),
+    };
+  });
+}
+
+/**
+ * Picking somebody from "From your groups": a seat at once, and a request to
+ * the account behind it. The seat becomes theirs only when they accept.
+ */
+export async function addKnownPersonAction(
+  groupId: string,
+  handle: string,
+): Promise<ActionResult<{ participantId: string; displayName: string }>> {
+  const result = await runAction("participants.addKnown", async () => {
+    const access = await requireGroupAccess(groupId, { requireActive: true });
+    const seat = await addKnownPerson(access, String(handle));
+    // Deliberately not dispatched: the sweep pushes it once the Undo beside
+    // this gesture has had its chance (see `recordSeatRequestNotification`).
+    return { participantId: seat.participantId, displayName: seat.displayName };
   });
 
   if (result.ok) {

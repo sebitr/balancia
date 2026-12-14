@@ -30,6 +30,8 @@ import { loadGroupBalances } from "@/modules/balances/service";
 import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { DEFAULT_JOIN_LINK_EXPIRY, expiryDate } from "@/modules/join/expiry";
 import { rescheduleAfterUnarchive } from "@/modules/recurring/service";
+import { retireSeatRequestNotifications } from "@/modules/notifications/events";
+import { requestSeatFor } from "./known-people";
 import type {
   AddParticipantInput,
   CreateGroupInput,
@@ -322,6 +324,27 @@ export async function createGroup(
           metadata: { displayName: person.displayName },
         });
       }
+    }
+
+    // People picked from the creator's other groups (board C6): a seat each,
+    // after the names typed, and a request to the account behind it. Same
+    // transaction, for the same reason as the names: a handle that no longer
+    // resolves fails the whole creation rather than leaving a group short.
+    const picked = input.knownPeople ?? [];
+    for (const [index, handle] of picked.entries()) {
+      await requestSeatFor(tx, {
+        groupId: group.id,
+        groupName: input.name,
+        readerUserId: actor.userId,
+        handle,
+        actor: {
+          actorType: "user",
+          actorUserId: actor.userId,
+          actorParticipantId: participant.id,
+          actorLabel: input.ownerDisplayName,
+        },
+        createdAt: new Date(joinedAt.getTime() + others.length + index + 1),
+      });
     }
 
     // The link every newcomer arrives through, minted with the group so the
@@ -699,7 +722,14 @@ export interface ParticipantSummary {
   readonly role: "owner" | "member" | "guest";
   /** When they were added to the group — the "joined 2 Jul" on their row. */
   readonly createdAt: Date;
+  /** A live personal link — a bearer token somebody was given. */
   readonly hasActiveInvitation: boolean;
+  /**
+   * A request sent to an account picked from the inviter's groups, not yet
+   * answered (`addKnownPerson`). Not a link: nobody holds its token, so the
+   * invitation fields below stay empty for it.
+   */
+  readonly awaitingAnswer: boolean;
   readonly invitationPrefix: string | null;
   readonly invitationCreatedAt: Date | null;
   readonly invitationExpiresAt: Date | null;
@@ -721,6 +751,7 @@ export async function listParticipants(
       removedAt: participants.removedAt,
       role: groupMembers.role,
       invitationId: guestInvitations.id,
+      invitedUserId: guestInvitations.invitedUserId,
       invitationPrefix: guestInvitations.tokenPrefix,
       invitationCreatedAt: guestInvitations.createdAt,
       invitationExpiresAt: guestInvitations.expiresAt,
@@ -751,19 +782,23 @@ export async function listParticipants(
     )
     .orderBy(asc(participants.createdAt));
 
-  return rows.map((row) => ({
-    id: row.id,
-    displayName: row.displayName,
-    email: row.email,
-    userId: row.userId,
-    role: row.role ?? "guest",
-    createdAt: row.createdAt,
-    hasActiveInvitation: row.invitationId !== null,
-    invitationPrefix: row.invitationPrefix,
-    invitationCreatedAt: row.invitationCreatedAt,
-    invitationExpiresAt: row.invitationExpiresAt,
-    invitationLastUsedAt: row.invitationLastUsedAt,
-  }));
+  return rows.map((row) => {
+    const link = row.invitationId !== null && row.invitedUserId === null;
+    return {
+      id: row.id,
+      displayName: row.displayName,
+      email: row.email,
+      userId: row.userId,
+      role: row.role ?? "guest",
+      createdAt: row.createdAt,
+      hasActiveInvitation: link,
+      awaitingAnswer: row.invitationId !== null && row.invitedUserId !== null,
+      invitationPrefix: link ? row.invitationPrefix : null,
+      invitationCreatedAt: link ? row.invitationCreatedAt : null,
+      invitationExpiresAt: link ? row.invitationExpiresAt : null,
+      invitationLastUsedAt: link ? row.invitationLastUsedAt : null,
+    };
+  });
 }
 
 export async function addParticipant(
@@ -1042,6 +1077,10 @@ export async function removeParticipant(
     for (const invitation of invitations) {
       await revokeSessionsForInvitation(invitation.id, { db: tx });
     }
+    await retireSeatRequestNotifications(
+      tx,
+      invitations.map((invitation) => invitation.id),
+    );
 
     await tx
       .delete(groupMembers)
@@ -1228,6 +1267,11 @@ export async function createInvitation(
     for (const invitation of superseded) {
       await revokeSessionsForInvitation(invitation.id, { db: tx });
     }
+    // A request sent to an account goes the same way: the seat is a link now.
+    await retireSeatRequestNotifications(
+      tx,
+      superseded.map((invitation) => invitation.id),
+    );
 
     const token = generateToken();
     const expiresAt = input.expiresInDays
@@ -1297,6 +1341,10 @@ export async function revokeInvitation(
     for (const invitation of revoked) {
       await revokeSessionsForInvitation(invitation.id, { db: tx });
     }
+    await retireSeatRequestNotifications(
+      tx,
+      revoked.map((invitation) => invitation.id),
+    );
 
     if (revoked.length > 0) {
       // Whose link it was, by name as well as by id, so the feed can say
