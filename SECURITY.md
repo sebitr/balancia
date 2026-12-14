@@ -197,6 +197,26 @@ addresses never reaches:
   confirms addresses first, the checklist appears at the first sign-in on the
   browser holding the seats, never on another device. The list carries the
   reader's own seat names and no account id.
+- **An address finds a seat only once it is verified.** The same checklist
+  offers, unticked, a guest seat whose stored address equals the account's
+  address (trimmed, case-insensitive) when `users.email_verified_at` is set —
+  which a password account on an instance without SMTP never is, so there it
+  offers nothing. A seat with an account, a removed seat, a seat in an archived
+  group, the seat an ownerless group keeps for its creator, a group where the
+  account already has a place, and a group with two seats carrying the address
+  are never offered. Confirm posts group ids only; for each, verification, the
+  address and the seat are read again and locked in the transaction that links,
+  so a change since the list was drawn links nothing. The browser is sent
+  neither the seat id nor any account id.
+- **An owner can ask, never link.** "Link to an account" on a guest seat is
+  owner-only (`manageInvitations`) and sends a request to an account picked
+  from people the owner shares an open group with, by an opaque handle. The
+  account is never guessed from the seat's name or address. The request is
+  answered by id, from the asked account's own session, with that account in
+  the lookup; another account, a made-up id, and a request into a group where
+  the account already has another place are refused. The request shows no
+  balance before Accept. The seat's personal link and sessions stay live
+  until Accept, which retires them in the transaction that links.
 - Removing a group from a browser takes its session out of the cookie; it is
   not revoked, so the toast's Undo can put it back within a minute, and the
   link still opens the group anywhere.

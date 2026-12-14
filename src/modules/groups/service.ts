@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { getDb, type Database } from "@/lib/db/client";
 import {
   activityEvents,
@@ -736,6 +737,9 @@ export interface ParticipantSummary {
   readonly invitationLastUsedAt: Date | null;
 }
 
+/** The live request on a seat, joined beside its personal link. */
+const seatRequests = alias(guestInvitations, "seat_requests");
+
 export async function listParticipants(
   groupId: string,
   options: { db?: Database; includeRemoved?: boolean } = {},
@@ -751,7 +755,7 @@ export async function listParticipants(
       removedAt: participants.removedAt,
       role: groupMembers.role,
       invitationId: guestInvitations.id,
-      invitedUserId: guestInvitations.invitedUserId,
+      requestId: seatRequests.id,
       invitationPrefix: guestInvitations.tokenPrefix,
       invitationCreatedAt: guestInvitations.createdAt,
       invitationExpiresAt: guestInvitations.expiresAt,
@@ -765,11 +769,26 @@ export async function listParticipants(
         eq(groupMembers.groupId, groupId),
       ),
     )
+    /*
+     * A seat can have a live personal link and a live request at once — a
+     * guest an owner has asked an account to take (board D2) keeps their link
+     * until that account accepts — so the two are joined apart, one row each
+     * at most (`guest_invitations_active_*_unique`), and a seat stays a row.
+     */
     .leftJoin(
       guestInvitations,
       and(
         eq(guestInvitations.participantId, participants.id),
         isNull(guestInvitations.revokedAt),
+        isNull(guestInvitations.invitedUserId),
+      ),
+    )
+    .leftJoin(
+      seatRequests,
+      and(
+        eq(seatRequests.participantId, participants.id),
+        isNull(seatRequests.revokedAt),
+        isNotNull(seatRequests.invitedUserId),
       ),
     )
     .where(
@@ -783,7 +802,7 @@ export async function listParticipants(
     .orderBy(asc(participants.createdAt));
 
   return rows.map((row) => {
-    const link = row.invitationId !== null && row.invitedUserId === null;
+    const link = row.invitationId !== null;
     return {
       id: row.id,
       displayName: row.displayName,
@@ -792,7 +811,7 @@ export async function listParticipants(
       role: row.role ?? "guest",
       createdAt: row.createdAt,
       hasActiveInvitation: link,
-      awaitingAnswer: row.invitationId !== null && row.invitedUserId !== null,
+      awaitingAnswer: row.requestId !== null,
       invitationPrefix: link ? row.invitationPrefix : null,
       invitationCreatedAt: link ? row.invitationCreatedAt : null,
       invitationExpiresAt: link ? row.invitationExpiresAt : null,

@@ -267,6 +267,8 @@ export async function recordSeatRequestNotification(
     readonly invitedUserId: string;
     readonly inviterLabel: string;
     readonly seatName: string;
+    /** A guest seat already in the group (D2), not one made by picking. */
+    readonly existingSeat?: boolean;
   },
 ): Promise<string[]> {
   return recordNotifications(tx, {
@@ -280,6 +282,7 @@ export async function recordSeatRequestNotification(
       kind: "invitation",
       groupName: input.groupName,
       seatName: input.seatName,
+      ...(input.existingSeat ? { existingSeat: true } : {}),
     },
   });
 }

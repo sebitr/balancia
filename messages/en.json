@@ -1238,8 +1238,10 @@
       "convertedToExpense": {
         "full": "turned a repayment of {before} into “{description}” ({amount})",
         "plain": "turned a repayment into “{description}”"
-      }
-    }
+      },
+      "tookPlaceWithAccount": "took your place with your account"
+    },
+    "tookPlaceWithAccount": "took their place with their account"
   },
   "recurring": {
     "saved": {
@@ -2935,7 +2937,18 @@
       "footer": "{people, plural, one {# person} other {# people}}{unclaimed, plural, =0 {} one { · # person has no account yet} other { · # people have no account yet}}",
       "footerCurrencies": "Paid and share in {currency} · {others} on each person’s page"
     },
-    "invitedWaiting": "Invited · waiting for {name}"
+    "invitedWaiting": "Invited · waiting for {name}",
+    "linkToAccount": "Link to an account",
+    "linkBlurb": "If {name} has an account, ask them to take this place. {name} decides: nothing is linked until they accept.",
+    "linkWho": "Who is this?",
+    "linkAsk": "Ask {name} to link their account",
+    "linkAskNote": "They see {group} and who asked. Its expenses and balance only once they accept.",
+    "linkNobody": "Nobody you share a group with has an account to ask yet.",
+    "linkAsked": "{name} asked — waiting for their answer",
+    "linkPending": "Waiting for an answer. Nothing is linked until the account you asked accepts, and {name} keeps their link until then.",
+    "linkWithdraw": "Withdraw the request",
+    "linkWithdrawn": "Request withdrawn",
+    "linkFailed": "That request could not be sent."
   },
   "memberStats": {
     "badgeYou": "You",
@@ -3417,7 +3430,8 @@
     "seriesEndsBeforeNext": "This series would end before the next date it could add. Move its end later, or remove it.",
     "personNotKnown": "You can only pick somebody you are in a group with now.",
     "personAlreadyInGroup": "That person is already in this group, or has been asked.",
-    "requestGone": "That request is no longer waiting for an answer."
+    "requestGone": "That request is no longer waiting for an answer.",
+    "seatAlreadyAsked": "Somebody has already been asked to take this place."
   },
   "serverValidation": {
     "checkForm": "Check the form.",
@@ -3444,7 +3458,8 @@
     "importCompleted": "Import finished: {imported} added, {skipped} skipped, {failed} not imported",
     "reminderTitle": "{amount} from {group}",
     "invitationReceived": "{actor} added you to {group}",
-    "invitationDeclined": "{name} says the invitation to {group} wasn't for them"
+    "invitationDeclined": "{name} says the invitation to {group} wasn't for them",
+    "invitationAsksSeat": "{actor} asks if you are {name} in {group}"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -3510,7 +3525,8 @@
     "acceptedEntries": "{count, plural, =0 {Your place in it is yours now.} one {# expense was already under your name. It's yours now.} other {# expenses were already under your name. They're yours now.}}",
     "declined": "{actor} will be told it isn't you",
     "declinedBody": "Nothing in {group} was linked to your account.",
-    "requestFailed": "That request could not be answered. It may have been withdrawn."
+    "requestFailed": "That request could not be answered. It may have been withdrawn.",
+    "requestAsksSeat": "{actor} asks if you are {name} in {group}"
   },
   "notificationSettings": {
     "categoriesTitle": "Tell me about",
@@ -4709,7 +4725,11 @@
     "confirm": "{count, plural, =0 {Nothing ticked} one {Bring # group in} other {Bring # groups in}}",
     "notNow": "Not now",
     "broughtIn": "{count, plural, one {# group is in your account} other {# groups are in your account}}",
-    "broughtInBody": "{count, plural, one {Open it from any device where you sign in.} other {Open them from any device where you sign in.}}"
+    "broughtInBody": "{count, plural, one {Open it from any device where you sign in.} other {Open them from any device where you sign in.}}",
+    "foundTitle": "{count, plural, one {We found you in one other group} other {We found you in # other groups}}",
+    "foundIntro": "{count, plural, one {Someone added <address>{email}</address> to this group, under a name with no account. Tick it if it's you. Nothing moves until you confirm.} other {Someone added <address>{email}</address> to these groups, under a name with no account. Tick the ones that are you. Nothing moves until you confirm.}}",
+    "foundLegend": "Added with your address",
+    "foundUntickedStay": "A group you leave unticked keeps the name as it is."
   },
   "knownPeople": {
     "fromYourGroups": "From your groups",

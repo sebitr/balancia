@@ -15,7 +15,8 @@ import { listBringableSeats } from "@/modules/guests/bring";
  * `offerGuestSeats`); the onboarding flow shows the same checklist as one of
  * its own screens instead. Nothing is linked by arriving, and the page may be
  * opened as often as anybody likes: the checklist only ever lists the seats
- * this browser's cookie holds, and only Confirm links any of them.
+ * this browser's cookie holds and the places the account's verified address
+ * finds, and only Confirm links any of them.
  *
  * Outside the app's shell, as the invite and registration screens are: the
  * sidebar would offer a way round a question that takes one press to answer.
@@ -45,7 +46,11 @@ export default async function BringGroupsPage() {
       <main className="flex flex-1 flex-col px-4 py-5 md:px-8 md:py-14">
         <div className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col md:flex-none md:rounded-2xl md:bg-card md:p-8 md:ring-1 md:ring-border">
           <AreaMessages area="bringGroups">
-            <BringGroupsScreen seats={seats} accountName={user.name} />
+            <BringGroupsScreen
+              seats={seats}
+              accountName={user.name}
+              accountEmail={user.email}
+            />
           </AreaMessages>
         </div>
       </main>

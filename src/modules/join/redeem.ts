@@ -463,8 +463,26 @@ async function takeInvitation(
       participantId: invitation.participantId,
       userId,
     },
-    { db },
+    { db, via: invitation.invitedUserId !== null ? "request" : "join_link" },
   );
+
+  /*
+   * A request is for one place, and the answer to it is that place or
+   * nothing. An account that is in the group already, under another seat,
+   * would otherwise be told it accepted while the place it was asked about —
+   * a guest's, with history, on board D2 — stays nobody's. Two places for one
+   * person is a merge (`todo/next/merge-guest-on-invite.md`), not this; the
+   * inbox already stops offering such a request (`listSeatRequests`). The
+   * place itself, already theirs, is a second press landing where the first
+   * did, and stays the success it was.
+   */
+  if (
+    invitation.invitedUserId !== null &&
+    outcome.status === "already-member" &&
+    outcome.participantId !== invitation.participantId
+  ) {
+    throw new JoinLinkRefused("taken");
+  }
 
   void Promise.resolve(
     db

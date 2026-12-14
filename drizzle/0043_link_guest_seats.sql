@@ -1,0 +1,5 @@
+DROP INDEX "guest_invitations_active_participant_unique";--> statement-breakpoint
+ALTER TABLE "guest_invitations" ADD COLUMN "existing_seat" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+CREATE INDEX "participants_unlinked_email_idx" ON "participants" USING btree (lower(btrim("email"))) WHERE "participants"."user_id" IS NULL AND "participants"."removed_at" IS NULL AND "participants"."email" IS NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "guest_invitations_active_request_unique" ON "guest_invitations" USING btree ("participant_id") WHERE "guest_invitations"."revoked_at" IS NULL AND "guest_invitations"."invited_user_id" IS NOT NULL;--> statement-breakpoint
+CREATE UNIQUE INDEX "guest_invitations_active_participant_unique" ON "guest_invitations" USING btree ("participant_id") WHERE "guest_invitations"."revoked_at" IS NULL AND "guest_invitations"."invited_user_id" IS NULL;

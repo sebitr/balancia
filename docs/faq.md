@@ -69,6 +69,18 @@ Where the instance asks you to confirm your email address first, the list
 appears once you have confirmed it and signed in on the device that holds
 the groups.
 
+The same list also shows places somebody added your email address to, in a
+group where you have no account yet: "Added with your address", with the
+group, the name and where it stands. These start unticked, since it was
+somebody else who typed the address, and nothing moves until you tick one and
+confirm. They are offered only once your address is confirmed, which on a
+server without a mail server is never for an account made with a password, and
+never in a group you are already in. A group's owner can also ask your account
+to take a guest's place in their group; you see the group, who asked and the
+name, and the group's balance only after you press **Accept**. Nothing links a
+place to your account by itself: not a matching name, not a matching address,
+not the owner.
+
 ## Which split methods are supported?
 
 An expense or income entry can be divided:

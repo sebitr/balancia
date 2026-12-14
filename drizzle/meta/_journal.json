@@ -302,6 +302,13 @@
       "when": 1797250661467,
       "tag": "0042_known_person_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797257204760,
+      "tag": "0043_link_guest_seats",
+      "breakpoints": true
     }
   ]
 }

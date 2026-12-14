@@ -346,6 +346,17 @@ describe("somebody joining with an account", () => {
     );
   });
 
+  it("says an account took a place found by its address, or asked of it", () => {
+    for (const via of ["address", "request"]) {
+      expect(line(joined({ via, claimed: true }), reader(SAM))).toBe(
+        "took their place with their account",
+      );
+      expect(line(joined({ via }), reader(SAM, "fr"), "fr")).toBe(
+        "a pris sa place avec son compte",
+      );
+    }
+  });
+
   it("keeps the plain phrase for an event that never said how", () => {
     expect(line(joined(null), reader(SAM))).toBe("added someone to the group");
   });

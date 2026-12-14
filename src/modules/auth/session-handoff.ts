@@ -2,6 +2,7 @@ import "server-only";
 import { logger } from "@/lib/logger";
 import { joinFromLink } from "@/modules/join/signup-join";
 import { resolveGuestSessions } from "@/lib/security/guest-session";
+import { findSeatsByAddress } from "@/modules/guests/found-by-address";
 import {
   readGuestTokens,
   setGuestOffer,
@@ -39,17 +40,29 @@ import {
  * (§3 of `docs/design/people-across-groups.md`). That holds for a device with
  * one seat as much as for one with ten, so one seat gets the checklist too.
  *
+ * The same checklist also offers the guest places somebody added with this
+ * account's own address, once that address is verified (board D1,
+ * `modules/guests/found-by-address.ts`), so those raise the flag as well —
+ * on any browser, since what proves them is the account and not the device.
+ * This is the moment an account meets them: each sign-in, the confirmation
+ * link included, which is also the first moment a new address is verified.
+ * An account that answers "Not now" meets them again at its next sign-in.
+ *
  * Returns how many live seats were offered. Failures are logged and swallowed:
  * the authentication has already succeeded, and nobody should be left without
  * a session because the seats they hold could not be read.
  */
-export async function offerGuestSeats(): Promise<number> {
+export async function offerGuestSeats(userId: string): Promise<number> {
   try {
     const held = await resolveGuestSessions(await readGuestTokens());
     // The dead ones buy nobody anything; the live ones stay, unlinked.
     await writeGuestSessions(held);
-    if (held.length > 0) await setGuestOffer();
-    return held.length;
+    const found = await findSeatsByAddress(userId, {
+      except: held.map((session) => session.groupId),
+    });
+    const offered = held.length + found.length;
+    if (offered > 0) await setGuestOffer();
+    return offered;
   } catch (error) {
     logger.error({ err: error }, "Guest seats could not be offered");
     return 0;
@@ -78,7 +91,7 @@ export async function settleNewSession(
   },
 ): Promise<CodeAuthResult> {
   await setSessionCookie(session.token, session.expiresAt);
-  await offerGuestSeats();
+  await offerGuestSeats(userId);
 
   const joined = input.join
     ? await joinFromLink(userId, {

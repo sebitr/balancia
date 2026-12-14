@@ -619,7 +619,9 @@ function describeLinkEvent(
  * member" — then read as if they had brought somebody else in: "Ada added a
  * member", about Ada arriving. `via` says which way it was. Through the group
  * link it is the same join a guest's own line already tells; through their
- * personal link it is a guest who has just made an account of it.
+ * personal link it is a guest who has just made an account of it. Found by
+ * their verified address, or asked in the app and accepted, it is an account
+ * taking a place the group already kept for them.
  *
  * An event with neither keeps the plain phrase.
  */
@@ -631,6 +633,7 @@ function describeJoin(
   const via = entry.metadata?.via;
   if (via === "join_link") return t("joinedWithGroupLink");
   if (via === "guest_link") return t("claimedPersonalLink");
+  if (via === "address" || via === "request") return t("tookPlaceWithAccount");
   return null;
 }
 

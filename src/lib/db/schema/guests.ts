@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  boolean,
   index,
   integer,
   pgTable,
@@ -64,16 +65,39 @@ export const guestInvitations = pgTable(
      * lets the refusal be taken back while its toast is on screen.
      */
     declinedAt: timestamp("declined_at", { withTimezone: true }),
+    /**
+     * The request asks about a place that was already in the group — a guest
+     * seat an owner asked an account to take (board D2) — rather than one
+     * made by picking that account (C2). Only the words differ: "Ada asks if
+     * you are Ben in Flat" against "Ada added you to Flat". Accept takes it
+     * the same way, and the seat's history comes with it.
+     */
+    existingSeat: boolean("existing_seat").notNull().default(false),
   },
   (table) => [
     uniqueIndex("guest_invitations_token_hash_unique").on(table.tokenHash),
     // The reader's own pending requests, read by the notifications screen.
     index("guest_invitations_invited_user_idx").on(table.invitedUserId),
     index("guest_invitations_group_idx").on(table.groupId),
-    // At most one live invitation per participant; regenerating revokes the old one.
+    // At most one live personal link per participant; regenerating revokes
+    // the old one.
     uniqueIndex("guest_invitations_active_participant_unique")
       .on(table.participantId)
-      .where(sql`${table.revokedAt} IS NULL`),
+      .where(
+        sql`${table.revokedAt} IS NULL AND ${table.invitedUserId} IS NULL`,
+      ),
+    /*
+     * And at most one live request beside it. The two are counted apart
+     * because a request about a guest seat (board D2) must leave that seat's
+     * link working until the account it asks presses Accept: the guest is
+     * still the guest until then, and "Not me" would otherwise leave them
+     * locked out of a place nobody took.
+     */
+    uniqueIndex("guest_invitations_active_request_unique")
+      .on(table.participantId)
+      .where(
+        sql`${table.revokedAt} IS NULL AND ${table.invitedUserId} IS NOT NULL`,
+      ),
     index("guest_invitations_created_by_idx").on(table.createdByUserId),
   ],
 );

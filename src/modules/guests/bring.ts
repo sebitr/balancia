@@ -5,6 +5,7 @@ import {
   expensePayers,
   expenseShares,
   expenses,
+  groups as groupsTable,
   participants,
 } from "@/lib/db/schema";
 import { logger } from "@/lib/logger";
@@ -17,7 +18,14 @@ import {
   readGuestTokens,
   writeGuestSessions,
 } from "@/modules/auth/cookies";
+import { loadGroupOverview } from "@/modules/groups/overview";
+import { isGroupIcon, isGroupIconColor } from "@/modules/groups/icons";
 import { listDeviceGroups, type DeviceGroupView } from "./device";
+import {
+  findSeatsByAddress,
+  linkSeatsFoundByAddress,
+  type AddressSeat,
+} from "./found-by-address";
 import { claimGuestSessions, type SeatClaimOutcome } from "./service";
 
 /**
@@ -28,8 +36,14 @@ import { claimGuestSessions, type SeatClaimOutcome } from "./service";
  * Two halves, and nothing written by the first. `listBringableSeats` draws the
  * list — every seat the device holds, with what would move — and
  * `bringSeatsIntoAccount` links the ones the reader ticked, after re-reading
- * the cookie. Both read the seats from this browser's own guest cookie and
- * from nowhere else: holding the link is the proof of a seat (§3 rule 3).
+ * the cookie. Both read the seats from this browser's own guest cookie:
+ * holding the link is the proof of a seat (§3 rule 3).
+ *
+ * The one other proof the checklist accepts is the account's own verified
+ * address, written on a guest seat by whoever added it (board D1). Those rows
+ * come from `found-by-address.ts`, are marked as found that way rather than
+ * on this device, and are asked again from the address — never from anything
+ * the browser sends — when Confirm links them.
  */
 
 /**
@@ -40,7 +54,13 @@ import { claimGuestSessions, type SeatClaimOutcome } from "./service";
  * `alreadyAs` is the name the reader's *own account* already has in that
  * group, when it has one: such a seat cannot come in (two seats in one group
  * are never merged here), and the row says why, in the reader's own words.
- * No account id is in it, the reader's included.
+ * No account id is in it, the reader's included, and no seat id either: a
+ * row is named by its group, which is all a tick ever sends.
+ *
+ * `found` says why the row is there. `device`: this browser holds the seat's
+ * link. `address`: somebody added the reader's verified address to a seat
+ * with no account, in a group the device holds nothing for (D1). The two are
+ * never the same group, so a group id names one row.
  */
 export interface BringableSeat extends Pick<
   DeviceGroupView,
@@ -48,49 +68,132 @@ export interface BringableSeat extends Pick<
 > {
   readonly expenseCount: number;
   readonly alreadyAs: string | null;
+  readonly found: "device" | "address";
 }
 
 /**
  * Every seat this device holds, as the checklist shows it, in the device's
- * order. Reads only.
+ * order; then the places found by the account's verified address. Reads only.
  */
 export async function listBringableSeats(
   userId: string,
   options: { db?: Database } = {},
 ): Promise<BringableSeat[]> {
   const held = await resolveGuestSessions(await readGuestTokens(), options);
-  return describeSeats(userId, held, options);
+  const found = await findSeatsByAddress(userId, {
+    ...options,
+    // The device's own seat in a group is the one its link proves; another
+    // seat there carrying the address is not offered beside it.
+    except: held.map((session) => session.groupId),
+  });
+  return describeSeats(userId, held, found, options);
+}
+
+/**
+ * Whether there is anything for the checklist to show this account on this
+ * browser: a seat the device holds, or one its verified address finds.
+ */
+export async function hasBringableSeats(
+  userId: string,
+  options: { db?: Database } = {},
+): Promise<boolean> {
+  const held = await resolveGuestSessions(await readGuestTokens(), options);
+  if (held.length > 0) return true;
+  return (await findSeatsByAddress(userId, options)).length > 0;
+}
+
+/** The place's group and balance, as `listDeviceGroups` draws a held seat. */
+async function describeAddressSeats(
+  found: readonly AddressSeat[],
+  db: Database,
+): Promise<DeviceGroupView[]> {
+  if (found.length === 0) return [];
+  const rows = await db
+    .select({
+      id: groupsTable.id,
+      name: groupsTable.name,
+      currencyMode: groupsTable.currencyMode,
+      baseCurrency: groupsTable.baseCurrency,
+      timezone: groupsTable.timezone,
+      archivedAt: groupsTable.archivedAt,
+      icon: groupsTable.icon,
+      iconColor: groupsTable.iconColor,
+    })
+    .from(groupsTable)
+    .where(
+      inArray(
+        groupsTable.id,
+        found.map((seat) => seat.groupId),
+      ),
+    );
+  const byId = new Map(rows.map((row) => [row.id, row]));
+
+  const views = await Promise.all(
+    found.map(async (seat) => {
+      const group = byId.get(seat.groupId);
+      if (!group) return null;
+      const { icon, iconColor, ...rest } = group;
+      // Read as that seat, for that seat's own position: the figures the
+      // account would see on the group's screen once the place is theirs.
+      const overview = await loadGroupOverview(
+        { groupId: group.id, group: rest, participantId: seat.participantId },
+        { db },
+      );
+      return {
+        groupId: group.id,
+        name: group.name,
+        icon: isGroupIcon(icon) ? icon : null,
+        iconColor: isGroupIconColor(iconColor) ? iconColor : null,
+        seatName: seat.displayName,
+        participantCount: overview.participantCount,
+        positions: overview.positions
+          .filter((position) => position.amount !== 0n)
+          .map((position) => ({
+            currency: position.currency,
+            minorUnits: position.amount.toString(),
+          })),
+      } satisfies DeviceGroupView;
+    }),
+  );
+  return views.filter((view) => view !== null);
 }
 
 async function describeSeats(
   userId: string,
   held: readonly HeldGuestSessionContext[],
+  found: readonly AddressSeat[],
   options: { db?: Database },
 ): Promise<BringableSeat[]> {
-  if (held.length === 0) return [];
+  if (held.length === 0 && found.length === 0) return [];
   const db = options.db ?? getDb();
   const groupIds = held.map((session) => session.groupId);
-  const seatIds = held.map((session) => session.context.participantId);
+  const seatIds = [
+    ...held.map((session) => session.context.participantId),
+    ...found.map((seat) => seat.participantId),
+  ];
 
-  const [groups, ownSeats, counts] = await Promise.all([
+  const [groups, addressGroups, ownSeats, counts] = await Promise.all([
     listDeviceGroups(held, { db }),
+    describeAddressSeats(found, db),
     /*
      * The same question `claimGuestSessions` asks before it links anything —
      * a participant row in that group with this account on it, removed or
      * not — so the row is disabled exactly when Confirm would be a conflict.
      */
-    db
-      .select({
-        groupId: participants.groupId,
-        displayName: participants.displayName,
-      })
-      .from(participants)
-      .where(
-        and(
-          inArray(participants.groupId, groupIds),
-          eq(participants.userId, userId),
-        ),
-      ),
+    groupIds.length === 0
+      ? Promise.resolve([])
+      : db
+          .select({
+            groupId: participants.groupId,
+            displayName: participants.displayName,
+          })
+          .from(participants)
+          .where(
+            and(
+              inArray(participants.groupId, groupIds),
+              eq(participants.userId, userId),
+            ),
+          ),
     db
       .select({
         participantId: participants.id,
@@ -115,20 +218,31 @@ async function describeSeats(
     ownSeats.map((row) => [row.groupId, row.displayName]),
   );
   const countOf = new Map(counts.map((row) => [row.participantId, row.total]));
-  const seatOf = new Map(
-    held.map((session) => [session.groupId, session.context.participantId]),
-  );
+  const seatOf = new Map([
+    ...held.map(
+      (session) => [session.groupId, session.context.participantId] as const,
+    ),
+    ...found.map((seat) => [seat.groupId, seat.participantId] as const),
+  ]);
 
-  return groups.map((group) => ({
-    groupId: group.groupId,
-    name: group.name,
-    icon: group.icon,
-    iconColor: group.iconColor,
-    seatName: group.seatName,
-    positions: group.positions,
-    expenseCount: countOf.get(seatOf.get(group.groupId) ?? "") ?? 0,
-    alreadyAs: alreadyAs.get(group.groupId) ?? null,
-  }));
+  const row =
+    (found: BringableSeat["found"]) =>
+    (group: DeviceGroupView): BringableSeat => ({
+      groupId: group.groupId,
+      name: group.name,
+      icon: group.icon,
+      iconColor: group.iconColor,
+      seatName: group.seatName,
+      positions: group.positions,
+      expenseCount: countOf.get(seatOf.get(group.groupId) ?? "") ?? 0,
+      // A place found by address is never offered where the account already
+      // is, so only the device's rows can be held shut.
+      alreadyAs:
+        found === "device" ? (alreadyAs.get(group.groupId) ?? null) : null,
+      found,
+    });
+
+  return [...groups.map(row("device")), ...addressGroups.map(row("address"))];
 }
 
 /**
@@ -136,7 +250,10 @@ async function describeSeats(
  *
  * The group ids are the reader's ticks and nothing more. The seats are the
  * ones this browser's cookie holds, resolved again now (`claimGuestSessions`),
- * so an id the device holds no live session for claims nothing. Afterwards
+ * so an id the device holds no live session for claims nothing — except the
+ * account's verified address finds a place in that group, which is then
+ * linked on that evidence instead, asked again now
+ * (`linkSeatsFoundByAddress`). A tick naming neither links nothing. Afterwards
  * the cookie keeps exactly the seats still worth holding: a claimed seat's
  * session is retired with its link and a dead one opens nothing, so both
  * leave; an unticked seat stays, and so does one that met a conflict, so that
@@ -147,7 +264,19 @@ export async function bringSeatsIntoAccount(
   groupIds: readonly string[],
 ): Promise<SeatClaimOutcome[]> {
   const tokens = await readGuestTokens();
-  const outcomes = await claimGuestSessions(userId, tokens, groupIds);
+  const onDevice = await claimGuestSessions(userId, tokens, groupIds);
+  const notHeld = onDevice
+    .filter((outcome) => outcome.status === "gone")
+    .map((outcome) => outcome.groupId);
+  const byAddress = new Map(
+    (await linkSeatsFoundByAddress(userId, notHeld)).map((outcome) => [
+      outcome.groupId,
+      outcome,
+    ]),
+  );
+  const outcomes = onDevice.map(
+    (outcome) => byAddress.get(outcome.groupId) ?? outcome,
+  );
   await writeGuestSessions(await resolveGuestSessions(tokens));
   await clearGuestOffer();
   const claimed = outcomes.filter((outcome) => outcome.status === "claimed");

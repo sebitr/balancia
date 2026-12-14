@@ -31,27 +31,41 @@ import type { SeatClaimOutcome } from "@/modules/guests/service";
  * group are never merged here), so its row is disabled and says why, and that
  * its guest place stays on this device (§8, question 4).
  *
+ * Below the device's seats come the places found by the account's verified
+ * address (board D1), under their own heading, so the reader can tell what
+ * this browser proves from what somebody else typed. Those start unticked:
+ * a link held on this device is the guest's own, but an address is only what
+ * whoever added the seat wrote, and "Tick the ones that are you" is the
+ * reader's call to make. They keep their balances, which the request an
+ * owner sends (D3) does not show, because this offer only ever reaches the
+ * verified owner of that address.
+ *
  * The same component is the standalone page `/bring-groups` and a screen of
  * the onboarding flow; each says where to go next through `onDone`.
  */
 export function BringGroups({
   seats,
   accountName,
+  accountEmail,
   onDone,
   onNotNow,
 }: {
   seats: readonly BringableSeat[];
   accountName: string;
+  /** The reader's own address, which the rows found by it name. */
+  accountEmail: string;
   /** Called after Confirm, with one outcome per ticked seat. */
   onDone: (outcomes: readonly SeatClaimOutcome[]) => void;
   /** Called after "Not now": every seat stays on this device. */
   onNotNow: () => void;
 }) {
   const t = useTranslations("bringGroups");
+  const onDevice = seats.filter((seat) => seat.found === "device");
+  const byAddress = seats.filter((seat) => seat.found === "address");
   const [ticked, setTicked] = useState<ReadonlySet<string>>(
     () =>
       new Set(
-        seats.filter((seat) => !seat.alreadyAs).map((seat) => seat.groupId),
+        onDevice.filter((seat) => !seat.alreadyAs).map((seat) => seat.groupId),
       ),
   );
   const [busy, setBusy] = useState<"confirm" | "later" | null>(null);
@@ -65,7 +79,7 @@ export function BringGroups({
     });
 
   // In the device's order, whatever order the ticks went in.
-  const chosen = seats
+  const chosen = [...onDevice, ...byAddress]
     .filter((seat) => !seat.alreadyAs && ticked.has(seat.groupId))
     .map((seat) => seat.groupId);
 
@@ -89,15 +103,49 @@ export function BringGroups({
     onNotNow();
   };
 
+  const rows = (list: readonly BringableSeat[]) => (
+    <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+      {list.map((seat) => (
+        <SeatRow
+          key={seat.groupId}
+          seat={seat}
+          checked={!seat.alreadyAs && ticked.has(seat.groupId)}
+          disabled={busy !== null}
+          onCheckedChange={(on) => toggle(seat.groupId, on)}
+        />
+      ))}
+    </ul>
+  );
+
+  // Who added the address is not said: the seat's history is the group's,
+  // and the reader is told only what is about them.
+  const foundIntro = (
+    <p className="text-sm text-pretty text-muted-foreground">
+      {t.rich("foundIntro", {
+        count: byAddress.length,
+        email: accountEmail,
+        address: (chunks) => (
+          <span className="font-medium text-foreground">{chunks}</span>
+        ),
+      })}
+    </p>
+  );
+
   return (
     <div className="flex flex-1 flex-col gap-5">
       <div className="flex flex-col gap-2">
         <h1 className="font-heading text-2xl font-semibold tracking-tight">
-          {t("title")}
+          {onDevice.length > 0
+            ? t("title")
+            : t("foundTitle", { count: byAddress.length })}
         </h1>
-        <p className="text-sm text-pretty text-muted-foreground">
-          {t("intro", { count: seats.length })}
-        </p>
+        {onDevice.length > 0 ? (
+          <p className="text-sm text-pretty text-muted-foreground">
+            {t("intro", { count: onDevice.length })}
+          </p>
+        ) : (
+          foundIntro
+        )}
         <p className="text-xs text-muted-foreground">
           {t.rich("signedInAs", {
             name: () => (
@@ -107,24 +155,28 @@ export function BringGroups({
         </p>
       </div>
 
-      <fieldset className="flex flex-col gap-2">
-        <legend className="mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase">
-          {t("legend")}
-        </legend>
-        <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-          {seats.map((seat) => (
-            <SeatRow
-              key={seat.groupId}
-              seat={seat}
-              checked={!seat.alreadyAs && ticked.has(seat.groupId)}
-              disabled={busy !== null}
-              onCheckedChange={(on) => toggle(seat.groupId, on)}
-            />
-          ))}
-        </ul>
-      </fieldset>
+      {onDevice.length > 0 && (
+        <>
+          <fieldset className="flex flex-col gap-2">
+            <legend className={LEGEND}>{t("legend")}</legend>
+            {rows(onDevice)}
+          </fieldset>
+          <p className="text-xs text-muted-foreground">{t("untickedStay")}</p>
+        </>
+      )}
 
-      <p className="text-xs text-muted-foreground">{t("untickedStay")}</p>
+      {byAddress.length > 0 && (
+        <>
+          {onDevice.length > 0 && foundIntro}
+          <fieldset className="flex flex-col gap-2">
+            <legend className={LEGEND}>{t("foundLegend")}</legend>
+            {rows(byAddress)}
+          </fieldset>
+          <p className="text-xs text-muted-foreground">
+            {t("foundUntickedStay")}
+          </p>
+        </>
+      )}
 
       <div className="mt-auto flex flex-col gap-2.5 md:flex-row-reverse md:justify-end">
         <Button
@@ -149,6 +201,9 @@ export function BringGroups({
     </div>
   );
 }
+
+const LEGEND =
+  "mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase";
 
 function SeatRow({
   seat,

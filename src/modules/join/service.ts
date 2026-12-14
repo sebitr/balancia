@@ -155,7 +155,7 @@ export async function loadJoinSummary(
  * A predicate on `participants`, for the three places that decide what a
  * link may claim: the list, the account claim and the guest join.
  */
-function reservedForCreator() {
+export function reservedForCreator() {
   return sql`EXISTS (
     SELECT 1 FROM ${groups}
     WHERE ${groups.id} = ${participants.groupId}
@@ -303,6 +303,10 @@ export type JoinOutcome =
  *
  * Whatever personal link the seat had is retired with the claim, exactly as
  * the guest-cookie claim retires it (`claimGuestSession`).
+ *
+ * `via` is only what the activity line says about it: a name taken on the
+ * group link (the default), or a place an account took without one — found
+ * by its verified address, or asked of it in the app and accepted.
  */
 export async function claimMember(
   input: {
@@ -310,7 +314,11 @@ export async function claimMember(
     readonly participantId: string;
     readonly userId: string;
   },
-  options: { db?: Database; now?: Date } = {},
+  options: {
+    db?: Database;
+    now?: Date;
+    via?: "join_link" | "address" | "request";
+  } = {},
 ): Promise<JoinOutcome> {
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
@@ -383,7 +391,7 @@ export async function claimMember(
       actorUserId: userId,
       actorParticipantId: participantId,
       actorLabel: linked[0].displayName,
-      metadata: { via: "join_link", claimed: true },
+      metadata: { via: options.via ?? "join_link", claimed: true },
     });
 
     logger.info({ groupId, participantId }, "Join link claimed a member");

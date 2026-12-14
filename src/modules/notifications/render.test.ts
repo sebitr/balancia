@@ -605,6 +605,26 @@ describe("a request for a seat, and the answer to one", () => {
     expect(rendered.url).toBe("/notifications");
   });
 
+  it("asks about a place already in the group by its name, still without a figure", () => {
+    const entry: NotificationEntry = {
+      ...request("invitation.received"),
+      payload: {
+        kind: "invitation",
+        groupName: "Flat",
+        seatName: "Ben",
+        existingSeat: true,
+      },
+    };
+
+    const english = renderNotification(entry, translate, "en");
+    const french = renderNotification(entry, translateIn(fr), "fr");
+
+    expect(english.body).toBe("Ada asks if you are Ben in Flat");
+    expect(french.body).toBe("Ada te demande si tu es Ben dans Flat");
+    expect(english.amount).toBeNull();
+    expect(english.url).toBe("/notifications");
+  });
+
   it("tells the inviter, in French too, and opens the group's people", () => {
     const english = renderNotification(
       request("invitation.declined"),

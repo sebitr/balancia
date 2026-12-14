@@ -133,6 +133,19 @@ account to ask, and sends that account the C3 request. The app never guesses
 the account from the seat's name (§6), and never links outright. D3 what the requested person
 sees, the same preview as B1.
 
+Built as drawn, with the choices the boards left open. D1's rows sit in the
+B1 checklist under their own heading, "Added with your address", and start
+**unticked**: a link the device holds is the guest's own proof, an address is
+only what somebody typed. They are offered at every sign-in, the
+confirmation link included, and not again on Home once answered; an address
+that is not verified finds nothing, which on an instance without SMTP is
+every password account. A group where the device holds a seat, where the
+account already has a place, or where two seats carry the address offers no
+row. D2 is the open row's "Link to an account", owners only (§9), a radio
+list then a button that names who is asked; its footnote says the balance
+comes after Accept, not before as the board's line has it (§8, answer 7).
+The seat's personal link stays live until Accept.
+
 **E. Optional, later: one person across groups.**
 E1 a person page reached from a face: one row per shared group, the balance in
 each currency, never a total across currencies, each row opening that group's

@@ -127,6 +127,7 @@ export default async function NotificationsPage() {
             id: request.id,
             groupName: request.groupName,
             seatName: request.seatName,
+            existingSeat: request.existingSeat,
             inviter: request.inviterName ?? t("someone"),
             inviterHue: request.inviterHue,
             createdAt: request.createdAt.toISOString(),

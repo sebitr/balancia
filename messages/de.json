@@ -1309,8 +1309,10 @@
       "convertedToExpense": {
         "full": "hast eine Rückzahlung über {before} in die Ausgabe „{description}“ ({amount}) umgewandelt",
         "plain": "hast eine Rückzahlung in die Ausgabe „{description}“ umgewandelt"
-      }
-    }
+      },
+      "tookPlaceWithAccount": "hast deinen Platz mit deinem Konto übernommen"
+    },
+    "tookPlaceWithAccount": "hat den Platz mit dem eigenen Konto übernommen"
   },
   "recurring": {
     "setUpTitle": "",
@@ -2524,7 +2526,18 @@
       "footer": "{people, plural, one {# Person} other {# Personen}}{unclaimed, plural, =0 {} one { · # Person hat noch kein Konto} other { · # Personen haben noch kein Konto}}",
       "footerCurrencies": "Bezahlt und Anteil in {currency} · {others} auf jeder Personenseite"
     },
-    "invitedWaiting": "Eingeladen · wartet auf {name}"
+    "invitedWaiting": "Eingeladen · wartet auf {name}",
+    "linkToAccount": "Mit einem Konto verknüpfen",
+    "linkBlurb": "Wenn {name} ein Konto hat, bitte darum, diesen Platz zu übernehmen. {name} entscheidet: Nichts wird verknüpft, bevor angenommen wird.",
+    "linkWho": "Wer ist das?",
+    "linkAsk": "{name} bitten, das Konto zu verknüpfen",
+    "linkAskNote": "Die Person sieht {group} und wer fragt. Ausgaben und Saldo erst, wenn sie annimmt.",
+    "linkNobody": "Noch niemand aus deinen Gruppen hat ein Konto, das du fragen könntest.",
+    "linkAsked": "{name} gefragt – wartet auf Antwort",
+    "linkPending": "Wartet auf Antwort. Nichts wird verknüpft, bevor das gefragte Konto annimmt, und {name} behält den Link bis dahin.",
+    "linkWithdraw": "Anfrage zurückziehen",
+    "linkWithdrawn": "Anfrage zurückgezogen",
+    "linkFailed": "Diese Anfrage konnte nicht gesendet werden."
   },
   "memberStats": {
     "badgeYou": "Du",
@@ -3026,7 +3039,8 @@
     "seriesEndsBeforeNext": "Diese Serie würde vor dem nächsten möglichen Eintrag enden. Lege ein späteres Enddatum fest oder entferne es.",
     "personNotKnown": "Du kannst nur jemanden auswählen, mit dem du gerade in einer Gruppe bist.",
     "personAlreadyInGroup": "Diese Person ist schon in dieser Gruppe oder wurde bereits gefragt.",
-    "requestGone": "Diese Anfrage wartet nicht mehr auf eine Antwort."
+    "requestGone": "Diese Anfrage wartet nicht mehr auf eine Antwort.",
+    "seatAlreadyAsked": "Jemand wurde bereits gebeten, diesen Platz zu übernehmen."
   },
   "serverValidation": {
     "checkForm": "Überprüfe das Formular.",
@@ -3055,7 +3069,8 @@
     "settlementDeletedIncoming": "{actor} hat eine Rückzahlung an dich entfernt",
     "settlementDeletedOutgoing": "{actor} hat deine Rückzahlung an {counterpart} entfernt",
     "invitationReceived": "{actor} hat dich zu {group} hinzugefügt",
-    "invitationDeclined": "{name} sagt, die Einladung zu {group} war nicht für sie"
+    "invitationDeclined": "{name} sagt, die Einladung zu {group} war nicht für sie",
+    "invitationAsksSeat": "{actor} fragt, ob du {name} in {group} bist"
   },
   "notificationsPage": {
     "metaTitle": "Benachrichtigungen",
@@ -3126,7 +3141,8 @@
     "acceptedEntries": "{count, plural, =0 {Dein Platz gehört jetzt dir.} one {# Ausgabe stand schon unter deinem Namen. Sie gehört jetzt dir.} other {# Ausgaben standen schon unter deinem Namen. Sie gehören jetzt dir.}}",
     "declined": "{actor} erfährt, dass du es nicht bist",
     "declinedBody": "In {group} wurde nichts mit deinem Konto verknüpft.",
-    "requestFailed": "Diese Anfrage konnte nicht beantwortet werden. Vielleicht wurde sie zurückgezogen."
+    "requestFailed": "Diese Anfrage konnte nicht beantwortet werden. Vielleicht wurde sie zurückgezogen.",
+    "requestAsksSeat": "{actor} fragt, ob du {name} in {group} bist"
   },
   "notificationSettings": {
     "categoriesTitle": "Benachrichtigungen zu",
@@ -5049,7 +5065,11 @@
     "confirm": "{count, plural, =0 {Nichts ausgewählt} one {Gruppe übernehmen} other {# Gruppen übernehmen}}",
     "notNow": "Später",
     "broughtIn": "{count, plural, one {# Gruppe ist in deinem Konto} other {# Gruppen sind in deinem Konto}}",
-    "broughtInBody": "{count, plural, one {Öffne sie auf jedem Gerät, auf dem du dich anmeldest.} other {Öffne sie auf jedem Gerät, auf dem du dich anmeldest.}}"
+    "broughtInBody": "{count, plural, one {Öffne sie auf jedem Gerät, auf dem du dich anmeldest.} other {Öffne sie auf jedem Gerät, auf dem du dich anmeldest.}}",
+    "foundTitle": "{count, plural, one {Wir haben dich in einer weiteren Gruppe gefunden} other {Wir haben dich in # weiteren Gruppen gefunden}}",
+    "foundIntro": "{count, plural, one {Jemand hat <address>{email}</address> zu dieser Gruppe hinzugefügt, unter einem Namen ohne Konto. Setz ein Häkchen, wenn du das bist. Nichts ändert sich, bevor du bestätigst.} other {Jemand hat <address>{email}</address> zu diesen Gruppen hinzugefügt, unter einem Namen ohne Konto. Setz ein Häkchen bei denen, die du bist. Nichts ändert sich, bevor du bestätigst.}}",
+    "foundLegend": "Mit deiner Adresse hinzugefügt",
+    "foundUntickedStay": "Eine Gruppe ohne Häkchen behält den Namen, wie er ist."
   },
   "knownPeople": {
     "fromYourGroups": "Aus deinen Gruppen",

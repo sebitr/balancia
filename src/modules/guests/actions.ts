@@ -106,7 +106,11 @@ const tickedSchema = z.array(z.uuid()).max(MAX_GUEST_SESSIONS);
  * account it is before anything moves.
  */
 export async function loadBringableSeatsAction(): Promise<
-  ActionResult<{ accountName: string; seats: BringableSeat[] }>
+  ActionResult<{
+    accountName: string;
+    accountEmail: string;
+    seats: BringableSeat[];
+  }>
 > {
   const user = await getCurrentUser();
   if (!user) {
@@ -115,6 +119,8 @@ export async function loadBringableSeatsAction(): Promise<
   }
   return runAction("guests.listBringable", async () => ({
     accountName: user.name,
+    // The reader's own: the rows found by it say which address they found.
+    accountEmail: user.email,
     seats: await listBringableSeats(user.userId),
   }));
 }
@@ -124,7 +130,8 @@ export async function loadBringableSeatsAction(): Promise<
  *
  * Nothing is linked before this, and nothing here but what was ticked; see
  * `bringSeatsIntoAccount` for why a posted id can never reach a seat this
- * browser does not hold.
+ * browser does not hold, or one the account's verified address does not
+ * find at the moment of Confirm.
  */
 export async function bringGroupsIntoAccountAction(
   groupIds: unknown,

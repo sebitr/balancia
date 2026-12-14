@@ -143,6 +143,12 @@ export interface InvitationPayload extends BasePayload {
   readonly kind: "invitation";
   /** The seat's name in that group. */
   readonly seatName: string;
+  /**
+   * The seat was already in the group, a guest place an owner asked this
+   * account to take (board D3): "Ada asks if you are Ben in Flat" rather
+   * than "Ada added you to Flat". Still no money, for the same reason.
+   */
+  readonly existingSeat?: boolean;
 }
 
 /** The invited account said "Not me". Told to whoever sent the request. */
