@@ -4,6 +4,7 @@ import { z } from "zod";
 import { decodeCursor } from "@/lib/db/keyset";
 import type { Principal } from "@/modules/agent-access/principal";
 import { isoDateSchema } from "@/modules/expenses/schemas";
+import { listAttachmentsForExpense } from "@/modules/attachments/service";
 import { getExpense } from "@/modules/expenses/service";
 import { loadTransactionPage } from "@/modules/expenses/transactions";
 import { parseTransactionFilter } from "@/modules/expenses/transaction-filter";
@@ -366,7 +367,10 @@ export function registerReadTools(server: McpServer, principal: Principal) {
     ({ group, expenseId }) =>
       runTool("balancia_get_expense", principal, async (actor) => {
         const access = await resolveGroup(actor, group);
-        const expense = await getExpense(access.groupId, expenseId);
+        const [expense, files] = await Promise.all([
+          getExpense(access.groupId, expenseId),
+          listAttachmentsForExpense(access.groupId, expenseId),
+        ]);
         if (!expense) {
           throw new ToolFailure(
             "No such expense in this group. It may have been deleted; look in the transaction list.",
@@ -403,6 +407,7 @@ export function registerReadTools(server: McpServer, principal: Principal) {
             owes: money(share.amount),
           })),
           receipts: expense.attachmentCount,
+          receiptFiles: files.map(receiptFile),
           recurring: expense.recurringExpenseId !== null,
         };
       }),
@@ -433,5 +438,24 @@ function describePosition(position: GroupPosition) {
     yourRole: group.role,
     baseCurrency: group.baseCurrency,
     lastActivity: group.lastActivityAt.toISOString(),
+  };
+}
+
+/**
+ * What is attached to an expense, as an assistant may know it: what the file
+ * was called, what kind it is and how big. Never its bytes, and never an
+ * address that serves them — a receipt is somebody's card slip or a photo of
+ * their table, and a link handed to software the account holder does not run
+ * is a link that can be passed on. The name is the uploader's, so it is cut.
+ */
+function receiptFile(file: {
+  fileName: string;
+  contentType: string;
+  byteSize: bigint;
+}) {
+  return {
+    fileName: shown(file.fileName),
+    type: file.contentType,
+    bytes: Number(file.byteSize),
   };
 }

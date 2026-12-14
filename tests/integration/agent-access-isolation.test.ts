@@ -1000,7 +1000,7 @@ describe("what every tool answers", () => {
     const declared = new Map(
       (message.result?.tools ?? []).map((t) => [t.name, t.outputSchema]),
     );
-    expect(declared.size).toBe(9);
+    expect(declared.size).toBe(13);
 
     const dinner = await tool(w.adaToken, "balancia_add_expense", {
       group: w.lisbon.groupId,
@@ -1081,9 +1081,29 @@ describe("what every tool answers", () => {
         group: w.lisbon.groupId,
       }),
       await tool(w.adaToken, "balancia_get_group", { group: w.lisbon.groupId }),
+      await tool(w.adaToken, "balancia_search_transactions", {}),
+      await tool(w.adaToken, "balancia_search_transactions", { limit: 1 }),
+      await tool(w.adaToken, "balancia_list_recurring", {
+        group: w.lisbon.groupId,
+      }),
+    );
+    // Somebody with an account to stand with, and a balance in each currency.
+    await joinAs(w.lisbon.groupId, w.eve);
+    await tool(w.adaToken, "balancia_add_expense", {
+      group: w.lisbon.groupId,
+      description: "Museum",
+      amount: "40",
+      currency: "EUR",
+      splitBetween: ["me", "Eve"],
+    });
+    answers.push(
+      await tool(w.adaToken, "balancia_balance_with", { person: "Eve" }),
+      await tool(w.adaToken, "balancia_settle_up", {
+        group: w.lisbon.groupId,
+      }),
     );
 
-    expect(new Set(answers.map((answer) => answer.name)).size).toBe(9);
+    expect(new Set(answers.map((answer) => answer.name)).size).toBe(13);
     for (const answer of answers) {
       expect(answer.failed, answer.text).toBe(false);
       // Checked against the JSON Schema the client was shown, not against

@@ -103,6 +103,14 @@ export interface TransactionPage {
   readonly rows: readonly RowView[];
   /** Feed back to read the next page; null when the list has ended. */
   readonly cursor: string | null;
+  /**
+   * Each row's own cursor, in the order of `rows` — only when the query asked
+   * for them (`withKeys`). For a caller that merges the pages of several
+   * groups into one list and has to resume after any row of it, not only
+   * after the last of one group's: the assistant's search across groups.
+   * Left out otherwise, so the screen and the endpoint answer as they did.
+   */
+  readonly keys?: readonly string[];
 }
 
 interface Keyed {
@@ -123,6 +131,8 @@ export interface TransactionQuery {
   readonly dateText?: (date: string) => string;
   /** Today in the group's timezone, which `This month` counts from. */
   readonly today?: string;
+  /** Also hand back each row's cursor: see `TransactionPage.keys`. */
+  readonly withKeys?: boolean;
   readonly db?: Database;
 }
 
@@ -364,6 +374,9 @@ export async function loadTransactionPage(
   return {
     rows: taken.map((entry) => entry.row),
     cursor: more && last ? encodeCursor(last.key) : null,
+    ...(options.withKeys
+      ? { keys: taken.map((entry) => encodeCursor(entry.key)) }
+      : {}),
   };
 }
 

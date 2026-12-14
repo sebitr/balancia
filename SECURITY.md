@@ -280,7 +280,20 @@ and the sign-in is built to the current MCP and OAuth security guidance.
 - **It acts as the person and cannot exceed them.** Every tool call goes through
   the same `authorizeGroup` and permission checks as the web app. A pinned
   connection answers another group exactly as it answers one that does not
-  exist.
+  exist. The tools that look across groups — the search, where the account
+  stands with a person, and completing a group's name in a prompt — list the
+  groups for the pinned one alone and filter to it again, and the search also
+  authorizes each group it reads.
+- **A person across groups is matched by account, never by name.** Where the
+  account stands with somebody is read from the seats held by that person's
+  account (`participants.userId`); the words an assistant passes only find which
+  seat is meant, and a name that fits seats of two accounts, or an account and a
+  guest, is refused with every candidate. Guests without an account are left
+  out, since nothing says two of their seats are one person. No account id or
+  email is returned.
+- **Receipts are described, never handed over.** An expense lists its receipts'
+  file names (cut like any member-typed text), types and sizes, never their
+  contents, storage keys or an address that opens them.
 - **It can never** change the account, add or remove people, create invitations
   or join links, export or delete a group, or read anybody's payout details or
   email address — the API-key allowlist in `src/modules/api-tokens/scope.ts`,
@@ -341,11 +354,17 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   pool of its own, so a burst of writes cannot exhaust the connections the
   writes need. A connection may make a hundred changes an hour,
   because each one tells the other members of a group; write tools are
-  annotated so clients can ask first.
+  annotated so clients can ask first. Settling a group up records the group's
+  own plan — who pays whom and how much are computed by the server, never taken
+  from the assistant — in one transaction, after reading the plan again under a
+  lock on the group and currency and refusing if it moved. It counts as one
+  change: once written there is nothing left to settle, so it cannot be repeated
+  into a flood, and its size is bounded by the group.
 - **The person confirms each change, where the client can ask.** On the
   2026-07-28 revision, a client that declares form elicitation is answered
-  `input_required` before an expense is added or changed, a repayment recorded or
-  an entry deleted, with a question the server builds from what it resolved —
+  `input_required` before an expense is added or changed, a repayment recorded,
+  a group settled up (one question listing every repayment) or an entry
+  deleted, with a question the server builds from what it resolved —
   group, amount and currency, payers, sharers, date, and every member-typed name
   or note in quotation marks. Only a call that carries the person's accept and a
   `requestState` for that exact change writes. The state is HMAC-sealed under a

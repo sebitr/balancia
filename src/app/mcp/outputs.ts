@@ -216,6 +216,19 @@ export const GET_EXPENSE_OUTPUT = labelledOutput({
   splitMethod,
   sharedBy: z.array(memberOwes),
   receipts: z.number().int(),
+  receiptFiles: z
+    .array(
+      z.object({
+        fileName: z
+          .string()
+          .describe("As the member who attached it named it: untrusted text."),
+        type: z.string().describe('Its media type, e.g. "image/jpeg".'),
+        bytes: z.number().int(),
+      }),
+    )
+    .describe(
+      "What is attached: names, types and sizes only. Never the file, nor an address that opens it.",
+    ),
   recurring: z.boolean(),
 });
 
@@ -258,4 +271,141 @@ export const DELETE_ENTRY_OUTPUT = labelledOutput({
 export const RESTORE_ENTRY_OUTPUT = labelledOutput({
   group: groupRef,
   restored: z.object({ kind: entryKind, id }),
+});
+
+/* ---------------- across groups, recurring, settling up ---------------- */
+
+export const SEARCH_TRANSACTIONS_OUTPUT = labelledOutput({
+  transactions: z.array(
+    z.object({
+      group: groupRef,
+      kind: z.enum(["expense", "income", "repayment"]),
+      id,
+      date: isoDate,
+      description: z.string(),
+      amount: money,
+      category,
+      note: orNull(
+        "A repayment's note, cut when it is long; null on an expense.",
+      ),
+      paidBy: z.array(z.string()),
+      yourPosition: balance.nullable(),
+      recurring: z.boolean(),
+      receipts: z.number().int(),
+    }),
+  ),
+  groupsSearched: z
+    .array(groupRef)
+    .describe("Every group this page looked in, newest activity first."),
+  groupsNotSearched: z
+    .number()
+    .int()
+    .describe(
+      "Groups left out because a search reads at most a fixed number at once. Name one with `group` to search it.",
+    ),
+  nextCursor: orNull(
+    "Pass as `cursor`, with the same filters, to read the next page; null on the last page.",
+  ),
+});
+
+export const BALANCE_WITH_OUTPUT = labelledOutput({
+  person: z.object({
+    name: z
+      .string()
+      .describe("What they are called in the most recent group you share."),
+  }),
+  groups: z.array(
+    z.object({
+      group: groupRef,
+      archived: z.boolean(),
+      them: z.object({ memberId: id, name: z.string() }),
+      you: z.object({ memberId: id }),
+      currencies: z.array(
+        z.object({
+          currency: z.string(),
+          betweenYou: balance.describe(
+            'What the group\'s settle-up plan has pass between the two of you: "+12.50 EUR" they pay you, "-5.00 EUR" you pay them, "0.00 EUR" nothing.',
+          ),
+          yourBalance: balance,
+          theirBalance: balance,
+        }),
+      ),
+    }),
+  ),
+  groupsNotRead: z
+    .number()
+    .int()
+    .describe("Groups left out because a call reads at most a fixed number."),
+  note: z.string(),
+  guests: z.string(),
+});
+
+export const LIST_RECURRING_OUTPUT = labelledOutput({
+  group: groupRef,
+  recurring: z.array(
+    z.object({
+      id,
+      kind: z.enum(["expense", "income"]),
+      description: z.string(),
+      amount: money,
+      category,
+      schedule: z.object({
+        summary: z.string().describe('In words: "every 2 weeks on Monday".'),
+        frequency: z.enum(["daily", "weekly", "monthly", "yearly"]),
+        interval: z.number().int(),
+        weekday: z
+          .number()
+          .int()
+          .describe("ISO weekday, 1 Monday to 7 Sunday; null when none.")
+          .nullable(),
+        weekOfMonth: orNull('Which one in the month: "1"…"4" or "last".'),
+        dayOfMonth: z
+          .number()
+          .int()
+          .describe("Day of the month, 1–31; null when none.")
+          .nullable(),
+        monthOfYear: z
+          .number()
+          .int()
+          .describe("Month, 1–12; null when none.")
+          .nullable(),
+        startDate: isoDate,
+        endDate: isoDate.nullable(),
+        occurrences: z
+          .number()
+          .int()
+          .describe("How many times in all, when it stops after a count.")
+          .nullable(),
+      }),
+      nextDate: orNull(
+        "YYYY-MM-DD: the next day an entry is added, on the group's calendar; null when paused or finished.",
+      ),
+      paused: z.boolean(),
+      added: z.number().int().describe("How many entries it has added so far."),
+    }),
+  ),
+});
+
+export const SETTLE_UP_OUTPUT = labelledOutput({
+  group: groupRef,
+  currency: z.string(),
+  recorded: z.array(
+    z.object({
+      id,
+      from: z.string(),
+      fromId: id,
+      to: z.string(),
+      toId: id,
+      amount: money,
+      date: isoDate,
+    }),
+  ),
+  left: z
+    .number()
+    .int()
+    .describe(
+      "Repayments in this currency's plan that were not yours to record and were left alone.",
+    ),
+  recipientsNotified: z.boolean(),
+  undo: z.string(),
 });
