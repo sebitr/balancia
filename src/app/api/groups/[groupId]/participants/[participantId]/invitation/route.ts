@@ -43,7 +43,7 @@ async function handlePost(
       : {};
 
   try {
-    const actor = await getCurrentActor();
+    const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,
     });
@@ -92,7 +92,7 @@ async function handleDelete(
   }
 
   try {
-    const actor = await getCurrentActor();
+    const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId);
     await revokeInvitation(access, participantId);
     return noStore({ ok: true });

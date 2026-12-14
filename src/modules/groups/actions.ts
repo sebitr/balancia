@@ -13,7 +13,7 @@ import { z } from "zod";
 import { getClientIp, getCurrentUser } from "@/lib/security/actor";
 import { redeemInvitation } from "@/lib/security/guest-session";
 import { consumeRateLimit, RateLimitedError } from "@/lib/security/rate-limit";
-import { setGuestCookie } from "@/modules/auth/cookies";
+import { keepGuestSession } from "@/modules/guests/device";
 import {
   addParticipantSchema,
   createGroupSchema,
@@ -95,7 +95,7 @@ export async function startGroupAsGuestAction(
     });
 
     const redeemed = await redeemInvitation(created.invitationToken);
-    await setGuestCookie(redeemed.token, redeemed.expiresAt);
+    await keepGuestSession(redeemed);
 
     return {
       groupId: created.id,

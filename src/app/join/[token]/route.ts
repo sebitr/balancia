@@ -6,7 +6,7 @@ import {
   InvalidInvitationError,
   redeemInvitation,
 } from "@/lib/security/guest-session";
-import { setGuestCookie } from "@/modules/auth/cookies";
+import { keepGuestSession } from "@/modules/guests/device";
 import { isLinkPreviewCrawler } from "@/lib/link-preview";
 import { joinLinkPreviewResponse } from "@/modules/join/preview";
 import { getDb } from "@/lib/db/client";
@@ -85,7 +85,10 @@ export async function GET(
       actorLabel: redeemed.context.displayName,
     });
 
-    await setGuestCookie(redeemed.token, redeemed.expiresAt);
+    // Beside whatever other groups this browser already holds as a guest,
+    // rather than in place of them: a second link is a second group, and
+    // opening it must not cost the guest the first.
+    await keepGuestSession(redeemed);
 
     logger.info(
       {

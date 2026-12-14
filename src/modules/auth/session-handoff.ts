@@ -1,8 +1,13 @@
 import "server-only";
 import { logger } from "@/lib/logger";
-import { claimGuestSession } from "@/modules/guests/service";
 import { joinFromLink } from "@/modules/join/signup-join";
-import { clearGuestCookie, readGuestCookie, setSessionCookie } from "./cookies";
+import { resolveGuestSessions } from "@/lib/security/guest-session";
+import {
+  readGuestTokens,
+  setGuestOffer,
+  setSessionCookie,
+  writeGuestSessions,
+} from "./cookies";
 
 /**
  * What happens to a browser the moment it becomes signed in.
@@ -15,45 +20,43 @@ import { clearGuestCookie, readGuestCookie, setSessionCookie } from "./cookies";
  */
 
 /**
- * Claims the guest identity this browser is holding, if it holds one.
+ * Offers the guest seats this browser is holding, if it holds any.
  *
- * Called from both sign-up and sign-in, because the session that makes a claim
- * possible arrives at different moments: an instance with SMTP configured
- * issues none until the address is verified, so for those the claim lands on
- * the first sign-in instead. It is also what makes "I already have an account"
- * work from the invite screen.
+ * Called from every way a session begins in a browser — sign-up and sign-in,
+ * password, code, passkey and Apple, and the confirmation link opened in the
+ * browser that registered — because the session that makes a claim possible
+ * arrives at different moments: an instance with SMTP configured issues none
+ * until the address is verified, so for those the offer lands on the first
+ * sign-in instead, on the device that holds the seats (board B4).
  *
- * Failures are logged and swallowed. The authentication has already succeeded,
- * and nobody should be left without a session because the link they arrived on
- * could not be retired.
+ * It claims nothing. Every seat this device holds goes onto one checklist,
+ * "Bring your groups into your account" (board B1), ticked by default, and
+ * nothing is linked until the reader confirms it there
+ * (`bringSeatsIntoAccount`). It used to claim the seat at the front of the
+ * cookie on the spot; but a browser is not a person, and the account signing
+ * in on it may not be the guest who opened the links — nobody's history is
+ * attached to an account without that account's owner pressing a button
+ * (§3 of `docs/design/people-across-groups.md`). That holds for a device with
+ * one seat as much as for one with ten, so one seat gets the checklist too.
+ *
+ * Returns how many live seats were offered. Failures are logged and swallowed:
+ * the authentication has already succeeded, and nobody should be left without
+ * a session because the seats they hold could not be read.
  */
-export async function claimGuestIdentity(
-  userId: string,
-): Promise<string | null> {
-  const guestToken = await readGuestCookie();
-  if (!guestToken) return null;
-
+export async function offerGuestSeats(): Promise<number> {
   try {
-    const outcome = await claimGuestSession(userId, guestToken);
-    if (outcome.status === "claimed") {
-      await clearGuestCookie();
-      return outcome.groupId;
-    }
-    // A dead cookie buys nobody anything. A conflicting one is kept: the claim
-    // was skipped, so signing out should still return them to the guest.
-    if (outcome.status === "none") {
-      await clearGuestCookie();
-    }
-    return null;
+    const held = await resolveGuestSessions(await readGuestTokens());
+    // The dead ones buy nobody anything; the live ones stay, unlinked.
+    await writeGuestSessions(held);
+    if (held.length > 0) await setGuestOffer();
+    return held.length;
   } catch (error) {
-    logger.error({ err: error }, "Guest claim failed after authentication");
-    return null;
+    logger.error({ err: error }, "Guest seats could not be offered");
+    return 0;
   }
 }
 
 export interface CodeAuthResult {
-  /** The group a guest session brought across, when there was one. */
-  readonly claimedGroupId: string | null;
   /** The group a shared link put this account into, when there was one. */
   readonly joinedGroupId: string | null;
   /** Somebody else claimed that listed name first. */
@@ -64,7 +67,7 @@ export interface CodeAuthResult {
  * Everything that follows a session being issued, wherever it came from.
  *
  * Shared by both code actions and by the passkey signup route, so that the
- * cookie, the guest claim and the group join cannot drift apart between three
+ * cookie, the guest offer and the group join cannot drift apart between three
  * copies of the same four lines.
  */
 export async function settleNewSession(
@@ -75,7 +78,7 @@ export async function settleNewSession(
   },
 ): Promise<CodeAuthResult> {
   await setSessionCookie(session.token, session.expiresAt);
-  const claimedGroupId = await claimGuestIdentity(userId);
+  await offerGuestSeats();
 
   const joined = input.join
     ? await joinFromLink(userId, {
@@ -85,7 +88,6 @@ export async function settleNewSession(
     : null;
 
   return {
-    claimedGroupId,
     joinedGroupId: joined && joined.status !== "taken" ? joined.groupId : null,
     taken: joined?.status === "taken",
   };

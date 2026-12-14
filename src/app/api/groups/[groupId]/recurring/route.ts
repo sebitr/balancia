@@ -45,6 +45,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/recurring",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const templates = await listRecurringExpenses(access.groupId);
@@ -88,6 +89,7 @@ async function handlePost(
       request,
       "/api/groups/[groupId]/recurring",
       "POST",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,

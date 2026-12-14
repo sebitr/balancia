@@ -36,6 +36,7 @@ async function handleGet(request: Request, context: Context) {
       request,
       "/api/groups/[groupId]/settle-up",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const view = await loadSettleUp(access);

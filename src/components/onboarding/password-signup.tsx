@@ -93,7 +93,7 @@ export function PasswordSignup({
    * there is nowhere else for them to be.
    */
   footer?: React.ReactNode;
-  onDone: (outcome: { claimedGroupId: string | null }) => void;
+  onDone: () => void;
 }) {
   const t = useTranslations("onboarding.identity");
   const [password, setPassword] = useState("");
@@ -165,7 +165,7 @@ export function PasswordSignup({
       setError(t("checkEmail", { email: address }));
       return;
     }
-    onDone({ claimedGroupId: result.data.claimedGroupId });
+    onDone();
   };
 
   return (

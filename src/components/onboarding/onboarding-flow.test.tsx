@@ -77,6 +77,23 @@ const auth = vi.hoisted(() => ({
 
 vi.mock("@/modules/auth/actions", () => auth);
 
+/**
+ * The checklist of the device's guest seats, which a personal invitation's
+ * account answers before the group is theirs. By default the device holds
+ * the invitation's seat alone, and Confirm brings it in.
+ */
+const bringActions = vi.hoisted(() => ({
+  loadBringableSeatsAction: vi.fn(),
+  bringGroupsIntoAccountAction: vi.fn(),
+  putOffBringingGroupsAction: vi.fn(),
+}));
+
+vi.mock("@/modules/guests/actions", () => bringActions);
+
+/** Confirms the checklist as drawn: the invitation's seat, ticked. */
+const bringIn = async (user: ReturnType<typeof userEvent.setup>) =>
+  user.click(await screen.findByRole("button", { name: "Bring 1 group in" }));
+
 const profileActions = vi.hoisted(() => ({
   setDisplayNameAction: vi.fn(),
   setFavoriteCurrenciesAction: vi.fn(),
@@ -115,12 +132,36 @@ beforeEach(() => {
   auth.startCodeSignupAction.mockResolvedValue({ ok: true });
   auth.verifySignupCodeAction.mockResolvedValue({
     ok: true,
-    data: { joinedGroupId: null, claimedGroupId: "group-1" },
+    data: { joinedGroupId: null },
   });
   auth.registerAction.mockResolvedValue({
     ok: true,
-    data: { verificationRequired: false, claimedGroupId: null },
+    data: { verificationRequired: false },
   });
+  for (const action of Object.values(bringActions)) action.mockReset();
+  bringActions.loadBringableSeatsAction.mockResolvedValue({
+    ok: true,
+    data: {
+      accountName: "Grace Hopper",
+      seats: [
+        {
+          groupId: "group-1",
+          name: "Weekend in Verbier",
+          icon: null,
+          iconColor: null,
+          seatName: "Grace",
+          positions: [{ currency: "CHF", minorUnits: "8420" }],
+          expenseCount: 3,
+          alreadyAs: null,
+        },
+      ],
+    },
+  });
+  bringActions.bringGroupsIntoAccountAction.mockResolvedValue({
+    ok: true,
+    data: [{ status: "claimed", groupId: "group-1" }],
+  });
+  bringActions.putOffBringingGroupsAction.mockResolvedValue({ ok: true });
   for (const action of Object.values(profileActions)) action.mockReset();
   profileActions.setDisplayNameAction.mockResolvedValue({ ok: true });
 });
@@ -271,7 +312,7 @@ describe("the personal invitation", () => {
   it("keeps the checklist for an account, behind a button that says so", async () => {
     auth.verifySignupCodeAction.mockResolvedValue({
       ok: true,
-      data: { joinedGroupId: null, claimedGroupId: "group-1" },
+      data: { joinedGroupId: null },
     });
     const user = userEvent.setup();
     renderWithIntl(
@@ -288,6 +329,7 @@ describe("the personal invitation", () => {
     );
     await user.type(screen.getByLabelText("The six-digit code"), "123456");
     await user.click(screen.getByRole("button", { name: "Continue" }));
+    await bringIn(user);
 
     expect(
       screen.getByRole("heading", { name: "You're in, Grace" }),
@@ -312,7 +354,7 @@ describe("the personal invitation", () => {
   it("goes straight to the group from the arrival screen when asked to", async () => {
     auth.verifySignupCodeAction.mockResolvedValue({
       ok: true,
-      data: { joinedGroupId: null, claimedGroupId: "group-1" },
+      data: { joinedGroupId: null },
     });
     const user = userEvent.setup();
     renderWithIntl(
@@ -329,6 +371,7 @@ describe("the personal invitation", () => {
     );
     await user.type(screen.getByLabelText("The six-digit code"), "123456");
     await user.click(screen.getByRole("button", { name: "Continue" }));
+    await bringIn(user);
     await user.click(screen.getByRole("button", { name: "Go to the group" }));
 
     expect(router.push).toHaveBeenCalledWith("/groups/group-1");
@@ -336,6 +379,7 @@ describe("the personal invitation", () => {
       "welcome",
       "identity",
       "profile",
+      "bring",
       "arrival",
       "left",
     ]);
@@ -352,6 +396,111 @@ describe("the personal invitation", () => {
  * and the group are a toast over the group and its guest card. Each journey
  * below counts its screens, so one creeping back in fails here by number.
  */
+describe("the personal invitation's account and the device's guest seats", () => {
+  const createAccount = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.click(screen.getByRole("button", { name: "Create an account" }));
+    await user.type(
+      screen.getByPlaceholderText("you@example.com"),
+      "grace@example.com",
+    );
+    await user.click(
+      screen.getByRole("button", { name: "Email me a code instead" }),
+    );
+    await user.type(screen.getByLabelText("The six-digit code"), "123456");
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+  };
+
+  it("shows every seat the device holds before the group, and links nothing until Confirm", async () => {
+    bringActions.loadBringableSeatsAction.mockResolvedValue({
+      ok: true,
+      data: {
+        accountName: "Grace Hopper",
+        seats: [
+          {
+            groupId: "group-1",
+            name: "Weekend in Verbier",
+            icon: null,
+            iconColor: null,
+            seatName: "Grace",
+            positions: [{ currency: "CHF", minorUnits: "8420" }],
+            expenseCount: 3,
+            alreadyAs: null,
+          },
+          {
+            groupId: "group-2",
+            name: "Flat",
+            icon: null,
+            iconColor: null,
+            seatName: "Grace H.",
+            positions: [],
+            expenseCount: 1,
+            alreadyAs: null,
+          },
+        ],
+      },
+    });
+    bringActions.bringGroupsIntoAccountAction.mockResolvedValue({
+      ok: true,
+      data: [
+        { status: "claimed", groupId: "group-1" },
+        { status: "claimed", groupId: "group-2" },
+      ],
+    });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <OnboardingFlow arrival="personal" group={group} knownName="Grace" />,
+    );
+
+    await createAccount(user);
+
+    expect(
+      await screen.findByRole("heading", {
+        name: "Bring your groups into your account",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/signed in as/)).toHaveTextContent("Grace Hopper");
+    expect(
+      screen.getByRole("checkbox", { name: /Weekend in Verbier/ }),
+    ).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: /Flat/ })).toBeChecked();
+    // Not "You're in" yet: nothing has been linked.
+    expect(screen.queryByRole("heading", { name: /You're in/ })).toBeNull();
+    expect(bringActions.bringGroupsIntoAccountAction).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Bring 2 groups in" }));
+
+    expect(bringActions.bringGroupsIntoAccountAction).toHaveBeenCalledWith([
+      "group-1",
+      "group-2",
+    ]);
+    expect(
+      await screen.findByRole("heading", { name: "You're in, Grace" }),
+    ).toBeInTheDocument();
+    expect(toast.success).toHaveBeenCalledWith("2 groups are in your account", {
+      description: "Open them from any device where you sign in.",
+    });
+  });
+
+  it("leaves the invitation's seat on the device when it is unticked, and goes Home", async () => {
+    bringActions.bringGroupsIntoAccountAction.mockResolvedValue({
+      ok: true,
+      data: [],
+    });
+    const user = userEvent.setup();
+    renderWithIntl(
+      <OnboardingFlow arrival="personal" group={group} knownName="Grace" />,
+    );
+
+    await createAccount(user);
+    await user.click(await screen.findByRole("button", { name: "Not now" }));
+
+    expect(bringActions.putOffBringingGroupsAction).toHaveBeenCalled();
+    expect(bringActions.bringGroupsIntoAccountAction).not.toHaveBeenCalled();
+    expect(router.push).toHaveBeenCalledWith("/dashboard");
+    expect(screen.queryByRole("heading", { name: /You're in/ })).toBeNull();
+  });
+});
+
 describe("the shared link", () => {
   it("opens on the list, under the group, as an invitation from somebody", () => {
     renderWithIntl(
@@ -541,7 +690,7 @@ describe("the shared link", () => {
     auth.requestSignInCodeAction.mockResolvedValue({ ok: true });
     auth.signInWithCodeAction.mockResolvedValue({
       ok: true,
-      data: { joinedGroupId: "group-1", claimedGroupId: null },
+      data: { joinedGroupId: "group-1" },
     });
     const user = userEvent.setup();
     renderWithIntl(
@@ -641,7 +790,7 @@ describe("the shared link", () => {
   it("creates an account and lands it in the group in three screens", async () => {
     auth.verifySignupCodeAction.mockResolvedValue({
       ok: true,
-      data: { joinedGroupId: "group-1", claimedGroupId: null },
+      data: { joinedGroupId: "group-1" },
     });
     const user = userEvent.setup();
     renderWithIntl(
@@ -672,7 +821,7 @@ describe("the shared link", () => {
   it("says so, rather than pretending, when the name went while they signed up", async () => {
     auth.verifySignupCodeAction.mockResolvedValue({
       ok: true,
-      data: { joinedGroupId: null, claimedGroupId: null },
+      data: { joinedGroupId: null },
     });
     const user = userEvent.setup();
     renderWithIntl(
@@ -1061,7 +1210,7 @@ describe("the cold arrival", () => {
         return new Response(null, { status: 404 });
       }
       return init?.method === "PUT"
-        ? Response.json({ joinedGroupId: null, claimedGroupId: null })
+        ? Response.json({ joinedGroupId: null })
         : Response.json({ challenge: "c" });
     });
     vi.stubGlobal("fetch", fetchMock);
@@ -1117,7 +1266,7 @@ describe("the cold arrival", () => {
     auth.requestSignInCodeAction.mockResolvedValue({ ok: true });
     auth.signInWithCodeAction.mockResolvedValue({
       ok: true,
-      data: { joinedGroupId: null, claimedGroupId: null },
+      data: { joinedGroupId: null },
     });
     const user = userEvent.setup();
     renderWithIntl(
@@ -1508,7 +1657,7 @@ describe("what the checklist already knows", () => {
     auth.requestSignInCodeAction.mockResolvedValue({ ok: true });
     auth.signInWithCodeAction.mockResolvedValue({
       ok: true,
-      data: { joinedGroupId: null, claimedGroupId: "group-1" },
+      data: { joinedGroupId: null },
     });
     await user.click(screen.getByRole("button", { name: "Sign in" }));
     await user.type(
@@ -1527,6 +1676,7 @@ describe("what the checklist already knows", () => {
         profile={profile}
       />,
     );
+    await bringIn(user);
   };
 
   it("never shows the screen to somebody who has all of it", async () => {
@@ -1629,6 +1779,8 @@ describe("a guest who came to /register to stop being one", () => {
     await user.type(screen.getByLabelText("The six-digit code"), "123456");
     // The name the group already knows them by is in the field already.
     await user.click(screen.getByRole("button", { name: "Continue" }));
+    // The seat this device holds, brought in from the checklist.
+    await bringIn(user);
   };
 
   it("reaches the checklist from a button that says it will, which says the account exists", async () => {

@@ -30,7 +30,12 @@ async function handleGet(request: Request, context: Context) {
   }
 
   try {
-    const actor = await apiActor(request, "/api/groups/[groupId]/stats", "GET");
+    const actor = await apiActor(
+      request,
+      "/api/groups/[groupId]/stats",
+      "GET",
+      groupId,
+    );
     const access = await authorizeGroup(actor, groupId);
     const stats = await loadGroupStats(access);
     return noStore({ stats: serializeGroupStats(stats) });

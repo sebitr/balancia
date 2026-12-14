@@ -48,7 +48,9 @@
     "sidebarGroups": "Gruppen",
     "sidebarNoGroups": "Noch keine Gruppen. Sobald du eine Gruppe erstellst oder ihr beitrittst, siehst du hier, was du noch zahlen musst oder zurückbekommst.",
     "sidebarKeepGroup": "Zugriff auf {group} behalten",
-    "sidebarGuestNote": "Dein Zugriff ist nur in diesem Browser gespeichert."
+    "sidebarGuestNote": "Dein Zugriff ist nur in diesem Browser gespeichert.",
+    "guestGroups": "Deine Gruppen auf diesem Gerät",
+    "sidebarOnThisDevice": "Auf diesem Gerät"
   },
   "theme": {
     "toggle": "",
@@ -119,7 +121,8 @@
       "resendIn": "Einen weiteren Code in {seconds} s senden",
       "usePassword": "Stattdessen mein Passwort verwenden",
       "noPasswordHint": "Hast du dich mit einem Code oder einem Passkey angemeldet? Fordere stattdessen einen Anmeldecode an.",
-      "privateGroup": "Diese Gruppe ist privat. Wenn dir jemand diesen Link geschickt hat, bitte die Person um den Gruppenlink."
+      "privateGroup": "Diese Gruppe ist privat. Wenn dir jemand diesen Link geschickt hat, bitte die Person um den Gruppenlink.",
+      "bringSubtitle": "{count, plural, one {Nachdem du dich auf diesem Gerät angemeldet hast, entscheidest du, ob du deine Gruppe übernimmst.} other {Nachdem du dich auf diesem Gerät angemeldet hast, wählst du, welche deiner # Gruppen du übernimmst.}}"
     },
     "validation": {
       "email": "Gib eine gültige E-Mail-Adresse ein",
@@ -1974,7 +1977,10 @@
       "passwordCommon": "Dieses Passwort wird sehr häufig verwendet. Bitte wähle ein anderes.",
       "passwordPersonal": "Verwende weder deinen Namen noch deine E-Mail-Adresse"
     },
-    "createFailed": "Das Konto konnte nicht erstellt werden."
+    "createFailed": "Das Konto konnte nicht erstellt werden.",
+    "waitTitle": "{count, plural, one {Deine Gruppe wartet auf diesem Gerät} other {Deine # Gruppen warten auf diesem Gerät}}",
+    "waitBody": "Bis dahin bleibst du dort Gast. Sobald die Adresse bestätigt ist, melde dich hier an und wähle, welche du übernimmst.",
+    "waitSeat": "als {name}"
   },
   "forgotPassword": {
     "metaTitle": "Passwort zurücksetzen",
@@ -2167,6 +2173,25 @@
     "cta": "Konto erstellen",
     "bodyOwe": "Du bist nur in diesem Browser angemeldet. Mit einem Konto bleiben {group}, dein geschuldeter <balance></balance> und {count, plural, =0 {alles, was du einträgst} one {die Ausgabe, die du eingetragen hast} other {die # Ausgaben, die du eingetragen hast}} erhalten.",
     "bodyGetBack": "Du bist nur in diesem Browser angemeldet. Mit einem Konto bleiben {group}, dein <balance></balance>, das du zurückbekommst, und {count, plural, =0 {alles, was du einträgst} one {die Ausgabe, die du eingetragen hast} other {die # Ausgaben, die du eingetragen hast}} erhalten. Außerdem kannst du angeben, wie man dir Geld zurückzahlt."
+  },
+  "guestDevice": {
+    "metaTitle": "Deine Gruppen auf diesem Gerät",
+    "title": "Deine Gruppen auf diesem Gerät",
+    "intro": "Jede kam über ihren eigenen Link. Nur dieser Browser bewahrt sie auf.",
+    "badge": "Gast",
+    "seat": "Hier bist du {name}",
+    "open": "Öffnen",
+    "options": "Optionen für {group}",
+    "remove": "Von diesem Gerät entfernen",
+    "removed": "{group} von diesem Gerät entfernt",
+    "undoGone": "{group} konnte nicht zurückgeholt werden. Öffne den Link erneut, um zur Gruppe zurückzukehren.",
+    "settled": "Beglichen",
+    "emptyTitle": "Keine Gruppen auf diesem Gerät",
+    "emptyBody": "Öffne den Link einer Gruppe erneut, um zu ihr zurückzukehren, oder melde dich an, wenn du ein Konto hast.",
+    "signIn": "Einloggen",
+    "createAccount": "Konto erstellen",
+    "arrived": "Du bist in {group}",
+    "othersStay": "{count, plural, one {{groups} bleibt ebenfalls auf diesem Gerät.} other {{groups} bleiben ebenfalls auf diesem Gerät.}}"
   },
   "registerDone": {
     "metaTitle": "Konto erstellt",
@@ -4353,7 +4378,8 @@
         "nameLabel": "Dein Name",
         "done": "Fertig"
       }
-    }
+    },
+    "stepBring": "Deine Gruppen"
   },
   "apiTokens": {
     "title": "API-Schlüssel",
@@ -5007,6 +5033,23 @@
       "lanOn": "An",
       "lanEnv": "Mit {name} konfigurieren."
     }
+  },
+  "bringGroups": {
+    "metaTitle": "Übernimm deine Gruppen in dein Konto",
+    "title": "Übernimm deine Gruppen in dein Konto",
+    "intro": "{count, plural, one {Auf diesem Gerät bist du als Gast in einer Gruppe. Lass das Häkchen, um sie zu behalten. Nichts ändert sich, bevor du bestätigst.} other {Auf diesem Gerät bist du als Gast in # Gruppen. Setz ein Häkchen bei denen, die du behalten willst. Nichts ändert sich, bevor du bestätigst.}}",
+    "signedInAs": "Du bist als <name>{name}</name> angemeldet.",
+    "legend": "Auf diesem Gerät",
+    "seat": "als {name}",
+    "expenses": "{count, plural, one {# Ausgabe} other {# Ausgaben}}",
+    "settled": "Ausgeglichen",
+    "already": "Du bist in dieser Gruppe schon {name}",
+    "staysHere": "Ihr Gastplatz bleibt auf diesem Gerät.",
+    "untickedStay": "Gruppen ohne Häkchen bleiben wie bisher auf diesem Gerät.",
+    "confirm": "{count, plural, =0 {Nichts ausgewählt} one {Gruppe übernehmen} other {# Gruppen übernehmen}}",
+    "notNow": "Später",
+    "broughtIn": "{count, plural, one {# Gruppe ist in deinem Konto} other {# Gruppen sind in deinem Konto}}",
+    "broughtInBody": "{count, plural, one {Öffne sie auf jedem Gerät, auf dem du dich anmeldest.} other {Öffne sie auf jedem Gerät, auf dem du dich anmeldest.}}"
   },
   "knownPeople": {
     "fromYourGroups": "Aus deinen Gruppen",

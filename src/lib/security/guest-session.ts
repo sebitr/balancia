@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, isNull, sql } from "drizzle-orm";
+import { and, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { getDb, onlyRow, rowsAffected, type Database } from "@/lib/db/client";
 import {
   groups,
@@ -30,6 +30,12 @@ import { generateToken, hashToken, isWellFormedToken } from "./tokens";
  *
  * A guest session grants exactly one participant identity in exactly one
  * group. There is no path from a guest session to any other group.
+ *
+ * A *device* may hold several — one per group whose personal link it opened —
+ * and the cookie carries them as a short list (`guest-device.ts`). That is
+ * several sessions side by side, never one session reaching further: each
+ * request acts as the one session that belongs to the group it names, and
+ * `authorizeGroup` pins it there exactly as before.
  */
 
 export const GUEST_COOKIE_NAME = "balancia_guest";
@@ -299,6 +305,103 @@ export async function resolveGuestSession(
     invitationId: session.invitationId,
     displayName: session.displayName,
   };
+}
+
+/** A live session this device holds, with the token that opens it. */
+export interface HeldGuestSessionContext {
+  readonly token: string;
+  readonly groupId: string;
+  readonly expiresAt: Date;
+  readonly context: GuestSessionContext;
+}
+
+/**
+ * Resolves every token a device's cookie holds, in the order given, keeping
+ * only the live ones.
+ *
+ * The same refusals as `resolveGuestSession`, applied to each token on its
+ * own, in one query. It does not mark anything as seen: a request uses one of
+ * these, and `touchGuestSession` records that one.
+ */
+export async function resolveGuestSessions(
+  rawSessionTokens: readonly string[],
+  options: { now?: Date; db?: Database } = {},
+): Promise<HeldGuestSessionContext[]> {
+  const wellFormed = rawSessionTokens.filter(isWellFormedToken);
+  if (wellFormed.length === 0) return [];
+  const db = options.db ?? getDb();
+  const now = options.now ?? new Date();
+  const byHash = new Map(wellFormed.map((raw) => [hashToken(raw), raw]));
+
+  const rows = await db
+    .select({
+      id: guestSessions.id,
+      tokenHash: guestSessions.tokenHash,
+      groupId: guestSessions.groupId,
+      participantId: guestSessions.participantId,
+      invitationId: guestSessions.invitationId,
+      expiresAt: guestSessions.expiresAt,
+      displayName: participants.displayName,
+      invitationRevokedAt: guestInvitations.revokedAt,
+      participantRemovedAt: participants.removedAt,
+      participantUserId: participants.userId,
+    })
+    .from(guestSessions)
+    .innerJoin(participants, eq(participants.id, guestSessions.participantId))
+    .innerJoin(
+      guestInvitations,
+      eq(guestInvitations.id, guestSessions.invitationId),
+    )
+    .where(
+      and(
+        inArray(guestSessions.tokenHash, [...byHash.keys()]),
+        isNull(guestSessions.revokedAt),
+        gt(guestSessions.expiresAt, now),
+      ),
+    );
+
+  const live = new Map<string, HeldGuestSessionContext>();
+  for (const row of rows) {
+    if (
+      row.invitationRevokedAt !== null ||
+      row.participantRemovedAt !== null ||
+      row.participantUserId !== null
+    ) {
+      continue;
+    }
+    const token = byHash.get(row.tokenHash);
+    if (!token) continue;
+    live.set(token, {
+      token,
+      groupId: row.groupId,
+      expiresAt: row.expiresAt,
+      context: {
+        sessionId: row.id,
+        groupId: row.groupId,
+        participantId: row.participantId,
+        invitationId: row.invitationId,
+        displayName: row.displayName,
+      },
+    });
+  }
+
+  return wellFormed.flatMap((token) => {
+    const session = live.get(token);
+    return session ? [session] : [];
+  });
+}
+
+/** Records that a session was used just now. Best effort, never awaited by a read. */
+export function touchGuestSession(
+  sessionId: string,
+  options: { now?: Date; db?: Database } = {},
+): void {
+  const db = options.db ?? getDb();
+  void db
+    .update(guestSessions)
+    .set({ lastSeenAt: options.now ?? new Date() })
+    .where(eq(guestSessions.id, sessionId))
+    .catch(() => undefined);
 }
 
 /** Revokes every session derived from an invitation. Used when a link is revoked. */

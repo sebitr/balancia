@@ -1,9 +1,9 @@
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Info } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Amount } from "@/components/money/amount";
+import { continueToAccountAction } from "@/modules/guests/actions";
 
 /**
  * The one thing a guest cannot see for themselves: their access lives in this
@@ -23,12 +23,21 @@ import { Amount } from "@/components/money/amount";
  * €60.00 you owe", with the figure unsigned because the words carry the
  * direction; and only somebody who is owed money is told an account lets them
  * say how to be paid, because nobody needs that to pay a debt.
+ *
+ * The button is a form rather than a link because this browser may hold
+ * guest seats in several groups, and the account it leads to claims one: it
+ * moves *this* group to the front first (`continueToAccountAction`), so the
+ * group named in the sentence above is the one the account keeps. The way to
+ * the browser's other groups is the header's chevron and the sidebar's rail,
+ * not a second button here.
  */
 export async function GuestAccountWidget({
+  groupId,
   groupName,
   balance,
   contributionCount,
 }: {
+  groupId: string;
   groupName: string;
   /** The guest's own position, in the currency they have most at stake in. */
   balance: { minorUnits: string; currency: string } | null;
@@ -67,11 +76,13 @@ export async function GuestAccountWidget({
       {/* Outside the description, in the same column as it: AlertDescription
           underlines every anchor within, which is right for a link in prose
           and wrong for a button. */}
-      <div className="mt-1.5 group-has-[>svg]/alert:col-start-2">
-        <Button asChild>
-          <Link href="/register">{t("cta")}</Link>
-        </Button>
-      </div>
+      <form
+        action={continueToAccountAction}
+        className="mt-1.5 group-has-[>svg]/alert:col-start-2"
+      >
+        <input type="hidden" name="groupId" value={groupId} />
+        <Button type="submit">{t("cta")}</Button>
+      </form>
     </Alert>
   );
 }

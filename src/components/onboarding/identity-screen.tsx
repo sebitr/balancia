@@ -99,7 +99,6 @@ export function IdentityScreen({
   onDone: (outcome: {
     credential: "passkey" | "code" | "password";
     joinedGroupId: string | null;
-    claimedGroupId: string | null;
   }) => void;
 }) {
   const t = useTranslations("onboarding.identity");
@@ -195,11 +194,7 @@ export function IdentityScreen({
         await signInWithPasskey();
         // A discoverable credential says who this is on its own, so there is
         // no address to have typed and no group work to report.
-        onDone({
-          credential: "passkey",
-          joinedGroupId: null,
-          claimedGroupId: null,
-        });
+        onDone({ credential: "passkey", joinedGroupId: null });
         return;
       }
 
@@ -235,9 +230,8 @@ export function IdentityScreen({
 
       const settled = (await finished.json()) as {
         joinedGroupId: string | null;
-        claimedGroupId: string | null;
       };
-      onDone({ credential: "passkey", ...settled });
+      onDone({ credential: "passkey", joinedGroupId: settled.joinedGroupId });
     } catch (thrown) {
       // `NotAllowedError` is the reader dismissing the sheet. Nothing has gone
       // wrong and nothing needs saying; the screen is still here.
@@ -291,11 +285,7 @@ export function IdentityScreen({
       refuse("code");
       return;
     }
-    onDone({
-      credential: "code",
-      joinedGroupId: result.data.joinedGroupId,
-      claimedGroupId: result.data.claimedGroupId,
-    });
+    onDone({ credential: "code", joinedGroupId: result.data.joinedGroupId });
   };
 
   /*
@@ -323,14 +313,10 @@ export function IdentityScreen({
             <OtherDoors onStartGroup={coldSignup.onStartGroup} />
           ) : null
         }
-        onDone={({ claimedGroupId }) =>
+        onDone={() =>
           // A password signup carries no join: on a shared link the flow
           // joins as the account it has just signed in, as after a passkey.
-          onDone({
-            credential: "password",
-            joinedGroupId: null,
-            claimedGroupId,
-          })
+          onDone({ credential: "password", joinedGroupId: null })
         }
       />
     );

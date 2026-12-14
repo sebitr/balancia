@@ -208,6 +208,7 @@ export default async function GroupOverviewPage({
      is the note to leave them on, not the one to open with. */
   const guestWidget = isGuest && (
     <GuestAccountWidget
+      groupId={access.groupId}
       groupName={access.group.name}
       balance={
         guestPosition

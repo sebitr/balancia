@@ -45,7 +45,7 @@ async function requireLinkAdmin(
   groupId: string,
   requireActive = false,
 ): Promise<GroupAccess> {
-  const actor = await getCurrentActor();
+  const actor = await getCurrentActor(groupId);
   const access = await authorizeGroup(actor, groupId, { requireActive });
   requirePermission(access, "manageInvitations");
   return access;

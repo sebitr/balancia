@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { getTranslations } from "next-intl/server";
+import { getFormatter, getTranslations } from "next-intl/server";
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow";
+import { GuestArrivalToast } from "@/components/guests/guest-arrival-toast";
 import { getDateFormatter } from "@/i18n/preferences";
 import { requireGroupAccess } from "@/lib/actions";
-import { getCurrentActor } from "@/lib/security/actor";
+import { getCurrentActor, getDeviceGuestSessions } from "@/lib/security/actor";
 import { getEnv } from "@/lib/env";
 import { describeGuestSession } from "@/modules/guests/service";
+import { loadDeviceGroupLinks } from "@/modules/guests/device";
 import { loadProfileSetup } from "@/modules/profile/setup";
 import { loadGroupOverview } from "@/modules/groups/overview";
 import { loadJoinSummary } from "@/modules/join/service";
@@ -64,10 +66,26 @@ export default async function InvitePage() {
   }
 
   const access = await requireGroupAccess(actor.groupId);
-  const [overview, invitation, summary] = await Promise.all([
+  const [overview, invitation, summary, held] = await Promise.all([
     loadGroupOverview(access),
     describeGuestSession(actor.sessionId),
     loadJoinSummary(actor.groupId),
+    getDeviceGuestSessions(),
+  ]);
+
+  /*
+   * The other groups this browser already held as a guest when the link was
+   * opened. The link was added beside them, not in their place, and the
+   * arrival says so by naming them (board A2). Their names only: what this
+   * session may read of another group is nothing, and a name is what the
+   * guest's own cookie already told them.
+   */
+  const otherNames = (
+    await loadDeviceGroupLinks(held, { except: access.groupId })
+  ).map((group) => group.name);
+  const [tDevice, format] = await Promise.all([
+    getTranslations("guestDevice"),
+    getFormatter(),
   ]);
 
   const dates = await getDateFormatter();
@@ -78,35 +96,47 @@ export default async function InvitePage() {
   const position = overview.positions[0] ?? null;
 
   return (
-    <OnboardingFlow
-      arrival="personal"
-      inviterName={invitation.inviterName}
-      knownName={actor.displayName}
-      registrationAllowed={env.ALLOW_REGISTRATION}
-      codeSignupAvailable={env.smtpEnabled}
-      group={{
-        groupId: access.groupId,
-        summary: {
-          groupName: summary.groupName,
-          participantCount: summary.participantCount,
-          expenseCount: summary.expenseCount,
-          since: summary.since ? dates.plain(summary.since) : null,
-          totals: summary.totals.map((total) => ({
-            currency: total.currency,
-            minorUnits: total.amount.toString(),
-          })),
-          faces: summary.faces.map((face) => face.displayName),
-        },
-        position: position
-          ? {
-              currency: position.currency,
-              minorUnits: position.amount.toString(),
-            }
-          : null,
-        // The settle-up prompt reads a payout method that does not exist in
-        // the schema yet, so nothing raises one here.
-        settleRequest: null,
-      }}
-    />
+    <>
+      {otherNames.length > 0 && (
+        <GuestArrivalToast
+          groupId={access.groupId}
+          message={tDevice("arrived", { group: access.group.name })}
+          description={tDevice("othersStay", {
+            count: otherNames.length,
+            groups: format.list(otherNames, { type: "conjunction" }),
+          })}
+        />
+      )}
+      <OnboardingFlow
+        arrival="personal"
+        inviterName={invitation.inviterName}
+        knownName={actor.displayName}
+        registrationAllowed={env.ALLOW_REGISTRATION}
+        codeSignupAvailable={env.smtpEnabled}
+        group={{
+          groupId: access.groupId,
+          summary: {
+            groupName: summary.groupName,
+            participantCount: summary.participantCount,
+            expenseCount: summary.expenseCount,
+            since: summary.since ? dates.plain(summary.since) : null,
+            totals: summary.totals.map((total) => ({
+              currency: total.currency,
+              minorUnits: total.amount.toString(),
+            })),
+            faces: summary.faces.map((face) => face.displayName),
+          },
+          position: position
+            ? {
+                currency: position.currency,
+                minorUnits: position.amount.toString(),
+              }
+            : null,
+          // The settle-up prompt reads a payout method that does not exist in
+          // the schema yet, so nothing raises one here.
+          settleRequest: null,
+        }}
+      />
+    </>
   );
 }

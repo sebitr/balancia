@@ -165,3 +165,45 @@ describe("after the server refuses", () => {
     );
   });
 });
+
+/**
+ * Board B4: on an instance that confirms the address first, the guest seats
+ * this browser holds wait for the first sign-in on it, and the form says so.
+ */
+describe("after registering on a device holding guest seats", () => {
+  const waiting = [
+    { name: "Flat", seatName: "Ben" },
+    { name: "Ski trip", seatName: "Ben M." },
+  ];
+
+  it("lists the groups that wait on this device until the address is confirmed", async () => {
+    registerAction.mockResolvedValue({
+      ok: true,
+      data: { verificationRequired: true },
+    });
+    const user = userEvent.setup();
+    renderWithIntl(<RegisterForm waitingGroups={waiting} />);
+
+    await fillIn(user, "orchid-lantern-42");
+
+    expect(
+      await screen.findByText("Your 2 groups wait on this device"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Flat")).toBeInTheDocument();
+    expect(screen.getByText("as Ben M.")).toBeInTheDocument();
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("goes Home, where the checklist waits, once signed in at once", async () => {
+    registerAction.mockResolvedValue({
+      ok: true,
+      data: { verificationRequired: false },
+    });
+    const user = userEvent.setup();
+    renderWithIntl(<RegisterForm waitingGroups={waiting} />);
+
+    await fillIn(user, "orchid-lantern-42");
+
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/dashboard"));
+  });
+});

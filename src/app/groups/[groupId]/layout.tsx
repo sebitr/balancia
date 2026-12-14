@@ -18,6 +18,11 @@ import { PendingStrip } from "@/components/offline/pending-strip";
 import { AreaMessages } from "@/i18n/area-messages";
 import { FaceHuesProvider } from "@/components/ui/face-hues";
 import { listFaceHues } from "@/modules/groups/face-hues";
+import { getDeviceGuestSessions } from "@/lib/security/actor";
+import {
+  loadDeviceGroupLinks,
+  type DeviceGroupLink,
+} from "@/modules/guests/device";
 import { requireGroupAccess } from "@/lib/actions";
 import {
   AuthenticationRequiredError,
@@ -54,6 +59,17 @@ async function resolveAccess(groupId: string): Promise<GroupAccess> {
   }
 }
 
+/**
+ * The groups this browser holds a guest seat in, when there are two or more.
+ *
+ * Null for one: a guest with only this group has nowhere else to go, and
+ * gets neither the phone's back chevron nor the desktop's rail of groups.
+ */
+async function guestDeviceGroups(): Promise<DeviceGroupLink[] | null> {
+  const held = await getDeviceGuestSessions();
+  return held.length > 1 ? loadDeviceGroupLinks(held) : null;
+}
+
 export default async function GroupLayout({
   children,
   entry,
@@ -61,12 +77,13 @@ export default async function GroupLayout({
 }: LayoutProps<"/groups/[groupId]">) {
   const { groupId } = await params;
   const access = await resolveAccess(groupId);
-  const [sidebarCollapsed, narrow, faceHues] = await Promise.all([
+  const [sidebarCollapsed, narrow, faceHues, deviceGroups] = await Promise.all([
     readSidebarCollapsed(),
     readNarrowWindow(),
     // Read once for the whole group, after the authorization above: which
     // hue each participant's face wears, by account where they have one.
     listFaceHues(access.groupId),
+    access.actor.kind === "guest" ? guestDeviceGroups() : null,
   ]);
 
   /*
@@ -104,6 +121,7 @@ export default async function GroupLayout({
           sidebarAdd={<SidebarGroupAdd groupId={access.groupId} />}
           sidebarCollapsed={sidebarCollapsed}
           narrow={narrow}
+          guestDeviceGroups={deviceGroups ?? undefined}
           // The same navigation as the bar, as tabs under the group's name,
           // from `lg` up. The name is drawn at once from the authorization
           // above; the tile and the counts stream in behind it — unless this
@@ -134,6 +152,7 @@ export default async function GroupLayout({
               groupId={access.groupId}
               groupName={access.group.name}
               isGuest={access.actor.kind === "guest"}
+              otherGuestGroups={deviceGroups !== null}
             />
           }
         >

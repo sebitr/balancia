@@ -17,7 +17,9 @@ import {
   AddExpenseSheet,
   type PickableGroup,
 } from "@/components/dashboard/add-expense-sheet";
-import { POP } from "@/components/motion/transitions";
+import { POP, PUSH } from "@/components/motion/transitions";
+import { GroupIconTile } from "@/components/groups/group-icon";
+import type { GroupIcon, GroupIconColor } from "@/modules/groups/icons";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { Kbd, useModifierKey } from "@/components/ui/kbd";
 import { cn } from "@/lib/utils";
@@ -52,10 +54,16 @@ import { UserMenu } from "./user-menu";
  * and never a colour that would stand for the money. The choice is kept per
  * device — see `sidebar-state.ts`.
  *
- * A guest has one group and no account: the sidebar heads with that group's
- * name, searches only it, and keeps no Home, Notifications or list of groups.
- * What it has instead is the case for an account, and the theme, which a
- * guest has nowhere else to change.
+ * A guest has no account: the sidebar searches only their group and keeps no
+ * Notifications, and what it has instead is the case for an account and the
+ * theme, which a guest has nowhere else to change. With one group on the
+ * device it heads with that group's name and has no Home and no list, because
+ * there is nowhere else to go. A browser can hold guest seats in several
+ * groups, though, one per link it opened, and a guest holding two or more
+ * has somewhere to go (board A1 at 1280): Home is the device's list at
+ * `/groups`, and the groups are rows under "On this device" — their names and
+ * tiles only, since what each seat may read of the others' groups is nothing
+ * a page in this one should fetch.
  *
  * Rows, the notification count and the groups are slots the shell fills on
  * the server — the count and the list come from reads this component cannot
@@ -67,6 +75,7 @@ export function AppSidebar({
   notifications,
   groups,
   guestCard,
+  deviceGroups,
   add,
 }: {
   actor: { label: string; isGuest: boolean };
@@ -83,6 +92,11 @@ export function AppSidebar({
   groups?: ReactNode;
   /** A guest's reason to make an account. */
   guestCard?: ReactNode;
+  /**
+   * Every group this browser holds a guest seat in, when it holds two or
+   * more; absent otherwise, and always for an account.
+   */
+  deviceGroups?: readonly GuestDeviceGroup[];
 }) {
   const t = useTranslations("nav");
   const { collapsed, setCollapsed } = useSidebar();
@@ -91,6 +105,7 @@ export function AppSidebar({
   // rather than pressable and inert.
   const canSearch = useCommandPaletteAvailable();
   const { isGuest } = actor;
+  const guestRail = isGuest && deviceGroups !== undefined;
 
   const toggleLabel = collapsed ? t("sidebarExpand") : t("sidebarCollapse");
   const searchLabel = isGuest ? t("sidebarSearchGroup") : t("sidebarSearch");
@@ -111,8 +126,8 @@ export function AppSidebar({
             : "h-11 items-center justify-between pr-0.5 pl-1.5",
         )}
       >
-        {isGuest ? (
-          // A guest has no Home to go back to: the mark and the group's name,
+        {isGuest && !guestRail ? (
+          // A guest with one group has no Home to go back to: the mark and the group's name,
           // as the phone's header gives them, and nothing to press.
           <span className="flex min-w-0 items-center gap-2.5">
             <BalanciaMark className="size-[26px] shrink-0" />
@@ -126,10 +141,10 @@ export function AppSidebar({
             </span>
           </span>
         ) : (
-          <SidebarTip content={t("home")}>
+          <SidebarTip content={guestRail ? t("guestGroups") : t("home")}>
             <Link
-              href="/dashboard"
-              aria-label={t("home")}
+              href={guestRail ? "/groups" : "/dashboard"}
+              aria-label={guestRail ? t("guestGroups") : t("home")}
               transitionTypes={group ? POP : undefined}
               className={cn(
                 "tap-target inline-flex items-center rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
@@ -226,12 +241,51 @@ export function AppSidebar({
         </div>
       )}
 
+      {guestRail && (
+        <>
+          <nav aria-label="Balancia" className="flex shrink-0 flex-col gap-0.5">
+            <SidebarLink
+              href="/groups"
+              icon={
+                <House aria-hidden="true" className="size-[18px] shrink-0" />
+              }
+              label={t("sidebarHome")}
+              transitionTypes={group ? POP : undefined}
+            />
+          </nav>
+          <div className="mt-3.5 flex min-h-0 flex-1 flex-col">
+            {collapsed ? (
+              <Rule />
+            ) : (
+              <span className="flex h-[30px] shrink-0 items-center pl-2.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+                {t("sidebarOnThisDevice")}
+              </span>
+            )}
+            <nav
+              aria-label={t("sidebarOnThisDevice")}
+              className={cn(
+                "-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 pb-2",
+                collapsed && "[scrollbar-width:none]",
+              )}
+            >
+              {deviceGroups.map((one) => (
+                <DeviceGroupRow
+                  key={one.id}
+                  group={one}
+                  isCurrent={one.id === group?.id}
+                />
+              ))}
+            </nav>
+          </div>
+        </>
+      )}
+
       {isGuest && !collapsed && guestCard}
 
       <div
         className={cn(
           "flex shrink-0 items-center border-t border-sidebar-border",
-          isGuest && "mt-auto",
+          isGuest && !guestRail && "mt-auto",
           collapsed
             ? "-mx-2 flex-col gap-1 px-2 pt-2.5"
             : "-mx-3 gap-1 px-3 pt-2.5",
@@ -244,6 +298,62 @@ export function AppSidebar({
         {isGuest && <ThemeToggle />}
       </div>
     </header>
+  );
+}
+
+/** One group this browser holds a guest seat in, as the rail draws it. */
+export interface GuestDeviceGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly icon: GroupIcon | null;
+  readonly iconColor: GroupIconColor | null;
+}
+
+/**
+ * A row of the guest's "On this device": the group's tile and name, lit
+ * where the reader is. No balance: the guest's list at `/groups` has those,
+ * one seat at a time, and a group's screen reads only its own.
+ */
+function DeviceGroupRow({
+  group,
+  isCurrent,
+}: {
+  group: GuestDeviceGroup;
+  isCurrent: boolean;
+}) {
+  const { collapsed } = useSidebar();
+
+  return (
+    <SidebarTip content={group.name}>
+      <Link
+        href={`/groups/${group.id}`}
+        aria-current={isCurrent ? "page" : undefined}
+        transitionTypes={PUSH}
+        className={cn(
+          "tap-target flex items-center rounded-[10px] text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+          collapsed
+            ? "mx-auto size-11 justify-center"
+            : "h-10 gap-2.5 pr-2 pl-1.5",
+          isCurrent
+            ? "bg-sidebar-accent text-sidebar-accent-foreground"
+            : "text-foreground hover:bg-wash-2",
+        )}
+      >
+        <GroupIconTile
+          icon={group.icon}
+          color={group.iconColor}
+          name={group.name}
+          className={cn(
+            "rounded-[9px] bg-accent text-2xs font-semibold text-accent-foreground",
+            collapsed ? "size-8 rounded-[10px]" : "size-7",
+          )}
+          iconClassName="size-[15px]"
+        />
+        <span className={cn("min-w-0 flex-1 truncate", collapsed && "sr-only")}>
+          {group.name}
+        </span>
+      </Link>
+    </SidebarTip>
   );
 }
 

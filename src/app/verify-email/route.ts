@@ -25,8 +25,8 @@ import { createSession } from "@/modules/auth/sessions";
  * way: the proof a password reset turns into a session and the six-digit code
  * turns into one on the spot, and landing them on an empty sign-in form would
  * ask for it twice. The session is settled the same way every other new one
- * is, so a guest cookie in this browser is claimed and the link lands on what
- * that kept.
+ * is, so the guest seats this browser holds are offered, and the link lands
+ * on Home, which opens on the checklist that brings them in.
  *
  * Anywhere else the link is only a URL somebody had, and it may not be the
  * person who registered: settling a session there would hand the opener's
@@ -62,12 +62,11 @@ export async function GET(request: Request) {
     userAgent: request.headers.get("user-agent"),
     ipAddress: await getClientIp(),
   });
-  const settled = await settleNewSession(verified.userId, session, {});
+  await settleNewSession(verified.userId, session, {});
 
-  const destination = settled.claimedGroupId
-    ? `/register/done?group=${settled.claimedGroupId}`
-    : "/dashboard";
-  return NextResponse.redirect(new URL(destination, env.appOrigin), {
+  // Home, which opens on the checklist when this browser holds guest seats
+  // (board B4): they were offered with the session, and none is linked yet.
+  return NextResponse.redirect(new URL("/dashboard", env.appOrigin), {
     status: 303,
   });
 }

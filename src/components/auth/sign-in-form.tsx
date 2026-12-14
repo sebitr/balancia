@@ -151,6 +151,7 @@ export function SignInForm({
    * `signInDestination`, which decides and is the only thing that may say so.
    */
   afterSignIn = "/dashboard",
+  subtitle = null,
 }: {
   mailEnabled: boolean;
   appleEnabled?: boolean;
@@ -159,6 +160,11 @@ export function SignInForm({
   privateGroup?: boolean;
   demoMode?: boolean;
   afterSignIn?: string;
+  /**
+   * Said under the title in place of the usual line. The sign-in page sets it
+   * on a device that holds guest seats, to say what follows (board B4).
+   */
+  subtitle?: string | null;
 }) {
   const router = useRouter();
   const t = useTranslations("auth.signIn");
@@ -449,7 +455,9 @@ export function SignInForm({
         <h1 className="font-heading text-2xl font-semibold tracking-tight">
           {t("title")}
         </h1>
-        <p className="text-sm text-muted-foreground">{t("subtitle")}</p>
+        <p className="text-sm text-muted-foreground">
+          {subtitle ?? t("subtitle")}
+        </p>
       </div>
 
       {/* For somebody who followed a group's address and has no account to

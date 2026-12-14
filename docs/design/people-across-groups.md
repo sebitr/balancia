@@ -87,6 +87,13 @@ one is held: it is added, not swapped, with no question asked. A3 removing a
 group from this device (the link still works elsewhere). A4 the empty and the
 single-group states (single group opens straight into the group, as today).
 
+Built as drawn, by the owner's ruling of 2026-12-14 over two comments that
+said a guest has nowhere to go: A2's back chevron and A1's desktop "On this
+device" rail, both only when the device holds two or more groups. One part was
+kept as it was: a guest link still lands on `/invite` first, which
+`join/[token]/route.ts` calls "the first thing the guest sees", and A2's toast
+is shown there.
+
 **B. Making an account while holding guest seats.**
 B1 after sign-up or sign-in: "Bring your groups into your account", a checklist
 of every seat the device holds, each with group, seat name, balance per
@@ -95,6 +102,15 @@ currency and number of entries, ticked by default. B2 a row that cannot come
 landing on Home with the groups present. B4 an instance with SMTP on, where the
 account is not usable until the address is verified: the seats wait and the
 checklist appears after verification.
+
+Built as drawn, with three choices the boards left open. A device holding a
+single seat gets the checklist too: rule 1 is about who presses the button,
+not how many rows there are, and a browser somebody else signs in on is the
+case it exists for. The flow's personal invitation shows it as a screen
+between the name and "You're in"; every other sign-in raises a flag that
+makes Home open on `/bring-groups`. Confirming one group lands on its
+`/register/done` receipt, which also says the old link is retired; several
+land on Home with B3's toast.
 
 **C. Adding a person you already know.**
 C1 the add-person field with a "From your groups" section under what is typed:

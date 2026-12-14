@@ -43,6 +43,7 @@ async function handlePost(
       request,
       "/api/groups/[groupId]/categorize",
       "POST",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
 

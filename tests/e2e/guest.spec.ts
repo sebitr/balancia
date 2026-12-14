@@ -208,7 +208,9 @@ test("a guest keeps their group and expenses by creating an account", async ({
   const widget = guestPage.getByRole("status");
   await expect(widget).toContainText("You are in Conversion as a guest");
   await expect(widget).toContainText("the expense you added");
-  await widget.getByRole("link", { name: "Create your account" }).click();
+  // A button, not a link: it first puts this group at the front of the
+  // device's guest seats, so the account made next claims this one.
+  await widget.getByRole("button", { name: "Create your account" }).click();
   await expect(guestPage).toHaveURL(/\/register$/);
 
   /*
@@ -236,6 +238,17 @@ test("a guest keeps their group and expenses by creating an account", async ({
     guestPage.getByRole("textbox", { name: "Your name" }),
   ).toHaveValue("Grace");
   await guestPage.getByRole("button", { name: "Continue" }).click();
+
+  // Nothing is linked yet. The account is shown the seat this browser holds,
+  // with what would move, and brings it in only on Confirm.
+  await expect(
+    guestPage.getByRole("heading", {
+      name: "Bring your groups into your account",
+    }),
+  ).toBeVisible();
+  const seat = guestPage.getByRole("checkbox", { name: /Conversion/ });
+  await expect(seat).toBeChecked();
+  await guestPage.getByRole("button", { name: "Bring 1 group in" }).click();
 
   // The group came across with the account, and so did the expense filed
   // under the guest's name. The badge that said "Guest" is gone.

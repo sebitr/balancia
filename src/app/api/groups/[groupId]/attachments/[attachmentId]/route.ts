@@ -41,6 +41,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/attachments/[attachmentId]",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const file = await downloadAttachment(access, attachmentId);

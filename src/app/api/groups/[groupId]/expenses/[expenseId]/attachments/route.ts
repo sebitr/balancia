@@ -32,6 +32,7 @@ async function handleGet(
       request,
       "/api/groups/[groupId]/expenses/[expenseId]/attachments",
       "GET",
+      groupId,
     );
     const access = await authorizeGroup(actor, groupId);
     const attachments = await listAttachmentsForExpense(

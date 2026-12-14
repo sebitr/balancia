@@ -39,6 +39,7 @@ describe("routeFor", () => {
       "welcome",
       "identity",
       "profile",
+      "bring",
       "arrival",
       "checklist",
     ]);
@@ -48,6 +49,7 @@ describe("routeFor", () => {
     expect(routeFor(state("personal", "signin"))).toEqual([
       "welcome",
       "identity",
+      "bring",
       "arrival",
       "checklist",
     ]);
@@ -145,8 +147,31 @@ describe("routeFor", () => {
     expect(routeFor(state("personal", "signin", false, true))).toEqual([
       "welcome",
       "identity",
+      "bring",
       "arrival",
     ]);
+  });
+
+  it("shows an account the device's guest seats before the group it arrived on", () => {
+    // Opening the invitation minted a guest seat, and nothing is linked to an
+    // account without that account pressing Confirm on the checklist.
+    for (const intent of ["account", "signin"] as Intent[]) {
+      const route = routeFor(state("personal", intent));
+      expect(nextScreen(route, "bring")).toBe("arrival");
+      expect(route.indexOf("bring")).toBe(
+        route.indexOf("identity") + (intent === "account" ? 2 : 1),
+      );
+    }
+    // A guest keeps their seat and has no account to bring it into; a shared
+    // link and a cold arrival hold no invitation's seat.
+    for (const [arrival, intent] of [
+      ["personal", "guest"],
+      ["shared", "account"],
+      ["cold", "account"],
+      ["cold", "signin"],
+    ] as [Arrival, Intent][]) {
+      expect(routeFor(state(arrival, intent))).not.toContain("bring");
+    }
   });
 
   it("lets a cold arrival start a group with no account, and leave with its link", () => {

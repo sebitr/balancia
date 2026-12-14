@@ -204,7 +204,7 @@ describe("with neither a code nor a passkey to offer", () => {
   it("creates the account under the name the flow already had", async () => {
     auth.registerAction.mockResolvedValue({
       ok: true,
-      data: { verificationRequired: false, claimedGroupId: "group-1" },
+      data: { verificationRequired: false },
     });
     const user = userEvent.setup();
     renderWithIntl(<Harness intent="account" codeSignupAvailable={false} />);
@@ -231,10 +231,11 @@ describe("with neither a code nor a passkey to offer", () => {
       password: "analytical engine",
       proofOfWork: null,
     });
+    // No group comes with the account: a guest's seats wait for the
+    // checklist that follows.
     expect(onDone).toHaveBeenCalledWith({
       credential: "password",
       joinedGroupId: null,
-      claimedGroupId: "group-1",
     });
   });
 

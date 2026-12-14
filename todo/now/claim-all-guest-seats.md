@@ -1,5 +1,7 @@
 # Bring every guest group on this device into a new account, from one checklist that shows what moves
 
+Branch: `feat/claim-all-guest-seats`
+
 See: `docs/design/people-across-groups.md` (§4 B, §5 step 2)
 
 From #540. Today sign-in claims only the seat behind the cookie, and skips it

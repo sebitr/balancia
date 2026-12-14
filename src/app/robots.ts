@@ -28,10 +28,11 @@ export default function robots(): MetadataRoute.Robots {
       disallow: [
         "/api/",
         "/administration",
+        "/bring-groups",
         "/confirm-email",
         "/dashboard",
         "/forgot-password",
-        "/groups/",
+        "/groups",
         "/invite",
         "/join/",
         "/mcp",

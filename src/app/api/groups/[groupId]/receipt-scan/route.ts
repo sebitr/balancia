@@ -75,6 +75,7 @@ async function handlePost(
       request,
       "/api/groups/[groupId]/receipt-scan",
       "POST",
+      groupId,
     );
     await authorizeGroup(actor, groupId, { requireActive: true });
 

@@ -38,6 +38,12 @@ export type ScreenId =
   | "keepIt"
   | "identity"
   | "profile"
+  /**
+   * "Bring your groups into your account": the checklist of every guest seat
+   * this device holds, which an account signing in on it answers before any
+   * of them is linked (board B1).
+   */
+  | "bring"
   | "arrival"
   | "checklist"
   /** A cold arrival naming a group and themselves, with no account. */
@@ -78,6 +84,11 @@ export interface OnboardingRouteState {
  *    already says who this is; what is missing is only how they want to be
  *    kept. Signing in skips the profile screen — the account has a name — and
  *    a guest skips the account screen, having chosen not to have one.
+ *
+ *    An account then sees the checklist of the guest seats this device holds
+ *    — the invitation's among them — and brings in the ones it ticks. Opening
+ *    the link minted a guest seat, and an account is not handed a seat it was
+ *    not shown, so the group is joined there and not by signing in.
  *
  *    A guest then ends the way a shared link's guest does: in the group, with
  *    "you're in" said there. The arrival screen and the checklist were nothing
@@ -176,6 +187,10 @@ export function routeFor(state: OnboardingRouteState): readonly ScreenId[] {
     ...(state.intent === "signin"
       ? (["identity"] as const)
       : (["identity", "profile"] as const)),
+    // The invitation's seat is one of the device's guest seats, and none of
+    // them is linked until the reader ticks and confirms (§3 of
+    // `docs/design/people-across-groups.md`).
+    "bring",
     "arrival",
     ...(state.setupComplete ? [] : (["checklist"] as const)),
   ];
@@ -244,6 +259,7 @@ export const STEP_LABEL_KEYS: Record<ScreenId, string> = {
   keepIt: "stepKeepIt",
   identity: "stepAccount",
   profile: "stepProfile",
+  bring: "stepBring",
   arrival: "stepDone",
   checklist: "stepGroup",
   startGroup: "stepStartGroup",

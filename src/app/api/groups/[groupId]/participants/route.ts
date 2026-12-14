@@ -36,7 +36,7 @@ async function handleGet(
   }
 
   try {
-    const actor = await getCurrentActor();
+    const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId);
     const participants = await listParticipants(access.groupId);
     return noStore({
@@ -74,7 +74,7 @@ async function handlePost(
   }
 
   try {
-    const actor = await getCurrentActor();
+    const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,
     });

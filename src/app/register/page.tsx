@@ -61,8 +61,9 @@ export default async function RegisterPage() {
    * behind them, a balance in it and expenses filed under their name, and all
    * of that is what an account keeps. So they get the arrival that has a group
    * card on it and ends on the group — minus the guest option, which is what
-   * they already have. The claim itself happens the moment a session exists;
-   * see `claimGuestIdentity`.
+   * they already have. Nothing is claimed the moment a session exists: the
+   * flow's "bring" screen lists the seats this device holds, this one first,
+   * and links only what the reader ticks (`BringScreen`).
    */
   if (actor?.kind === "guest") {
     const access = await requireGroupAccess(actor.groupId);

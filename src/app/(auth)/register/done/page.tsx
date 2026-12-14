@@ -23,9 +23,10 @@ import { loadGroupOverview } from "@/modules/groups/overview";
  * that the old link is now dead, because it is the other half of the same
  * promise.
  *
- * Reached only from the register form, which knows the group the claim carried
- * across. Anything else about the URL — no group, a group this account is not
- * a member of — is not an error worth a screen; it is the dashboard.
+ * Reached from "Bring your groups into your account" when the reader brought
+ * one group in (`BringGroupsScreen`); several land on Home instead. Anything
+ * else about the URL — no group, a group this account is not a member of — is
+ * not an error worth a screen; it is the dashboard.
  */
 
 /** Enough to prove the point; the expense list is a tap away. */

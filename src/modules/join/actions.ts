@@ -10,6 +10,7 @@ import {
 } from "@/lib/actions";
 import { getCurrentUser } from "@/lib/security/actor";
 import { redeemInvitation } from "@/lib/security/guest-session";
+import { keepGuestSession } from "@/modules/guests/device";
 import {
   createJoinLink,
   joinLinkUrl,
@@ -17,11 +18,7 @@ import {
   revokeJoinLink,
   setJoinLinkExpiry,
 } from "@/lib/security/join-link";
-import {
-  clearJoinCookie,
-  readJoinCookie,
-  setGuestCookie,
-} from "@/modules/auth/cookies";
+import { clearJoinCookie, readJoinCookie } from "@/modules/auth/cookies";
 import {
   AuthenticationRequiredError,
   requirePermission,
@@ -157,7 +154,7 @@ export async function joinAsGuestAction(member: {
     // link would: the session token goes in the cookie, the invitation token
     // goes nowhere.
     const redeemed = await redeemInvitation(outcome.invitationToken);
-    await setGuestCookie(redeemed.token, redeemed.expiresAt);
+    await keepGuestSession(redeemed);
 
     return { groupId: link.groupId };
   });

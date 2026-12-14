@@ -9,7 +9,7 @@ import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NotificationRefresh } from "@/components/notifications/notification-refresh";
 import { Screen } from "@/components/motion/screen";
 import { DemoBanner } from "@/components/demo/demo-banner";
-import { AppSidebar } from "./app-sidebar";
+import { AppSidebar, type GuestDeviceGroup } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
 import { NarrowWindowHint } from "./narrow-window-hint";
 import { RefreshOnReturn } from "./refresh-on-return";
@@ -18,6 +18,7 @@ import { SidebarGroupsFallback } from "./sidebar-groups";
 import { SidebarGroupsLoader } from "./sidebar-groups-loader";
 import { UserMenu } from "./user-menu";
 import { cn } from "@/lib/utils";
+import { continueToAccountAction } from "@/modules/guests/actions";
 
 /**
  * Shell for signed-in pages.
@@ -76,6 +77,7 @@ export function AppShell({
   sidebarAdd,
   sidebarCollapsed = false,
   narrow = false,
+  guestDeviceGroups,
 }: {
   children: ReactNode;
   actor: {
@@ -106,6 +108,11 @@ export function AppShell({
    * which group first; see `sidebar-group-add.tsx`.
    */
   sidebarAdd?: ReactNode;
+  /**
+   * For a guest whose browser holds seats in two or more groups, every one of
+   * them, for the sidebar's "On this device"; see `AppSidebar`.
+   */
+  guestDeviceGroups?: readonly GuestDeviceGroup[];
   /** Whether this device keeps the sidebar folded; see `sidebar-state.ts`. */
   sidebarCollapsed?: boolean;
   /**
@@ -155,6 +162,7 @@ export function AppShell({
         actor={actor}
         group={group}
         add={sidebarAdd}
+        deviceGroups={actor.isGuest ? guestDeviceGroups : undefined}
         notifications={
           actor.isGuest ? undefined : <NotificationBell variant="sidebar" />
         }
@@ -178,12 +186,18 @@ export function AppShell({
               <p className="text-xs text-pretty text-muted-foreground">
                 {t("sidebarGuestNote")}
               </p>
-              <Link
-                href="/register"
-                className="tap-target inline-flex h-9 items-center justify-center rounded-xl border border-input bg-background px-3 text-sm font-medium transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
-              >
-                {tGuest("cta")}
-              </Link>
+              {/* A form, as the guest widget's button is: the account claims
+                  one of this browser's guest seats, and this makes it the
+                  one for the group on screen (`continueToAccountAction`). */}
+              <form action={continueToAccountAction} className="contents">
+                <input type="hidden" name="groupId" value={group.id} />
+                <button
+                  type="submit"
+                  className="tap-target inline-flex h-9 items-center justify-center rounded-xl border border-input bg-background px-3 text-sm font-medium transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+                >
+                  {tGuest("cta")}
+                </button>
+              </form>
             </div>
           ) : undefined
         }

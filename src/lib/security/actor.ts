@@ -3,44 +3,77 @@ import { cookies, headers } from "next/headers";
 import { cache } from "react";
 import { getEnv } from "@/lib/env";
 import { resolveSession, SESSION_COOKIE_NAME } from "@/modules/auth/sessions";
-import { GUEST_COOKIE_NAME, resolveGuestSession } from "./guest-session";
+import { chooseGuestSession, parseGuestCookie } from "./guest-device";
+import {
+  GUEST_COOKIE_NAME,
+  resolveGuestSessions,
+  touchGuestSession,
+  type HeldGuestSessionContext,
+} from "./guest-session";
 import type { Actor, UserActor } from "./authorization";
+
+/**
+ * Every live guest session this browser holds, newest first.
+ *
+ * One query for the whole list, once per request. Read for the guest's own
+ * screens — the list of their groups on this device — and by
+ * `getCurrentActor` to pick the one a request acts as.
+ */
+export const getDeviceGuestSessions = cache(
+  async (): Promise<HeldGuestSessionContext[]> => {
+    const cookieStore = await cookies();
+    return resolveGuestSessions(
+      parseGuestCookie(cookieStore.get(GUEST_COOKIE_NAME)?.value),
+    );
+  },
+);
 
 /**
  * Resolves the current actor from the incoming request.
  *
  * A signed-in user takes precedence over a guest cookie: if someone holds
  * both, they act as themselves. `cache` keeps this to one lookup per request
- * even when several Server Components ask.
+ * and group even when several Server Components ask.
+ *
+ * `groupId` is the group the request is about, and it matters only to a
+ * guest. A browser may hold a guest session for several groups, one each,
+ * and a request acts as the one for the group it names (`chooseGuestSession`)
+ * — so it must say which, or it acts as the session opened most recently.
+ * Saying the wrong one cannot widen anything: the session chosen is still
+ * pinned to its own group by `authorizeGroup`, and a request for any other
+ * group is refused there.
  */
-export const getCurrentActor = cache(async (): Promise<Actor | null> => {
-  const cookieStore = await cookies();
+export const getCurrentActor = cache(
+  async (groupId?: string): Promise<Actor | null> => {
+    const cookieStore = await cookies();
 
-  const sessionToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-  const session = await resolveSession(sessionToken);
-  if (session) {
-    return {
-      kind: "user",
-      userId: session.userId,
-      email: session.email,
-      name: session.name,
-    };
-  }
+    const sessionToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
+    const session = await resolveSession(sessionToken);
+    if (session) {
+      return {
+        kind: "user",
+        userId: session.userId,
+        email: session.email,
+        name: session.name,
+      };
+    }
 
-  const guestToken = cookieStore.get(GUEST_COOKIE_NAME)?.value;
-  const guest = await resolveGuestSession(guestToken);
-  if (guest) {
-    return {
-      kind: "guest",
-      groupId: guest.groupId,
-      participantId: guest.participantId,
-      displayName: guest.displayName,
-      sessionId: guest.sessionId,
-    };
-  }
+    const held = await getDeviceGuestSessions();
+    const guest = chooseGuestSession(held, groupId)?.context;
+    if (guest) {
+      touchGuestSession(guest.sessionId);
+      return {
+        kind: "guest",
+        groupId: guest.groupId,
+        participantId: guest.participantId,
+        displayName: guest.displayName,
+        sessionId: guest.sessionId,
+      };
+    }
 
-  return null;
-});
+    return null;
+  },
+);
 
 /** The signed-in user, or null. Guests are not users. */
 export const getCurrentUser = cache(async (): Promise<UserActor | null> => {

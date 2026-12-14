@@ -41,7 +41,7 @@ async function handlePatch(
   }
 
   try {
-    const actor = await getCurrentActor();
+    const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,
     });
@@ -85,7 +85,7 @@ async function handleDelete(
   }
 
   try {
-    const actor = await getCurrentActor();
+    const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,
     });

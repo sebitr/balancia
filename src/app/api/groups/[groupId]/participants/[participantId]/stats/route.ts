@@ -34,7 +34,7 @@ async function handleGet(context: Context) {
   }
 
   try {
-    const actor = await getCurrentActor();
+    const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId);
     const people = await listParticipants(access.groupId, {
       includeRemoved: true,
