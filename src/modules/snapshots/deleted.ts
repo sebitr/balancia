@@ -178,8 +178,8 @@ export async function holdDeletedGroupVersions(
  * The maintenance sweep's part: deleted groups whose thirty days are up, and
  * by the cascade every version they held. Says how many groups went.
  *
- * Idempotent — a second run finds nothing — and it never throws at the queue:
- * a failure is logged and tomorrow's run is the retry. The screens already
+ * Idempotent — a second run finds nothing — and it never throws at the
+ * queue: a failure is logged and tomorrow's run is the retry. The screens already
  * leave out a group past its day, so a late sweep shows nobody anything.
  */
 export async function pruneDeletedGroups(
@@ -345,7 +345,7 @@ export interface DeletedGroupVersion {
   readonly content: unknown;
 }
 
-/** One version of a deleted group this account holds, opened; null otherwise. */
+/** One version of a deleted group this account holds, opened, or null. */
 export async function readDeletedGroupVersion(
   userId: string,
   deletedGroupId: string,
@@ -385,7 +385,7 @@ export async function readDeletedGroupVersion(
   };
 }
 
-/** The deleting account's place in the version, if it was there and had not left. */
+/** The deleting account's place in the version, if it had not left by then. */
 function deleterPlace(
   group: DeletedGroup,
   places: readonly (VersionPlace & { readonly removed: boolean })[],

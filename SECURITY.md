@@ -499,8 +499,25 @@ it keeps, and for how long, is a claim about code, so here it is plainly:
   from today's members, never from the version.
 - **How long**: the newest of each of the last 30 days and of each of the last
   12 months, in the group's own timezone, and the newest whatever its age.
-  Nothing is kept for longer, and there is no yearly tier. Deleting a group
-  deletes its versions in the same statement (`ON DELETE CASCADE`).
+  Nothing is kept for longer, and there is no yearly tier. A group that is
+  deleted keeps them for 30 days more at most — see the next point — and
+  otherwise loses them in the same statement (`ON DELETE CASCADE`).
+- **A deleted group, for 30 days**: when an owner deletes a group that has
+  versions, and versions are being kept, the versions are moved in the same
+  transaction onto a `deleted_groups` row — with one more taken as the group
+  goes — and held for 30 days, so the owner can restore it as a new group from
+  Settings → Data → Deleted groups. Everything else of the group is deleted at
+  once, **receipt files included**. Only the account that deleted it can see
+  it: not the group's other members, not a guest, not an API key or assistant,
+  and not an administrator through any screen. The row holds the name, the
+  timezone, the deleting account and that account's own place in the group,
+  nothing about anybody else. After 30 days the maintenance sweep deletes it
+  and its versions; screens stop offering it at the moment it expires, even
+  before the sweep runs. With the administrator's switch off, or for a group
+  with no version yet, nothing is held and deletion is final, as the
+  confirmation then says. A group deleted because its last account closed is
+  never held, and closing an account deletes every group it holds here
+  (`ON DELETE CASCADE` on the account).
 - **Where**: the `group_snapshots` table, gzipped JSON. So a database dump
   carries them, and anyone who can read the database can read them. They are
   not encrypted at rest beyond whatever the database's storage is.
