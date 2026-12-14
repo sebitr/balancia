@@ -13,11 +13,18 @@ import { CreateGroupSheet } from "./create-group-sheet";
  * still end up in the same submission.
  */
 
-const { createGroupAction } = vi.hoisted(() => ({
+const { createGroupAction, listKnownPeopleAction } = vi.hoisted(() => ({
   createGroupAction: vi.fn(),
+  listKnownPeopleAction: vi.fn(async () => ({
+    ok: true,
+    data: { people: [] as unknown[] },
+  })),
 }));
 
-vi.mock("@/modules/groups/actions", () => ({ createGroupAction }));
+vi.mock("@/modules/groups/actions", () => ({
+  createGroupAction,
+  listKnownPeopleAction,
+}));
 
 const push = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -514,6 +521,31 @@ describe("CreateGroupSheet", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Seb/)).not.toBeInTheDocument();
+  });
+
+  it("asks for somebody picked from the reader's groups by handle, never by name", async () => {
+    listKnownPeopleAction.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        people: [
+          { handle: "h-blaise", name: "Blaise", hue: 200, groups: ["Flat"] },
+        ],
+      },
+    });
+    const { user } = renderSheet();
+    await user.type(screen.getByPlaceholderText("Group name"), "Climbing");
+    await user.type(screen.getByLabelText("Add a person"), "Bl");
+
+    expect(listKnownPeopleAction).toHaveBeenCalledWith(null);
+    await user.click(await screen.findByRole("button", { name: /Blaise/ }));
+
+    expect(
+      screen.getByText("Asked in the app once the group exists"),
+    ).toBeInTheDocument();
+    await user.click(createButton());
+
+    expect(submitted().all("knownPeople")).toEqual(["h-blaise"]);
+    expect(submitted().all("participantNames")).toEqual([]);
   });
 
   it("keeps the description out of the way until it is asked for", async () => {

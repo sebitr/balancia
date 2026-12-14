@@ -7,7 +7,9 @@ import {
   type InboxRow,
 } from "@/components/notifications/notification-list";
 import { resolveFormatPreferences } from "@/i18n/preferences";
+import { SeatRequests } from "@/components/notifications/seat-requests";
 import { getCurrentUser } from "@/lib/security/actor";
+import { listSeatRequests } from "@/modules/join/requests";
 import { listInbox, listQuietGroups } from "@/modules/notifications/service";
 import { daySectionOf } from "@/modules/notifications/day";
 import {
@@ -47,6 +49,9 @@ export default async function NotificationsPage() {
   ]);
 
   const now = new Date();
+  // Requests first: reading them also clears the "added you" rows of any
+  // request that has gone, which the inbox below must not then list.
+  const requests = await listSeatRequests(user.userId, { now });
   const [inbox, quiet] = await Promise.all([
     listInbox(user.userId, { limit: 50, now }),
     listQuietGroups(user.userId, { now }),
@@ -61,7 +66,16 @@ export default async function NotificationsPage() {
       numberLocale: preferences.numberLocale,
     });
 
-  const items: InboxRow[] = inbox.entries.map((entry) => {
+  /*
+   * A live request is drawn as its card, with Accept and Not me on it, and
+   * not again as a row in the list: the row is there for the badge and the
+   * lock screen. Once answered, its row is gone (`retireRequestNotifications`).
+   */
+  const shown = inbox.entries.filter(
+    (entry) => entry.type !== "invitation.received",
+  );
+
+  const items: InboxRow[] = shown.map((entry) => {
     const rendered = render(entry);
     return {
       id: entry.id,
@@ -106,6 +120,19 @@ export default async function NotificationsPage() {
       items={items}
       archived={archived}
       now={now.toISOString()}
+      requests={
+        <SeatRequests
+          now={now.toISOString()}
+          requests={requests.map((request) => ({
+            id: request.id,
+            groupName: request.groupName,
+            seatName: request.seatName,
+            inviter: request.inviterName ?? t("someone"),
+            inviterHue: request.inviterHue,
+            createdAt: request.createdAt.toISOString(),
+          }))}
+        />
+      }
       quiet={quiet.map((group) => ({
         groupId: group.groupId,
         groupName: group.groupName,

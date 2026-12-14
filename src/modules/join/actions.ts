@@ -26,6 +26,13 @@ import {
 import { JoinError, joinAsGuest } from "./service";
 import { joinFromLink } from "./signup-join";
 import {
+  acceptSeatRequest,
+  declineSeatRequest,
+  undoDeclineSeatRequest,
+  type AcceptedRequest,
+  type DeclinedRequest,
+} from "./requests";
+import {
   DEFAULT_JOIN_LINK_EXPIRY,
   expiryDate,
   isExpiryChoice,
@@ -261,4 +268,62 @@ export async function revokeJoinLinkAction(
 function revalidateLink(groupId: string): void {
   revalidatePath(`/groups/${groupId}/settings`);
   revalidatePath(`/groups/${groupId}/members`);
+}
+
+/**
+ * Accept, on a request somebody sent by picking the reader from a group they
+ * share. The invitation names the account; the session is who presses.
+ */
+export async function acceptSeatRequestAction(
+  invitationId: string,
+): Promise<ActionResult<AcceptedRequest>> {
+  const result = await runAction("join.acceptRequest", async () => {
+    const user = await getCurrentUser();
+    if (!user) throw new AuthenticationRequiredError();
+    return acceptSeatRequest({
+      invitationId: String(invitationId),
+      userId: user.userId,
+    });
+  });
+  if (result.ok && result.data) {
+    revalidatePath(`/groups/${result.data.groupId}`);
+    revalidatePath(`/groups/${result.data.groupId}/members`);
+    revalidatePath("/dashboard");
+    revalidatePath("/notifications");
+  }
+  return result;
+}
+
+/** Not me: the seat stays a plain name and whoever asked is told. */
+export async function declineSeatRequestAction(
+  invitationId: string,
+): Promise<ActionResult<DeclinedRequest>> {
+  const result = await runAction("join.declineRequest", async () => {
+    const user = await getCurrentUser();
+    if (!user) throw new AuthenticationRequiredError();
+    // Not dispatched: the inviter is told by the sweep, after the Undo on the
+    // reader's screen has had its eight seconds.
+    return declineSeatRequest({
+      invitationId: String(invitationId),
+      userId: user.userId,
+    });
+  });
+  if (result.ok) revalidatePath("/notifications");
+  return result;
+}
+
+/** The Undo on the "Not me" toast. */
+export async function undoDeclineSeatRequestAction(
+  invitationId: string,
+): Promise<ActionResult> {
+  const result = await runAction("join.undoDeclineRequest", async () => {
+    const user = await getCurrentUser();
+    if (!user) throw new AuthenticationRequiredError();
+    await undoDeclineSeatRequest({
+      invitationId: String(invitationId),
+      userId: user.userId,
+    });
+  });
+  if (result.ok) revalidatePath("/notifications");
+  return result;
 }

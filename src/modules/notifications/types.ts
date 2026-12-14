@@ -29,7 +29,22 @@ export const CATEGORY_BY_TYPE: Record<NotificationType, NotificationCategory> =
     "recurring.generated": "recurring",
     "import.completed": "imports",
     "reminder.received": "reminders",
+    "invitation.received": "invitations",
+    "invitation.declined": "invitations",
   };
+
+/**
+ * The categories a person has a switch for. `invitations` has none: a request
+ * is answered from the inbox, so switching it off would take away the only
+ * way to reply, and the answer to one is the inviter's only news of it.
+ */
+export type SwitchableCategory = Exclude<NotificationCategory, "invitations">;
+
+export function isSwitchable(
+  category: NotificationCategory,
+): category is SwitchableCategory {
+  return category !== "invitations";
+}
 
 interface BasePayload {
   /** Captured at write time, so the line still reads correctly after a rename. */
@@ -116,12 +131,34 @@ export interface StoredReminderPayload {
   readonly currency?: string;
 }
 
+/**
+ * Somebody picked the reader from a group they share, as a seat in another.
+ *
+ * Deliberately no money: the request may have reached the wrong account, and
+ * a group's balances are not a stranger's to read. What the reader is told is
+ * the group's name, who asked, and the name the seat carries — the facts that
+ * let them tell whether it is meant for them. The balance comes after Accept.
+ */
+export interface InvitationPayload extends BasePayload {
+  readonly kind: "invitation";
+  /** The seat's name in that group. */
+  readonly seatName: string;
+}
+
+/** The invited account said "Not me". Told to whoever sent the request. */
+export interface InvitationDeclinedPayload extends BasePayload {
+  readonly kind: "invitationDeclined";
+  readonly seatName: string;
+}
+
 export type NotificationPayload =
   | ExpensePayload
   | SettlementPayload
   | RecurringPayload
   | ImportPayload
-  | ReminderPayload;
+  | ReminderPayload
+  | InvitationPayload
+  | InvitationDeclinedPayload;
 
 /** One notification as the inbox and the renderer see it. */
 export interface NotificationEntry {

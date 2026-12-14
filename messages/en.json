@@ -2929,7 +2929,8 @@
       "positionYouOwe": "<figure>{amount}</figure> you owe",
       "footer": "{people, plural, one {# person} other {# people}}{unclaimed, plural, =0 {} one { · # person has no account yet} other { · # people have no account yet}}",
       "footerCurrencies": "Paid and share in {currency} · {others} on each person’s page"
-    }
+    },
+    "invitedWaiting": "Invited · waiting for {name}"
   },
   "memberStats": {
     "badgeYou": "You",
@@ -3408,7 +3409,10 @@
     "apiTokenNameRequired": "Give this key a name.",
     "apiTokenNameTooLong": "That name is too long.",
     "apiTokenLimit": "You have as many API keys as one account can hold. Revoke one first.",
-    "seriesEndsBeforeNext": "This series would end before the next date it could add. Move its end later, or remove it."
+    "seriesEndsBeforeNext": "This series would end before the next date it could add. Move its end later, or remove it.",
+    "personNotKnown": "You can only pick somebody you are in a group with now.",
+    "personAlreadyInGroup": "That person is already in this group, or has been asked.",
+    "requestGone": "That request is no longer waiting for an answer."
   },
   "serverValidation": {
     "checkForm": "Check the form.",
@@ -3433,7 +3437,9 @@
     "settlementDeletedOutgoing": "{actor} removed your repayment to {counterpart}",
     "recurringGenerated": "{description} was added automatically",
     "importCompleted": "Import finished: {imported} added, {skipped} skipped, {failed} not imported",
-    "reminderTitle": "{amount} from {group}"
+    "reminderTitle": "{amount} from {group}",
+    "invitationReceived": "{actor} added you to {group}",
+    "invitationDeclined": "{name} says the invitation to {group} wasn't for them"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -3488,7 +3494,18 @@
     "ageNow": "now",
     "ageMinutes": "{count}m",
     "ageHours": "{count}h",
-    "ageDays": "{count}d"
+    "ageDays": "{count}d",
+    "waitingForYou": "Waiting for your answer",
+    "requestTitle": "{actor} added you to {group}",
+    "requestSentBy": "Sent by {actor} · as {name}",
+    "requestBody": "Accepting puts {group} and your place in it on your account. You see its expenses and balance once you're in.",
+    "accept": "Accept",
+    "notMe": "Not me",
+    "accepted": "You're in {group}",
+    "acceptedEntries": "{count, plural, =0 {Your place in it is yours now.} one {# expense was already under your name. It's yours now.} other {# expenses were already under your name. They're yours now.}}",
+    "declined": "{actor} will be told it isn't you",
+    "declinedBody": "Nothing in {group} was linked to your account.",
+    "requestFailed": "That request could not be answered. It may have been withdrawn."
   },
   "notificationSettings": {
     "categoriesTitle": "Tell me about",
@@ -4688,5 +4705,14 @@
     "notNow": "Not now",
     "broughtIn": "{count, plural, one {# group is in your account} other {# groups are in your account}}",
     "broughtInBody": "{count, plural, one {Open it from any device where you sign in.} other {Open them from any device where you sign in.}}"
+  },
+  "knownPeople": {
+    "fromYourGroups": "From your groups",
+    "inGroups": "in {groups}",
+    "hint": "People with an account in a group you're in now. Or type a new name.",
+    "addAsNew": "Add “{name}” as someone new",
+    "added": "{name} added — waiting for their answer",
+    "askedOnCreate": "Asked in the app once the group exists",
+    "failed": "That person could not be added."
   }
 }
