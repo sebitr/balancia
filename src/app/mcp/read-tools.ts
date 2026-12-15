@@ -476,11 +476,13 @@ const SETTLE_WITH_SHOWN = 3;
  * is a link that can be passed on. The name is the uploader's, so it is cut.
  */
 function receiptFile(file: {
+  id: string;
   fileName: string;
   contentType: string;
   byteSize: bigint;
 }) {
   return {
+    id: file.id,
     fileName: shown(file.fileName),
     type: file.contentType,
     bytes: Number(file.byteSize),

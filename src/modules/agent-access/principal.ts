@@ -1,5 +1,8 @@
 import "server-only";
 import type { AuthInfo } from "@modelcontextprotocol/server";
+import { and, eq, isNull } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { agentClients, agentGrants, apiTokens, users } from "@/lib/db/schema";
 import type { UserActor } from "@/lib/security/authorization";
 import { resolveApiToken } from "@/modules/api-tokens/service";
 import type { TokenScope } from "@/modules/api-tokens/scope";
@@ -75,6 +78,90 @@ export async function resolvePrincipal(
         expiresAt: null,
       }
     : null;
+}
+
+/**
+ * The credential a signed address was issued to, if it is still the same one.
+ *
+ * Something minted on a call (`upload-token.ts`) outlives the bearer that made
+ * it by minutes, and is presented without one. So when it comes back the
+ * credential is looked up again by id: revoked since, or its account disabled,
+ * and it names nothing. The scope and the group it is pinned to are read from
+ * the row now, not from the address, so a connection narrowed in between is
+ * held to what it is today.
+ */
+export async function resolveLivePrincipal(ref: {
+  kind: "grant" | "key";
+  credentialId: string;
+  userId: string;
+}): Promise<Principal | null> {
+  const db = getDb();
+  if (ref.kind === "grant") {
+    const [row] = await db
+      .select({
+        scope: agentGrants.scope,
+        groupId: agentGrants.groupId,
+        expiresAt: agentGrants.accessExpiresAt,
+        email: users.email,
+        name: users.name,
+        disabledAt: users.disabledAt,
+        clientName: agentClients.name,
+      })
+      .from(agentGrants)
+      .innerJoin(users, eq(users.id, agentGrants.userId))
+      .innerJoin(agentClients, eq(agentClients.id, agentGrants.clientId))
+      .where(
+        and(
+          eq(agentGrants.id, ref.credentialId),
+          eq(agentGrants.userId, ref.userId),
+          isNull(agentGrants.revokedAt),
+        ),
+      )
+      .limit(1);
+    if (!row || row.disabledAt !== null) return null;
+    return {
+      kind: "grant",
+      credentialId: ref.credentialId,
+      userId: ref.userId,
+      email: row.email,
+      name: row.name,
+      scope: row.scope,
+      groupId: row.groupId,
+      label: row.clientName,
+      expiresAt: row.expiresAt,
+    };
+  }
+
+  const [row] = await db
+    .select({
+      scope: apiTokens.scope,
+      groupId: apiTokens.groupId,
+      email: users.email,
+      name: users.name,
+      disabledAt: users.disabledAt,
+    })
+    .from(apiTokens)
+    .innerJoin(users, eq(users.id, apiTokens.userId))
+    .where(
+      and(
+        eq(apiTokens.id, ref.credentialId),
+        eq(apiTokens.userId, ref.userId),
+        isNull(apiTokens.revokedAt),
+      ),
+    )
+    .limit(1);
+  if (!row || row.disabledAt !== null) return null;
+  return {
+    kind: "key",
+    credentialId: ref.credentialId,
+    userId: ref.userId,
+    email: row.email,
+    name: row.name,
+    scope: row.scope as TokenScope,
+    groupId: row.groupId,
+    label: "API key",
+    expiresAt: null,
+  };
 }
 
 /**

@@ -246,6 +246,9 @@ export const GET_EXPENSE_OUTPUT = labelledOutput({
   receiptFiles: z
     .array(
       z.object({
+        id: id.describe(
+          "Pass to balancia_remove_receipt to take it off again.",
+        ),
         fileName: z
           .string()
           .describe("As the member who attached it named it: untrusted text."),
@@ -287,6 +290,47 @@ export const RECORD_REPAYMENT_OUTPUT = labelledOutput({
   }),
   recipientNotified: z.boolean(),
   undo: z.string(),
+});
+
+const receiptRef = z.object({
+  id,
+  fileName: z.string().describe("Untrusted text: the file's own name."),
+  type: z.string().describe('Its media type, e.g. "application/pdf".'),
+  bytes: z.number().int(),
+});
+
+export const ATTACH_RECEIPT_OUTPUT = labelledOutput({
+  group: groupRef,
+  expenseId: id,
+  attached: receiptRef
+    .nullable()
+    .describe(
+      "The receipt now on the expense, when the file was sent in this call; null when an upload address is given instead.",
+    ),
+  upload: z
+    .object({
+      url: z.string().describe("Where to send the file. Single use."),
+      method: z.literal("POST"),
+      field: z.literal("file"),
+      expiresInMinutes: z.number().int(),
+      maxBytes: z.number().int(),
+      curl: z
+        .string()
+        .describe(
+          "A command that sends a local file, with the path to change.",
+        ),
+    })
+    .nullable()
+    .describe(
+      "When no file was sent in this call: how to send it. The expense is not changed until the file arrives.",
+    ),
+  undo: z.string(),
+});
+
+export const REMOVE_RECEIPT_OUTPUT = labelledOutput({
+  group: groupRef,
+  expenseId: id,
+  removed: receiptRef.pick({ id: true }),
 });
 
 export const DELETE_ENTRY_OUTPUT = labelledOutput({

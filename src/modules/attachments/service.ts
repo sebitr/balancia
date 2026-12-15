@@ -250,6 +250,167 @@ export async function uploadAttachment(
   }
 }
 
+/** The most receipts one expense holds; the same ceiling the entry form has. */
+export const MAX_RECEIPTS_PER_EXPENSE = 10;
+
+/** The expense already holds as many receipts as it may. */
+export class ReceiptLimitError extends Error {
+  constructor() {
+    super(
+      `An expense holds at most ${MAX_RECEIPTS_PER_EXPENSE} receipts. Remove one first.`,
+    );
+    this.name = "ReceiptLimitError";
+  }
+}
+
+async function requireLiveExpense(
+  db: Database,
+  groupId: string,
+  expenseId: string,
+): Promise<void> {
+  const [expense] = await db
+    .select({ id: expenses.id })
+    .from(expenses)
+    .where(
+      and(
+        eq(expenses.id, expenseId),
+        eq(expenses.groupId, groupId),
+        isNull(expenses.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!expense) {
+    throw new AuthorizationError(
+      "That expense is not part of this group.",
+      "notInGroup",
+    );
+  }
+}
+
+async function receiptsHeld(
+  db: Database,
+  groupId: string,
+  expenseId: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(attachments)
+    .where(
+      and(
+        eq(attachments.groupId, groupId),
+        eq(attachments.expenseId, expenseId),
+        isNull(attachments.deletedAt),
+      ),
+    );
+  return row?.count ?? 0;
+}
+
+/**
+ * A receipt put on an expense that already exists: the upload, with every rule
+ * `uploadAttachment` has, and then the link the entry form makes when it is
+ * saved.
+ *
+ * For a caller that has no form — an assistant on `/mcp`. The expense is checked
+ * first, so a file is never stored for one that is not there, and the ceiling
+ * is checked twice: before the file is written, to refuse cheaply, and under a
+ * lock on the expense once it is, so two uploads arriving together cannot both
+ * take the last place. A file that cannot be linked is removed again rather than
+ * left as an orphan for the sweeper.
+ */
+export async function attachReceiptToExpense(
+  access: GroupAccess,
+  expenseId: string,
+  file: { name: string; bytes: Buffer },
+  options: { db?: Database } = {},
+): Promise<UploadedAttachment> {
+  requirePermission(access, "editAnyExpense");
+  const db = options.db ?? getDb();
+
+  await requireLiveExpense(db, access.groupId, expenseId);
+  if (
+    (await receiptsHeld(db, access.groupId, expenseId)) >=
+    MAX_RECEIPTS_PER_EXPENSE
+  ) {
+    throw new ReceiptLimitError();
+  }
+
+  const uploaded = await uploadAttachment(access, file, { db });
+  try {
+    await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({ id: expenses.id })
+        .from(expenses)
+        .where(
+          and(
+            eq(expenses.id, expenseId),
+            eq(expenses.groupId, access.groupId),
+            isNull(expenses.deletedAt),
+          ),
+        )
+        .for("no key update");
+      if (!locked) {
+        throw new AuthorizationError(
+          "That expense is not part of this group.",
+          "notInGroup",
+        );
+      }
+      if (
+        (await receiptsHeld(tx, access.groupId, expenseId)) >=
+        MAX_RECEIPTS_PER_EXPENSE
+      ) {
+        throw new ReceiptLimitError();
+      }
+      await tx
+        .update(attachments)
+        .set({ expenseId })
+        .where(
+          and(eq(attachments.id, uploaded.id), isNull(attachments.expenseId)),
+        );
+    });
+  } catch (error) {
+    await deleteAttachment(access, uploaded.id, { db }).catch(() => undefined);
+    throw error;
+  }
+  return uploaded;
+}
+
+/**
+ * Takes one receipt off an expense, for good: the object leaves storage with
+ * it, so unlike an expense it cannot be restored.
+ *
+ * Named with its expense, so a receipt id from another entry — or another
+ * group, which `deleteAttachment` would refuse anyway — is not found rather than
+ * removed.
+ */
+export async function removeReceiptFromExpense(
+  access: GroupAccess,
+  expenseId: string,
+  attachmentId: string,
+  options: { db?: Database } = {},
+): Promise<void> {
+  requirePermission(access, "editAnyExpense");
+  const db = options.db ?? getDb();
+  const [held] = await db
+    .select({ id: attachments.id })
+    .from(attachments)
+    .where(
+      and(
+        eq(attachments.id, attachmentId),
+        eq(attachments.groupId, access.groupId),
+        eq(attachments.expenseId, expenseId),
+        isNull(attachments.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!held) {
+    throw new AuthorizationError(
+      "That receipt is not part of this group.",
+      "notInGroup",
+    );
+  }
+  await deleteAttachment(access, attachmentId, { db });
+}
+
 export interface AttachmentDownload {
   readonly fileName: string;
   readonly contentType: string;

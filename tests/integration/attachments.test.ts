@@ -11,14 +11,23 @@ import {
   StorageError,
 } from "@/lib/storage";
 import { AuthorizationError } from "@/lib/security/authorization";
+import { createExpense } from "@/modules/expenses/service";
 import {
+  MAX_RECEIPTS_PER_EXPENSE,
+  ReceiptLimitError,
   UploadRejectedError,
+  attachReceiptToExpense,
+  removeReceiptFromExpense,
   deleteAttachment,
   downloadAttachment,
   sweepOrphanedAttachments,
   uploadAttachment,
 } from "@/modules/attachments/service";
-import { createTestGroup, createTestUser } from "../helpers/factories";
+import {
+  createTestGroup,
+  createTestUser,
+  isoToday,
+} from "../helpers/factories";
 
 /**
  * Receipt storage: content sniffing, authorization on download, and the
@@ -227,5 +236,129 @@ describe("orphan cleanup", () => {
       .from(attachments)
       .where(eq(attachments.id, uploaded.id));
     expect(rows).toHaveLength(0);
+  });
+});
+
+describe("receipts put on an expense that exists (the assistant's way in)", () => {
+  async function expenseIn(group: Awaited<ReturnType<typeof createTestGroup>>) {
+    return createExpense(group.access, {
+      description: "Hornbach",
+      notes: "",
+      category: "",
+      amount: "23900",
+      currency: "CHF",
+      exchangeRate: "",
+      expenseDate: isoToday(),
+      payers: [{ participantId: group.ownerParticipantId, amount: "23900" }],
+      splitMethod: "equal" as const,
+      splitEntries: [{ participantId: group.ownerParticipantId }],
+    });
+  }
+
+  it("stores the file and links it to the expense in one step", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const expenseId = await expenseIn(group);
+
+    const attached = await attachReceiptToExpense(group.access, expenseId, {
+      name: "hornbach.pdf",
+      bytes: PDF,
+    });
+
+    const [row] = await getDb()
+      .select()
+      .from(attachments)
+      .where(eq(attachments.id, attached.id));
+    expect(row.expenseId).toBe(expenseId);
+    expect(row.contentType).toBe("application/pdf");
+    expect(row.deletedAt).toBeNull();
+  });
+
+  it("applies the same rules as any upload: the bytes decide what it is", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const expenseId = await expenseIn(group);
+
+    await expect(
+      attachReceiptToExpense(group.access, expenseId, {
+        name: "receipt.pdf",
+        bytes: Buffer.from("<html><script>alert(1)</script></html>"),
+      }),
+    ).rejects.toThrow(UploadRejectedError);
+
+    const rows = await getDb()
+      .select()
+      .from(attachments)
+      .where(eq(attachments.groupId, group.groupId));
+    expect(rows).toHaveLength(0);
+  });
+
+  it("stores nothing for an expense that is not in the group", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const other = await createTestGroup(await createTestUser());
+    const foreign = await expenseIn(other);
+
+    await expect(
+      attachReceiptToExpense(group.access, foreign, {
+        name: "a.pdf",
+        bytes: PDF,
+      }),
+    ).rejects.toThrow(AuthorizationError);
+
+    const rows = await getDb()
+      .select()
+      .from(attachments)
+      .where(eq(attachments.groupId, group.groupId));
+    expect(rows).toHaveLength(0);
+  });
+
+  it("holds an expense to ten receipts, and leaves no stray file past that", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const expenseId = await expenseIn(group);
+
+    for (let i = 0; i < MAX_RECEIPTS_PER_EXPENSE; i += 1) {
+      await attachReceiptToExpense(group.access, expenseId, {
+        name: `r${i}.pdf`,
+        bytes: PDF,
+      });
+    }
+    await expect(
+      attachReceiptToExpense(group.access, expenseId, {
+        name: "eleventh.pdf",
+        bytes: PDF,
+      }),
+    ).rejects.toThrow(ReceiptLimitError);
+
+    const rows = await getDb()
+      .select()
+      .from(attachments)
+      .where(eq(attachments.groupId, group.groupId));
+    expect(rows).toHaveLength(MAX_RECEIPTS_PER_EXPENSE);
+  });
+
+  it("removes a receipt from its own expense only", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const first = await expenseIn(group);
+    const second = await expenseIn(group);
+    const attached = await attachReceiptToExpense(group.access, first, {
+      name: "a.pdf",
+      bytes: PDF,
+    });
+
+    // Named with the wrong expense: not found, and still there.
+    await expect(
+      removeReceiptFromExpense(group.access, second, attached.id),
+    ).rejects.toThrow(AuthorizationError);
+    await expect(
+      downloadAttachment(group.access, attached.id),
+    ).resolves.toBeTruthy();
+
+    await removeReceiptFromExpense(group.access, first, attached.id);
+    await expect(downloadAttachment(group.access, attached.id)).rejects.toThrow(
+      AuthorizationError,
+    );
   });
 });
