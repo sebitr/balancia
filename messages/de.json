@@ -2842,6 +2842,8 @@
     },
     "fileKilobytes": "{kind} · {size} kB",
     "fileMegabytes": "{kind} · {size} MB",
+    "viewFile": "{name} ansehen",
+    "downloadFile": "{name} herunterladen",
     "edit": "Bearbeiten",
     "delete": {
       "trigger": "Löschen",
@@ -3324,6 +3326,29 @@
       "breakdown": "{items} für Artikel + {shared} gemeinsam",
       "unassigned": "{count, plural, one {# Artikel ist} other {# Artikel sind}} niemandem zugeordnet; die Kosten werden geteilt."
     }
+  },
+  "attachmentViewer": {
+    "counter": "{current} von {total}",
+    "description": "{total, plural, one {Mit + und − zoomen, mit 0 einpassen, mit Esc schließen.} other {Mit ← und → zwischen den # Bildern wechseln. Mit + und − zoomen, mit 0 einpassen, mit Esc schließen.}}",
+    "details": "Details",
+    "download": "Herunterladen",
+    "escapeKey": "Esc",
+    "fit": "Einpassen",
+    "fitLabel": "An Bildschirm anpassen",
+    "keysBrowse": "blättern",
+    "keysClose": "schließen",
+    "loading": "Bild wird geladen",
+    "next": "Nächstes Bild",
+    "openOriginal": "Original öffnen",
+    "previous": "Vorheriges Bild",
+    "show": "{name} anzeigen",
+    "thumbnails": "Bilder",
+    "unavailable": "Dieses Bild kann hier nicht angezeigt werden.",
+    "unavailableHint": "Lade es herunter, um es auf deinem Gerät zu öffnen.",
+    "zoom": "Zoom",
+    "zoomIn": "Vergrößern",
+    "zoomOut": "Verkleinern",
+    "zoomedHint": "{scale, number, percent} · tippen, um die Steuerung anzuzeigen"
   },
   "remind": {
     "action": "Erinnern",

@@ -1,0 +1,367 @@
+<!-- @dsCard group="Components" name="Image viewer" subtitle="Receipt photos full screen: zoom, pan, swipe, Back to close" -->
+<div class="page">
+  <header class="page-head">
+    <div class="page-eyebrow">Components</div>
+    <h1>Image viewer</h1>
+    <p class="lede">
+      A receipt photo opened where it was attached, instead of downloaded and
+      hunted for in another app. Full screen, on plum, with the expense beside
+      it. PDFs and other files keep downloading.
+    </p>
+  </header>
+
+  <section>
+    <h2>Phone</h2>
+    <div class="grid-2">
+      <div>
+        <div class="spec-label">At fit, controls shown</div>
+        <div class="viewer viewer--phone">
+          <div class="viewer-stage viewer-stage--between">
+            <div class="viewer-receipt" aria-hidden="true">
+              CAFÉ ROSA<br />12 Rua das Flores<br />——————————<br />2 × Bacalhau
+              &nbsp;&nbsp;36.00<br />1 × Vinho verde 18.00<br />2 × Pastel
+              &nbsp;&nbsp;&nbsp;&nbsp;5.00<br />——————————<br />TOTAL
+              &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;59.00 €
+            </div>
+          </div>
+          <div class="viewer-bar">
+            <button class="viewer-btn" type="button" aria-label="Close">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M18 6 6 18" />
+                <path d="m6 6 12 12" />
+              </svg>
+            </button>
+            <div class="viewer-title">
+              till-slip.jpg
+              <small>1 of 3</small>
+            </div>
+            <button class="viewer-btn" type="button" aria-label="Download">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 15V3" />
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <path d="m7 10 5 5 5-5" />
+              </svg>
+            </button>
+          </div>
+          <div class="viewer-foot">
+            <ul class="viewer-thumbs" aria-label="Images">
+              <li class="viewer-thumb" aria-current="true"></li>
+              <li class="viewer-thumb"></li>
+              <li class="viewer-thumb"></li>
+            </ul>
+            <div class="card card--sm" style="padding: 0.75rem 1rem">
+              <div style="font-weight: 600">Dinner at Café Rosa</div>
+              <div class="note">Paid by Ada · 14 March · split 3 ways</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="spec-label">Zoomed, controls hidden</div>
+        <div class="viewer viewer--phone">
+          <div class="viewer-stage">
+            <div
+              class="viewer-receipt viewer-receipt--zoomed"
+              aria-hidden="true"
+            >
+              2 × Bacalhau 36.00<br />1 × Vinho verde 18.00
+            </div>
+          </div>
+          <span class="viewer-zoom-badge">210% · tap to show controls</span>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top: 0.75rem">
+      At fit the picture sits between the bars and never gets smaller than that,
+      so neither covers the top of the receipt or its total. The top bar carries
+      the ✕, the file name, where it sits in the set and Download; the foot
+      carries the thumbnails — the current one ringed in the accent, with
+      <code>aria-current</code> — and the expense the receipt belongs to. The
+      foot is measured, not assumed, because the summary is as tall as the
+      expense has to say. Zoomed in, the picture may run under both bars to the
+      screen's edges. Hiding the bars never moves the photo: the space between
+      them stays the fit box whether they are shown or not.
+    </p>
+    <p class="note" style="margin-top: 0.5rem">
+      Zooming in with a finger takes the bars away: somebody reading a line item
+      wants the whole screen for it. A single tap brings them back, and the zoom
+      stays where it was. A control reached with Tab brings them back too, so
+      nothing invisible ever has focus.
+    </p>
+  </section>
+
+  <section>
+    <h2>Desk</h2>
+    <div class="viewer viewer--desk">
+      <div
+        class="viewer-stage"
+        style="min-height: 30rem; padding: 4.75rem 0 6.5rem"
+      >
+        <div class="viewer-receipt" style="width: 34%" aria-hidden="true">
+          CAFÉ ROSA<br />12 Rua das Flores<br />——————————<br />2 × Bacalhau
+          36.00<br />1 × Vinho verde 18.00<br />——————————<br />TOTAL 59.00 €
+        </div>
+        <div class="viewer-bar">
+          <button class="viewer-btn" type="button" aria-label="Close">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M18 6 6 18" />
+              <path d="m6 6 12 12" />
+            </svg>
+          </button>
+          <div class="viewer-title">
+            till-slip.jpg
+            <small>1 of 3</small>
+          </div>
+          <button class="viewer-btn" type="button" aria-label="Download">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M12 15V3" />
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <path d="m7 10 5 5 5-5" />
+            </svg>
+          </button>
+          <button class="viewer-btn viewer-btn--text" type="button">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              style="width: 1rem; height: 1rem"
+            >
+              <path d="M15 3h6v6" />
+              <path d="M10 14 21 3" />
+              <path
+                d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"
+              />
+            </svg>
+            Open original
+          </button>
+        </div>
+        <button
+          class="viewer-btn viewer-btn--side"
+          type="button"
+          aria-label="Previous image"
+          style="left: 1rem"
+          disabled
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m15 18-6-6 6-6" />
+          </svg>
+        </button>
+        <button
+          class="viewer-btn viewer-btn--side"
+          type="button"
+          aria-label="Next image"
+          style="right: 1rem"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="m9 18 6-6-6-6" />
+          </svg>
+        </button>
+        <ul class="viewer-thumbs viewer-thumbs--desk" aria-label="Images">
+          <li class="viewer-thumb" aria-current="true"></li>
+          <li class="viewer-thumb"></li>
+          <li class="viewer-thumb"></li>
+        </ul>
+        <div class="viewer-pill">
+          <div class="viewer-pill-row" role="group" aria-label="Zoom">
+            <button
+              class="viewer-btn"
+              type="button"
+              aria-label="Zoom out"
+              disabled
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path d="M5 12h14" />
+              </svg>
+            </button>
+            <button
+              class="viewer-btn viewer-btn--text"
+              type="button"
+              aria-label="Fit to screen"
+            >
+              Fit
+            </button>
+            <button class="viewer-btn" type="button" aria-label="Zoom in">
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+              >
+                <path d="M5 12h14" />
+                <path d="M12 5v14" />
+              </svg>
+            </button>
+          </div>
+          <span class="viewer-hint"
+            ><kbd>←</kbd> <kbd>→</kbd> browse · <kbd>Esc</kbd> close</span
+          >
+        </div>
+      </div>
+      <aside class="viewer-panel" aria-label="Details">
+        <div class="card card--sm" style="padding: 1rem">
+          <div style="font-weight: 600">Dinner at Café Rosa</div>
+          <div class="note">Paid by Ada · 14 March</div>
+          <div style="margin-top: 0.75rem; font-size: 1.125rem">€59.00</div>
+          <div class="note">Split 3 ways · €19.67 each</div>
+        </div>
+      </aside>
+    </div>
+    <p class="note" style="margin-top: 0.75rem">
+      From <code>lg</code> the expense moves into a 340px panel on the right,
+      the arrows sit at the picture's sides, the thumbnails at the stage's foot
+      on the left, and the zoom pill — −, Fit, + — at its foot in the middle
+      with the keys spelled out under it. At fit the picture sits between the
+      top bar and that row. While zoomed, Fit reads as the zoom level, so the
+      button that undoes it says how far in you are. "Open original" only
+      appears here, where a new tab is a place to go back from. The panel is the
+      same element as the phone's foot, moved by CSS, so a screen reader meets
+      the expense once.
+    </p>
+  </section>
+
+  <section>
+    <h2>Loading and failure</h2>
+    <div class="grid-2">
+      <div class="viewer" style="min-height: 18rem; display: flex">
+        <div class="viewer-stage" style="flex: 1">
+          <div class="viewer-skeleton" style="width: 40%"></div>
+        </div>
+      </div>
+      <div class="viewer" style="min-height: 18rem; display: flex">
+        <div class="viewer-stage" style="flex: 1">
+          <div class="viewer-fallback">
+            <strong>This image can’t be shown here.</strong>
+            <p>Download it to open it on your device.</p>
+            <a href="#">Download</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top: 0.75rem">
+      No spinner. A pulsing receipt-shaped block holds the place until the
+      picture has loaded, and the picture fades in over it. There are no server
+      thumbnails: the browser scales the original, which the list's thumbnail
+      has usually fetched already, and the pictures either side of this one are
+      fetched while nothing else is happening.
+    </p>
+    <p class="note" style="margin-top: 0.5rem">
+      A browser that cannot draw the file — a HEIC photo outside Safari — gets
+      the failure card, which says so and offers the download, rather than an
+      empty plum screen.
+    </p>
+  </section>
+
+  <section>
+    <h2>Gestures and keys</h2>
+    <dl class="dl">
+      <dt>Pinch · ctrl + wheel</dt>
+      <dd>Zoom about the fingers or the pointer, from fit to 5×.</dd>
+      <dt>Wheel</dt>
+      <dd>Zoom about the pointer. Never scrolls the page underneath.</dd>
+      <dt>Double tap · double click</dt>
+      <dd>Fit ↔ 2.5×, centred on the tapped point.</dd>
+      <dt>Drag, zoomed</dt>
+      <dd>Pan, stopping where the picture's edge meets the screen's.</dd>
+      <dt>Swipe sideways, at fit</dt>
+      <dd>
+        Previous or next picture. Past a fifth of the screen, or a flick. At the
+        ends the picture gives and comes back.
+      </dd>
+      <dt>Swipe down, at fit</dt>
+      <dd>
+        Close. The plum fades with the finger; short of the threshold it springs
+        back.
+      </dd>
+      <dt>Single tap</dt>
+      <dd>Show or hide the bars.</dd>
+      <dt>← →</dt>
+      <dd>Previous or next picture — or pan, while zoomed.</dd>
+      <dt>↑ ↓</dt>
+      <dd>Pan, while zoomed.</dd>
+      <dt>+ − 0</dt>
+      <dd>Zoom in, zoom out, back to fit.</dd>
+      <dt>Esc · Back</dt>
+      <dd>Close, with focus back on whatever opened it.</dd>
+    </dl>
+  </section>
+
+  <section>
+    <h2>Rules</h2>
+    <div class="do-dont">
+      <div class="do">
+        <strong>Do</strong>
+        Disable swiping and pulling while zoomed in. Somebody panning to the
+        corner of a receipt must not be thrown to the next one, or out of the
+        viewer, by reaching its edge.
+      </div>
+      <div class="dont">
+        <strong>Don't</strong>
+        Let a pinch end as a pull. When one finger lifts, the other is spent
+        until it lifts too — a pinch that drifts downward never closes.
+      </div>
+      <div class="do">
+        <strong>Do</strong>
+        Make Back close the viewer. On a phone it looks like a screen, so Back
+        is how people leave it; it pushes one history entry at the same address
+        and takes it back off when closed any other way.
+      </div>
+      <div class="dont">
+        <strong>Don't</strong>
+        Spring or ease anything when the reader has asked for reduced motion.
+        The picture still follows the finger; it just lands without a curve.
+      </div>
+    </div>
+  </section>
+</div>

@@ -24,7 +24,6 @@ import {
   BigAmount,
   CountChip,
   DetailCard,
-  FileRow,
   HeaderActions,
   MetaChip,
   MetaField,
@@ -40,6 +39,8 @@ import {
   YourStake,
 } from "@/components/entries/stake-blocks";
 import { Button } from "@/components/ui/button";
+import { AttachmentList } from "@/components/attachments/attachment-list";
+import { ExpenseGlance } from "@/components/attachments/expense-glance";
 import { fileKindOf, fileSizeOf } from "@/components/entries/file-meta";
 import { DeleteEntryButton } from "@/components/entries/delete-entry-button";
 import { requireGroupAccess } from "@/lib/actions";
@@ -419,14 +420,15 @@ export default async function TransactionDetailPage({
           {attachments.length > 0 && (
             <Section label={t("files")}>
               <DetailCard className="divide-y divide-border">
-                {attachments.map((attachment) => {
-                  const size = fileSizeOf(attachment.byteSize);
-                  return (
-                    <FileRow
-                      key={attachment.id}
-                      href={`/api/groups/${groupId}/attachments/${attachment.id}`}
-                      name={attachment.fileName}
-                      meta={t(
+                <AttachmentList
+                  items={attachments.map((attachment) => {
+                    const size = fileSizeOf(attachment.byteSize);
+                    return {
+                      id: attachment.id,
+                      href: `/api/groups/${groupId}/attachments/${attachment.id}`,
+                      name: attachment.fileName,
+                      contentType: attachment.contentType,
+                      meta: t(
                         size.unit === "kilobytes"
                           ? "fileKilobytes"
                           : "fileMegabytes",
@@ -436,10 +438,50 @@ export default async function TransactionDetailPage({
                           ),
                           size: size.size,
                         },
-                      )}
-                    />
-                  );
-                })}
+                      ),
+                      viewLabel: t("viewFile", { name: attachment.fileName }),
+                      downloadLabel: t("downloadFile", {
+                        name: attachment.fileName,
+                      }),
+                    };
+                  })}
+                  // The entry beside its receipt in the viewer, from the
+                  // same blocks this screen drew it with. Only built when
+                  // there is a photo to open it over.
+                  details={
+                    attachments.some(
+                      (attachment) =>
+                        fileKindOf(attachment.contentType) === "image",
+                    ) ? (
+                      <ExpenseGlance
+                        title={expense.description}
+                        facts={[
+                          dates.plain(expense.expenseDate, "long"),
+                          ...(payerLine ? [payerLine] : []),
+                        ]}
+                        minorUnits={expense.amount.toString()}
+                        currency={currency}
+                        stake={
+                          <YourStake
+                            entry={expense}
+                            participantId={self}
+                            currency={currency}
+                            locale={locale}
+                          />
+                        }
+                        splitLabel={splitLabel}
+                        split={
+                          <SplitCard
+                            entry={expense}
+                            participantId={self}
+                            currency={currency}
+                            locale={locale}
+                          />
+                        }
+                      />
+                    ) : undefined
+                  }
+                />
               </DetailCard>
             </Section>
           )}

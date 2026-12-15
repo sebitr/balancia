@@ -3257,6 +3257,8 @@
     },
     "fileKilobytes": "{kind} · {size} kB",
     "fileMegabytes": "{kind} · {size} MB",
+    "viewFile": "View {name}",
+    "downloadFile": "Download {name}",
     "edit": "Edit",
     "delete": {
       "trigger": "Delete",
@@ -3712,6 +3714,29 @@
       "breakdown": "{items} of items + {shared} shared",
       "unassigned": "{count, plural, one {# item has} other {# items have}} nobody assigned; the cost is shared."
     }
+  },
+  "attachmentViewer": {
+    "counter": "{current} of {total}",
+    "description": "{total, plural, one {Zoom with + and −, fit to the screen with 0, close with Escape.} other {Move between the # images with ← and →. Zoom with + and −, fit to the screen with 0, close with Escape.}}",
+    "details": "Details",
+    "download": "Download",
+    "escapeKey": "Esc",
+    "fit": "Fit",
+    "fitLabel": "Fit to screen",
+    "keysBrowse": "browse",
+    "keysClose": "close",
+    "loading": "Loading the image",
+    "next": "Next image",
+    "openOriginal": "Open original",
+    "previous": "Previous image",
+    "show": "Show {name}",
+    "thumbnails": "Images",
+    "unavailable": "This image can’t be shown here.",
+    "unavailableHint": "Download it to open it on your device.",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomedHint": "{scale, number, percent} · tap to show controls"
   },
   "remind": {
     "action": "Remind",

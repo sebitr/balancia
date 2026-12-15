@@ -48,6 +48,10 @@ export const ROOT_NAMESPACES: readonly string[] = [
   "agentAccess",
   "apiTokens",
   "appleAccount",
+  // The receipt image viewer. It opens from an entry's detail screen, inside a
+  // group, but nothing mounts it yet; once something does, this moves to the
+  // area that mounts it.
+  "attachmentViewer",
   "auth.errors",
   "auth.validation",
   "common",
