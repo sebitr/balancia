@@ -603,15 +603,18 @@ describe("an expense's receipts", () => {
     const w = await world();
     const id = await expense(w.adaToken, w.lisbon.groupId, "Dinner", "30");
     const storageKey = `receipts/${randomUUID()}`;
-    await getDb().insert(attachments).values({
-      groupId: w.lisbon.groupId,
-      expenseId: id,
-      storageKey,
-      fileName: "taberna.jpg",
-      contentType: "image/jpeg",
-      byteSize: 48213n,
-      checksum: "x",
-    });
+    const [stored] = await getDb()
+      .insert(attachments)
+      .values({
+        groupId: w.lisbon.groupId,
+        expenseId: id,
+        storageKey,
+        fileName: "taberna.jpg",
+        contentType: "image/jpeg",
+        byteSize: 48213n,
+        checksum: "x",
+      })
+      .returning({ id: attachments.id });
     const declared = await schemas(w.adaToken);
 
     const read = await tool(w.adaToken, "balancia_get_expense", {
@@ -621,7 +624,13 @@ describe("an expense's receipts", () => {
     await matchesSchema(declared, read);
     expect(read.json.receipts).toBe(1);
     expect(read.json.receiptFiles).toEqual([
-      { fileName: "taberna.jpg", type: "image/jpeg", bytes: 48213 },
+      // The id is what balancia_remove_receipt takes; the bytes stay put.
+      {
+        id: stored!.id,
+        fileName: "taberna.jpg",
+        type: "image/jpeg",
+        bytes: 48213,
+      },
     ]);
     expect(read.text).not.toContain(storageKey);
     expect(read.text).not.toMatch(/https?:\/\//);

@@ -1,9 +1,21 @@
 import { randomBytes, randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { count, eq } from "drizzle-orm";
 import { IntlMessageFormat } from "intl-messageformat";
 import { fromJsonSchema } from "@modelcontextprotocol/server";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 import { getDb } from "@/lib/db/client";
+import { LocalStorageDriver, setStorageDriver } from "@/lib/storage";
 import {
   agentGrants,
   expenses,
@@ -933,7 +945,26 @@ describe("what a connection may change in an hour", () => {
 
 /* ------------------- what comes back ------------------- */
 
+/** The smallest PNG there is, for a receipt that has to be a real file. */
+const TINY_PNG = Buffer.from(
+  "89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000a49444154789c6360000002000100" +
+    "05fe02fea7d4e2110000000049454e44ae426082",
+  "hex",
+);
+
 describe("what every tool answers", () => {
+  // Receipts are written to storage; a scratch directory keeps them out of the
+  // machine's own.
+  let storageRoot: string;
+  beforeAll(async () => {
+    storageRoot = await mkdtemp(path.join(tmpdir(), "balancia-mcp-receipts-"));
+    setStorageDriver(new LocalStorageDriver(storageRoot));
+  });
+  afterAll(async () => {
+    setStorageDriver(undefined);
+    await rm(storageRoot, { recursive: true, force: true });
+  });
+
   it("carries no address, receipt link, payout detail or invitation, from any of them", async () => {
     const w = await world();
     const eveInLisbon = await joinAs(w.lisbon.groupId, w.eve);
@@ -1000,7 +1031,7 @@ describe("what every tool answers", () => {
     const declared = new Map(
       (message.result?.tools ?? []).map((t) => [t.name, t.outputSchema]),
     );
-    expect(declared.size).toBe(13);
+    expect(declared.size).toBe(15);
 
     const dinner = await tool(w.adaToken, "balancia_add_expense", {
       group: w.lisbon.groupId,
@@ -1075,6 +1106,29 @@ describe("what every tool answers", () => {
         id,
       }),
     ];
+    // A receipt on the dinner: sent in the call, then asked for as an address,
+    // then taken off by the id the expense lists it under.
+    const attached = await tool(w.adaToken, "balancia_attach_receipt", {
+      group: w.lisbon.groupId,
+      expenseId: id,
+      fileName: "taberna.png",
+      content: TINY_PNG.toString("base64"),
+    });
+    const addressed = await tool(w.adaToken, "balancia_attach_receipt", {
+      group: w.lisbon.groupId,
+      expenseId: id,
+      fileName: "taberna.pdf",
+    });
+    const withReceipt = await tool(w.adaToken, "balancia_get_expense", {
+      group: w.lisbon.groupId,
+      expenseId: id,
+    });
+    const removed = await tool(w.adaToken, "balancia_remove_receipt", {
+      group: w.lisbon.groupId,
+      expenseId: id,
+      receiptId: (withReceipt.json.receiptFiles as { id: string }[])[0]!.id,
+    });
+    answers.push(attached, addressed, removed);
     // After the repayment and everything else, so each list has rows in it.
     answers.push(
       await tool(w.adaToken, "balancia_list_transactions", {
@@ -1103,7 +1157,7 @@ describe("what every tool answers", () => {
       }),
     );
 
-    expect(new Set(answers.map((answer) => answer.name)).size).toBe(13);
+    expect(new Set(answers.map((answer) => answer.name)).size).toBe(15);
     for (const answer of answers) {
       expect(answer.failed, answer.text).toBe(false);
       // Checked against the JSON Schema the client was shown, not against
