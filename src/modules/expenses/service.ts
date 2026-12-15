@@ -7,7 +7,6 @@ import {
   inArray,
   isNotNull,
   isNull,
-  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -716,9 +715,14 @@ export async function updateExpense(
       })),
     );
 
-    if (input.attachmentIds) {
-      await linkAttachments(tx, access.groupId, expenseId, input.attachmentIds);
-    }
+    const receiptsAdded = input.attachmentIds
+      ? await linkAttachments(
+          tx,
+          access.groupId,
+          expenseId,
+          input.attachmentIds,
+        )
+      : 0;
 
     const changed = changedFields(
       {
@@ -763,7 +767,7 @@ export async function updateExpense(
         splitMethod: input.splitMethod,
         // Which parts of the entry this edit moved, and what the two figures
         // a line can quote were before it. Never the notes themselves.
-        changed,
+        changed: receiptsAdded > 0 ? [...changed, "receipts"] : changed,
         before: {
           description: existing.description,
           amount: existing.amount.toString(),
@@ -966,14 +970,21 @@ export async function restoreExpense(
   });
 }
 
+/**
+ * Puts uploads on an expense, and says how many were new to it.
+ *
+ * The count is what lets an edit say "the receipts" in Activity when a receipt
+ * was all that changed — nothing in the form's own fields moves when a photo is
+ * added, so without it the line read as an edit that changed nothing.
+ */
 async function linkAttachments(
   tx: Database,
   groupId: string,
   expenseId: string,
   attachmentIds: readonly string[],
-): Promise<void> {
-  if (attachmentIds.length === 0) return;
-  await tx
+): Promise<number> {
+  if (attachmentIds.length === 0) return 0;
+  const linked = await tx
     .update(attachments)
     .set({ expenseId })
     .where(
@@ -981,13 +992,15 @@ async function linkAttachments(
         inArray(attachments.id, [...attachmentIds]),
         eq(attachments.groupId, groupId),
         isNull(attachments.deletedAt),
-        // A fresh upload, or one this expense already holds. A receipt on
-        // somebody else's expense is not up for grabs: the ids are whatever
-        // the form sent, and without this a submitted id would lift the
-        // photo off the entry it documents and onto this one.
-        or(isNull(attachments.expenseId), eq(attachments.expenseId, expenseId)),
+        // A fresh upload only. A receipt this expense already holds needs no
+        // writing, and one on somebody else's expense is not up for grabs: the
+        // ids are whatever the form sent, and without this a submitted id would
+        // lift the photo off the entry it documents and onto this one.
+        isNull(attachments.expenseId),
       ),
-    );
+    )
+    .returning({ id: attachments.id });
+  return linked.length;
 }
 
 /**

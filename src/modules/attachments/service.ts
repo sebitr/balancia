@@ -338,7 +338,12 @@ export async function attachReceiptToExpense(
   try {
     await db.transaction(async (tx) => {
       const [locked] = await tx
-        .select({ id: expenses.id })
+        .select({
+          description: expenses.description,
+          amount: expenses.amount,
+          currency: expenses.currency,
+          direction: expenses.direction,
+        })
         .from(expenses)
         .where(
           and(
@@ -366,49 +371,32 @@ export async function attachReceiptToExpense(
         .where(
           and(eq(attachments.id, uploaded.id), isNull(attachments.expenseId)),
         );
+
+      // The same line a removal writes, saying the receipts are what moved —
+      // in the transaction that links the file, so the history never names a
+      // receipt that is not on the entry. For an assistant it carries "via an
+      // AI assistant" like every other change it makes. Never the file's name,
+      // which is often a merchant and a date.
+      await recordActivity(tx, {
+        groupId: access.groupId,
+        action: "expense.updated",
+        entityType: "expense",
+        entityId: expenseId,
+        ...activityActorFrom(access),
+        metadata: {
+          description: locked.description,
+          amount: locked.amount.toString(),
+          currency: locked.currency,
+          direction: locked.direction,
+          changed: ["receipts"],
+        },
+      });
     });
   } catch (error) {
     await deleteAttachment(access, uploaded.id, { db }).catch(() => undefined);
     throw error;
   }
   return uploaded;
-}
-
-/**
- * Takes one receipt off an expense, for good: the object leaves storage with
- * it, so unlike an expense it cannot be restored.
- *
- * Named with its expense, so a receipt id from another entry — or another
- * group, which `deleteAttachment` would refuse anyway — is not found rather than
- * removed.
- */
-export async function removeReceiptFromExpense(
-  access: GroupAccess,
-  expenseId: string,
-  attachmentId: string,
-  options: { db?: Database } = {},
-): Promise<void> {
-  requirePermission(access, "editAnyExpense");
-  const db = options.db ?? getDb();
-  const [held] = await db
-    .select({ id: attachments.id })
-    .from(attachments)
-    .where(
-      and(
-        eq(attachments.id, attachmentId),
-        eq(attachments.groupId, access.groupId),
-        eq(attachments.expenseId, expenseId),
-        isNull(attachments.deletedAt),
-      ),
-    )
-    .limit(1);
-  if (!held) {
-    throw new AuthorizationError(
-      "That receipt is not part of this group.",
-      "notInGroup",
-    );
-  }
-  await deleteAttachment(access, attachmentId, { db });
 }
 
 export interface AttachmentDownload {

@@ -8,7 +8,7 @@ import {
   attachReceiptToExpense,
   listAttachmentsForExpense,
   ReceiptLimitError,
-  removeReceiptFromExpense,
+  removeExpenseReceipt,
   UploadRejectedError,
 } from "@/modules/attachments/service";
 import { getExpense } from "@/modules/expenses/service";
@@ -33,7 +33,7 @@ import { lines } from "./write-tools";
  * Receipts: the files behind an expense.
  *
  * Two tools, both thin shapes around services that already exist
- * (`attachReceiptToExpense`, `removeReceiptFromExpense`), so the rules a file
+ * (`attachReceiptToExpense`, `removeExpenseReceipt`), so the rules a file
  * meets are the ones every receipt meets — what it is is decided from its bytes
  * and never from its name or what the client calls it, only JPEG, PNG, WebP,
  * GIF, HEIC and PDF are kept, the size and the group's room are limited, and an
@@ -243,7 +243,7 @@ export function registerReceiptTools(server: McpServer, principal: Principal) {
           });
 
           try {
-            await removeReceiptFromExpense(access, expenseId, receiptId);
+            await removeExpenseReceipt(access, expenseId, receiptId);
           } catch (error) {
             throw refusal(error) ?? error;
           }

@@ -552,6 +552,17 @@ describe("an edited expense", () => {
     );
   });
 
+  it("says an assistant's receipt on an entry as an edit of the receipts, by the assistant", () => {
+    const attached = edit({ changed: ["receipts"] }, { viaAssistant: true });
+
+    expect(line(attached, { ...reader(NINA), language: "en" })).toMatch(
+      /^edited “Dinner”: the receipts · via an AI assistant$/,
+    );
+    expect(
+      line(attached, { ...reader(NINA, "fr"), language: "fr" }, "fr"),
+    ).toBe(typeset("a modifié « Dinner » : les reçus · via un assistant IA"));
+  });
+
   it("keeps to the plain line, with the amount, for an edit that recorded nothing", () => {
     expect(line(edit({}), reader(NINA))).toBe(
       "edited an expense: Dinner (€36.00)",
