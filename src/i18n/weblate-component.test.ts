@@ -54,8 +54,17 @@ describe("weblate component definitions", () => {
     // request, which is the only way a stranger's translation should arrive.
     expect(localComponent.vcs).toBe("git");
     expect(localComponent.repo).toBe("/repo/balancia.git");
-    expect(hostedComponent.vcs).toBe("github");
-    expect(hostedComponent.repo).toBe(hostedComponent.push);
+    //
+    // "github-app" is the backend the Connect GitHub account import creates. It
+    // is the only one whose push events reach the component: the generic
+    // /hooks/github/ endpoint skips it, so a component on plain "github" would
+    // sit behind main until somebody pressed Update. The app also owns the
+    // repository URLs and the pull request branch, so neither `push` nor
+    // `push_branch` is ours to set — a value here would be one the import
+    // flow ignores and a reader takes for the truth.
+    expect(hostedComponent.vcs).toBe("github-app");
+    expect(hostedComponent).not.toHaveProperty("push");
+    expect(hostedComponent).not.toHaveProperty("push_branch");
   });
 
   it("lets English be edited locally and nowhere else", () => {
