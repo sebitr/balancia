@@ -26,7 +26,14 @@ import {
 
 import { cn } from "@/lib/utils";
 import { DialogOverlay } from "@/components/ui/dialog";
-import { PAN_STEP, clamp, stepIndex, type Size } from "./pan-zoom-math";
+import {
+  NO_INSETS,
+  PAN_STEP,
+  clamp,
+  stepIndex,
+  type Insets,
+  type Size,
+} from "./pan-zoom-math";
 import { SETTLE_MS, usePanZoom } from "./use-pan-zoom";
 
 /** One image attachment the viewer can show. */
@@ -175,8 +182,18 @@ function ViewerSurface({
     [index, count, onIndexChange],
   );
 
+  const {
+    insets: chromeInsets,
+    column: columnRef,
+    top: topRef,
+    foot: footRef,
+    zoom: zoomRef,
+    thumbnails: thumbnailsRef,
+  } = useChromeInsets();
+
   const { stageRef, ...view } = usePanZoom({
     natural: current.natural,
+    insets: chromeInsets,
     hasPrevious,
     hasNext,
     resetKey: item.id,
@@ -191,7 +208,14 @@ function ViewerSurface({
   const reducedMotion = useReducedMotion();
   const pulling = view.offset.y !== 0;
   const shrink = pulling ? 1 - (1 - view.scrim) * 0.25 : 1;
+  // The fit box: the stage less the chrome over its top and bottom. The
+  // picture, its skeleton and its failure card are all drawn in it.
+  const box = {
+    top: view.insets.top,
+    height: `calc(100% - ${view.insets.top + view.insets.bottom}px)`,
+  };
   const picture = {
+    ...box,
     transform: `translate3d(${view.transform.x + view.offset.x}px, ${
       view.transform.y + view.offset.y
     }px, 0) scale(${view.transform.scale * shrink})`,
@@ -277,7 +301,11 @@ function ViewerSurface({
           {t("description", { total: count })}
         </DialogPrimitive.Description>
 
-        <div className="absolute inset-0 overflow-hidden lg:relative lg:inset-auto lg:h-dvh">
+        <div
+          ref={columnRef}
+          data-slot="image-viewer-column"
+          className="absolute inset-0 overflow-hidden lg:relative lg:inset-auto lg:h-dvh"
+        >
           <div
             ref={stageRef}
             data-slot="image-viewer-stage"
@@ -292,7 +320,8 @@ function ViewerSurface({
             {current.status === "loading" ? (
               <div
                 role="status"
-                className="absolute inset-0 flex items-center justify-center p-10"
+                className="absolute inset-x-0 flex items-center justify-center p-10"
+                style={box}
               >
                 <span className="sr-only">{t("loading")}</span>
                 <div className="aspect-[3/4] max-h-full w-2/3 max-w-sm rounded-xl bg-white/10 motion-safe:animate-pulse" />
@@ -302,7 +331,8 @@ function ViewerSurface({
             {current.status === "failed" ? (
               <div
                 role="alert"
-                className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-8 text-center"
+                className="absolute inset-x-0 flex flex-col items-center justify-center gap-3 p-8 text-center"
+                style={box}
               >
                 <ImageOff aria-hidden className="size-10 text-white/60" />
                 <p className="text-base font-medium">{t("unavailable")}</p>
@@ -348,7 +378,7 @@ function ViewerSurface({
                   })
                 }
                 className={cn(
-                  "pointer-events-none absolute inset-0 size-full object-contain will-change-transform",
+                  "pointer-events-none absolute inset-x-0 w-full object-contain will-change-transform",
                   current.status === "loaded" ? "opacity-100" : "opacity-0",
                   "transition-opacity duration-200 motion-reduce:transition-none",
                 )}
@@ -358,6 +388,8 @@ function ViewerSurface({
           </div>
 
           <header
+            ref={topRef}
+            data-slot="image-viewer-top"
             className={cn(
               "absolute inset-x-0 top-0 flex items-center gap-1 bg-linear-to-b from-[#1c0d22] to-transparent px-2 pt-[max(0.5rem,env(safe-area-inset-top))] pb-6",
               fade,
@@ -434,15 +466,22 @@ function ViewerSurface({
           ) : null}
 
           <div
+            ref={zoomRef}
+            data-slot="image-viewer-zoom"
             className={cn(
-              "absolute inset-x-0 bottom-6 hidden flex-col items-center gap-2 lg:flex",
+              // The row is as wide as the stage, so it lets presses through to
+              // the picture everywhere but on the pill itself.
+              "pointer-events-none absolute inset-x-0 bottom-6 hidden flex-col items-center gap-2 lg:flex",
               fade,
             )}
           >
             <div
               role="group"
               aria-label={t("zoom")}
-              className="flex items-center gap-1 rounded-full bg-[#1c0d22]/90 p-1 shadow-lg ring-1 ring-white/15"
+              className={cn(
+                "flex items-center gap-1 rounded-full bg-[#1c0d22]/90 p-1 shadow-lg ring-1 ring-white/15",
+                chrome && "pointer-events-auto",
+              )}
             >
               <button
                 type="button"
@@ -504,16 +543,31 @@ function ViewerSurface({
 
         {count > 1 || hasDetails ? (
           <div
+            ref={footRef}
+            data-slot="image-viewer-foot"
             className={cn(
               "absolute inset-x-0 bottom-0 flex flex-col gap-3 bg-linear-to-t from-[#1c0d22] via-[#1c0d22]/90 to-transparent px-4 pt-8 pb-[max(1rem,env(safe-area-inset-bottom))]",
               "lg:static lg:h-dvh lg:overflow-y-auto lg:border-l lg:border-white/10 lg:bg-[#25122d] lg:bg-none lg:p-5",
               fade,
               "lg:pointer-events-auto lg:opacity-100",
-              !hasDetails && "lg:hidden",
+              // Without a panel there is no box to draw from `lg`; the
+              // thumbnails inside place themselves on the stage.
+              !hasDetails && "lg:contents",
             )}
           >
             {count > 1 ? (
-              <nav aria-label={t("thumbnails")} className="lg:hidden">
+              <nav
+                ref={thumbnailsRef}
+                data-slot="image-viewer-thumbnails"
+                aria-label={t("thumbnails")}
+                className={cn(
+                  // From `lg` the strip sits at the stage's foot, left of
+                  // the zoom pill, and fades with the rest of the chrome; the
+                  // panel it lives in on a phone does not.
+                  "lg:absolute lg:bottom-6 lg:left-6 lg:max-w-[calc(50%-10rem)] lg:transition-opacity lg:duration-200 lg:motion-reduce:transition-none",
+                  hidden && "lg:pointer-events-none lg:opacity-0",
+                )}
+              >
                 <ul className="-mx-1 flex gap-2 overflow-x-auto px-1 py-1">
                   {items.map((thumb, position) => (
                     <li key={thumb.id} className="shrink-0">
@@ -554,6 +608,82 @@ function ViewerSurface({
       </DialogPrimitive.Content>
     </DialogPrimitive.Portal>
   );
+}
+
+/**
+ * How much of the stage the chrome covers, measured rather than assumed.
+ *
+ * The top bar's height is fixed but the foot's is not: on a phone it holds
+ * the thumbnails and the expense's summary card, which is as tall as what the
+ * expense has to say. So each piece is watched with a ResizeObserver and the
+ * insets are read off where it actually lies over the stage. A piece that is
+ * not drawn (`display: none`, as the zoom pill is on a phone) has no box, and
+ * one that sits beside the stage rather than over it (the panel from `lg`)
+ * does not overlap it; neither counts.
+ *
+ * Only layout is read, never opacity, so the insets do not move when the
+ * chrome fades — which is what keeps the picture still when it does.
+ */
+function useChromeInsets() {
+  const [column, setColumn] = useState<HTMLElement | null>(null);
+  const [top, setTop] = useState<HTMLElement | null>(null);
+  const [foot, setFoot] = useState<HTMLElement | null>(null);
+  const [zoom, setZoom] = useState<HTMLElement | null>(null);
+  const [thumbnails, setThumbnails] = useState<HTMLElement | null>(null);
+  const [insets, setInsets] = useState<Insets>(NO_INSETS);
+
+  useEffect(() => {
+    if (!column) return;
+    const measure = () => {
+      const stage = column.getBoundingClientRect();
+      const over = (element: HTMLElement | null) => {
+        if (!element) return null;
+        const rect = element.getBoundingClientRect();
+        const drawn = rect.width > 0 && rect.height > 0;
+        const across = rect.left < stage.right && rect.right > stage.left;
+        return drawn && across ? rect : null;
+      };
+      const header = over(top);
+      const nextTop = header
+        ? clamp(header.bottom - stage.top, 0, stage.height)
+        : 0;
+      let nextBottom = 0;
+      for (const element of [foot, zoom, thumbnails]) {
+        const rect = over(element);
+        // Only what sits in the stage's lower half is chrome at its foot.
+        if (!rect || rect.top <= stage.top + stage.height / 2) continue;
+        nextBottom = Math.max(nextBottom, stage.bottom - rect.top);
+      }
+      setInsets((previous) =>
+        previous.top === nextTop && previous.bottom === nextBottom
+          ? previous
+          : { top: nextTop, bottom: nextBottom },
+      );
+    };
+    const observer = new ResizeObserver(measure);
+    for (const element of [column, top, foot, zoom, thumbnails]) {
+      if (element) observer.observe(element);
+    }
+    // The first measure is a frame away, as an observer's would be, so it
+    // reads the layout the browser has just made rather than setting state
+    // in the effect itself.
+    const frame = requestAnimationFrame(measure);
+    window.addEventListener("resize", measure);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [column, top, foot, zoom, thumbnails]);
+
+  return {
+    insets,
+    column: setColumn,
+    top: setTop,
+    foot: setFoot,
+    zoom: setZoom,
+    thumbnails: setThumbnails,
+  };
 }
 
 function Key({ children }: { children: ReactNode }) {

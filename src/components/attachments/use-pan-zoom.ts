@@ -4,7 +4,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   FIT,
+  NO_INSETS,
   clampTransform,
+  effectiveInsets,
+  fitBox,
   distance,
   dismissProgress,
   dragAxis,
@@ -24,6 +27,7 @@ import {
   wheelFactor,
   zoomAbout,
   DOUBLE_TAP_MS,
+  type Insets,
   type Point,
   type Sample,
   type Size,
@@ -57,6 +61,11 @@ import {
 export interface PanZoomOptions {
   /** The picture's own size, `0×0` until it has loaded. */
   readonly natural: Size;
+  /**
+   * The chrome over the stage's top and bottom. The picture fits between
+   * them; zoomed in, it may use the whole stage. See `pan-zoom-math.ts`.
+   */
+  readonly insets?: Insets;
   readonly hasPrevious: boolean;
   readonly hasNext: boolean;
   /** Changes when the picture does; the zoom goes back to fit. */
@@ -77,6 +86,11 @@ export interface PanZoom {
   /** Attach to the stage, the element the gestures are heard on. */
   readonly stageRef: (element: HTMLElement | null) => void;
   readonly transform: Transform;
+  /**
+   * The insets the picture is fitted between — the ones given, or none on a
+   * stage too short to spare them. Draw the picture's box with these.
+   */
+  readonly insets: Insets;
   /** The swipe or pull in progress, added on top of the transform. */
   readonly offset: Point;
   /** The scrim's opacity, which falls as the picture is pulled away. */
@@ -102,16 +116,17 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
   const [offset, setOffset] = useState<Point>(REST);
   const [settling, setSettling] = useState(false);
 
-  const fitted = fitSize(options.natural, stage);
+  const insets = effectiveInsets(stage, options.insets ?? NO_INSETS);
+  const fitted = fitSize(options.natural, fitBox(stage, insets));
   // Held to the stage as it is now, not as it was when the transform was
   // set: a phone turned on its side while zoomed shows no gap at the edge.
   // Deriving it here rather than writing it back in an effect saves a render.
-  const transform = clampTransform(stored, fitted, stage);
+  const transform = clampTransform(stored, fitted, stage, insets);
 
   // Bound once per element; these keep the listeners reading current values.
-  const latest = useRef({ options, stage, transform });
+  const latest = useRef({ options, stage, transform, insets });
   useEffect(() => {
-    latest.current = { options, stage, transform };
+    latest.current = { options, stage, transform, insets };
   });
 
   const fittedRef = useRef(fitted);
@@ -181,12 +196,15 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
     let lastTap: { point: Point; t: number } | null = null;
     let tapTimer: ReturnType<typeof setTimeout> | undefined;
 
-    /** A client position, from the stage's centre. */
+    /** A client position, from the fit box's centre. */
     const local = (event: { clientX: number; clientY: number }): Point => {
       const rect = element.getBoundingClientRect();
+      const { insets: used } = latest.current;
       return {
         x: event.clientX - (rect.left + rect.width / 2),
-        y: event.clientY - (rect.top + rect.height / 2),
+        y:
+          event.clientY -
+          (rect.top + rect.height / 2 + (used.top - used.bottom) / 2),
       };
     };
 
@@ -234,7 +252,7 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
       if (!pointers.has(event.pointerId)) return;
       const point = local(event);
       pointers.set(event.pointerId, point);
-      const { options: current, stage: size } = latest.current;
+      const { options: current, stage: size, insets: used } = latest.current;
       const box = fittedRef.current;
 
       if (mode === "pinch" && pointers.size >= 2) {
@@ -247,6 +265,7 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
           midpoint(a, b),
           box,
           size,
+          used,
         );
         setTransform(next);
         if (isZoomed(next) && event.pointerType !== "mouse")
@@ -277,7 +296,7 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
       }
 
       if (mode === "pan") {
-        setTransform(panBy(startTransform, delta, box, size));
+        setTransform(panBy(startTransform, delta, box, size, used));
       } else if (mode === "swipe") {
         setOffset({
           x: swipeOffset(delta.x, current.hasPrevious, current.hasNext),
@@ -317,6 +336,7 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
             point,
             fittedRef.current,
             size,
+            latest.current.insets,
           );
           if (isZoomed(next) && event.pointerType !== "mouse") {
             current.onTouchZoom();
@@ -390,6 +410,7 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
           anchor,
           fittedRef.current,
           latest.current.stage,
+          latest.current.insets,
         ),
       );
     };
@@ -413,14 +434,26 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
   const zoomIn = useCallback(() => {
     ease();
     setTransform((current) =>
-      stepZoom(current, 1, fittedRef.current, latest.current.stage),
+      stepZoom(
+        current,
+        1,
+        fittedRef.current,
+        latest.current.stage,
+        latest.current.insets,
+      ),
     );
   }, [ease]);
 
   const zoomOut = useCallback(() => {
     ease();
     setTransform((current) =>
-      stepZoom(current, -1, fittedRef.current, latest.current.stage),
+      stepZoom(
+        current,
+        -1,
+        fittedRef.current,
+        latest.current.stage,
+        latest.current.insets,
+      ),
     );
   }, [ease]);
 
@@ -433,7 +466,13 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
     (delta: Point) => {
       ease();
       setTransform((current) =>
-        panBy(current, delta, fittedRef.current, latest.current.stage),
+        panBy(
+          current,
+          delta,
+          fittedRef.current,
+          latest.current.stage,
+          latest.current.insets,
+        ),
       );
     },
     [ease],
@@ -444,6 +483,7 @@ export function usePanZoom(options: PanZoomOptions): PanZoom {
   return {
     stageRef: setElement,
     transform,
+    insets,
     offset,
     scrim: scrimOpacity(progress),
     settling,

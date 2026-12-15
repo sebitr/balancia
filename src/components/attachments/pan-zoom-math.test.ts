@@ -6,16 +6,20 @@ import {
   EDGE_RESISTANCE,
   FIT,
   MAX_SCALE,
+  NO_INSETS,
   ZOOM_STEP,
   clampScale,
   clampTransform,
   dismissProgress,
+  effectiveInsets,
+  fitBox,
   dragAxis,
   fitSize,
   isDoubleTap,
   isZoomed,
   panBy,
   panLimits,
+  panRange,
   pinch,
   releaseVelocity,
   scrimOpacity,
@@ -27,6 +31,7 @@ import {
   toggleZoom,
   wheelFactor,
   zoomAbout,
+  type Insets,
   type Size,
   type Transform,
 } from "./pan-zoom-math";
@@ -408,5 +413,111 @@ describe("moving through the list", () => {
   it("does not wrap at either end", () => {
     expect(stepIndex(2, 1, 3)).toBe(2);
     expect(stepIndex(0, -1, 3)).toBe(0);
+  });
+});
+
+/**
+ * The chrome over the stage: a 76px top bar, and on a phone a 300px foot of
+ * thumbnails and the expense's summary card. The picture fits between them,
+ * and zoomed in it may use the whole stage.
+ */
+describe("fitting between the chrome", () => {
+  const CHROME: Insets = { top: 76, bottom: 300 };
+  /** 390 × 468: the stage less 376px of chrome. */
+  const BOX = fitBox(STAGE, CHROME);
+  /** The photo fitted to that: 351 × 468. */
+  const INSET_FIT = fitSize(PHOTO, BOX);
+  /** The fit box's centre sits 112px above the stage's. */
+  const SHIFT = (CHROME.top - CHROME.bottom) / 2;
+
+  it("fits into the stage less the chrome", () => {
+    expect(BOX).toEqual({ width: 390, height: 468 });
+    expect(INSET_FIT.height).toBeCloseTo(468);
+    expect(INSET_FIT.width).toBeCloseTo(351);
+  });
+
+  it("is the whole stage with no chrome", () => {
+    expect(fitBox(STAGE)).toEqual(STAGE);
+    expect(fitBox(STAGE, NO_INSETS)).toEqual(STAGE);
+  });
+
+  it("gives the insets up rather than leave the picture a sliver", () => {
+    // A landscape phone, 390 tall, under the same chrome: 14px would be left.
+    const landscape = { width: 844, height: 390 };
+    expect(fitBox(landscape, CHROME)).toEqual(landscape);
+    expect(effectiveInsets(landscape, CHROME)).toEqual(NO_INSETS);
+    expect(effectiveInsets(STAGE, CHROME)).toEqual(CHROME);
+  });
+
+  it("rests at the fit box's centre", () => {
+    expect(
+      clampTransform({ scale: 1, x: 30, y: 30 }, INSET_FIT, STAGE, CHROME),
+    ).toEqual(FIT);
+  });
+
+  it("lets a picture larger than the stage reach the stage's edges, not the chrome's", () => {
+    // At 3× the photo is 1404 tall: 280 more than the stage on each side.
+    const range = panRange(3, INSET_FIT, STAGE, CHROME);
+    expect(range.y.min).toBeCloseTo(-280 - SHIFT);
+    expect(range.y.max).toBeCloseTo(280 - SHIFT);
+
+    // Pushed all the way down, its top edge meets the stage's top edge.
+    const down = panBy(
+      { scale: 3, x: 0, y: 0 },
+      { x: 0, y: 5000 },
+      INSET_FIT,
+      STAGE,
+      CHROME,
+    );
+    const centre = SHIFT + down.y;
+    expect(centre - (INSET_FIT.height * 3) / 2).toBeCloseTo(-STAGE.height / 2);
+
+    // And all the way up, its bottom edge meets the stage's bottom edge,
+    // under the foot rather than stopping above it.
+    const up = panBy(
+      { scale: 3, x: 0, y: 0 },
+      { x: 0, y: -5000 },
+      INSET_FIT,
+      STAGE,
+      CHROME,
+    );
+    expect(SHIFT + up.y + (INSET_FIT.height * 3) / 2).toBeCloseTo(
+      STAGE.height / 2,
+    );
+  });
+
+  it("slides a picture smaller than the stage from the fit box's centre to the stage's as it grows", () => {
+    // 1.5× is 702 tall: 234 of the 376 between fit and the stage's height.
+    const range = panRange(1.5, INSET_FIT, STAGE, CHROME);
+    expect(range.y.min).toBe(range.y.max);
+    expect(range.y.min).toBeCloseTo(-SHIFT * (234 / 376));
+  });
+
+  it("does not jump where the picture grows past the stage", () => {
+    const exact = STAGE.height / INSET_FIT.height;
+    const below = panRange(exact - 1e-6, INSET_FIT, STAGE, CHROME);
+    const above = panRange(exact + 1e-6, INSET_FIT, STAGE, CHROME);
+    expect(below.y.min).toBeCloseTo(-SHIFT, 3);
+    expect(above.y.min).toBeCloseTo(-SHIFT, 3);
+    expect(above.y.max).toBeCloseTo(-SHIFT, 3);
+  });
+
+  it("keeps the point under the anchor while zoomed past the stage", () => {
+    const start: Transform = { scale: 3, x: 0, y: 0 };
+    const anchor = { x: 40, y: 60 };
+    const next = zoomAbout(start, 4, anchor, INSET_FIT, STAGE, CHROME);
+    // The picture point under the anchor: (anchor − offset) / scale.
+    expect((anchor.x - next.x) / next.scale).toBeCloseTo(
+      (anchor.x - start.x) / start.scale,
+    );
+    expect((anchor.y - next.y) / next.scale).toBeCloseTo(
+      (anchor.y - start.y) / start.scale,
+    );
+  });
+
+  it("is the old symmetric case with no chrome", () => {
+    const range = panRange(2, FITTED, STAGE);
+    expect(range.y.min).toBeCloseTo(-range.y.max);
+    expect(range.y.max).toBeCloseTo(panLimits(2, FITTED, STAGE).y);
   });
 });
