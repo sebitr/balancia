@@ -387,7 +387,7 @@ export function PersonAvatar({
  * party cards on the same screen at different row heights, and the figures in
  * them would stop lining up across the gap between them.
  */
-const ROW = "flex min-h-[56px] items-center gap-2.5 px-3.5";
+export const ROW = "flex min-h-[56px] items-center gap-2.5 px-3.5";
 
 /** A person and one figure — who paid, who received. */
 export function PartyRow({
@@ -731,12 +731,16 @@ export function ChangeRow({
 }
 
 /**
- * An attachment.
+ * An attachment that is not a picture: a PDF, or anything else.
  *
  * The trailing glyph is a download rather than the handoff's chevron, because
- * that is what a tap actually does: attachments are served with
+ * that is what a tap does: attachments are served with
  * `Content-Disposition: attachment` and a sandboxing CSP so a receipt can
- * never execute in the app's origin. There is no viewer to push onto.
+ * never execute in the app's origin. A photo is the exception — the browser
+ * draws the same response as an `<img>`, which runs nothing whatever the file
+ * holds — so photos open in the in-app viewer instead, from
+ * `components/attachments/attachment-list.tsx`, which still uses this row for
+ * everything else. A PDF has no such safe surface here and keeps downloading.
  */
 export function FileRow({
   href,
@@ -771,8 +775,11 @@ export function FileRow({
   );
 }
 
-/** The generic file mark, drawn once so both detail screens agree on it. */
-function FileGlyph() {
+/**
+ * The generic file mark, drawn once so both detail screens agree on it — and
+ * what a photo's thumbnail falls back to when the browser cannot draw it.
+ */
+export function FileGlyph() {
   return (
     <svg
       aria-hidden="true"

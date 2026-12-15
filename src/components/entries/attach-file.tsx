@@ -1,9 +1,10 @@
 "use client";
 
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, Loader2, Paperclip, X } from "lucide-react";
 import { uploadReceipt } from "@/components/expenses/upload-receipt";
+import { AttachmentThumb } from "@/components/attachments/attachment-thumb";
 import { cn } from "@/lib/utils";
 import { ROW, Row, RowCard } from "./row-card";
 
@@ -24,6 +25,12 @@ import { ROW, Row, RowCard } from "./row-card";
  * is paid for while the description is still being typed. The IDs come back
  * here and the form submits them with the entry, which is what links them; an
  * upload whose entry is never saved is left unlinked and swept by the worker.
+ *
+ * A photo's row shows the photo in place of the tick, from the file that was
+ * picked rather than from the server: the bytes are already on this device,
+ * and an upload not yet linked to an entry is no address to read back from.
+ * Each picture is a `blob:` URL, given back to the browser when its row is
+ * removed or the sheet closes.
  */
 
 export interface EntryAttachment {
@@ -64,6 +71,38 @@ export function AttachFile({
   const inputRef = useRef<HTMLInputElement>(null);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** A local picture per attached photo, by attachment id. */
+  const [previews, setPreviews] = useState<Readonly<Record<string, string>>>(
+    {},
+  );
+
+  // A row removed takes its picture with it.
+  const remove = (id: string) => {
+    const url = previews[id];
+    if (url) {
+      URL.revokeObjectURL(url);
+      setPreviews((current) =>
+        Object.fromEntries(
+          Object.entries(current).filter(([key]) => key !== id),
+        ),
+      );
+    }
+    onRemove(id);
+  };
+
+  // The sheet closing takes all of them.
+  const previewsRef = useRef(previews);
+  useEffect(() => {
+    previewsRef.current = previews;
+  }, [previews]);
+  useEffect(
+    () => () => {
+      for (const url of Object.values(previewsRef.current)) {
+        URL.revokeObjectURL(url);
+      }
+    },
+    [],
+  );
 
   const onSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -81,6 +120,13 @@ export function AttachFile({
             : (result.message ?? tReceipts("uploadFailed")),
         );
         return;
+      }
+      if (
+        file.type.startsWith("image/") &&
+        typeof URL.createObjectURL === "function"
+      ) {
+        const url = URL.createObjectURL(file);
+        setPreviews((current) => ({ ...current, [result.file.id]: url }));
       }
       onAttached({ id: result.file.id, name: result.file.fileName });
     } finally {
@@ -147,14 +193,22 @@ export function AttachFile({
 
         {files.map((file) => (
           <Row key={file.id}>
-            <Check
-              aria-hidden="true"
-              className="size-[18px] shrink-0 text-positive-ink"
-            />
+            {previews[file.id] ? (
+              // The name is beside it, so the picture says nothing more to a
+              // screen reader; a picture that will not draw is the tick.
+              <AttachmentThumb
+                src={previews[file.id]}
+                alt=""
+                className="size-8 rounded-[8px]"
+                fallback={<AttachedTick />}
+              />
+            ) : (
+              <AttachedTick />
+            )}
             <span className="min-w-0 flex-1 truncate text-sm">{file.name}</span>
             <button
               type="button"
-              onClick={() => onRemove(file.id)}
+              onClick={() => remove(file.id)}
               aria-label={t("remove", { name: file.name })}
               className="tap-target grid size-7 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors active:bg-wash-3"
             >
@@ -166,5 +220,14 @@ export function AttachFile({
 
       {error && <p className="text-xs text-destructive-ink">{error}</p>}
     </div>
+  );
+}
+
+function AttachedTick() {
+  return (
+    <Check
+      aria-hidden="true"
+      className="size-[18px] shrink-0 text-positive-ink"
+    />
   );
 }

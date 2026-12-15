@@ -758,6 +758,19 @@ tell it from a photo picked from the library. A PDF is sent as it is. When the
 browser cannot decode the format — HEIC anywhere but Safari — the original is
 sent rather than nothing.
 
+A kept photo is then a row under **Files** on the expense, with a small
+thumbnail of itself. Pressing it opens the photo in an in-app viewer — zoom,
+pan, the next receipt by swiping, and the expense beside it on a wide screen —
+rather than downloading it; the download arrow at the end of the row still
+saves the file. A PDF or any other file downloads as it always has. Both come
+from the same authenticated route, which serves every file as an attachment
+under a sandboxing CSP: the browser draws a photo from it as an `<img>`, which
+runs nothing whatever the file holds, and has no such safe surface for a PDF.
+The thumbnail is the original scaled down by the browser — there are no
+server-side thumbnails — and a photo the browser cannot draw (that HEIC
+original again) shows the plain file mark instead. Nothing about this caches a
+receipt: the route answers `no-store` and the service worker never caches it.
+
 Select a provider and the first line changes too, to name the server and the
 provider the photograph is going to. The checkbox is unaffected: sending an
 image to be _read_ still says nothing about whether it is _kept_, which is the
