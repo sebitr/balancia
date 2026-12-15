@@ -2972,7 +2972,12 @@
     "linkPending": "Waiting for an answer. Nothing is linked until the account you asked accepts, and {name} keeps their link until then.",
     "linkWithdraw": "Withdraw the request",
     "linkWithdrawn": "Request withdrawn",
-    "linkFailed": "That request could not be sent."
+    "linkFailed": "That request could not be sent.",
+    "mergeWith": "Merge with…",
+    "mergeWithHelp": "If another place in {group} is also {name}, fold it into {name}'s. Nothing moves until {name} agrees.",
+    "mergeAlsoAccount": "Also has an account: two people",
+    "showWhatMoves": "Show what moves",
+    "mergeYou": "you"
   },
   "memberStats": {
     "badgeYou": "You",
@@ -3495,7 +3500,9 @@
     "invitationReceived": "{actor} added you to {group}",
     "invitationDeclined": "{name} says the invitation to {group} wasn't for them",
     "invitationAsksSeat": "{actor} asks if you are {name} in {group}",
-    "invitationCopy": "{actor} made a copy of {group} as on {date}. Take your place as {name}?"
+    "invitationCopy": "{actor} made a copy of {group} as on {date}. Take your place as {name}?",
+    "mergeRequested": "{actor} asks if {from} is also you in {group}",
+    "mergeConfirmRequested": "{actor} asks to merge {from} into their place"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -4806,7 +4813,8 @@
     "foundTitle": "{count, plural, one {We found you in one other group} other {We found you in # other groups}}",
     "foundIntro": "{count, plural, one {Someone added <address>{email}</address> to this group, under a name with no account. Tick it if it's you. Nothing moves until you confirm.} other {Someone added <address>{email}</address> to these groups, under a name with no account. Tick the ones that are you. Nothing moves until you confirm.}}",
     "foundLegend": "Added with your address",
-    "foundUntickedStay": "A group you leave unticked keeps the name as it is."
+    "foundUntickedStay": "A group you leave unticked keeps the name as it is.",
+    "alsoMe": "This is also me"
   },
   "knownPeople": {
     "fromYourGroups": "From your groups",
@@ -4899,5 +4907,55 @@
     "undone": "Undone. The assistant can put it back if that was a mistake.",
     "notUndone": "Not undone.",
     "notUndoneAsk": "Not undone. Ask the assistant to delete it."
+  },
+  "mergePlaces": {
+    "title": "Merge {from} into {to}",
+    "introYou": "Both places are you. Everything under {from} moves to {to}, and {from} leaves the list.",
+    "introOwner": "Both places are {to}. Everything under {from} moves to {to}, and {from} leaves the list.",
+    "places": "Places",
+    "kept": "Kept",
+    "mergedIn": "Merged in",
+    "you": "you",
+    "nameThatStays": "Name that stays",
+    "nameOfKept": "Name of the place you keep",
+    "balancesIn": "Balances in {group}",
+    "before": "Before",
+    "after": "After",
+    "unchanged": "unchanged",
+    "nobodyElse": "Nobody else's balance changes.",
+    "whatMoves": "What moves",
+    "expenses": "{count, plural, one {# expense} other {# expenses}}",
+    "expensesMove": "{from}'s shares move to {to}. Where both places had a share, the two are added together, never split again.",
+    "bothPlaces": "Both places",
+    "everyoneElseKeeps": "Everyone else keeps their share.",
+    "recurring": "{count, plural, one {# recurring expense} other {# recurring expenses}}",
+    "repayments": "{count, plural, one {# repayment} other {# repayments}}",
+    "repaymentsMove": "{from}'s repayments move to {to}.",
+    "repaymentsKept": "{count, plural, one {# repayment kept} other {# repayments kept}}",
+    "betweenYourOwn": "Between your own places",
+    "betweenOwn": "Between {name}'s own places",
+    "changesNoOne": "It changes no one's balance.",
+    "ownerAsked": "{owner}, who owns {group}, is asked to confirm, because:",
+    "sharedExpense": "{expense} has a share for both places",
+    "undoable": "Can be undone for 30 days.",
+    "askOwner": "Ask {owner} to confirm",
+    "nothingUntilOwner": "Nothing moves until {owner}, who owns {group}, confirms.",
+    "clean": "The two places share no expense and no repayment, so nobody else needs to confirm.",
+    "mergeThem": "Merge them",
+    "askAccount": "Ask {name} to accept",
+    "nothingUntilAccount": "Nothing moves until {name} agrees.",
+    "done": "{from} merged into {to}",
+    "requestToConfirm": "{actor} asks to merge {from} into their place",
+    "requestToAccept": "{actor} asks if {from} is also you in {group}",
+    "askedBecauseOwner": "You're asked because you own {group}, and:",
+    "askedBecauseAccount": "You're asked because {to} is your place in {group}.",
+    "keepBoth": "Keep both",
+    "keptBoth": "{from} and {to} stay two places",
+    "failed": "That merge could not be done. Reload the page to see where it stands.",
+    "undoUntil": "Undo possible until {date}",
+    "undone": "Undone",
+    "split": "{method, select, equal {split equally} exact {split by amounts} percentage {split by percentages} shares {split by shares} other {split}}",
+    "shareMoves": "{from}'s share moves to {to}.",
+    "paidAmount": "{from} paid {to} {amount}"
   }
 }

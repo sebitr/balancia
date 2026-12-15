@@ -164,6 +164,10 @@ function urlFor(entry: NotificationEntry): string {
     // The seat that stays a plain name, on the screen that lists it.
     case "invitation.declined":
       return `${group}/members`;
+    // A merge is answered on the inbox too, on its own card.
+    case "merge.requested":
+    case "merge.confirm_requested":
+      return "/notifications";
   }
 }
 
@@ -415,6 +419,27 @@ export function renderNotification(
           name: payload.seatName,
           group: payload.groupName,
         }),
+        amount: null,
+        url,
+        tag,
+      });
+
+    // No amount either: a lock screen is not where a balance is read. The
+    // card in the inbox draws the figures, to readers already in the group.
+    case "merge":
+      return line({
+        title,
+        sentence:
+          entry.type === "merge.confirm_requested"
+            ? t("mergeConfirmRequested", {
+                actor,
+                from: payload.mergedName,
+              })
+            : t("mergeRequested", {
+                actor,
+                from: payload.mergedName,
+                group: payload.groupName,
+              }),
         amount: null,
         url,
         tag,

@@ -2972,7 +2972,12 @@
     "linkPending": "En attente d’une réponse. Rien n’est lié sans l’accord du compte sollicité, et {name} garde son lien d’ici là.",
     "linkWithdraw": "Retirer la demande",
     "linkWithdrawn": "Demande retirée",
-    "linkFailed": "Cette demande n’a pas pu être envoyée."
+    "linkFailed": "Cette demande n’a pas pu être envoyée.",
+    "mergeWith": "Fusionner avec…",
+    "mergeWithHelp": "Si une autre place dans le groupe {group} est aussi {name}, réunis-la avec la sienne. {name} doit d’abord accepter : rien ne bouge avant.",
+    "mergeAlsoAccount": "A aussi un compte : deux personnes",
+    "showWhatMoves": "Voir ce qui bouge",
+    "mergeYou": "toi"
   },
   "memberStats": {
     "badgeYou": "Toi",
@@ -3495,7 +3500,9 @@
     "invitationReceived": "{actor} t’ajoute à {group}",
     "invitationDeclined": "{name} indique que l’invitation à {group} ne lui était pas destinée",
     "invitationAsksSeat": "{actor} te demande si tu es {name} dans {group}",
-    "invitationCopy": "{actor} a fait une copie du groupe {group} tel qu’il était le {date}. Reprendre ta place, {name} ?"
+    "invitationCopy": "{actor} a fait une copie du groupe {group} tel qu’il était le {date}. Reprendre ta place, {name} ?",
+    "mergeRequested": "{actor} demande si {from}, c’est aussi toi dans {group}",
+    "mergeConfirmRequested": "{actor} demande à fusionner {from} avec sa place"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -4806,7 +4813,8 @@
     "foundTitle": "{count, plural, one {Tu figures dans un autre groupe} other {Tu figures dans # autres groupes}}",
     "foundIntro": "{count, plural, one {Quelqu’un a ajouté <address>{email}</address> à ce groupe, sous un nom sans compte. Coche-le si c’est bien toi. Rien ne bouge tant que tu n’as pas confirmé.} other {Quelqu’un a ajouté <address>{email}</address> à ces groupes, sous un nom sans compte. Coche ceux où c’est bien toi. Rien ne bouge tant que tu n’as pas confirmé.}}",
     "foundLegend": "Ajouté avec ton adresse",
-    "foundUntickedStay": "Un groupe que tu ne coches pas garde ce nom tel quel."
+    "foundUntickedStay": "Un groupe que tu ne coches pas garde ce nom tel quel.",
+    "alsoMe": "C’est aussi moi"
   },
   "knownPeople": {
     "fromYourGroups": "De tes groupes",
@@ -4899,5 +4907,55 @@
     "undone": "Annulé. Si c’était une erreur, l’assistant peut rétablir la transaction.",
     "notUndone": "Rien n’a été annulé.",
     "notUndoneAsk": "Rien n’a été annulé. Demande à l’assistant de supprimer la transaction."
+  },
+  "mergePlaces": {
+    "title": "Fusionner {from} avec {to}",
+    "introYou": "Ces deux places, c’est toi. Tout ce que porte {from} passe à {to}, et {from} quitte la liste.",
+    "introOwner": "Ces deux places sont à {to}. Tout ce que porte {from} passe à {to}, et {from} quitte la liste.",
+    "places": "Places",
+    "kept": "Gardée",
+    "mergedIn": "Fusionnée",
+    "you": "toi",
+    "nameThatStays": "Le nom qui reste",
+    "nameOfKept": "Le nom de la place gardée",
+    "balancesIn": "Soldes dans {group}",
+    "before": "Avant",
+    "after": "Après",
+    "unchanged": "inchangé",
+    "nobodyElse": "Aucun autre solde ne change.",
+    "whatMoves": "Ce qui bouge",
+    "expenses": "{count, plural, one {# dépense} other {# dépenses}}",
+    "expensesMove": "Les parts portées par {from} passent à {to}. Là où les deux places avaient une part, elles s’additionnent, sans nouvelle répartition.",
+    "bothPlaces": "Les deux places",
+    "everyoneElseKeeps": "Les autres gardent leur part.",
+    "recurring": "{count, plural, one {# dépense récurrente} other {# dépenses récurrentes}}",
+    "repayments": "{count, plural, one {# remboursement} other {# remboursements}}",
+    "repaymentsMove": "Les remboursements faits ou reçus par {from} passent à {to}.",
+    "repaymentsKept": "{count, plural, one {# remboursement conservé} other {# remboursements conservés}}",
+    "betweenYourOwn": "Entre tes propres places",
+    "betweenOwn": "Entre deux places tenues par {name}",
+    "changesNoOne": "Il ne change le solde de personne.",
+    "ownerAsked": "{owner}, à qui appartient {group}, doit confirmer, car :",
+    "sharedExpense": "{expense} compte une part pour les deux places",
+    "undoable": "Annulable pendant 30 jours.",
+    "askOwner": "Demander à {owner} de confirmer",
+    "nothingUntilOwner": "Rien ne bouge tant que {owner}, à qui appartient {group}, n’a pas confirmé.",
+    "clean": "Les deux places ne partagent ni dépense ni remboursement : personne d’autre n’a besoin de confirmer.",
+    "mergeThem": "Fusionner",
+    "askAccount": "Demander à {name} d’accepter",
+    "nothingUntilAccount": "{name} doit d’abord accepter : rien ne bouge avant.",
+    "done": "{from} fusionné avec {to}",
+    "requestToConfirm": "{actor} demande à fusionner {from} avec sa place",
+    "requestToAccept": "{actor} demande si {from}, c’est aussi toi dans {group}",
+    "askedBecauseOwner": "On te le demande car le groupe {group} t’appartient, et :",
+    "askedBecauseAccount": "On te le demande car {to} est ta place dans {group}.",
+    "keepBoth": "Garder les deux",
+    "keptBoth": "{from} et {to} restent deux places",
+    "failed": "Cette fusion n’a pas pu être faite. Recharge la page pour voir où elle en est.",
+    "undoUntil": "Annulable jusqu’au {date}",
+    "undone": "Annulée",
+    "split": "{method, select, equal {répartie à parts égales} exact {répartie par montants} percentage {répartie en pourcentages} shares {répartie par parts} other {répartie}}",
+    "shareMoves": "La part portée par {from} passe à {to}.",
+    "paidAmount": "{from} a payé {amount} à {to}"
   }
 }

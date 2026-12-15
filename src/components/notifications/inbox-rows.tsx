@@ -14,6 +14,7 @@ import {
   UserPlus,
   UserX,
   type LucideIcon,
+  Combine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { TONE } from "@/components/money/balance-tone";
@@ -67,6 +68,9 @@ const EVENT_ICONS: Record<NotificationType, LucideIcon> = {
   "reminder.received": Bell,
   "invitation.received": UserPlus,
   "invitation.declined": UserX,
+  // Drawn as cards, never as rows; here so the map stays total.
+  "merge.requested": Combine,
+  "merge.confirm_requested": Combine,
 };
 
 /**

@@ -36,6 +36,11 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "reminder.received",
   "invitation.received",
   "invitation.declined",
+  // Two places in one group are one person (§10 of
+  // docs/design/people-across-groups.md): an owner asks the account holder,
+  // and an account holder whose merge has a conflict asks an owner.
+  "merge.requested",
+  "merge.confirm_requested",
 ]);
 
 /**

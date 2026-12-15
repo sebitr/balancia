@@ -38,7 +38,12 @@ import {
 import { entryVersion, nextVersion } from "@/modules/expenses/edit-conflict";
 import type { SplitInput, SplitMethod } from "@/modules/expenses/split";
 import { SPLIT_METHODS } from "@/modules/expenses/split";
-import { retireSeatRequestNotifications } from "@/modules/notifications/events";
+import {
+  recordMergeRequestNotification,
+  retireMergeRequestNotifications,
+  retireSeatRequestNotifications,
+} from "@/modules/notifications/events";
+import { dispatchNotifications } from "@/modules/notifications/service";
 import { combinedAllocations, combineSplitInput } from "./merge-split";
 
 /**
@@ -1035,6 +1040,7 @@ async function doMerge(
       .update(placeMerges)
       .set(values)
       .where(eq(placeMerges.id, input.existingMergeId));
+    await retireMergeRequestNotifications(tx, [input.existingMergeId]);
     mergeId = input.existingMergeId;
   } else {
     const [row] = await tx
@@ -1132,8 +1138,9 @@ export async function startMergeFromDevice(
   if (!access.participantId) throw gone();
   const keptId = access.participantId;
   const mergedId = session.context.participantId;
+  const notificationIds: string[] = [];
 
-  return db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     const rows = await lockPlaces(tx, input.groupId, [keptId, mergedId]);
     const { kept, merged } = keptAndMerged(rows, [keptId, mergedId]);
     if (kept.id !== keptId || kept.userId !== user.userId) throw gone();
@@ -1162,6 +1169,18 @@ export async function startMergeFromDevice(
           keptName: input.keptName ?? kept.displayName,
         })
         .returning({ id: placeMerges.id });
+      notificationIds.push(
+        ...(await recordMergeRequestNotification(tx, {
+          type: "merge.confirm_requested",
+          groupId: input.groupId,
+          groupName: access.group.name,
+          mergeId: row!.id,
+          userIds: await ownersOf(tx, input.groupId, user.userId),
+          actorLabel: kept.displayName,
+          keptName: kept.displayName,
+          mergedName: merged.displayName,
+        })),
+      );
       return { status: "awaiting_owner", mergeId: row!.id } as const;
     }
 
@@ -1183,6 +1202,24 @@ export async function startMergeFromDevice(
     );
     return { status: "done", mergeId } as const;
   });
+  // Pushed at once: nothing on the asker's screen takes the request back.
+  await dispatchNotifications(notificationIds);
+  return outcome;
+}
+
+/** Every owner of the group but `except`, who is asking. */
+async function ownersOf(
+  tx: Database,
+  groupId: string,
+  except: string,
+): Promise<string[]> {
+  const rows = await tx
+    .select({ userId: groupMembers.userId })
+    .from(groupMembers)
+    .where(
+      and(eq(groupMembers.groupId, groupId), eq(groupMembers.role, "owner")),
+    );
+  return rows.map((row) => row.userId).filter((id) => id !== except);
 }
 
 /**
@@ -1194,7 +1231,12 @@ export async function startMergeFromDevice(
  */
 export async function startMergeAsOwner(
   access: GroupAccess,
-  input: { readonly placeId: string; readonly otherId: string },
+  input: {
+    readonly placeId: string;
+    readonly otherId: string;
+    /** Only when the owner is the account holder, whose press is the merge. */
+    readonly keptName?: string;
+  },
   options: { db?: Database; now?: Date; hooks?: MergeTestHooks } = {},
 ): Promise<MergeOutcome> {
   requirePermission(access, "removeParticipants");
@@ -1205,8 +1247,9 @@ export async function startMergeAsOwner(
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
   const ids = [input.placeId, input.otherId] as const;
+  const notificationIds: string[] = [];
 
-  return db.transaction(async (tx) => {
+  const outcome = await db.transaction(async (tx) => {
     const rows = await lockPlaces(tx, access.groupId, ids);
     const { kept, merged } = keptAndMerged(rows, ids);
     await refuseIfWaiting(tx, kept.id, merged.id);
@@ -1225,7 +1268,7 @@ export async function startMergeAsOwner(
           groupId: access.groupId,
           keptId: kept.id,
           mergedId: merged.id,
-          keptName: kept.displayName,
+          keptName: input.keptName ?? kept.displayName,
           accountUserId: owner.userId,
           accountName: owner.name,
           ownerUserId: conflict ? owner.userId : null,
@@ -1253,8 +1296,23 @@ export async function startMergeAsOwner(
         keptName: kept.displayName,
       })
       .returning({ id: placeMerges.id });
+    const seat = await ownerSeat(tx, access.groupId, owner.userId);
+    notificationIds.push(
+      ...(await recordMergeRequestNotification(tx, {
+        type: "merge.requested",
+        groupId: access.groupId,
+        groupName: access.group.name,
+        mergeId: row!.id,
+        userIds: [kept.userId],
+        actorLabel: seat?.displayName ?? owner.name,
+        keptName: kept.displayName,
+        mergedName: merged.displayName,
+      })),
+    );
     return { status: "awaiting_account", mergeId: row!.id } as const;
   });
+  await dispatchNotifications(notificationIds);
+  return outcome;
 }
 
 /** One question about a pair at a time. */
@@ -1433,6 +1491,82 @@ export async function declineMerge(
       .update(placeMerges)
       .set({ status: "declined" })
       .where(eq(placeMerges.id, row.id));
+    await retireMergeRequestNotifications(tx, [row.id]);
+  });
+}
+
+/**
+ * The Undo on "Keep both": asks the same question again, while nothing has
+ * moved since. Open to whoever declined it, by the rule `declineMerge` used;
+ * the card comes back from `listWaitingMerges`, and its badge row is written
+ * again, not pushed — it already reached the lock screen once.
+ */
+export async function undoDeclineMerge(
+  user: UserActor,
+  mergeId: string,
+  options: { db?: Database } = {},
+): Promise<void> {
+  const db = options.db ?? getDb();
+  await db.transaction(async (tx) => {
+    if (!/^[0-9a-f-]{36}$/i.test(mergeId)) throw gone();
+    const [row] = await tx
+      .select()
+      .from(placeMerges)
+      .where(
+        and(eq(placeMerges.id, mergeId), eq(placeMerges.status, "declined")),
+      )
+      .limit(1)
+      .for("update");
+    if (!row) throw gone();
+    // An owner-started merge names its owner from the start; one waiting for
+    // an owner has none until an owner confirms it.
+    const status =
+      row.ownerUserId !== null && row.startedByUserId === row.ownerUserId
+        ? ("awaiting_account" as const)
+        : ("awaiting_owner" as const);
+    const allowed =
+      status === "awaiting_account"
+        ? row.accountUserId === user.userId
+        : (await authorizeGroup(user, row.groupId, { db: tx })).role ===
+          "owner";
+    if (!allowed) throw gone();
+    const ids = [row.keptParticipantId, row.mergedParticipantId] as const;
+    const live = (await lockPlaces(tx, row.groupId, ids)).filter(
+      (place) => place.removedAt === null,
+    );
+    if (live.length !== 2) throw gone();
+    await refuseIfWaiting(tx, row.keptParticipantId, row.mergedParticipantId);
+    await tx
+      .update(placeMerges)
+      .set({ status })
+      .where(eq(placeMerges.id, row.id));
+
+    const [group] = await tx
+      .select({ name: groups.name })
+      .from(groups)
+      .where(eq(groups.id, row.groupId));
+    const kept = live.find((place) => place.id === row.keptParticipantId)!;
+    const merged = live.find((place) => place.id === row.mergedParticipantId)!;
+    const asker =
+      status === "awaiting_account"
+        ? await ownerSeat(tx, row.groupId, row.ownerUserId!)
+        : null;
+    await recordMergeRequestNotification(tx, {
+      type:
+        status === "awaiting_account"
+          ? "merge.requested"
+          : "merge.confirm_requested",
+      groupId: row.groupId,
+      groupName: group?.name ?? "",
+      mergeId: row.id,
+      userIds:
+        status === "awaiting_account"
+          ? [row.accountUserId]
+          : await ownersOf(tx, row.groupId, row.accountUserId),
+      actorLabel: asker?.displayName ?? kept.displayName,
+      keptName: kept.displayName,
+      mergedName: merged.displayName,
+    });
   });
 }
 
@@ -1809,6 +1943,28 @@ export interface MergePreview {
   /** The kept place before and after, per currency; the merged one goes. */
   readonly keptPositions: readonly MergePosition[];
   readonly mergedPositions: readonly MergePosition[];
+  /**
+   * Everybody else who is not square, per currency: drawn "unchanged" beside
+   * the two, because rule 1 makes it so and the server checks it.
+   */
+  readonly others: readonly {
+    readonly id: string;
+    readonly name: string;
+    readonly positions: readonly { currency: string; amount: string }[];
+  }[];
+  /**
+   * Each expense with a share for both places, as F2 draws Dinner: what the
+   * two shares come to together, and what everybody else keeps.
+   */
+  readonly sharedExpenses: readonly {
+    readonly description: string;
+    readonly amount: string;
+    readonly currency: string;
+    readonly splitMethod: SplitMethod;
+    readonly keptShare: string;
+    readonly mergedShare: string;
+    readonly others: readonly { name: string; share: string }[];
+  }[];
   /** Live entries naming the folded place, which move. */
   readonly counts: {
     readonly expenses: number;
@@ -1922,6 +2078,85 @@ export async function previewMerge(
       ),
     );
 
+  const names = new Map(
+    (
+      await db
+        .select({ id: participants.id, name: participants.displayName })
+        .from(participants)
+        .where(eq(participants.groupId, access.groupId))
+    ).map((row) => [row.id, row.name]),
+  );
+  const others = [...names.keys()]
+    .filter((id) => id !== kept.id && id !== merged.id)
+    .map((id) => ({
+      id,
+      name: names.get(id) ?? "",
+      positions: balances.currencies
+        .map((entry) => ({
+          currency: entry.currency,
+          amount: (
+            entry.balances.find((row) => row.participantId === id)?.amount ?? 0n
+          ).toString(),
+        }))
+        .filter((row) => row.amount !== "0"),
+    }))
+    .filter((row) => row.positions.length > 0);
+
+  const sharedIds = conflicts.expenses.map((one) => one.id);
+  const sharedRows =
+    sharedIds.length === 0
+      ? []
+      : await db
+          .select({
+            id: expenses.id,
+            description: expenses.description,
+            amount: expenses.amount,
+            currency: expenses.currency,
+            splitMethod: expenses.splitMethod,
+          })
+          .from(expenses)
+          .where(inArray(expenses.id, sharedIds));
+  const shareRows =
+    sharedIds.length === 0
+      ? []
+      : await db
+          .select({
+            expenseId: expenseShares.expenseId,
+            participantId: expenseShares.participantId,
+            amount: expenseShares.amount,
+          })
+          .from(expenseShares)
+          .where(inArray(expenseShares.expenseId, sharedIds));
+  const shareOf = (expenseId: string, id: string) =>
+    shareRows
+      .filter((row) => row.expenseId === expenseId && row.participantId === id)
+      .reduce((sum, row) => sum + row.amount, 0n);
+  const sharedExpenses = sharedIds.flatMap((id) => {
+    const row = sharedRows.find((one) => one.id === id);
+    if (!row) return [];
+    return [
+      {
+        description: row.description,
+        amount: row.amount.toString(),
+        currency: row.currency,
+        splitMethod: row.splitMethod,
+        keptShare: shareOf(id, kept.id).toString(),
+        mergedShare: shareOf(id, merged.id).toString(),
+        others: shareRows
+          .filter(
+            (share) =>
+              share.expenseId === id &&
+              share.participantId !== kept.id &&
+              share.participantId !== merged.id,
+          )
+          .map((share) => ({
+            name: names.get(share.participantId) ?? "",
+            share: share.amount.toString(),
+          })),
+      },
+    ];
+  });
+
   const conflict = hasConflict(conflicts);
   const [owner] = await db
     .select({ name: participants.displayName, userId: groupMembers.userId })
@@ -1948,6 +2183,8 @@ export async function previewMerge(
       (currency) => at(currency, kept.id) + at(currency, merged.id),
     ),
     mergedPositions: positions(merged.id, () => 0n),
+    others,
+    sharedExpenses,
     counts: {
       expenses: liveExpenses?.count ?? 0,
       repayments: liveRepayments?.count ?? 0,
@@ -1977,6 +2214,14 @@ export interface WaitingMerge {
   readonly groupName: string;
   readonly keptName: string;
   readonly mergedName: string;
+  /** The two places, by their ids in the group: what `previewMerge` reads. */
+  readonly keptId: string;
+  readonly mergedId: string;
+  /**
+   * Who asked, by their name in the group: the owner who started it, or the
+   * account holder whose merge waits for an owner.
+   */
+  readonly askerName: string;
   /** `owner`: the reader confirms as an owner. `account`: as the place's holder. */
   readonly askedAs: "owner" | "account";
   readonly createdAt: Date;
@@ -1999,6 +2244,14 @@ export async function listWaitingMerges(
       accountUserId: placeMerges.accountUserId,
       keptName: keptPlace.displayName,
       mergedName: participants.displayName,
+      keptId: placeMerges.keptParticipantId,
+      mergedId: placeMerges.mergedParticipantId,
+      starterName: sql<string | null>`(
+        SELECT p.display_name FROM ${participants} p
+        WHERE p.group_id = ${placeMerges.groupId}
+          AND p.user_id = ${placeMerges.startedByUserId}
+          AND p.removed_at IS NULL
+        LIMIT 1)`,
       createdAt: placeMerges.createdAt,
       ownsGroup: sql<boolean>`EXISTS (
         SELECT 1 FROM ${groupMembers}
@@ -2033,6 +2286,12 @@ export async function listWaitingMerges(
       groupName: row.groupName,
       keptName: row.keptName,
       mergedName: row.mergedName,
+      keptId: row.keptId,
+      mergedId: row.mergedId,
+      askerName:
+        row.status === "awaiting_account"
+          ? (row.starterName ?? "")
+          : row.keptName,
       askedAs: row.status === "awaiting_account" ? "account" : "owner",
       createdAt: row.createdAt,
     }));

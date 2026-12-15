@@ -120,14 +120,46 @@ Not me and its Undo beside it — see
 ### A request to merge two places
 
 Merging a guest place into an account's own place in the same group
-([design/people-across-groups.md](design/people-across-groups.md) §10) writes no
-notification yet. When an owner starts one from the People page, or an
-account holder starts one that needs an owner's confirmation, the request is
-stored (`place_merges`, read by `listWaitingMerges`) but nothing delivers it:
-the seat-request machinery above refuses, on purpose, a request into a group
-where the reader already has a place, and how the two should meet is still to
-be decided. A finished merge appears in the group's activity as
-`participant.merged`, and an undone one as `participant.merge_undone`.
+([design/people-across-groups.md](design/people-across-groups.md) §10) asks
+somebody else in two cases, and each has a kind of its own — never the seat
+request above, which refuses, on purpose, a request into a group the reader
+already has a place in:
+
+- **`merge.requested`** — an owner started the merge from the People page,
+  and the account holder is asked. "Ada asks if Benji is also you in Flat",
+  with **Accept** and **Keep both**.
+- **`merge.confirm_requested`** — the account holder started a merge with a
+  conflict (an expense, recurring expense or repayment both places are in),
+  and every owner of the group is asked. "Ben asks to merge Benji into their
+  place", with **Merge them** and **Keep both**.
+
+They behave like the seat requests in what a reader sees:
+
+- **The card is the notification.** The inbox draws a card for every merge
+  waiting for the reader (`listWaitingMerges`), with the same preview as the
+  merge's own page — both places, the kept place's balance before and after,
+  and what moves — and leaves the row out of the list below. Unlike a seat
+  request it shows money: both people asked are already in the group and can
+  read its balances anyway.
+- **Gone when it is answered.** Merging, Keep both, or either place leaving
+  the group takes the row with it (`retireMergeRequestNotifications`). Keep
+  both carries an Undo, which asks the same question again.
+- **No switch.** Both are the `invitations` category.
+- **Pushed at once.** The person asking has no Undo to wait for, so the push is
+  handed to the queue when the request commits. A request put back by Keep
+  both's Undo is pushed by the sweep instead.
+- **No account id in the payload.** It holds the group's name and the two
+  places' names; the asker is the notification's actor label, which is their
+  name in the group.
+
+A merge that finishes on one press writes no notification. A finished merge
+appears in the group's activity as `participant.merged`, and an undone one as
+`participant.merge_undone`; the line carries Undo for 30 days, for the two who
+agreed to it and nobody else.
+
+The native client's `/api/notifications` leaves both kinds out, list and
+unread count alike, as it once did the seat requests; the mobile API has no
+merge endpoints yet ([mobile-api.md](mobile-api.md)).
 
 ## The inbox
 
