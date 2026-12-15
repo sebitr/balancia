@@ -2842,6 +2842,8 @@
     },
     "fileKilobytes": "{kind} · {size} kB",
     "fileMegabytes": "{kind} · {size} MB",
+    "viewFile": "{name} ansehen",
+    "downloadFile": "{name} herunterladen",
     "edit": "Bearbeiten",
     "delete": {
       "trigger": "Löschen",

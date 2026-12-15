@@ -3257,6 +3257,8 @@
     },
     "fileKilobytes": "{kind} · {size} Ko",
     "fileMegabytes": "{kind} · {size} Mo",
+    "viewFile": "Voir {name}",
+    "downloadFile": "Télécharger {name}",
     "edit": "Modifier",
     "delete": {
       "trigger": "Supprimer",
