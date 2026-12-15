@@ -2349,6 +2349,20 @@ a[aria-current="page"] .nav-icon--primary {
   position: absolute;
   inset: 0;
 }
+/* At fit the picture sits between the bars: the top bar's height above, the
+   foot's below. Zoomed, it may run under both. */
+.viewer--phone .viewer-stage--between {
+  top: 4.75rem;
+  bottom: 13rem;
+}
+.viewer-thumbs--desk {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  /* Clear of the zoom pill in the middle; more thumbnails scroll. */
+  max-width: calc(50% - 10rem);
+  overflow-x: auto;
+}
 .viewer-receipt {
   width: 62%;
   aspect-ratio: 3 / 4;
@@ -2619,7 +2633,7 @@ a[aria-current="page"] .nav-icon--primary {
       <div>
         <div class="spec-label">At fit, controls shown</div>
         <div class="viewer viewer--phone">
-          <div class="viewer-stage">
+          <div class="viewer-stage viewer-stage--between">
             <div class="viewer-receipt" aria-hidden="true">
               CAFÉ ROSA<br />12 Rua das Flores<br />——————————<br />2 × Bacalhau
               &nbsp;&nbsp;36.00<br />1 × Vinho verde 18.00<br />2 × Pastel
@@ -2689,12 +2703,15 @@ a[aria-current="page"] .nav-icon--primary {
       </div>
     </div>
     <p class="note" style="margin-top: 0.75rem">
-      The picture fits the screen and never gets smaller than that. The top bar
-      carries the ✕, the file name, where it sits in the set and Download; the
-      foot carries the thumbnails — the current one ringed in the accent, with
-      <code>aria-current</code> — and the expense the receipt belongs to. Both
-      bars lie over the picture rather than beside it, so showing and hiding
-      them never moves the photo.
+      At fit the picture sits between the bars and never gets smaller than that,
+      so neither covers the top of the receipt or its total. The top bar carries
+      the ✕, the file name, where it sits in the set and Download; the foot
+      carries the thumbnails — the current one ringed in the accent, with
+      <code>aria-current</code> — and the expense the receipt belongs to. The
+      foot is measured, not assumed, because the summary is as tall as the
+      expense has to say. Zoomed in, the picture may run under both bars to the
+      screen's edges. Hiding the bars never moves the photo: the space between
+      them stays the fit box whether they are shown or not.
     </p>
     <p class="note" style="margin-top: 0.5rem">
       Zooming in with a finger takes the bars away: somebody reading a line item
@@ -2707,7 +2724,10 @@ a[aria-current="page"] .nav-icon--primary {
   <section>
     <h2>Desk</h2>
     <div class="viewer viewer--desk">
-      <div class="viewer-stage" style="min-height: 30rem">
+      <div
+        class="viewer-stage"
+        style="min-height: 30rem; padding: 4.75rem 0 6.5rem"
+      >
         <div class="viewer-receipt" style="width: 34%" aria-hidden="true">
           CAFÉ ROSA<br />12 Rua das Flores<br />——————————<br />2 × Bacalhau
           36.00<br />1 × Vinho verde 18.00<br />——————————<br />TOTAL 59.00 €
@@ -2798,6 +2818,11 @@ a[aria-current="page"] .nav-icon--primary {
             <path d="m9 18 6-6-6-6" />
           </svg>
         </button>
+        <ul class="viewer-thumbs viewer-thumbs--desk" aria-label="Images">
+          <li class="viewer-thumb" aria-current="true"></li>
+          <li class="viewer-thumb"></li>
+          <li class="viewer-thumb"></li>
+        </ul>
         <div class="viewer-pill">
           <div class="viewer-pill-row" role="group" aria-label="Zoom">
             <button
@@ -2852,12 +2877,14 @@ a[aria-current="page"] .nav-icon--primary {
     </div>
     <p class="note" style="margin-top: 0.75rem">
       From <code>lg</code> the expense moves into a 340px panel on the right,
-      the arrows sit at the picture's sides, and the zoom pill — −, Fit, + —
-      sits at its foot with the keys spelled out under it. While zoomed, Fit
-      reads as the zoom level, so the button that undoes it says how far in you
-      are. "Open original" only appears here, where a new tab is a place to go
-      back from. The panel is the same element as the phone's foot, moved by
-      CSS, so a screen reader meets the expense once.
+      the arrows sit at the picture's sides, the thumbnails at the stage's foot
+      on the left, and the zoom pill — −, Fit, + — at its foot in the middle
+      with the keys spelled out under it. At fit the picture sits between the
+      top bar and that row. While zoomed, Fit reads as the zoom level, so the
+      button that undoes it says how far in you are. "Open original" only
+      appears here, where a new tab is a place to go back from. The panel is the
+      same element as the phone's foot, moved by CSS, so a screen reader meets
+      the expense once.
     </p>
   </section>
 

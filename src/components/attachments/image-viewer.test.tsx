@@ -208,6 +208,9 @@ describe("the image viewer", () => {
     const current = screen.getByRole("button", { name: "Show till-slip.jpg" });
     expect(current).toHaveAttribute("aria-current", "true");
     expect(thumbnails).toContainElement(current);
+    // From `lg` the strip moves onto the stage's foot rather than going away.
+    expect(thumbnails.className).toContain("lg:absolute");
+    expect(thumbnails.className).not.toContain("lg:hidden");
 
     await user.click(screen.getByRole("button", { name: "Show hotel.webp" }));
     expect(screen.getByRole("dialog")).toHaveAccessibleName("hotel.webp");
@@ -521,5 +524,78 @@ describe("gestures on the stage", () => {
     });
     expect(event.defaultPrevented).toBe(true);
     expect(stage()).toHaveAttribute("data-zoomed");
+  });
+});
+
+describe("the picture between the chrome", () => {
+  /**
+   * jsdom lays nothing out, so each piece of chrome is given the box it has
+   * on a 390×844 phone: a 76px top bar and a 300px foot of thumbnails and
+   * summary. The zoom pill is not drawn there, and has no box.
+   */
+  function layOut(boxes: Record<string, [number, number, number, number]>) {
+    vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+      function (this: Element) {
+        const slot = this.getAttribute("data-slot") ?? "";
+        const [left, top, width, height] = boxes[slot] ?? [0, 0, 0, 0];
+        return DOMRect.fromRect({ x: left, y: top, width, height });
+      },
+    );
+  }
+
+  const PHONE = {
+    "image-viewer-column": [0, 0, 390, 844],
+    "image-viewer-stage": [0, 0, 390, 844],
+    "image-viewer-top": [0, 0, 390, 76],
+    "image-viewer-foot": [0, 544, 390, 300],
+  } as Record<string, [number, number, number, number]>;
+
+  it("fits the picture below the top bar and above the foot", async () => {
+    layOut(PHONE);
+    await openViewer(<Harness details={<p>Dinner</p>} />);
+    await waitFor(() => expect(picture().style.top).toBe("76px"));
+    expect(picture().style.height).toBe("calc(100% - 376px)");
+  });
+
+  it("leaves the picture where it is when the chrome fades", async () => {
+    layOut(PHONE);
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openViewer(<Harness details={<p>Dinner</p>} />);
+    await waitFor(() => expect(picture().style.top).toBe("76px"));
+    const before = picture().getAttribute("style");
+
+    fireEvent.pointerDown(stage(), {
+      pointerType: "touch",
+      pointerId: 1,
+      clientX: 100,
+      clientY: 300,
+    });
+    fireEvent.pointerUp(stage(), {
+      pointerType: "touch",
+      pointerId: 1,
+      clientX: 100,
+      clientY: 300,
+    });
+    await act(async () => {
+      vi.advanceTimersByTime(400);
+    });
+    expect(screen.getByRole("dialog")).toHaveAttribute("data-chrome", "hidden");
+    expect(picture().getAttribute("style")).toBe(before);
+  });
+
+  it("does not count a panel beside the stage, only the pill and strip over it", async () => {
+    // A desk: the stage is the left 1100px, the panel the right 340.
+    layOut({
+      "image-viewer-column": [0, 0, 1100, 900],
+      "image-viewer-stage": [0, 0, 1100, 900],
+      "image-viewer-top": [0, 0, 1100, 76],
+      "image-viewer-foot": [1100, 0, 340, 900],
+      "image-viewer-zoom": [0, 804, 1100, 72],
+      "image-viewer-thumbnails": [24, 812, 180, 64],
+    });
+    await openViewer(<Harness details={<p>Dinner</p>} />);
+    await waitFor(() => expect(picture().style.top).toBe("76px"));
+    // 900 − 804: the pill row, not the 900px panel standing beside it.
+    expect(picture().style.height).toBe("calc(100% - 172px)");
   });
 });

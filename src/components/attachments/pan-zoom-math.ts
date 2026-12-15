@@ -7,10 +7,19 @@
  * whether a flick was a swipe or a slip — is a function of a few numbers, and
  * those can be checked exactly.
  *
- * Coordinates are in CSS pixels, measured from the **centre of the stage**,
- * which is also the centre of the picture at rest: the picture is drawn
- * `object-contain` over the whole stage, so at fit its middle is the stage's
- * middle, and the transform below is applied about that point.
+ * Two boxes matter. The **stage** is the whole screen the gestures are heard
+ * on and the picture may be zoomed across. The **fit box** is the stage less
+ * the chrome that sits over it — the top bar, and the thumbnails and summary
+ * at the foot — given as `Insets`. At fit the picture is drawn `object-contain`
+ * in the fit box, so the bars never cover its edges; zoomed in, it may use the
+ * whole stage, and pan limits are worked out against the stage.
+ *
+ * The insets do not change when the chrome fades: a tap that hides the bars
+ * leaves the picture exactly where it was, and nothing jumps.
+ *
+ * Coordinates are in CSS pixels, measured from the **centre of the fit box**,
+ * which is the centre of the picture at rest and the point the transform
+ * below is applied about.
  */
 
 export interface Size {
@@ -34,6 +43,37 @@ export interface Transform {
 }
 
 export const FIT: Transform = { scale: 1, x: 0, y: 0 };
+
+/** How much of the stage the chrome covers at its top and bottom edges. */
+export interface Insets {
+  readonly top: number;
+  readonly bottom: number;
+}
+
+export const NO_INSETS: Insets = { top: 0, bottom: 0 };
+
+/**
+ * The box the picture fits into: the stage less its insets. Insets that
+ * would leave nothing (a landscape phone under a tall summary card) are given
+ * up rather than leaving the picture no room at all.
+ */
+export function fitBox(stage: Size, insets: Insets = NO_INSETS): Size {
+  const height = stage.height - insets.top - insets.bottom;
+  if (height < stage.height * MIN_FIT_SHARE) return stage;
+  return { width: stage.width, height };
+}
+
+/** The share of the stage the fit box may not shrink below. */
+export const MIN_FIT_SHARE = 0.4;
+
+/**
+ * The insets actually in use — none, when `fitBox` has given them up — so
+ * that the maths and the drawing agree on where the fit box is.
+ */
+export function effectiveInsets(stage: Size, insets: Insets): Insets {
+  const box = fitBox(stage, insets);
+  return box.height === stage.height ? NO_INSETS : insets;
+}
 
 /** Never smaller than fit: a receipt shrunk into a corner shows nothing more. */
 export const MIN_SCALE = 1;
@@ -93,19 +133,69 @@ export function clampScale(scale: number): number {
   return clamp(scale, MIN_SCALE, MAX_SCALE);
 }
 
+/** The range an offset may take along one axis. */
+export interface Range {
+  readonly min: number;
+  readonly max: number;
+}
+
 /**
- * How far the picture's centre may sit from the stage's in each direction.
+ * Where the picture's centre may sit along one axis, from the fit box's centre.
  *
- * An edge of the picture may come in as far as the stage's edge and no
- * further, so a zoomed picture never shows plum between itself and the side it
- * was pushed toward. Along an axis where the scaled picture is still narrower
- * than the stage, there is no room at all: it stays centred.
+ * `size` is the scaled picture, `span` the stage, `rest` the fitted picture
+ * and `shift` how far the fit box's centre sits from the stage's (down is
+ * positive).
+ *
+ *  - Larger than the stage: an edge of the picture may come in as far as the
+ *    stage's edge and no further, so a zoomed picture never shows plum
+ *    between itself and the side it was pushed toward.
+ *  - Smaller: it cannot be moved, and as it grows from its size at fit to the
+ *    stage's, it slides from the fit box's centre to the stage's. The two
+ *    rules meet where the picture is exactly the stage's size, so zooming
+ *    through that point moves nothing suddenly.
+ */
+export function axisRange(
+  size: number,
+  span: number,
+  rest: number,
+  shift: number,
+): Range {
+  if (size >= span) {
+    const limit = (size - span) / 2;
+    // `+ 0` turns a -0 into a 0, which keeps equality checks honest.
+    return { min: -limit - shift + 0, max: limit - shift + 0 };
+  }
+  const progress = span > rest ? clamp((size - rest) / (span - rest), 0, 1) : 1;
+  const at = -shift * progress + 0;
+  return { min: at, max: at };
+}
+
+/** Where the picture's centre may sit, along both axes. */
+export function panRange(
+  scale: number,
+  fitted: Size,
+  stage: Size,
+  insets: Insets = NO_INSETS,
+): { readonly x: Range; readonly y: Range } {
+  const used = effectiveInsets(stage, insets);
+  return {
+    x: axisRange(fitted.width * scale, stage.width, fitted.width, 0),
+    y: axisRange(
+      fitted.height * scale,
+      stage.height,
+      fitted.height,
+      (used.top - used.bottom) / 2,
+    ),
+  };
+}
+
+/**
+ * How far the picture's centre may sit from the stage's in each direction,
+ * with no chrome over the stage: the symmetric case of `panRange`.
  */
 export function panLimits(scale: number, fitted: Size, stage: Size): Point {
-  return {
-    x: Math.max(0, (fitted.width * scale - stage.width) / 2),
-    y: Math.max(0, (fitted.height * scale - stage.height) / 2),
-  };
+  const range = panRange(scale, fitted, stage);
+  return { x: range.x.max, y: range.y.max };
 }
 
 /** A transform with its scale and its offset both inside their limits. */
@@ -113,15 +203,16 @@ export function clampTransform(
   transform: Transform,
   fitted: Size,
   stage: Size,
+  insets: Insets = NO_INSETS,
 ): Transform {
   const scale = clampScale(transform.scale);
   if (scale === MIN_SCALE) return FIT;
-  const limit = panLimits(scale, fitted, stage);
+  const range = panRange(scale, fitted, stage, insets);
   return {
     scale,
     // `+ 0` turns a -0 into a 0, which keeps equality checks honest.
-    x: clamp(transform.x, -limit.x, limit.x) + 0,
-    y: clamp(transform.y, -limit.y, limit.y) + 0,
+    x: clamp(transform.x, range.x.min, range.x.max) + 0,
+    y: clamp(transform.y, range.y.min, range.y.max) + 0,
   };
 }
 
@@ -139,6 +230,7 @@ export function zoomAbout(
   anchor: Point,
   fitted: Size,
   stage: Size,
+  insets: Insets = NO_INSETS,
 ): Transform {
   const next = clampScale(scale);
   const ratio = next / transform.scale;
@@ -150,6 +242,7 @@ export function zoomAbout(
     },
     fitted,
     stage,
+    insets,
   );
 }
 
@@ -162,21 +255,23 @@ export function toggleZoom(
   anchor: Point,
   fitted: Size,
   stage: Size,
+  insets: Insets = NO_INSETS,
 ): Transform {
   if (isZoomed(transform)) return FIT;
-  return zoomAbout(transform, DOUBLE_TAP_SCALE, anchor, fitted, stage);
+  return zoomAbout(transform, DOUBLE_TAP_SCALE, anchor, fitted, stage, insets);
 }
 
-/** One step in (`direction` 1) or out (-1), about the stage's centre. */
+/** One step in (`direction` 1) or out (-1), about the fit box's centre. */
 export function stepZoom(
   transform: Transform,
   direction: 1 | -1,
   fitted: Size,
   stage: Size,
+  insets: Insets = NO_INSETS,
 ): Transform {
   const scale =
     direction > 0 ? transform.scale * ZOOM_STEP : transform.scale / ZOOM_STEP;
-  return zoomAbout(transform, scale, { x: 0, y: 0 }, fitted, stage);
+  return zoomAbout(transform, scale, { x: 0, y: 0 }, fitted, stage, insets);
 }
 
 /** Move the picture by a delta, held inside its limits. */
@@ -185,11 +280,13 @@ export function panBy(
   delta: Point,
   fitted: Size,
   stage: Size,
+  insets: Insets = NO_INSETS,
 ): Transform {
   return clampTransform(
     { ...transform, x: transform.x + delta.x, y: transform.y + delta.y },
     fitted,
     stage,
+    insets,
   );
 }
 
@@ -221,6 +318,7 @@ export function pinch(
   currentMid: Point,
   fitted: Size,
   stage: Size,
+  insets: Insets = NO_INSETS,
 ): Transform {
   if (startDistance <= 0) return start;
   const scale = clampScale((start.scale * currentDistance) / startDistance);
@@ -233,6 +331,7 @@ export function pinch(
     },
     fitted,
     stage,
+    insets,
   );
 }
 

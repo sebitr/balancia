@@ -2349,6 +2349,20 @@ a[aria-current="page"] .nav-icon--primary {
   position: absolute;
   inset: 0;
 }
+/* At fit the picture sits between the bars: the top bar's height above, the
+   foot's below. Zoomed, it may run under both. */
+.viewer--phone .viewer-stage--between {
+  top: 4.75rem;
+  bottom: 13rem;
+}
+.viewer-thumbs--desk {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 1.5rem;
+  /* Clear of the zoom pill in the middle; more thumbnails scroll. */
+  max-width: calc(50% - 10rem);
+  overflow-x: auto;
+}
 .viewer-receipt {
   width: 62%;
   aspect-ratio: 3 / 4;
