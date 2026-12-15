@@ -1,6 +1,6 @@
 # View a receipt photo in the app instead of downloading it
 
-Branch: `feat/attachment-image-viewer`
+Merged: 2026-12-15 in #580
 
 Issue 577. A full-screen viewer for image attachments: pinch/wheel zoom, pan,
 double-tap, swipe between receipts, swipe down or Esc to close, download and
