@@ -7,8 +7,10 @@ import {
   type InboxRow,
 } from "@/components/notifications/notification-list";
 import { resolveFormatPreferences } from "@/i18n/preferences";
+import { MergeRequests } from "@/components/notifications/merge-requests";
 import { SeatRequests } from "@/components/notifications/seat-requests";
 import { getCurrentUser } from "@/lib/security/actor";
+import { listWaitingMerges } from "@/modules/groups/merge";
 import { listSeatRequests } from "@/modules/join/requests";
 import { listInbox, listQuietGroups } from "@/modules/notifications/service";
 import { daySectionOf } from "@/modules/notifications/day";
@@ -52,9 +54,10 @@ export default async function NotificationsPage() {
   // Requests first: reading them also clears the "added you" rows of any
   // request that has gone, which the inbox below must not then list.
   const requests = await listSeatRequests(user.userId, { now });
-  const [inbox, quiet] = await Promise.all([
+  const [inbox, quiet, merges] = await Promise.all([
     listInbox(user.userId, { limit: 50, now }),
     listQuietGroups(user.userId, { now }),
+    listWaitingMerges(user.userId),
   ]);
 
   /** What the sentence is *about*, where the payload names one. */
@@ -70,9 +73,14 @@ export default async function NotificationsPage() {
    * A live request is drawn as its card, with Accept and Not me on it, and
    * not again as a row in the list: the row is there for the badge and the
    * lock screen. Once answered, its row is gone (`retireRequestNotifications`).
+   * A merge waiting for the reader is the same: its card is read from the
+   * merge itself (`listWaitingMerges`), its row only counts.
    */
   const shown = inbox.entries.filter(
-    (entry) => entry.type !== "invitation.received",
+    (entry) =>
+      entry.type !== "invitation.received" &&
+      entry.type !== "merge.requested" &&
+      entry.type !== "merge.confirm_requested",
   );
 
   const items: InboxRow[] = shown.map((entry) => {
@@ -121,19 +129,27 @@ export default async function NotificationsPage() {
       archived={archived}
       now={now.toISOString()}
       requests={
-        <SeatRequests
-          now={now.toISOString()}
-          requests={requests.map((request) => ({
-            id: request.id,
-            groupName: request.groupName,
-            seatName: request.seatName,
-            existingSeat: request.existingSeat,
-            copyOf: request.copyOf,
-            inviter: request.inviterName ?? t("someone"),
-            inviterHue: request.inviterHue,
-            createdAt: request.createdAt.toISOString(),
-          }))}
-        />
+        <>
+          <SeatRequests
+            now={now.toISOString()}
+            requests={requests.map((request) => ({
+              id: request.id,
+              groupName: request.groupName,
+              seatName: request.seatName,
+              existingSeat: request.existingSeat,
+              copyOf: request.copyOf,
+              inviter: request.inviterName ?? t("someone"),
+              inviterHue: request.inviterHue,
+              createdAt: request.createdAt.toISOString(),
+            }))}
+          />
+          <MergeRequests
+            merges={merges}
+            user={user}
+            now={now.toISOString()}
+            headed={requests.length === 0}
+          />
+        </>
       }
       quiet={quiet.map((group) => ({
         groupId: group.groupId,

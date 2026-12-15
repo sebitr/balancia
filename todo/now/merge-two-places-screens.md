@@ -1,6 +1,6 @@
 # Merge somebody into an existing guest when they accept an invite — `briefs/entry-friction.md` idea 7's second half. Match on name, ask, never merge silently: merging two people's balances by mistake is unrecoverable in a way nothing else in this app is
 
-Branch: `feat/merge-two-places`
+Branch: `feat/merge-two-places-screens`
 
 See: `docs/design/people-across-groups.md` (§10, board F)
 

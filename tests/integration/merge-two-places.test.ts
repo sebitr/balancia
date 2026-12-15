@@ -9,6 +9,7 @@ import {
   expenseShares,
   expenses,
   guestInvitations,
+  notifications,
   participants,
   placeMerges,
   recurringExpenses,
@@ -46,6 +47,7 @@ import {
   startMergeAsOwner,
   startMergeFromDevice,
   undoableUntil,
+  undoDeclineMerge,
   undoMerge,
 } from "@/modules/groups/merge";
 import {
@@ -1001,6 +1003,241 @@ describe("§3 rule 6: no other account id reaches a reader", () => {
     const everyone = [f.ada.userId, f.ben.userId, chloe.userId];
     for (const [reader, sent] of Object.entries(payloads)) {
       const text = JSON.stringify(sent, (_key, value) =>
+        typeof value === "bigint" ? value.toString() : value,
+      );
+      for (const other of everyone.filter((id) => id !== reader)) {
+        expect(text).not.toContain(other);
+      }
+    }
+  });
+});
+
+/*
+ * The owner's ruling of 2026-12-15: a merge waiting for somebody reaches them
+ * as a request of its own kind, never as a seat request — the seat request
+ * refuses, on purpose, a request into a group the reader already has a place
+ * in, and those refusals stay as they are.
+ */
+describe("the two request kinds", () => {
+  async function inbox(userId: string) {
+    return getDb()
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, userId));
+  }
+  const MERGE_KINDS = ["merge.requested", "merge.confirm_requested"];
+  const mergeRows = async (userId: string) =>
+    (await inbox(userId)).filter((row) => MERGE_KINDS.includes(row.type));
+
+  it("delivers an owner's merge to the account holder as merge.requested, and retires it on Accept", async () => {
+    const f = await flat();
+    const outcome = await startMergeAsOwner(f.access, {
+      placeId: f.benjiId,
+      otherId: f.benId,
+    });
+
+    const rows = await mergeRows(f.ben.userId);
+    expect(rows).toEqual([
+      expect.objectContaining({
+        type: "merge.requested",
+        category: "invitations",
+        entityType: "place_merge",
+        entityId: outcome.mergeId,
+        actorLabel: "Ada",
+        payload: {
+          kind: "merge",
+          groupName: "Flat",
+          keptName: "Ben",
+          mergedName: "Benji",
+        },
+      }),
+    ]);
+    // Its own kind: no seat request, and no invitation made for Ben.
+    expect(
+      (await inbox(f.ben.userId)).some(
+        (row) => row.type === "invitation.received",
+      ),
+    ).toBe(false);
+    expect(
+      await getDb()
+        .select()
+        .from(guestInvitations)
+        .where(eq(guestInvitations.participantId, f.benId)),
+    ).toEqual([]);
+    expect(await mergeRows(f.ada.userId)).toEqual([]);
+    expect(await listWaitingMerges(f.ben.userId)).toEqual([
+      expect.objectContaining({
+        askedAs: "account",
+        askerName: "Ada",
+        keptId: f.benId,
+        mergedId: f.benjiId,
+      }),
+    ]);
+
+    await acceptMerge(f.ben, outcome.mergeId);
+    expect(await mergeRows(f.ben.userId)).toEqual([]);
+  });
+
+  it("delivers a merge with a conflict to the owner as merge.confirm_requested, and retires it on Merge them", async () => {
+    const f = await flat();
+    const asked = await startMergeFromDevice(f.ben, [f.token], {
+      groupId: f.group.groupId,
+    });
+
+    expect(await mergeRows(f.ada.userId)).toEqual([
+      expect.objectContaining({
+        type: "merge.confirm_requested",
+        entityId: asked.mergeId,
+        actorLabel: "Ben",
+        payload: {
+          kind: "merge",
+          groupName: "Flat",
+          keptName: "Ben",
+          mergedName: "Benji",
+        },
+      }),
+    ]);
+    // Ben asked; Ben is not told about his own asking.
+    expect(await mergeRows(f.ben.userId)).toEqual([]);
+    expect(await listWaitingMerges(f.ada.userId)).toEqual([
+      expect.objectContaining({ askedAs: "owner", askerName: "Ben" }),
+    ]);
+
+    await confirmMerge(f.access, asked.mergeId);
+    expect(await mergeRows(f.ada.userId)).toEqual([]);
+  });
+
+  it("writes nothing for a merge that finishes on one press", async () => {
+    const ada = await createTestUser({ name: "Ada" });
+    const ben = await createTestUser({ name: "Ben" });
+    const group = await createTestGroup(ada, { name: "Clean" });
+    const benjiId = await addTestParticipant(group.groupId, "Benji");
+    await join(ben, group.groupId);
+    const token = await guestOnDevice(group.access, benjiId);
+    const outcome = await startMergeFromDevice(ben, [token], {
+      groupId: group.groupId,
+    });
+    expect(outcome.status).toBe("done");
+    expect(await mergeRows(ada.userId)).toEqual([]);
+    expect(await mergeRows(ben.userId)).toEqual([]);
+  });
+
+  it("lets only the account named, or an owner, answer", async () => {
+    const f = await flat();
+    const chloe = await createTestUser({ name: "Chloé" });
+    await join(chloe, f.group.groupId);
+
+    // An owner's merge waits for Ben, and for nobody else.
+    const byOwner = await startMergeAsOwner(f.access, {
+      placeId: f.benjiId,
+      otherId: f.benId,
+    });
+    for (const someone of [f.ada, chloe]) {
+      expect(
+        await refusal(acceptMerge(someone, byOwner.mergeId)),
+      ).toBeInstanceOf(MergeError);
+      expect(
+        await refusal(declineMerge(someone, byOwner.mergeId)),
+      ).toBeInstanceOf(MergeError);
+    }
+    expect(await listWaitingMerges(chloe.userId)).toEqual([]);
+    await declineMerge(f.ben, byOwner.mergeId);
+
+    // Ben's merge with a conflict waits for an owner, and for nobody else.
+    const byBen = await startMergeFromDevice(f.ben, [f.token], {
+      groupId: f.group.groupId,
+    });
+    const asBen = await authorizeGroup(f.ben, f.group.groupId);
+    const asChloe = await authorizeGroup(chloe, f.group.groupId);
+    for (const access of [asBen, asChloe]) {
+      expect(await refusal(confirmMerge(access, byBen.mergeId))).toBeInstanceOf(
+        AuthorizationError,
+      );
+    }
+    for (const someone of [f.ben, chloe]) {
+      expect(
+        await refusal(declineMerge(someone, byBen.mergeId)),
+      ).toBeInstanceOf(MergeError);
+      expect(
+        await refusal(undoDeclineMerge(someone, byBen.mergeId)),
+      ).toBeInstanceOf(MergeError);
+    }
+    expect(await listWaitingMerges(chloe.userId)).toEqual([]);
+    expect(await confirmMerge(f.access, byBen.mergeId)).toMatchObject({
+      status: "done",
+    });
+  });
+
+  it("leaves nothing moved on Keep both, and its Undo asks again", async () => {
+    const f = await flat();
+    const before = await balancesOf(f.access);
+    const dinner = await sharesOf(f.dinnerId);
+    const repayments = await listSettlements(f.group.groupId);
+
+    const outcome = await startMergeAsOwner(f.access, {
+      placeId: f.benjiId,
+      otherId: f.benId,
+    });
+    await declineMerge(f.ben, outcome.mergeId);
+
+    expect(await balancesOf(f.access)).toEqual(before);
+    expect(await sharesOf(f.dinnerId)).toEqual(dinner);
+    expect(await listSettlements(f.group.groupId)).toEqual(repayments);
+    expect((await placeOf(f.benjiId)).removedAt).toBeNull();
+    expect((await placeOf(f.benId)).displayName).toBe("Ben");
+    expect(await resolveGuestSessions([f.token])).toHaveLength(1);
+    expect(await listWaitingMerges(f.ben.userId)).toEqual([]);
+    expect(await mergeRows(f.ben.userId)).toEqual([]);
+
+    // Somebody else's Undo is refused; Ben's asks the same question again.
+    expect(
+      await refusal(undoDeclineMerge(f.ada, outcome.mergeId)),
+    ).toBeInstanceOf(MergeError);
+    await undoDeclineMerge(f.ben, outcome.mergeId);
+    expect(await listWaitingMerges(f.ben.userId)).toEqual([
+      expect.objectContaining({ mergeId: outcome.mergeId, askedAs: "account" }),
+    ]);
+    expect(await mergeRows(f.ben.userId)).toEqual([
+      expect.objectContaining({ type: "merge.requested" }),
+    ]);
+    expect(await balancesOf(f.access)).toEqual(before);
+  });
+
+  it("puts no other account's id in any payload either reader is sent", async () => {
+    const f = await flat();
+    const chloe = await createTestUser({ name: "Chloé" });
+    await join(chloe, f.group.groupId);
+    const asBen = await authorizeGroup(f.ben, f.group.groupId);
+
+    const sent: Record<string, unknown[]> = {
+      [f.ben.userId]: [],
+      [f.ada.userId]: [],
+    };
+    const byOwner = await startMergeAsOwner(f.access, {
+      placeId: f.benjiId,
+      otherId: f.benId,
+    });
+    sent[f.ada.userId]!.push(byOwner);
+    sent[f.ben.userId]!.push(
+      await inbox(f.ben.userId),
+      await listWaitingMerges(f.ben.userId),
+      await previewMerge(asBen, { placeId: f.benId, otherId: f.benjiId }),
+    );
+    await declineMerge(f.ben, byOwner.mergeId);
+
+    const byBen = await startMergeFromDevice(f.ben, [f.token], {
+      groupId: f.group.groupId,
+    });
+    sent[f.ben.userId]!.push(byBen);
+    sent[f.ada.userId]!.push(
+      await inbox(f.ada.userId),
+      await listWaitingMerges(f.ada.userId),
+      await previewMerge(f.access, { placeId: f.benId, otherId: f.benjiId }),
+    );
+
+    const everyone = [f.ada.userId, f.ben.userId, chloe.userId];
+    for (const [reader, payloads] of Object.entries(sent)) {
+      const text = JSON.stringify(payloads, (_key, value) =>
         typeof value === "bigint" ? value.toString() : value,
       );
       for (const other of everyone.filter((id) => id !== reader)) {

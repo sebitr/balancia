@@ -30,6 +30,7 @@ import {
 import { addParticipantSchema } from "@/modules/groups/schemas";
 import { cn } from "@/lib/utils";
 import { AskToLink } from "./ask-to-link";
+import { MergeWith } from "./merge-with";
 import { LeaveGroup, type Outstanding } from "./leave-group";
 import type { PersonView } from "./people-card";
 
@@ -88,6 +89,12 @@ export function openings(
     remove: can.remove && !person.isOwner,
     /** Taking yourself out: a member can, and the owner is told why not. */
     leave: can.isSelf && (can.leave || person.isOwner),
+    /**
+     * "Merge with…" (board F1): another place in the group is also this
+     * account. The owner's, as removal is, and only on a place with an
+     * account, which is the one a merge keeps.
+     */
+    merge: can.remove && hasAccount,
   };
 }
 
@@ -151,6 +158,8 @@ export function PersonRow({
   canInvite,
   canRemove,
   canLeave,
+  people = [],
+  viewerId = null,
 }: {
   groupId: string;
   groupName: string;
@@ -167,6 +176,9 @@ export function PersonRow({
   canInvite: boolean;
   canRemove: boolean;
   canLeave: boolean;
+  /** Everybody on the card, for "Merge with…" to list the others. */
+  people?: readonly PersonView[];
+  viewerId?: string | null;
 }) {
   const t = useTranslations("membersPage");
   const face = useFaceHue(isSelf ? undefined : person.id);
@@ -279,6 +291,8 @@ export function PersonRow({
           onDismissReveal={onDismissReveal}
           onAskRemove={onAskRemove}
           may={may}
+          people={people}
+          viewerId={viewerId}
         />
       )}
     </div>
@@ -332,6 +346,8 @@ export function PersonPanel({
   onAskRemove,
   may,
   className,
+  people = [],
+  viewerId = null,
 }: {
   groupId: string;
   groupName: string;
@@ -343,6 +359,9 @@ export function PersonPanel({
   onAskRemove: () => void;
   may: ReturnType<typeof openings>;
   className?: string;
+  /** Everybody on the card, for "Merge with…" to list the others. */
+  people?: readonly PersonView[];
+  viewerId?: string | null;
 }) {
   const router = useRouter();
   const t = useTranslations("membersPage");
@@ -771,6 +790,16 @@ export function PersonPanel({
        */}
       {may.access && person.access !== "account" && !archived && (
         <AskToLink groupId={groupId} groupName={groupName} person={person} />
+      )}
+
+      {may.merge && !archived && people.length > 1 && (
+        <MergeWith
+          groupId={groupId}
+          groupName={groupName}
+          person={person}
+          others={people.filter((other) => other.id !== person.id)}
+          viewerId={viewerId}
+        />
       )}
 
       {may.remove && (

@@ -26,6 +26,10 @@ import type { NotificationType } from "@/modules/notifications/types";
 const NOT_FOR_NATIVE = [
   "invitation.received",
   "invitation.declined",
+  // A merge of two places waiting for an answer: answered on the web's
+  // inbox only, for now. See docs/mobile-api.md.
+  "merge.requested",
+  "merge.confirm_requested",
 ] as const satisfies readonly NotificationType[];
 
 export async function GET(request: Request) {

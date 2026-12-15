@@ -206,6 +206,8 @@ export function PeopleTable({
               onReveal={(url) => onReveal(person.id, url)}
               onDismissReveal={onDismissReveal}
               onAskRemove={() => onAskRemove(person.id)}
+              people={people}
+              viewerId={viewerId}
             />
           ))}
         </tbody>
@@ -259,6 +261,8 @@ function PersonTableRow({
   onReveal,
   onDismissReveal,
   onAskRemove,
+  people,
+  viewerId,
 }: {
   groupId: string;
   groupName: string;
@@ -278,6 +282,9 @@ function PersonTableRow({
   onReveal: (url: string) => void;
   onDismissReveal: () => void;
   onAskRemove: () => void;
+  /** Everybody on the card, for "Merge with…" in the menu. */
+  people: readonly PersonView[];
+  viewerId: string | null;
 }) {
   const t = useTranslations("membersPage");
   const tt = useTranslations("membersPage.table");
@@ -421,6 +428,8 @@ function PersonTableRow({
                     onDismissReveal={onDismissReveal}
                     onAskRemove={onAskRemove}
                     may={may}
+                    people={people}
+                    viewerId={viewerId}
                     className="bg-transparent px-1.5 pt-2 pb-2 motion-safe:animate-none"
                   />
                 </PopoverContent>

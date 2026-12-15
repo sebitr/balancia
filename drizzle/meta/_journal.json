@@ -344,6 +344,13 @@
       "when": 1797281487458,
       "tag": "0048_group_snapshots",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797321645453,
+      "tag": "0049_merge_requests",
+      "breakpoints": true
     }
   ]
 }
