@@ -103,6 +103,10 @@ export function openUploadToken(
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) {
     return null;
   }
+  // One spelling of the tag only. The last character of a base64url string
+  // carries spare bits that the decoder drops, so several spellings of a tag
+  // decode to the same bytes; accepting them would make the token malleable.
+  if (given.toString("base64url") !== tag) return null;
 
   let decoded: unknown;
   try {

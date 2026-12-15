@@ -153,7 +153,10 @@ describe("POST /mcp/upload/[token]", () => {
   });
 
   it("answers an edited token, a revoked connection and a read-only one the same way", async () => {
-    const edited = token().replace(/.$/, (c) => (c === "A" ? "B" : "A"));
+    // The signature's first character, where every bit counts: the last one
+    // has spare bits, and editing it can decode to the same signature.
+    const [body, tag] = token().split(".") as [string, string];
+    const edited = `${body}.${tag[0] === "A" ? "B" : "A"}${tag.slice(1)}`;
     const refusals = [await send(edited, withFile())];
 
     state.principal = null;

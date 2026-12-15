@@ -75,6 +75,22 @@ describe("the upload address", () => {
     expect(openUploadToken("", NOW)).toBeNull();
   });
 
+  it("has one spelling only: the spare bits of the tag's last character change nothing", () => {
+    const { token } = mintUploadToken(principal, target, NOW);
+    const [body, tag] = token.split(".") as [string, string];
+    const alphabet =
+      "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+    // Flipping the lowest bit of the last character alters only bits the
+    // decoder discards, so the bytes are the same.
+    const last = alphabet.indexOf(tag.at(-1)!);
+    const respelled = `${tag.slice(0, -1)}${alphabet[last ^ 1]}`;
+    expect(Buffer.from(respelled, "base64url")).toEqual(
+      Buffer.from(tag, "base64url"),
+    );
+    expect(openUploadToken(`${body}.${respelled}`, NOW)).toBeNull();
+    expect(openUploadToken(token, NOW)).not.toBeNull();
+  });
+
   it("gives every address its own nonce, so each can be used once", () => {
     const first = mintUploadToken(principal, target, NOW).payload.n;
     const second = mintUploadToken(principal, target, NOW).payload.n;
