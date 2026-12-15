@@ -14,10 +14,14 @@ import {
 import { useFormatter, useTranslations } from "next-intl";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import {
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
+  ChevronUp,
   Download,
   ExternalLink,
+  FileText,
+  FileX,
   ImageOff,
   Minus,
   Plus,
@@ -26,6 +30,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { DialogOverlay } from "@/components/ui/dialog";
+import { fileKindOf } from "@/components/entries/file-meta";
 import {
   NO_INSETS,
   PAN_STEP,
@@ -34,9 +39,10 @@ import {
   type Insets,
   type Size,
 } from "./pan-zoom-math";
+import { usePdfPage } from "./use-pdf-page";
 import { SETTLE_MS, usePanZoom } from "./use-pan-zoom";
 
-/** One image attachment the viewer can show. */
+/** One attachment the viewer can show: a photo, or a PDF drawn page by page. */
 export interface ViewerItem {
   readonly id: string;
   /** The authenticated download route; the same one the download link uses. */
@@ -163,14 +169,46 @@ function ViewerSurface({
     status: Status;
     natural: Size;
   }>({ id: "", status: "loading", natural: { width: 0, height: 0 } });
-  const current =
-    media.id === item.id
+  // A PDF is drawn to a picture, a page at a time, and the picture is what
+  // everything below zooms. Its pages are not items: ← → still move between
+  // attachments, and Page Up and Page Down turn the page.
+  const isPdf = fileKindOf(item.contentType) === "pdf";
+  const [turned, setTurned] = useState({ id: "", page: 1 });
+  // Arriving at a file, however it is arrived at, is arriving at its first
+  // page, as it is arriving at a photograph at fit.
+  if (turned.id !== item.id) setTurned({ id: item.id, page: 1 });
+  const requested = turned.id === item.id ? turned.page : 1;
+  const pdf = usePdfPage(isPdf ? item.src : null, requested);
+  const pageCount = isPdf ? pdf.pages : 0;
+  const page = clamp(requested, 1, Math.max(1, pageCount));
+  const mediaKey = isPdf ? `${item.id}#${page}` : item.id;
+  const pictureSrc = isPdf ? pdf.url : item.src;
+
+  const seen =
+    media.id === mediaKey
       ? media
       : {
-          id: item.id,
+          id: mediaKey,
           status: "loading" as Status,
           natural: { width: 0, height: 0 },
         };
+  const current = {
+    ...seen,
+    status: (isPdf && pdf.status === "failed"
+      ? "failed"
+      : isPdf && pdf.status !== "ready"
+        ? "loading"
+        : seen.status) as Status,
+  };
+
+  const turnPage = useCallback(
+    (direction: -1 | 1) => {
+      const next = clamp(page + direction, 1, Math.max(1, pageCount));
+      if (next !== page) setTurned({ id: item.id, page: next });
+    },
+    [page, pageCount, item.id],
+  );
+  const hasPages = pageCount > 1;
 
   const [chrome, setChrome] = useState(true);
 
@@ -196,7 +234,7 @@ function ViewerSurface({
     insets: chromeInsets,
     hasPrevious,
     hasNext,
-    resetKey: item.id,
+    resetKey: mediaKey,
     onNavigate: go,
     onDismiss: onClose,
     onTap: () => setChrome((shown) => !shown),
@@ -261,6 +299,14 @@ function ViewerSurface({
       case "0":
         view.fit();
         break;
+      case "PageUp":
+        if (!hasPages) return;
+        turnPage(-1);
+        break;
+      case "PageDown":
+        if (!hasPages) return;
+        turnPage(1);
+        break;
       default:
         return;
     }
@@ -323,7 +369,9 @@ function ViewerSurface({
                 className="absolute inset-x-0 flex items-center justify-center p-10"
                 style={box}
               >
-                <span className="sr-only">{t("loading")}</span>
+                <span className="sr-only">
+                  {isPdf ? t("loadingPdf") : t("loading")}
+                </span>
                 <div className="aspect-[3/4] max-h-full w-2/3 max-w-sm rounded-xl bg-white/10 motion-safe:animate-pulse" />
               </div>
             ) : null}
@@ -334,8 +382,14 @@ function ViewerSurface({
                 className="absolute inset-x-0 flex flex-col items-center justify-center gap-3 p-8 text-center"
                 style={box}
               >
-                <ImageOff aria-hidden className="size-10 text-white/60" />
-                <p className="text-base font-medium">{t("unavailable")}</p>
+                {isPdf ? (
+                  <FileX aria-hidden className="size-10 text-white/60" />
+                ) : (
+                  <ImageOff aria-hidden className="size-10 text-white/60" />
+                )}
+                <p className="text-base font-medium">
+                  {isPdf ? t("unavailablePdf") : t("unavailable")}
+                </p>
                 <p className="max-w-xs text-sm text-white/70">
                   {t("unavailableHint")}
                 </p>
@@ -348,21 +402,29 @@ function ViewerSurface({
                   {t("download")}
                 </a>
               </div>
-            ) : (
+            ) : pictureSrc ? (
               /* An authenticated download route, zoomed past its own size:
                  nothing for the image optimiser to resize, and it could not
                  fetch the route with the reader's session anyway. */
               // eslint-disable-next-line @next/next/no-img-element -- as above
               <img
-                key={item.id}
-                src={item.src}
-                alt={item.name}
+                key={mediaKey}
+                src={pictureSrc}
+                alt={
+                  hasPages
+                    ? t("pageAlt", {
+                        name: item.name,
+                        current: page,
+                        total: pageCount,
+                      })
+                    : item.name
+                }
                 draggable={false}
                 decoding="async"
                 onLoad={(event) => {
                   const image = event.currentTarget;
                   setMedia({
-                    id: item.id,
+                    id: mediaKey,
                     status: "loaded",
                     natural: {
                       width: image.naturalWidth,
@@ -372,7 +434,7 @@ function ViewerSurface({
                 }}
                 onError={() =>
                   setMedia({
-                    id: item.id,
+                    id: mediaKey,
                     status: "failed",
                     natural: { width: 0, height: 0 },
                   })
@@ -384,7 +446,7 @@ function ViewerSurface({
                 )}
                 style={picture}
               />
-            )}
+            ) : null}
           </div>
 
           <header
@@ -403,15 +465,48 @@ function ViewerSurface({
               <DialogPrimitive.Title className="truncate text-sm font-medium">
                 {item.name}
               </DialogPrimitive.Title>
-              {count > 1 ? (
+              {count > 1 || hasPages ? (
                 <p
                   className="text-xs text-white/70 tabular-nums"
                   aria-live="polite"
                 >
-                  {t("counter", { current: index + 1, total: count })}
+                  {[
+                    count > 1
+                      ? t("counter", { current: index + 1, total: count })
+                      : null,
+                    hasPages
+                      ? t("page", { current: page, total: pageCount })
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               ) : null}
             </div>
+            {hasPages ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() => turnPage(-1)}
+                  disabled={page <= 1}
+                  aria-label={t("previousPage")}
+                  aria-keyshortcuts="PageUp"
+                  className={CONTROL}
+                >
+                  <ChevronUp aria-hidden />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => turnPage(1)}
+                  disabled={page >= pageCount}
+                  aria-label={t("nextPage")}
+                  aria-keyshortcuts="PageDown"
+                  className={CONTROL}
+                >
+                  <ChevronDown aria-hidden />
+                </button>
+              </>
+            ) : null}
             <a
               href={item.src}
               download={item.name}
@@ -583,15 +678,23 @@ function ViewerSurface({
                             : "opacity-60 hover:opacity-100",
                         )}
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element -- as above */}
-                        <img
-                          src={thumb.src}
-                          alt=""
-                          draggable={false}
-                          loading="lazy"
-                          decoding="async"
-                          className="size-full object-cover"
-                        />
+                        {fileKindOf(thumb.contentType) === "pdf" ? (
+                          // Drawing a page for every tile would open every PDF
+                          // at once; a document glyph says what it is.
+                          <span className="grid size-full place-items-center bg-white/10 text-white/80">
+                            <FileText aria-hidden className="size-5" />
+                          </span>
+                        ) : (
+                          // eslint-disable-next-line @next/next/no-img-element -- as above
+                          <img
+                            src={thumb.src}
+                            alt=""
+                            draggable={false}
+                            loading="lazy"
+                            decoding="async"
+                            className="size-full object-cover"
+                          />
+                        )}
                       </button>
                     </li>
                   ))}
@@ -788,8 +891,11 @@ function useBackCloses(open: boolean, onClose: () => void) {
  */
 function usePreloadNeighbours(items: readonly ViewerItem[], index: number) {
   useEffect(() => {
+    // A PDF is not a picture the browser can preload; it is opened when it
+    // is arrived at.
     const neighbours = [items[index - 1], items[index + 1]].filter(
-      (item): item is ViewerItem => item !== undefined,
+      (item): item is ViewerItem =>
+        item !== undefined && fileKindOf(item.contentType) !== "pdf",
     );
     if (neighbours.length === 0) return;
     const load = () => {

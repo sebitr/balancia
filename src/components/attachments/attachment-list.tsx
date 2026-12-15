@@ -9,16 +9,16 @@ import { AttachmentThumb } from "./attachment-thumb";
 import { ImageViewer, type ViewerItem } from "./image-viewer";
 
 /**
- * An entry's files, as rows: a photo opens in the viewer, anything else
- * downloads.
+ * An entry's files, as rows: a photo or a PDF opens in the viewer, anything
+ * else downloads.
  *
  * Rendered by a Server Component, so every prop is data — the words included,
  * worded on the server per row, since a function cannot cross that line. The
  * `details` beside the receipt is a node the server has already rendered.
  *
- * The viewer is handed the photos only, so its index counts photos: the third
- * row can be the viewer's second item when a PDF sits above it. Each row is
- * mapped by id, never by its position in this list.
+ * The viewer is handed the photos and PDFs only, so its index counts those: the
+ * third row can be the viewer's second item when some other file sits above
+ * it. Each row is mapped by id, never by its position in this list.
  */
 
 export interface AttachmentListItem {
@@ -46,7 +46,7 @@ export function AttachmentList({
   const images = useMemo<ViewerItem[]>(
     () =>
       items
-        .filter((item) => fileKindOf(item.contentType) === "image")
+        .filter((item) => fileKindOf(item.contentType) !== "file")
         .map((item) => ({
           id: item.id,
           src: item.href,
@@ -116,12 +116,20 @@ export function AttachmentList({
                 "min-w-0 flex-1 gap-3 pr-1 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset active:bg-accent",
               )}
             >
-              <AttachmentThumb
-                src={item.href}
-                alt={item.name}
-                className="size-10 rounded-[10px]"
-                fallback={<FileGlyph />}
-              />
+              {fileKindOf(item.contentType) === "pdf" ? (
+                // A PDF has no picture to scale, and asking the browser to
+                // draw one would download the whole file to find that out.
+                <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-secondary text-muted-foreground">
+                  <FileGlyph />
+                </span>
+              ) : (
+                <AttachmentThumb
+                  src={item.href}
+                  alt={item.name}
+                  className="size-10 rounded-[10px]"
+                  fallback={<FileGlyph />}
+                />
+              )}
               <span className="flex min-w-0 flex-1 flex-col">
                 <span className="truncate text-sm font-semibold">
                   {item.name}

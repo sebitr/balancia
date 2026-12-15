@@ -51,7 +51,7 @@ const item = (
   downloadLabel: `Download ${name}`,
 });
 
-/** A PDF between two photos, and another file at the end. */
+/** A PDF between two photos, and a file the viewer cannot show at the end. */
 const MIXED = [
   item("a", "dinner.jpg", "image/jpeg"),
   item("b", "invoice.pdf", "application/pdf"),
@@ -60,18 +60,19 @@ const MIXED = [
 ];
 
 describe("an entry's files", () => {
-  it("hands the viewer the photos only, and opens it on the photo pressed", async () => {
+  it("hands the viewer the photos and the PDF, and opens it on the row pressed", async () => {
     const user = userEvent.setup();
     render(<AttachmentList items={MIXED} details={<p>the expense</p>} />);
 
     expect(screen.queryByRole("dialog")).toBeNull();
     await user.click(screen.getByRole("button", { name: "View taxi.png" }));
 
-    // The third row is the viewer's second item: the PDF is not in it.
-    expect(screen.getByTestId("showing")).toHaveTextContent("1:taxi.png");
+    // The text file is not in it, so the order is the list's own.
+    expect(screen.getByTestId("showing")).toHaveTextContent("2:taxi.png");
     const handed = within(screen.getByTestId("items")).getAllByRole("listitem");
     expect(handed.map((li) => li.textContent)).toEqual([
       "dinner.jpg",
+      "invoice.pdf",
       "taxi.png",
     ]);
     expect(screen.getByTestId("details")).toHaveTextContent("the expense");
@@ -91,7 +92,20 @@ describe("an entry's files", () => {
 
     await user.click(screen.getByRole("button", { name: "View dinner.jpg" }));
     await user.click(screen.getByRole("button", { name: "next" }));
-    expect(screen.getByTestId("showing")).toHaveTextContent("1:taxi.png");
+    expect(screen.getByTestId("showing")).toHaveTextContent("1:invoice.pdf");
+  });
+
+  it("opens a PDF in the viewer, and keeps its download a link of its own", async () => {
+    const user = userEvent.setup();
+    render(<AttachmentList items={MIXED} />);
+
+    await user.click(screen.getByRole("button", { name: "View invoice.pdf" }));
+    expect(screen.getByTestId("showing")).toHaveTextContent("1:invoice.pdf");
+    await user.click(screen.getByRole("button", { name: "close" }));
+
+    const download = screen.getByRole("link", { name: "Download invoice.pdf" });
+    expect(download).toHaveAttribute("href", "/api/groups/g1/attachments/b");
+    expect(download).toHaveAttribute("download");
   });
 
   it("closes, and gives focus back to the row that opened it", async () => {
@@ -120,18 +134,13 @@ describe("an entry's files", () => {
     ).not.toContainElement(download);
   });
 
-  it("leaves a PDF and any other file downloading as before", () => {
+  it("leaves any other file downloading as before", () => {
     render(<AttachmentList items={MIXED} />);
 
-    for (const [id, name] of [
-      ["b", "invoice.pdf"],
-      ["d", "notes.txt"],
-    ]) {
-      const link = screen.getByRole("link", { name: new RegExp(name) });
-      expect(link).toHaveAttribute("href", `/api/groups/g1/attachments/${id}`);
-      expect(link).toHaveAttribute("download");
-      expect(screen.queryByRole("button", { name: `View ${name}` })).toBeNull();
-    }
+    const link = screen.getByRole("link", { name: /notes\.txt/ });
+    expect(link).toHaveAttribute("href", "/api/groups/g1/attachments/d");
+    expect(link).toHaveAttribute("download");
+    expect(screen.queryByRole("button", { name: "View notes.txt" })).toBeNull();
   });
 
   it("draws each photo as a thumbnail of the same route, named by its file", () => {
@@ -142,8 +151,10 @@ describe("an entry's files", () => {
     expect(thumb).toHaveAttribute("src", "/api/groups/g1/attachments/c");
     expect(thumb).toHaveAttribute("loading", "lazy");
     expect(thumb).toHaveAttribute("decoding", "async");
-    // Only the two photos have one.
+    // Only the two photos have one: a PDF has no picture to scale, and asking
+    // for one would download the whole file to find that out.
     expect(document.querySelectorAll("img")).toHaveLength(2);
+    expect(screen.queryByAltText("invoice.pdf")).toBeNull();
   });
 
   it("falls back to the file mark when a photo will not draw", () => {
@@ -173,8 +184,8 @@ describe("an entry's files", () => {
     expect(thumb).not.toHaveClass("opacity-0");
   });
 
-  it("renders no viewer at all when there is no photo", () => {
-    render(<AttachmentList items={[MIXED[1]]} />);
+  it("renders no viewer at all when there is nothing it can show", () => {
+    render(<AttachmentList items={[MIXED[3]]} />);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByRole("link")).toHaveAttribute("download");
   });

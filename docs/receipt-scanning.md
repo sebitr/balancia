@@ -213,6 +213,7 @@ across pages and at any rendering scale.
 | `src/lib/doc-scan/engine.ts`         | The canvas-facing scanner interface                   |
 | `src/lib/pdf/text-layer.ts`          | A PDF's own text, as the boxes OCR would have found   |
 | `src/lib/pdf/read-pdf.ts`            | Opening a PDF, and which of the two kinds it is       |
+| `src/lib/pdf/preview.ts`             | A PDF's pages, drawn one at a time for the viewer     |
 | `scripts/copy-pdf-assets.ts`         | pdf.js's image codecs into `public/pdfjs`             |
 | `src/components/receipts/`           | Live camera, capture, progress, review, assignment    |
 
@@ -762,12 +763,32 @@ A kept photo is then a row under **Files** on the expense, with a small
 thumbnail of itself. Pressing it opens the photo in an in-app viewer — zoom,
 pan, the next receipt by swiping, and the expense beside it on a wide screen —
 rather than downloading it; the download arrow at the end of the row still
-saves the file. A PDF or any other file downloads as it always has. Both come
-from the same authenticated route, which serves every file as an attachment
+saves the file. Any other kind of file downloads as it always has. Everything
+comes from one authenticated route, which serves every file as an attachment
 under a sandboxing CSP: the browser draws a photo from it as an `<img>`, which
-runs nothing whatever the file holds, and has no such safe surface for a PDF.
-The thumbnail is the original scaled down by the browser — there are no
-server-side thumbnails — and a photo the browser cannot draw (that HEIC
+runs nothing whatever the file holds, and has no such safe surface for a PDF
+— an `<iframe>` or `<embed>` on it is refused by the very header that keeps a
+PDF from running in the app's origin, and that header stays.
+
+So a **PDF is drawn by the page, not by the browser.** Opening one fetches the
+file with the reader's session, hands the bytes to the pdf.js the receipt
+reader already carries (scripting off, nothing fetched but the image codecs;
+`src/lib/pdf/preview.ts`), and draws one page at a time to a canvas, 2560
+pixels on its long side — what a photograph is reduced to on upload, so the two
+zoom to the same sharpness. That page is a picture, and from there it is the
+viewer's ordinary picture: the same zoom, pan, Back and focus handling. Pages
+are drawn when asked for, so a long statement costs what its first page does
+until somebody turns to the next. A PDF with more than one page gets **Page 1
+of 3** under its name, previous and next page buttons, and Page Up and Page
+Down; ← and → still move between attachments, and arriving at a PDF is
+arriving at its first page. pdf.js is imported only when a PDF is opened, so a
+group that attaches photos never downloads its 1.1 MB. A PDF the viewer cannot
+draw — a password-protected one, a damaged one — says so and offers the
+download; a PDF's row and its tile in the viewer's strip carry the plain file
+mark, because drawing a page for each would open every document at once.
+
+The thumbnail of a photo is the original scaled down by the browser — there
+are no server-side thumbnails — and a photo the browser cannot draw (that HEIC
 original again) shows the plain file mark instead. Nothing about this caches a
 receipt: the route answers `no-store` and the service worker never caches it.
 

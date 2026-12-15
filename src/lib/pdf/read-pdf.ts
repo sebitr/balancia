@@ -151,7 +151,7 @@ type PdfjsModule = typeof import("pdfjs-dist");
 
 let loading: Promise<PdfjsModule> | null = null;
 
-async function loadPdfjs(): Promise<PdfjsModule> {
+export async function loadPdfjs(): Promise<PdfjsModule> {
   loading ??= (async () => {
     const [pdfjs, worker] = await Promise.all([
       import("pdfjs-dist"),
@@ -168,7 +168,7 @@ async function loadPdfjs(): Promise<PdfjsModule> {
   return loading;
 }
 
-function classify(failure: unknown): PdfError {
+export function classify(failure: unknown): PdfError {
   if (failure instanceof PdfError) return failure;
   const name = failure instanceof Error ? failure.name : "";
   if (name === "PasswordException") {
@@ -178,17 +178,11 @@ function classify(failure: unknown): PdfError {
 }
 
 /**
- * Reads a receipt PDF, by whichever of the two routes it needs.
- *
- * The document is opened once and both routes are served from it: `getDocument`
- * takes ownership of the buffer it is given, so a second open would need a
- * second copy of the file.
+ * Opens a document with the settings every use of pdf.js here shares: nothing
+ * fetched but the image codecs, no streaming, no scripts.
  */
-export async function readPdf(file: Blob): Promise<PdfReceipt> {
-  const pdfjs = await loadPdfjs();
-  const data = new Uint8Array(await file.arrayBuffer());
-
-  const task = pdfjs.getDocument({
+export function openPdfTask(pdfjs: PdfjsModule, data: Uint8Array) {
+  return pdfjs.getDocument({
     data,
     // Where the JBIG2 and JPEG 2000 decoders live. Fetched only when a page
     // actually contains such an image; see `scripts/copy-pdf-assets.ts`.
@@ -202,6 +196,20 @@ export async function readPdf(file: Blob): Promise<PdfReceipt> {
     // PDFs can carry JavaScript. This one will not be running any.
     enableXfa: false,
   });
+}
+
+/**
+ * Reads a receipt PDF, by whichever of the two routes it needs.
+ *
+ * The document is opened once and both routes are served from it: `getDocument`
+ * takes ownership of the buffer it is given, so a second open would need a
+ * second copy of the file.
+ */
+export async function readPdf(file: Blob): Promise<PdfReceipt> {
+  const pdfjs = await loadPdfjs();
+  const data = new Uint8Array(await file.arrayBuffer());
+
+  const task = openPdfTask(pdfjs, data);
 
   try {
     const document = await task.promise;
@@ -240,14 +248,22 @@ export async function readPdf(file: Blob): Promise<PdfReceipt> {
 }
 
 /** Draws a page onto a canvas and hands back the picture of it. */
-async function rasterizeFirstPage(page: PDFPageProxy): Promise<Blob> {
+function rasterizeFirstPage(page: PDFPageProxy): Promise<Blob> {
+  return rasterizePage(page, MAX_DETECTION_SIDE);
+}
+
+/**
+ * Draws a page whose longer side comes out near `side` pixels, within the
+ * scale limits above, and hands back the picture of it.
+ */
+export async function rasterizePage(
+  page: PDFPageProxy,
+  side: number,
+): Promise<Blob> {
   const base = page.getViewport({ scale: 1 });
   const scale = Math.min(
     MAX_RASTER_SCALE,
-    Math.max(
-      MIN_RASTER_SCALE,
-      MAX_DETECTION_SIDE / Math.max(base.width, base.height),
-    ),
+    Math.max(MIN_RASTER_SCALE, side / Math.max(base.width, base.height)),
   );
   const viewport = page.getViewport({ scale });
 
