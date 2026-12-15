@@ -349,7 +349,9 @@ describe("who may see and copy a version", () => {
     ).toEqual({ ok: false, code: "gone" });
   });
 
-  it("takes the versions with it when the group is deleted", async () => {
+  it("leaves no version under the group once it is deleted", async () => {
+    // Held for the owner who deleted it instead, for thirty days:
+    // `deleted-group-recovery.test.ts` covers what is held and for whom.
     const { group } = await seed();
     await takeGroupVersion(group.groupId, { now: nightAfter("2026-03-03") });
     expect(await versionsOf(group.groupId)).toHaveLength(1);

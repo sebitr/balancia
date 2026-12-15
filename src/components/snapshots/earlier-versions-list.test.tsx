@@ -45,7 +45,7 @@ function renderList(
 ) {
   render(
     <EarlierVersionsList
-      groupId="g1"
+      basePath="/groups/g1/versions"
       versions={{ ...arranged, count }}
       dates={dates}
       words={words}

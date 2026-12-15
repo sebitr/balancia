@@ -227,7 +227,18 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
   `snapshot.take` per group whose clock reads 03:00; the take writes only when
   the hash moved, then prunes by `selectVersionsToPrune` (the newest of each of
   the last 30 days and of each of the last 12 months, and always the newest).
-  Rows cascade with the group. A copy is made by the cloud restore's own
+  A row belongs to a live group (`group_id`) or to a deleted one
+  (`deleted_group_id`), never both and never neither (a check constraint),
+  and cascades with whichever it belongs to. `deleteGroup` is a hard delete of
+  the group, but in the same transaction `holdDeletedGroupVersions` takes a
+  final version if the group changed since its newest, inserts a
+  `deleted_groups` row (the former group's id, name and zone, the deleting
+  account with `ON DELETE CASCADE`, that account's own place id, and an
+  `expires_at` 30 days on) and moves the versions onto it. Nothing is held when
+  the switch is off or the group has no version; `deleteAccount` deletes a
+  group left with nobody directly, so it is never held. The maintenance sweep
+  deletes expired rows (`pruneDeletedGroups`), and the versions with them. A
+  copy is made by the cloud restore's own
   restorer (`restoreGroupAsCopy`), whose `alsoWrite` hook writes, in the same
   transaction, a request into the copy for each member still in the original
   (`guest_invitations.copy_of`) and a `group.copied` line in the original.
@@ -339,7 +350,9 @@ without the sidebar's list and the group header's counts, which it never shows
 - Closing an account (`deleteAccount`) promotes the longest-standing member of
   a group it owned, and deletes a group left with nobody — where nobody means
   no member and no participant holding a live guest link. A group a guest is
-  still using is kept, with no owner.
+  still using is kept, with no owner. A group deleted this way takes its
+  earlier versions with it at once, and the deleted groups the account was
+  holding for their 30 days go with the account.
 - Rate limiting: PostgreSQL-backed fixed-window limiter on sign-in,
   registration, password reset and change, sign-in codes, email change and both
   kinds of link redemption. Where what is being spent belongs to somebody, the

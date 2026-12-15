@@ -299,7 +299,22 @@ function comparable(exported: GroupExport) {
     delete person.hasAccount;
   }
   for (const entry of copy.recurringExpenses) delete entry.paused;
-  return relabel(copy) as Record<string, unknown>;
+  const relabelled = relabel(copy) as Record<string, unknown> & {
+    expenses: {
+      payers: { participantId: string }[];
+      shares: { participantId: string }[];
+    }[];
+  };
+  // Payers and shares are read with no ORDER BY: their order is not data.
+  const byPlace = (
+    a: { participantId: string },
+    b: { participantId: string },
+  ) => a.participantId.localeCompare(b.participantId);
+  for (const entry of relabelled.expenses) {
+    entry.payers.sort(byPlace);
+    entry.shares.sort(byPlace);
+  }
+  return relabelled;
 }
 
 /** Every place's balance in every currency, by name. */

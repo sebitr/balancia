@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PUSH } from "@/components/motion/transitions";
-import { getNumberLocale } from "@/i18n/preferences";
+import { getDateFormatter, getNumberLocale } from "@/i18n/preferences";
 import type { ActivityEntry } from "@/modules/activity/service";
 import {
   actorOf,
@@ -54,10 +54,15 @@ export async function SinceLastOpened({
   const t = await getTranslations("activity");
   const tGroup = await getTranslations("group");
   const translate = t as unknown as ActivityTranslate;
+  const dates = await getDateFormatter();
+  // A day inside a line ("…as it was on 7 Dec 2026") in the reader's own
+  // notation, as the full history writes it, never `Intl`'s default for the
+  // bare language, which puts the month first in English.
   const reader = {
     ...people,
     locale: await getNumberLocale(),
     language: await getLocale(),
+    day: (plain: string) => dates.plain(plain),
   };
 
   return (

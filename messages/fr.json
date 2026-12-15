@@ -2630,11 +2630,14 @@
     "restored": "Groupe restauré",
     "deleteTitle": "Supprimer ce groupe",
     "deleteBody": "Supprime toutes les dépenses, tous les remboursements et tous les reçus. Action irréversible.",
+    "deleteBodyRecoverable": "Supprime toutes les dépenses, tous les remboursements et tous les reçus, pour tout le monde. Tu peux le restaurer comme nouveau groupe pendant 30 jours.",
     "delete": "Supprimer",
     "confirmTitle": "Supprimer « {name} » ?",
     "confirmBody": "Le groupe disparaît pour tout le monde, avec toutes ses dépenses, tous ses remboursements, ses reçus et ses invitations. Cette action est irréversible. Exporte-le d’abord si tu veux en garder une copie.",
+    "confirmBodyRecoverable": "Le groupe disparaît pour tout le monde, avec toutes ses dépenses, tous ses remboursements, ses reçus et ses invitations. Pendant 30 jours, toi seul peux le restaurer comme nouveau groupe, sans ses reçus, depuis Paramètres → Données et imports → Groupes supprimés. Ensuite, il disparaît définitivement.",
     "typeToConfirm": "Saisis <name></name> pour confirmer",
     "deletePermanently": "Supprimer définitivement",
+    "deleteRecoverable": "Supprimer le groupe",
     "deleteFailed": "Le groupe n’a pas pu être supprimé.",
     "failed": "Cela n’a pas fonctionné."
   },
@@ -4858,6 +4861,20 @@
       "failed": "La copie n’a pas pu être faite. Réessaie.",
       "invalid": "Quelque chose dans cette version ne tombe pas juste, aucune copie ne peut donc en être faite.",
       "tooNew": "Cette version a été gardée par une version plus récente de Balancia."
+    },
+    "deleted": {
+      "title": "Groupes supprimés",
+      "cardHelp": "Les groupes que tu as supprimés ces 30 derniers jours, gardés pour que tu puisses en restaurer un comme nouveau groupe. Personne d’autre que toi ne les voit.",
+      "deletedOn": "Supprimé le {date}",
+      "daysLeft": "{count, plural, one {# jour restant} other {# jours restants}}",
+      "pageIntro": "{name} a été supprimé le {date}. Ouvre un jour pour voir le groupe tel qu’il était, et le restaurer de là comme nouveau groupe.",
+      "until": "Gardé jusqu’au {date}, puis supprimé définitivement avec toutes ses versions.",
+      "readOnly": "Lecture seule : le groupe tel qu’il était à la fin de ce jour. Il a été supprimé le {date}.",
+      "copy": {
+        "title": "Restaurer le groupe {name} tel qu’il était le {date}",
+        "body": "Un nouveau groupe est créé à partir de cette version, et c’est toi qui en es propriétaire. Le groupe supprimé reste ici jusqu’à la fin de son délai : tu peux recommencer.",
+        "nobodyAsked": "Personne. Le groupe n’existe plus, ce serveur ne peut donc pas savoir qui en faisait encore partie. Les autres reviennent sous forme de nom : invite-les depuis Personnes."
+      }
     },
     "banner": {
       "copyOf": "Copie du groupe {name} tel qu’il était le {date}",

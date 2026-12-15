@@ -23,6 +23,7 @@ import {
   sweepGroupVersions,
   takeGroupVersion,
 } from "@/modules/snapshots/service";
+import { pruneDeletedGroups } from "@/modules/snapshots/deleted";
 import {
   closeRunsInHand,
   pruneRuns,
@@ -319,6 +320,7 @@ export async function startWorker(): Promise<void> {
       agentClientRows,
       backupRunRows,
       placeMergeRows,
+      deletedGroupRows,
     ] = await Promise.all([
       sweepOrphanedAttachments(
         new Date(now.getTime() - ORPHAN_UPLOAD_GRACE_MS),
@@ -347,6 +349,10 @@ export async function startWorker(): Promise<void> {
       // A merge of two places can be undone for thirty days; after that its
       // record goes and the merge stands (`modules/groups/merge.ts`).
       prunePlaceMerges(now),
+      // A group its owner deleted is held for thirty days, so it can be
+      // restored as a new group; then it goes, with every version it held
+      // (`modules/snapshots/deleted.ts`). Never rejects.
+      pruneDeletedGroups(now),
     ]);
     maintenanceLastSuccess().set(Math.floor(Date.now() / 1000));
     jobLogger.info(
@@ -366,6 +372,7 @@ export async function startWorker(): Promise<void> {
         agentClientRows,
         backupRunRows,
         placeMergeRows,
+        deletedGroupRows,
       },
       "Maintenance sweep complete",
     );

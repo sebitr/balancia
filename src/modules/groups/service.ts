@@ -32,6 +32,7 @@ import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { DEFAULT_JOIN_LINK_EXPIRY, expiryDate } from "@/modules/join/expiry";
 import { rescheduleAfterUnarchive } from "@/modules/recurring/service";
 import { retireSeatRequestNotifications } from "@/modules/notifications/events";
+import { holdDeletedGroupVersions } from "@/modules/snapshots/deleted";
 import { requestSeatFor } from "./known-people";
 import type {
   AddParticipantInput,
@@ -705,24 +706,48 @@ export async function countUnclaimedParticipants(
 }
 
 /**
- * Permanently deletes a group. Owner only; cascades to all group data.
+ * Deletes a group. Owner only; cascades to all group data, for everybody in
+ * it.
+ *
+ * Not quite permanently any more: the earlier versions this server kept of
+ * the group are held for thirty days by the account that deleted it, with one
+ * more taken as it goes, so that a group deleted by mistake can be restored as
+ * a new group (`holdDeletedGroupVersions`, `docs/design/group-snapshots.md`
+ * §4.9, question 8). Everything else goes now. When there is nothing to hold —
+ * the administrator's switch is off, or the group has no version yet — the
+ * versions go with the group and the deletion is as final as the screen says.
+ * Returns how many versions are held, which is the screen's "can be restored"
+ * and nothing more.
  *
  * The receipts' files are the one part of the group the cascade cannot reach,
  * so their keys are read before the rows go and the files removed once the
- * deletion has committed. See `storageKeysOfGroup`.
+ * deletion has committed, held versions or not (question 7). See
+ * `storageKeysOfGroup`.
  */
 export async function deleteGroup(
   access: GroupAccess,
-  options: { db?: Database } = {},
-): Promise<void> {
+  options: { db?: Database; now?: Date } = {},
+): Promise<{ held: number }> {
   requirePermission(access, "deleteGroup");
   const db = options.db ?? getDb();
-  const receipts = await db.transaction(async (tx) => {
+  const { receipts, held } = await db.transaction(async (tx) => {
     const keys = await storageKeysOfGroup(tx, access.groupId);
+    // Before the group row goes: the last version is built from it, and the
+    // versions are moved off it before the cascade would take them.
+    const kept =
+      access.actor.kind === "user"
+        ? await holdDeletedGroupVersions(tx, {
+            groupId: access.groupId,
+            userId: access.actor.userId,
+            placeId: access.participantId,
+            now: options.now,
+          })
+        : 0;
     await tx.delete(groups).where(eq(groups.id, access.groupId));
-    return keys;
+    return { receipts: keys, held: kept };
   });
   await removeStoredReceipts(receipts);
+  return { held };
 }
 
 export interface ParticipantSummary {

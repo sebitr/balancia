@@ -135,7 +135,14 @@ async function handlePatch(
   }
 }
 
-/** Hard delete, exactly like the web's danger zone. There is no undo. */
+/**
+ * Hard delete, exactly like the web's danger zone: the group goes for
+ * everybody, now, receipts and all. What comes back is what the web's
+ * confirmation says — a group with earlier versions, on a server keeping
+ * them, is held for thirty days for the owner who deleted it to restore as a
+ * new group from Settings → Data (`deleteGroup`, `modules/snapshots/deleted.ts`).
+ * There is no undo in place, here or anywhere.
+ */
 export async function DELETE(
   request: Request,
   context: RouteContext<"/api/groups/[groupId]">,

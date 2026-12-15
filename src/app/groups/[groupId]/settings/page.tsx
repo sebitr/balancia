@@ -198,6 +198,10 @@ export default async function GroupSettingsPage({
               groupId={access.groupId}
               groupName={access.group.name}
               archived={access.group.archivedAt !== null}
+              // The owner, who alone sees Delete, can always read the summary.
+              recoverable={
+                versions !== null && versions.keeping && versions.count > 0
+              }
             />
           </div>
         )}
