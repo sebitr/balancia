@@ -324,6 +324,26 @@ repository and connect again, or uninstall it and start over.
 apply — the message from `pnpm weblate up` will have said so if the image
 predates Weblate 5.13. `pnpm format` puts it right either way.
 
+**Weblate says _The repository is outdated_ and counts the commits it is
+missing.** Weblate has not heard that `main` moved, so the next translation it
+pushes is built on an old base and the pull request may conflict. Press
+**Manage → Repository maintenance → Update** on the component to catch up at
+once; that clears the alert and is all a one-off needs.
+
+If it comes back, the pushes are not reaching Weblate. Do not add a webhook to
+the repository: the component is on the `github-app` backend, and Weblate
+matches those only through the app's own tokenised address, so the generic
+`https://hosted.weblate.org/hooks/github/` would be accepted by GitHub and do
+nothing. Look at the app instead, under
+<https://github.com/settings/installations> → **Weblate** → **Configure**:
+
+- `sebitr/balancia` must be in its repository access.
+- The app's advanced settings list recent deliveries. Failed ones, or none at
+  all after a push to `main`, mean the installation is stale; reconnect from
+  <https://hosted.weblate.org/create/component/github-app/>.
+- Hosted Weblate says the project must have **Enable hooks** on. It is the
+  default, and the API reports `enable_hooks: true` for this one.
+
 **`git checkout` refuses to create `.weblate`.** That name was the mirror's
 until the public project needed it, and git cannot write a file where your
 checkout still has a directory. `rm -rf .weblate` — nothing reads it any more.
