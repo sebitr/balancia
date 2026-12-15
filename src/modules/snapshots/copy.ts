@@ -103,13 +103,13 @@ function userActorOf(access: GroupAccess): UserActor {
   return access.actor;
 }
 
-interface VersionPeople {
+export interface VersionPeople {
   readonly name: string;
   readonly places: readonly (VersionPlace & { readonly removed: boolean })[];
 }
 
 /** The parts of a kept export this file reads, checked loosely. */
-function peopleOf(content: unknown): VersionPeople | null {
+export function peopleOf(content: unknown): VersionPeople | null {
   if (typeof content !== "object" || content === null) return null;
   const record = content as {
     group?: { name?: unknown };

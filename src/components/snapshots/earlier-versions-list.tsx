@@ -12,6 +12,10 @@ import type { VersionRow } from "@/modules/snapshots/versions";
  * that opens nothing — there is nothing in it the row above does not show.
  * The two sections are headed as the brief names them, "Last 30 days" and
  * "Each month", and a section with no rows is not drawn at all.
+ *
+ * A day opens at `basePath`/its id: under the group for a live group (S1),
+ * under Settings → Data for a group the reader deleted (T1), whose versions
+ * are listed the same way, read-only, by the same rows.
  */
 export interface EarlierVersionsWords {
   readonly intro: string;
@@ -27,12 +31,13 @@ export interface EarlierVersionsWords {
 }
 
 export function EarlierVersionsList({
-  groupId,
+  basePath,
   versions,
   dates,
   words,
 }: {
-  groupId: string;
+  /** Where a day opens, without its id: `/groups/<id>/versions`. */
+  basePath: string;
   versions: Pick<EarlierVersions, "recent" | "monthly" | "count">;
   dates: { day(value: string): string; short(value: string): string };
   words: EarlierVersionsWords;
@@ -58,14 +63,14 @@ export function EarlierVersionsList({
           <Section
             title={words.recent}
             rows={versions.recent}
-            groupId={groupId}
+            basePath={basePath}
             dates={dates}
             words={words}
           />
           <Section
             title={words.monthly}
             rows={versions.monthly}
-            groupId={groupId}
+            basePath={basePath}
             dates={dates}
             words={words}
           />
@@ -89,13 +94,13 @@ export function EarlierVersionsList({
 function Section({
   title,
   rows,
-  groupId,
+  basePath,
   dates,
   words,
 }: {
   title: string;
   rows: readonly VersionRow[];
-  groupId: string;
+  basePath: string;
   dates: { day(value: string): string; short(value: string): string };
   words: EarlierVersionsWords;
 }) {
@@ -118,7 +123,7 @@ function Section({
           ) : (
             <li key={row.id}>
               <Link
-                href={`/groups/${groupId}/versions/${row.id}`}
+                href={`${basePath}/${row.id}`}
                 transitionTypes={PUSH}
                 className="flex items-center gap-3 px-3.5 py-3 transition-colors duration-150 hover:bg-muted/60"
               >

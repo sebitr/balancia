@@ -263,6 +263,25 @@ leave out e-mail addresses and do not keep receipts alive: a receipt deleted
 since is not in the copy. An administrator can stop new versions being kept,
 under Administration; those already kept stay until they are too old.
 
+## Can I get back a group I deleted?
+
+For 30 days, as a new group, if the server had kept earlier versions of it.
+Deleting a group still deletes it for everyone at once, with its receipts.
+But the versions the server kept are held for the owner who deleted it, under
+Settings → Data & imports → Deleted groups, with the days left. Open one, pick
+a day, and "Restore as a new group" makes a group of yours with that day's
+entries and balances — the same copy as from a group's earlier versions,
+except that nobody is asked to join: the group no longer exists, so the
+server cannot tell who was still in it. Invite people from People. Receipts
+do not come back; their files were deleted with the group. You can restore
+more than once until the 30 days are up; then everything goes for good.
+
+Only the account that deleted the group sees it there, not its other members.
+The delete confirmation tells you which applies: if the group had no earlier
+version yet, or the administrator has stopped keeping them, it says deletion
+is final, and it is. A group deleted because the last account in it closed is
+never held, and closing your account removes the deleted groups you held.
+
 ## Can I back my groups up to my own cloud?
 
 Yes, if you own them. Under Settings → Data → Cloud backup, an owner connects a

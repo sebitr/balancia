@@ -144,6 +144,10 @@ export const AREA_NAMESPACES = {
   // The cloud backup screens, which are the only readers of the namespace: the
   // hub row and the administration cards render theirs on the server.
   backup: ["cloudBackup"],
+  // Settings → Data → Deleted groups: a deleted group's earlier versions, a
+  // day of one, and the sheet that restores it as a new group — step 3's
+  // components, which read these two outside a group too.
+  deletedGroups: ["cloudBackup.restore.copy", "earlierVersions"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type MessageArea = keyof typeof AREA_NAMESPACES;

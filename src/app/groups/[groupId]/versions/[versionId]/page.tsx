@@ -60,7 +60,7 @@ export default async function EarlierVersionPage({
             </div>
             {access.permissions.copyEarlierVersion && (
               <MakeCopyButton
-                groupId={access.groupId}
+                source={{ kind: "group", groupId: access.groupId }}
                 versionId={version.id}
                 groupName={view.groupName}
                 coversDay={version.coversDay}

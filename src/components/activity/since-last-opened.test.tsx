@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
 import { createTranslator } from "use-intl/core";
 import en from "../../../messages/en.json";
+import { createDateFormatter } from "@/i18n/format";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import type { ActivityEntry } from "@/modules/activity/service";
 
@@ -21,6 +22,12 @@ vi.mock("next-intl/server", () => ({
 }));
 
 vi.mock("@/i18n/preferences", () => ({
+  getDateFormatter: async () =>
+    createDateFormatter({
+      dateFormat: "dmy",
+      formatLocale: "en-GB",
+      timeZone: "UTC",
+    }),
   getNumberLocale: async () => "en-GB",
 }));
 
@@ -117,5 +124,39 @@ describe("since your last visit", () => {
     expect(
       screen.getByText("recorded Sam's repayment of €30.00 to you"),
     ).toBeInTheDocument();
+  });
+
+  /**
+   * A copy's first line names the day it was made from. It is the reader's
+   * notation, as in the full history: `Intl` left to itself writes
+   * "December 7, 2026" for a reader whose dates read 07/12/2026.
+   */
+  it("writes the day a copy was made from in the reader's date notation", async () => {
+    const rendered = await SinceLastOpened({
+      entries: [
+        {
+          ...LUNCH_ADDED,
+          id: "a3",
+          action: "group.created",
+          entityType: "group",
+          entityId: "g1",
+          metadata: {
+            name: "Lisbon trip (7 Dec)",
+            restoredFrom: { name: "Lisbon trip", asOf: "2026-12-07" },
+          },
+        },
+      ],
+      lastOpenedAt: "2026-09-01T00:00:00Z",
+      groupId: "g1",
+      now: "2026-09-03T00:00:00Z",
+    });
+    renderWithIntl(rendered!);
+
+    expect(
+      screen.getByText(
+        "made this group from “Lisbon trip” as it was on 07/12/2026",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/December 7/)).toBeNull();
   });
 });

@@ -41,7 +41,7 @@ export default async function EarlierVersionsPage({
         }}
       />
       <EarlierVersionsList
-        groupId={access.groupId}
+        basePath={`/groups/${access.groupId}/versions`}
         versions={versions}
         dates={{
           day: (value) => dates.plain(value, "long"),

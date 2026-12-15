@@ -16,8 +16,10 @@ import { instanceSettings } from "@/lib/db/schema";
  * Off means no version is taken from the next night on. The versions already
  * kept are not deleted by the switch: they stay viewable, a copy can still be
  * made from them, and they age out by the same tiers, down to the newest of
- * each group, which goes with its group. A switch that deleted months of
- * other people's history would not be a switch that flicks back; an
+ * each group, which goes with its group — and a group deleted while it is
+ * off is not held for its owner to restore, its versions going with it, as
+ * the delete confirmation then says (`deleted.ts`). A switch that deleted
+ * months of other people's history would not be a switch that flicks back; an
  * administrator who wants them gone now deletes the table's rows, and
  * `docs/backup-and-restore.md` says how.
  *

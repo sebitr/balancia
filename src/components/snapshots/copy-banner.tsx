@@ -30,7 +30,10 @@ export async function CopyBanner({ origin }: { origin: CopyOrigin }) {
         <span className="font-medium">{copyOf}</span>
         {origin.asked > 0 && (
           <span className="text-muted-foreground">
-            {" · "}
+            {/* A no-break space before the dot keeps it with the words before
+                it: on a phone the line wraps here, and a line that starts
+                with "·" reads as a stray bullet. */}
+            {"\u00a0· "}
             {t("asked", { count: origin.asked })}
           </span>
         )}

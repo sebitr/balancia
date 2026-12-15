@@ -1,4 +1,4 @@
-<!-- @dsCard group="Patterns" name="Earlier versions" subtitle="A group as it stood on a day, and a copy made from it" -->
+<!-- @dsCard group="Patterns" name="Earlier versions" subtitle="A group as it stood on a day, a copy made from it, and a deleted group brought back" -->
 <div class="page">
   <header class="page-head">
     <div class="page-eyebrow">Patterns</div>
@@ -183,6 +183,89 @@
       for two weeks in any case; after that the copy is simply a group. The
       request is the seat request's card with different words: no money before
       Accept.
+    </p>
+  </section>
+
+  <section>
+    <h2>T1 · Deleted groups, in Settings → Data</h2>
+    <div class="spec" style="display: flex; justify-content: center">
+      <div class="frame frame--phone" style="width: 100%">
+        <div style="padding: 1rem">
+          <div class="spec-label">Deleted groups</div>
+          <p class="note" style="margin: 0 0 0.75rem">
+            Groups you deleted in the last 30 days, kept so you can restore one
+            as a new group. Only you can see them.
+          </p>
+          <ul class="list">
+            <li>
+              <div class="list-row">
+                <span class="list-main">
+                  <span class="list-title">Ski trip</span>
+                  <span class="list-sub">Deleted 12 Dec · 28 days left</span>
+                </span>
+              </div>
+            </li>
+            <li>
+              <div class="list-row">
+                <span class="list-main">
+                  <span class="list-title">Flat 2025</span>
+                  <span class="list-sub">Deleted 15 Nov · 1 day left</span>
+                </span>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top: 0.75rem">
+      A card under Export and Import, drawn only for somebody holding a deleted
+      group — as the recent imports on the same screen are only drawn when there
+      are some. Only the account that pressed Delete sees it; the group's other
+      members lost it the same moment and are shown nothing. A row opens the
+      group's versions as S1 draws them, read-only, with a line under the list
+      saying until when it is kept. Days since the newest version are not called
+      quiet there: the group did not exist, which is not the same as nothing
+      changing in it.
+    </p>
+  </section>
+
+  <section>
+    <h2>T2 · Restore as a new group</h2>
+    <div class="spec">
+      <div class="alert">
+        <div class="alert-title">Ski trip as on 12 December 2026</div>
+        <div class="alert-desc">
+          Read-only: the group as it stood at the end of that day. It was
+          deleted on 12 December 2026.
+        </div>
+      </div>
+      <div style="margin-top: 0.75rem">
+        <button class="btn btn--default">Restore as a new group</button>
+      </div>
+    </div>
+    <p class="note" style="margin-top: 0.75rem">
+      A day of a deleted group is S2 with its banner saying the group was
+      deleted, and its one action opens the S3 sheet itself — same name field,
+      same <code>CopyDetails</code>, same restorer. Three things differ. The
+      sheet is titled "Restore Ski trip as on 12 December 2026" and confirms
+      with <strong>Restore as a new group</strong>. Where S3 names who will be
+      asked, it says nobody is: who was still in a group that no longer exists
+      cannot be read from anything, so everyone else comes back as a name to
+      invite from People. And every receipt is counted under "What does not",
+      because their files went with the group. Restoring leaves the deleted
+      group where it is, so it can be done again until its days run out.
+    </p>
+  </section>
+
+  <section>
+    <h2>The delete confirmation</h2>
+    <p class="note">
+      It says what will happen, and nothing kinder. When the group has earlier
+      versions and the server is keeping them: "For 30 days you alone can
+      restore it as a new group, without its receipts, from Settings → Data
+      &amp; imports → Deleted groups. After that it is gone for good", and the
+      button reads <strong>Delete group</strong>. Otherwise, today's words:
+      "This cannot be undone", and <strong>Delete permanently</strong>.
     </p>
   </section>
 

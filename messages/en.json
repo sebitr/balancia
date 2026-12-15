@@ -2630,11 +2630,14 @@
     "restored": "Group restored",
     "deleteTitle": "Delete this group",
     "deleteBody": "Removes every expense, repayment and receipt. Cannot be undone.",
+    "deleteBodyRecoverable": "Removes every expense, repayment and receipt, for everyone. You can restore it as a new group for 30 days.",
     "delete": "Delete",
     "confirmTitle": "Delete “{name}”?",
     "confirmBody": "The group goes for everyone in it, with every expense, repayment, receipt and invitation. This cannot be undone. Export it first if you want a copy.",
+    "confirmBodyRecoverable": "The group goes for everyone in it, with every expense, repayment, receipt and invitation. For 30 days you alone can restore it as a new group, without its receipts, from Settings → Data & imports → Deleted groups. After that it is gone for good.",
     "typeToConfirm": "Type <name></name> to confirm",
     "deletePermanently": "Delete permanently",
+    "deleteRecoverable": "Delete group",
     "deleteFailed": "The group could not be deleted.",
     "failed": "That did not work."
   },
@@ -4866,6 +4869,20 @@
       "failed": "The copy could not be made. Try again.",
       "invalid": "Something in this version does not add up, so no copy can be made from it.",
       "tooNew": "This version was kept by a newer Balancia."
+    },
+    "deleted": {
+      "title": "Deleted groups",
+      "cardHelp": "Groups you deleted in the last 30 days, kept so you can restore one as a new group. Only you can see them.",
+      "deletedOn": "Deleted {date}",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "pageIntro": "{name} was deleted on {date}. Open a day to see the group as it stood then, and restore it from there as a new group.",
+      "until": "Kept until {date}, then deleted for good with every version.",
+      "readOnly": "Read-only: the group as it stood at the end of that day. It was deleted on {date}.",
+      "copy": {
+        "title": "Restore {name} as on {date}",
+        "body": "A new group is made from this version, owned by you. The deleted group stays here until its days run out, so you can do this again.",
+        "nobodyAsked": "Nobody. The group no longer exists, so this server cannot tell who was still in it. Everyone else comes back as a name: invite them from People."
+      }
     },
     "banner": {
       "copyOf": "Copy of {name} as on {date}",
