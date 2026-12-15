@@ -1090,7 +1090,8 @@
       "category": "the category",
       "payers": "who paid",
       "split": "the split",
-      "notes": "the notes"
+      "notes": "the notes",
+      "receipts": "the receipts"
     },
     "importCompleted": "{imported, plural, =0 {imported nothing from “{file}”} one {imported # entry from “{file}”} other {imported # entries from “{file}”}}{failed, plural, =0 {} one {, # could not be imported} other {, # could not be imported}}",
     "repaymentEdited": {
@@ -3271,6 +3272,15 @@
       "restored": "Entry restored",
       "failed": "It could not be deleted.",
       "restoreFailed": "It could not be put back."
+    },
+    "removeFile": {
+      "trigger": "Remove {name}",
+      "title": "Remove this file?",
+      "body": "“{name}” will be taken off this entry and deleted from the server. This cannot be undone.",
+      "keep": "Keep it",
+      "confirm": "Remove",
+      "removed": "File removed",
+      "failed": "It could not be removed."
     },
     "gone": {
       "title": "That entry is no longer here",

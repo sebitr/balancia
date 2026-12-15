@@ -4,6 +4,24 @@ import userEvent from "@testing-library/user-event";
 import type { ImageViewerProps } from "./image-viewer";
 import { AttachmentList, type AttachmentListItem } from "./attachment-list";
 
+/* The bin is written elsewhere and tested there; here it is a stand-in that
+   shows which row it was given. */
+vi.mock("./remove-receipt-button", () => ({
+  RemoveReceiptButton: ({
+    attachmentId,
+    expenseId,
+    name,
+  }: {
+    attachmentId: string;
+    expenseId: string;
+    name: string;
+  }) => (
+    <button type="button" data-expense={expenseId}>
+      Remove {name} ({attachmentId})
+    </button>
+  ),
+}));
+
 /*
  * The viewer is written elsewhere; here it is a stand-in that shows what it
  * was handed and offers the two ways out it is given.
@@ -177,5 +195,39 @@ describe("an entry's files", () => {
     render(<AttachmentList items={[MIXED[1]]} />);
     expect(screen.queryByRole("button")).toBeNull();
     expect(screen.getByRole("link")).toHaveAttribute("download");
+  });
+});
+
+describe("taking a file off the entry", () => {
+  it("offers a bin on every row, photos and other files alike, once told which entry", () => {
+    render(
+      <AttachmentList
+        items={MIXED}
+        removal={{ groupId: "g1", expenseId: "e1" }}
+      />,
+    );
+
+    for (const [id, name] of [
+      ["a", "dinner.jpg"],
+      ["b", "invoice.pdf"],
+      ["c", "taxi.png"],
+      ["d", "notes.txt"],
+    ]) {
+      expect(
+        screen.getByRole("button", { name: `Remove ${name} (${id})` }),
+      ).toHaveAttribute("data-expense", "e1");
+    }
+  });
+
+  it("offers none to a reader who may not, and the rows are as they were", () => {
+    render(<AttachmentList items={MIXED} />);
+
+    expect(screen.queryByRole("button", { name: /^Remove/ })).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "View dinner.jpg" }),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "Download taxi.png" }),
+    ).toBeVisible();
   });
 });

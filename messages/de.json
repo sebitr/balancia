@@ -1161,7 +1161,8 @@
       "category": "die Kategorie",
       "payers": "wer bezahlt hat",
       "split": "die Aufteilung",
-      "notes": "die Notizen"
+      "notes": "die Notizen",
+      "receipts": "die Belege"
     },
     "importCompleted": "{imported, plural, =0 {Nichts aus „{file}“ importiert} one {# Eintrag aus „{file}“ importiert} other {# Einträge aus „{file}“ importiert}}{failed, plural, =0 {} one {, # konnte nicht importiert werden} other {, # konnten nicht importiert werden}}",
     "repaymentEdited": {
@@ -2856,6 +2857,15 @@
       "failed": "Der Eintrag konnte nicht gelöscht werden.",
       "restoreFailed": "Der Eintrag konnte nicht wiederhergestellt werden.",
       "named": "„{entry}“ löschen"
+    },
+    "removeFile": {
+      "trigger": "{name} entfernen",
+      "title": "Diese Datei entfernen?",
+      "body": "„{name}“ wird von diesem Eintrag entfernt und vom Server gelöscht. Das lässt sich nicht rückgängig machen.",
+      "keep": "Behalten",
+      "confirm": "Entfernen",
+      "removed": "Datei entfernt",
+      "failed": "Die Datei konnte nicht entfernt werden."
     },
     "gone": {
       "title": "Dieser Eintrag ist nicht mehr vorhanden",
