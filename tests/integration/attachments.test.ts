@@ -11,13 +11,15 @@ import {
   StorageError,
 } from "@/lib/storage";
 import { AuthorizationError } from "@/lib/security/authorization";
-import { createExpense } from "@/modules/expenses/service";
+import { activityEvents } from "@/lib/db/schema";
+import { authorizeGroup } from "@/lib/security/authorization";
+import { createExpense, updateExpense } from "@/modules/expenses/service";
 import {
   MAX_RECEIPTS_PER_EXPENSE,
   ReceiptLimitError,
   UploadRejectedError,
   attachReceiptToExpense,
-  removeReceiptFromExpense,
+  removeExpenseReceipt,
   deleteAttachment,
   downloadAttachment,
   sweepOrphanedAttachments,
@@ -350,15 +352,131 @@ describe("receipts put on an expense that exists (the assistant's way in)", () =
 
     // Named with the wrong expense: not found, and still there.
     await expect(
-      removeReceiptFromExpense(group.access, second, attached.id),
+      removeExpenseReceipt(group.access, second, attached.id),
     ).rejects.toThrow(AuthorizationError);
     await expect(
       downloadAttachment(group.access, attached.id),
     ).resolves.toBeTruthy();
 
-    await removeReceiptFromExpense(group.access, first, attached.id);
+    await removeExpenseReceipt(group.access, first, attached.id);
     await expect(downloadAttachment(group.access, attached.id)).rejects.toThrow(
       AuthorizationError,
     );
+  });
+
+  describe("in the group's history", () => {
+    const eventsOf = (groupId: string) =>
+      getDb()
+        .select()
+        .from(activityEvents)
+        .where(eq(activityEvents.groupId, groupId))
+        .orderBy(activityEvents.createdAt);
+
+    /** The same person, as an assistant acts for them. */
+    async function asAssistant(
+      actor: Awaited<ReturnType<typeof createTestUser>>,
+      groupId: string,
+    ) {
+      return authorizeGroup(
+        { ...actor, viaApiToken: true, viaAssistant: true },
+        groupId,
+      );
+    }
+
+    it("says the receipts moved when an assistant attaches one, and that it was an assistant", async () => {
+      const actor = await createTestUser();
+      const group = await createTestGroup(actor);
+      const expenseId = await expenseIn(group);
+      const access = await asAssistant(actor, group.groupId);
+
+      await attachReceiptToExpense(access, expenseId, {
+        name: "hornbach-private-name.pdf",
+        bytes: PDF,
+      });
+
+      const [, attached] = await eventsOf(group.groupId);
+      expect(attached).toMatchObject({
+        action: "expense.updated",
+        entityId: expenseId,
+        viaAssistant: true,
+        metadata: {
+          description: "Hornbach",
+          amount: "23900",
+          currency: "CHF",
+          changed: ["receipts"],
+        },
+      });
+      // Never the file's name: it is often a merchant and a date.
+      expect(JSON.stringify(attached!.metadata)).not.toContain(
+        "hornbach-private",
+      );
+    });
+
+    it("writes nothing for a file that was refused", async () => {
+      const actor = await createTestUser();
+      const group = await createTestGroup(actor);
+      const expenseId = await expenseIn(group);
+
+      await expect(
+        attachReceiptToExpense(group.access, expenseId, {
+          name: "x.pdf",
+          bytes: Buffer.from("not a receipt"),
+        }),
+      ).rejects.toThrow(UploadRejectedError);
+
+      expect(await eventsOf(group.groupId)).toHaveLength(1); // the expense itself
+    });
+
+    it("says the receipts moved when one is removed, as an assistant too", async () => {
+      const actor = await createTestUser();
+      const group = await createTestGroup(actor);
+      const expenseId = await expenseIn(group);
+      const access = await asAssistant(actor, group.groupId);
+      const attached = await attachReceiptToExpense(access, expenseId, {
+        name: "a.pdf",
+        bytes: PDF,
+      });
+
+      await removeExpenseReceipt(access, expenseId, attached.id);
+
+      const events = await eventsOf(group.groupId);
+      expect(events).toHaveLength(3);
+      expect(events[2]).toMatchObject({
+        action: "expense.updated",
+        viaAssistant: true,
+        metadata: { changed: ["receipts"] },
+      });
+    });
+
+    it("says the receipts moved when the entry form saves a new one, and only then", async () => {
+      const actor = await createTestUser();
+      const group = await createTestGroup(actor);
+      const expenseId = await expenseIn(group);
+      const upload = await uploadAttachment(group.access, {
+        name: "a.png",
+        bytes: PNG,
+      });
+      const input = {
+        description: "Hornbach",
+        notes: "",
+        category: "",
+        amount: "23900",
+        currency: "CHF",
+        exchangeRate: "",
+        expenseDate: isoToday(),
+        payers: [{ participantId: group.ownerParticipantId, amount: "23900" }],
+        splitMethod: "equal" as const,
+        splitEntries: [{ participantId: group.ownerParticipantId }],
+        attachmentIds: [upload.id],
+      };
+
+      await updateExpense(group.access, expenseId, input);
+      // Saved again with the receipt it already holds: nothing new on it.
+      await updateExpense(group.access, expenseId, input);
+
+      const [, first, second] = await eventsOf(group.groupId);
+      expect(first!.metadata).toMatchObject({ changed: ["receipts"] });
+      expect(second!.metadata).toMatchObject({ changed: [] });
+    });
   });
 });

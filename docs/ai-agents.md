@@ -636,7 +636,9 @@ What the sign-in guarantees, and where each is enforced:
   the group's room and the ten-per-expense limit are the web app's. The bytes
   are never sent back to an assistant: `balancia_get_expense` lists receipts by
   id, name, type and size only. `balancia_remove_receipt` is not undoable, and
-  says so in the question.
+  says so in the question. Both write the group's history the way the web app
+  does — "edited ‘Hornbach’: the receipts", with "via an AI assistant" after it —
+  in the transaction that moves the file, and never the file's name.
 - **Restoring is not asked about.** `balancia_restore_entry` only puts back what
   was there, tells the other members like any change, and is the way out of a
   mistake; asking before it would slow down exactly the person who has just

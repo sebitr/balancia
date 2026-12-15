@@ -28,8 +28,10 @@ export type ExpenseField =
   | "payers"
   | "split"
   | "notes"
-  /** A receipt taken off the entry. Not compared by `changedFields`: it is
-   *  written by the removal itself, which is not an edit of the form. */
+  /** A receipt put on or taken off the entry. Not compared by `changedFields`:
+   *  it is added by whoever moved the receipts — a removal, an assistant's
+   *  attachment, an edit that linked a new upload — which are not edits of the
+   *  form's own fields. */
   | "receipts";
 
 /** One side of an edit: just enough of an expense to tell two apart. */
