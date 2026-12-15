@@ -7,6 +7,7 @@ import { fileKindOf } from "@/components/entries/file-meta";
 import { cn } from "@/lib/utils";
 import { AttachmentThumb } from "./attachment-thumb";
 import { ImageViewer, type ViewerItem } from "./image-viewer";
+import { RemoveReceiptButton } from "./remove-receipt-button";
 
 /**
  * An entry's files, as rows: a photo or a PDF opens in the viewer, anything
@@ -38,8 +39,15 @@ export interface AttachmentListItem {
 export function AttachmentList({
   items,
   details,
+  removal,
 }: {
   items: readonly AttachmentListItem[];
+  /**
+   * Which entry these files belong to, when the reader may take one off it.
+   * Absent, no row offers to: the server has already decided who may, so a
+   * reader who may not is never shown a control that would be refused.
+   */
+  removal?: { readonly groupId: string; readonly expenseId: string };
   /** The entry, shown beside the receipt from `lg` up. */
   details?: React.ReactNode;
 }) {
@@ -91,13 +99,24 @@ export function AttachmentList({
       {items.map((item) => {
         const position = positionOf.get(item.id);
         if (position === undefined) {
-          return (
+          const row = (
             <FileRow
               key={item.id}
               href={item.href}
               name={item.name}
               meta={item.meta}
             />
+          );
+          if (!removal) return row;
+          return (
+            <div key={item.id} className="flex items-stretch">
+              <div className="min-w-0 flex-1">{row}</div>
+              <RemoveReceiptButton
+                {...removal}
+                attachmentId={item.id}
+                name={item.name}
+              />
+            </div>
           );
         }
         return (
@@ -150,6 +169,13 @@ export function AttachmentList({
             >
               <Download aria-hidden="true" className="size-[18px]" />
             </a>
+            {removal && (
+              <RemoveReceiptButton
+                {...removal}
+                attachmentId={item.id}
+                name={item.name}
+              />
+            )}
           </div>
         );
       })}

@@ -3,11 +3,12 @@ import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { fileTypeFromBuffer } from "file-type";
 import { getDb, type Database } from "@/lib/db/client";
-import { attachments, groups } from "@/lib/db/schema";
+import { attachments, expenses, groups } from "@/lib/db/schema";
 import { getEnv } from "@/lib/env";
 import { getStorage, type StoredObject } from "@/lib/storage";
 import { logger } from "@/lib/logger";
 import { telemetry } from "@/lib/telemetry";
+import { activityActorFrom, recordActivity } from "@/modules/activity/service";
 import {
   AuthorizationError,
   requirePermission,
@@ -361,6 +362,111 @@ export async function deleteAttachment(
       // The row is already marked deleted; a stuck blob is a cleanup problem,
       // not a reason to fail the user's action. The row keeps its key, and the
       // sweeper removes the object again before it removes the row.
+      logger.warn(
+        { err: error },
+        "Failed to remove stored receipt; it will be swept later",
+      );
+    });
+}
+
+/**
+ * Takes one receipt off an expense, from the expense's own screen.
+ *
+ * Narrower than `deleteAttachment`, which only knows the group: this one is
+ * told which expense the person was looking at and finds the receipt only if
+ * it is on that expense. A receipt id from another expense of the same group,
+ * from an upload nobody has linked yet, or from another group simply does not
+ * resolve — the same answer as one that never existed.
+ *
+ * It takes two permissions, not one. Uploading a receipt is `uploadReceipt`;
+ * taking one off an expense changes that expense, which is `editAnyExpense`,
+ * and a role that could do the first without the second must not be able to
+ * edit an entry's record by the back door.
+ *
+ * There is no way back, deliberately. The object leaves storage with the row —
+ * that is what the page says about deleted receipts, and a person who removes
+ * a photograph of a receipt is owed that it is gone — so the screen asks first
+ * instead of offering an Undo the server could not honour.
+ *
+ * The row is marked and the activity written in one transaction, so the log
+ * never says a receipt was removed that is still there, nor the reverse. The
+ * object is removed after it commits, as in `deleteAttachment`.
+ */
+export async function removeExpenseReceipt(
+  access: GroupAccess,
+  expenseId: string,
+  attachmentId: string,
+  options: { db?: Database } = {},
+): Promise<void> {
+  requirePermission(access, "editAnyExpense");
+  requirePermission(access, "uploadReceipt");
+  const db = options.db ?? getDb();
+
+  const storageKey = await db.transaction(async (tx) => {
+    const [expense] = await tx
+      .select({
+        description: expenses.description,
+        amount: expenses.amount,
+        currency: expenses.currency,
+        direction: expenses.direction,
+      })
+      .from(expenses)
+      .where(
+        and(
+          eq(expenses.id, expenseId),
+          eq(expenses.groupId, access.groupId),
+          isNull(expenses.deletedAt),
+        ),
+      )
+      .limit(1);
+
+    const removed = expense
+      ? await tx
+          .update(attachments)
+          .set({ deletedAt: new Date() })
+          .where(
+            and(
+              eq(attachments.id, attachmentId),
+              eq(attachments.groupId, access.groupId),
+              eq(attachments.expenseId, expenseId),
+              isNull(attachments.deletedAt),
+            ),
+          )
+          .returning({ storageKey: attachments.storageKey })
+      : [];
+
+    if (!expense || removed.length === 0) {
+      throw new AuthorizationError(
+        "That receipt is not part of this expense.",
+        "notInGroup",
+      );
+    }
+
+    // The same action an edit writes, saying the receipts were what moved.
+    // Never the file's name — often a merchant and a date — and not its key.
+    await recordActivity(tx, {
+      groupId: access.groupId,
+      action: "expense.updated",
+      entityType: "expense",
+      entityId: expenseId,
+      ...activityActorFrom(access),
+      metadata: {
+        description: expense.description,
+        amount: expense.amount.toString(),
+        currency: expense.currency,
+        direction: expense.direction,
+        changed: ["receipts"],
+      },
+    });
+
+    return removed[0].storageKey;
+  });
+
+  await getStorage()
+    .delete(storageKey)
+    .catch((error: unknown) => {
+      // Marked deleted already; the sweeper removes the object again before it
+      // removes the row, exactly as for `deleteAttachment`.
       logger.warn(
         { err: error },
         "Failed to remove stored receipt; it will be swept later",

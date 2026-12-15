@@ -1090,7 +1090,8 @@
       "category": "la catégorie",
       "payers": "qui a payé",
       "split": "la répartition",
-      "notes": "les notes"
+      "notes": "les notes",
+      "receipts": "les reçus"
     },
     "importCompleted": "{imported, plural, =0 {n’a rien importé depuis « {file} »} one {a importé # transaction depuis « {file} »} other {a importé # transactions depuis « {file} »}}{failed, plural, =0 {} one {, # n’a pas pu être importée} other {, # n’ont pas pu être importées}}",
     "repaymentEdited": {
@@ -3271,6 +3272,15 @@
       "restored": "Transaction rétablie",
       "failed": "La suppression a échoué.",
       "restoreFailed": "Impossible de la rétablir."
+    },
+    "removeFile": {
+      "trigger": "Retirer {name}",
+      "title": "Retirer ce fichier ?",
+      "body": "« {name} » sera retiré de cette transaction et supprimé du serveur. Cette action est irréversible.",
+      "keep": "Le conserver",
+      "confirm": "Retirer",
+      "removed": "Fichier retiré",
+      "failed": "Impossible de le retirer."
     },
     "gone": {
       "title": "Cette transaction n’est plus là",

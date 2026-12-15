@@ -541,6 +541,17 @@ describe("an edited expense", () => {
     );
   });
 
+  it("says a receipt taken off an entry as an edit of the receipts", () => {
+    const removed = edit({ changed: ["receipts"] });
+
+    expect(line(removed, { ...reader(NINA), language: "en" })).toBe(
+      "edited “Dinner”: the receipts",
+    );
+    expect(line(removed, { ...reader(NINA, "fr"), language: "fr" }, "fr")).toBe(
+      typeset("a modifié « Dinner » : les reçus"),
+    );
+  });
+
   it("keeps to the plain line, with the amount, for an edit that recorded nothing", () => {
     expect(line(edit({}), reader(NINA))).toBe(
       "edited an expense: Dinner (€36.00)",

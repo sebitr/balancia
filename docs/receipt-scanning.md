@@ -792,6 +792,24 @@ are no server-side thumbnails — and a photo the browser cannot draw (that HEIC
 original again) shows the plain file mark instead. Nothing about this caches a
 receipt: the route answers `no-store` and the service worker never caches it.
 
+A file already on an expense can be taken off it from the same screen: each
+row has a bin beside its download arrow. It asks first, naming the file, and
+says that it cannot be undone — there is no Undo toast, because the stored
+object is removed from the volume or the bucket along with its row, and a
+photograph a person has just deleted is theirs to expect gone rather than kept
+for a grace period. What follows is a plain "File removed". The bin is shown
+only to someone who may edit the entry (every role today, but it is the edit
+permission that is checked, not the upload one alone) and never in an archived
+group. The server asks the same questions again — group access as for a
+download, then the permission, then that the receipt is on _this_ expense, so
+an id from another entry, an unlinked upload or another group does not
+resolve — and writes one line in Activity, "edited “Dinner”: the receipts",
+in the same transaction as the removal. The line names no file: a file name is
+often a merchant and a date. The other receipts on the expense are untouched,
+and so are the entry's amounts, split and version. The edit form does not list
+files already on an entry, so the entry's own screen is the one place to do
+this. (`removeExpenseReceipt` in `src/modules/attachments/service.ts`.)
+
 Select a provider and the first line changes too, to name the server and the
 provider the photograph is going to. The checkbox is unaffected: sending an
 image to be _read_ still says nothing about whether it is _kept_, which is the

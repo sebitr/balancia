@@ -421,6 +421,16 @@ export default async function TransactionDetailPage({
             <Section label={t("files")}>
               <DetailCard className="divide-y divide-border">
                 <AttachmentList
+                  removal={
+                    // Taking a file off is an edit of the entry, so it is
+                    // offered to whoever may edit it, and to nobody once the
+                    // group is archived: the action would refuse them.
+                    access.permissions.editAnyExpense &&
+                    access.permissions.uploadReceipt &&
+                    access.group.archivedAt === null
+                      ? { groupId, expenseId }
+                      : undefined
+                  }
                   items={attachments.map((attachment) => {
                     const size = fileSizeOf(attachment.byteSize);
                     return {

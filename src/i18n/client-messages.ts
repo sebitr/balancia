@@ -139,6 +139,7 @@ export const AREA_NAMESPACES = {
     "timezoneSelect",
     "transactionDetail.delete",
     "transactionDetail.gone",
+    "transactionDetail.removeFile",
   ],
   // "Your groups on this device", a guest's one screen outside any group.
   guestDevice: ["guestDevice"],

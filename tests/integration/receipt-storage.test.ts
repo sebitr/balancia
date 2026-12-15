@@ -2,15 +2,21 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { attachments, groupMembers, participants } from "@/lib/db/schema";
+import {
+  activityEvents,
+  attachments,
+  groupMembers,
+  participants,
+} from "@/lib/db/schema";
 import { LocalStorageDriver, setStorageDriver } from "@/lib/storage";
 import {
   GROUP_STORAGE_MAX_BYTES,
   GROUP_STORAGE_MAX_FILES,
   UploadRejectedError,
   deleteAttachment,
+  removeExpenseReceipt,
   sweepOrphanedAttachments,
   uploadAttachment,
 } from "@/modules/attachments/service";
@@ -361,5 +367,160 @@ describe("the per-group ceiling", () => {
     await expect(
       uploadAttachment(roomy.access, { name: "fits.png", bytes: PNG }),
     ).resolves.toMatchObject({ contentType: "image/png" });
+  });
+});
+
+describe("removing a receipt from its expense", () => {
+  async function setup() {
+    const owner = await createTestUser();
+    const group = await createTestGroup(owner);
+    const receipt = await upload(group);
+    const expenseId = await expenseWith(group, [receipt.id]);
+    return { group, receipt, expenseId };
+  }
+
+  const events = (groupId: string) =>
+    getDb()
+      .select({
+        action: activityEvents.action,
+        metadata: activityEvents.metadata,
+      })
+      .from(activityEvents)
+      .where(
+        and(
+          eq(activityEvents.groupId, groupId),
+          eq(activityEvents.action, "expense.updated"),
+        ),
+      );
+
+  it("takes the object and the row, and says so in the activity", async () => {
+    const { group, receipt, expenseId } = await setup();
+
+    await removeExpenseReceipt(group.access, expenseId, receipt.id);
+
+    expect(await storage.exists(receipt.key)).toBe(false);
+    const [row] = await getDb()
+      .select({ deletedAt: attachments.deletedAt })
+      .from(attachments)
+      .where(eq(attachments.id, receipt.id));
+    expect(row.deletedAt).not.toBeNull();
+
+    const [event] = await events(group.groupId);
+    expect(event.metadata).toMatchObject({
+      description: "Dinner",
+      amount: "3000",
+      changed: ["receipts"],
+    });
+    // Never the file's name, which is often a merchant and a date.
+    expect(JSON.stringify(event.metadata)).not.toContain("receipt.png");
+  });
+
+  it("leaves the expense's other receipts alone", async () => {
+    const { group, receipt, expenseId } = await setup();
+    const other = await upload(group, "other.png");
+    await updateExpense(group.access, expenseId, {
+      description: "Dinner",
+      notes: "",
+      category: "Food",
+      amount: "3000",
+      currency: "EUR",
+      exchangeRate: "",
+      expenseDate: isoToday(),
+      payers: [{ participantId: group.ownerParticipantId, amount: "3000" }],
+      splitMethod: "equal",
+      splitEntries: [{ participantId: group.ownerParticipantId }],
+      attachmentIds: [receipt.id, other.id],
+    });
+
+    await removeExpenseReceipt(group.access, expenseId, receipt.id);
+
+    expect(await storage.exists(other.key)).toBe(true);
+  });
+
+  it("refuses a receipt that is on another expense of the same group", async () => {
+    const { group, expenseId } = await setup();
+    const elsewhere = await upload(group, "elsewhere.png");
+    await expenseWith(group, [elsewhere.id]);
+
+    await expect(
+      removeExpenseReceipt(group.access, expenseId, elsewhere.id),
+    ).rejects.toMatchObject({ name: "AuthorizationError" });
+    expect(await storage.exists(elsewhere.key)).toBe(true);
+  });
+
+  it("refuses an upload nobody has linked to an expense", async () => {
+    const { group, expenseId } = await setup();
+    const loose = await upload(group, "loose.png");
+
+    await expect(
+      removeExpenseReceipt(group.access, expenseId, loose.id),
+    ).rejects.toMatchObject({ name: "AuthorizationError" });
+    expect(await storage.exists(loose.key)).toBe(true);
+  });
+
+  it("refuses a receipt of another group, whoever asks", async () => {
+    const { group, receipt, expenseId } = await setup();
+    const stranger = await createTestUser();
+    const theirs = await createTestGroup(stranger, { name: "Theirs" });
+
+    // Their access, this group's expense and receipt.
+    await expect(
+      removeExpenseReceipt(theirs.access, expenseId, receipt.id),
+    ).rejects.toMatchObject({ name: "AuthorizationError" });
+    expect(await storage.exists(receipt.key)).toBe(true);
+    // Nothing was logged: creating the expense wrote `expense.created`.
+    expect(await events(group.groupId)).toHaveLength(0);
+  });
+
+  it("refuses somebody who may not edit the expense", async () => {
+    const { group, receipt, expenseId } = await setup();
+    const readOnly = {
+      ...group.access,
+      permissions: { ...group.access.permissions, editAnyExpense: false },
+    };
+
+    await expect(
+      removeExpenseReceipt(readOnly, expenseId, receipt.id),
+    ).rejects.toMatchObject({ name: "AuthorizationError" });
+    expect(await storage.exists(receipt.key)).toBe(true);
+  });
+
+  it("refuses an expense that has itself been deleted", async () => {
+    const { group, receipt, expenseId } = await setup();
+    await getDb().execute(
+      sql`update expenses set deleted_at = now() where id = ${expenseId}`,
+    );
+
+    await expect(
+      removeExpenseReceipt(group.access, expenseId, receipt.id),
+    ).rejects.toMatchObject({ name: "AuthorizationError" });
+  });
+
+  it("does not remove the same receipt twice", async () => {
+    const { group, receipt, expenseId } = await setup();
+    await removeExpenseReceipt(group.access, expenseId, receipt.id);
+
+    await expect(
+      removeExpenseReceipt(group.access, expenseId, receipt.id),
+    ).rejects.toMatchObject({ name: "AuthorizationError" });
+  });
+
+  it("succeeds when the object will not go, and the sweep takes it later", async () => {
+    const { group, receipt, expenseId } = await setup();
+    storage.failDeletes = true;
+    await removeExpenseReceipt(group.access, expenseId, receipt.id);
+    expect(await storage.exists(receipt.key)).toBe(true);
+
+    storage.failDeletes = false;
+    await getDb()
+      .update(attachments)
+      .set({ deletedAt: new Date(Date.now() - 48 * 60 * 60 * 1000) })
+      .where(eq(attachments.id, receipt.id));
+    expect(
+      await sweepOrphanedAttachments(
+        new Date(Date.now() - 24 * 60 * 60 * 1000),
+      ),
+    ).toBe(1);
+    expect(await storage.exists(receipt.key)).toBe(false);
   });
 });
