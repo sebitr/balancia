@@ -671,3 +671,66 @@ describe("a request for a seat, and the answer to one", () => {
     expect(english.url).toBe("/groups/g-ski/members");
   });
 });
+
+/*
+ * The two merge requests (the owner's ruling of 2026-12-15): each a kind of
+ * its own, opening the inbox where its card is, and naming the two places by
+ * the names the group has for them — never an account.
+ */
+describe("a request to merge two places", () => {
+  function merge(
+    type: "merge.requested" | "merge.confirm_requested",
+    actorLabel: string,
+  ): NotificationEntry {
+    return {
+      id: "n3",
+      groupId: "g1",
+      type,
+      category: "invitations",
+      entityType: "place_merge",
+      entityId: "m1",
+      actorLabel,
+      payload: {
+        kind: "merge",
+        groupName: "Flat",
+        keptName: "Ben",
+        mergedName: "Benji",
+      },
+      createdAt: new Date("2026-12-15T09:00:00Z"),
+      readAt: null,
+    };
+  }
+
+  it("asks the account holder whether the other place is them too", () => {
+    const rendered = renderNotification(
+      merge("merge.requested", "Ada"),
+      translate,
+      "en",
+    );
+    expect(rendered.title).toBe("Flat");
+    expect(rendered.body).toBe("Ada asks if Benji is also you in Flat");
+    expect(rendered.url).toBe("/notifications");
+    expect(rendered.amount).toBeNull();
+  });
+
+  it("asks an owner to confirm, in French too", () => {
+    expect(
+      renderNotification(
+        merge("merge.confirm_requested", "Ben"),
+        translate,
+        "en",
+      ).body,
+    ).toBe("Ben asks to merge Benji into their place");
+    expect(
+      renderNotification(
+        merge("merge.confirm_requested", "Ben"),
+        translateIn(fr),
+        "fr",
+      ).body,
+    ).toBe(
+      fr.notifications.mergeConfirmRequested
+        .replace("{actor}", "Ben")
+        .replace("{from}", "Benji"),
+    );
+  });
+});

@@ -233,7 +233,8 @@ of its own, so the approved A–E boards stay as they were). 14 frames, F1–F7,
 drawn 2026-12-14 with the owner's answers below.
 
 Added 2026-12-14, at the owner's request, once steps 1–4 had shipped. Item:
-`todo/now/merge-two-places.md`. Everything in §3 still holds; this section
+`todo/now/merge-two-places-screens.md` (the server side shipped in #562; the
+screens are the second half). Everything in §3 still holds; this section
 adds what a merge needs on top, because it is the one action in this plan that
 changes money, not only who a place belongs to.
 
@@ -280,7 +281,8 @@ guest sessions and invitations, and the group's creator seat.
    merge starts keeps the wrong-Ben case (example 5) out: the account holder
    starts it only from a guest place their own device holds the link to (§3
    rule 3), and an owner starts it from the People page, after which the
-   account holder is asked, through the C3 kind of request. Where the account
+   account holder is asked, through a merge request of its own (the ruling of
+   2026-12-15 below). Where the account
    holder is the group's owner, their one press is both.
 5. **The preview comes first.** Both places with their names and a choice
    of which name stays (the account's is chosen to begin with), the kept
@@ -359,8 +361,43 @@ one press finishes it.
   reason "Also has an account: two people" (rule 7).
 - **F3 shows balances before Accept.** §8 answer 7 does not stop it here: both
   people asked are already in the group and can see its balances anyway.
-- **An owner-started merge reaches Ben as a seat request**, the same kind
-  (`invitationAsksSeat`) as D2's.
+- ~~**An owner-started merge reaches Ben as a seat request**, the same kind
+  (`invitationAsksSeat`) as D2's.~~ Overruled on 2026-12-15, below.
 - **The app's words over this page's:** "gets back" and "you are owed" for
   "is owed", "repayment" for "payment"; the phone's menu is the row's panel,
   the desktop's the "…" popover.
+
+### Ruled by the owner, 2026-12-15
+
+**A merge waiting for somebody reaches them as a merge request of its own.**
+An owner-started merge reaches the account holder as the notification kind
+`merge.requested`, drawn in the inbox as its own card with **Accept** and
+**Keep both**. An owner's confirmation of a merge with a conflict is
+`merge.confirm_requested`, its own card with **Merge them** (the board's
+words for Confirm) and **Keep both**. Neither reuses nor loosens the seat
+request: `liveFor` in `src/modules/join/requests.ts` and `requestLinkForSeat`
+in `src/modules/groups/known-people.ts` still refuse a request into a group
+the reader already has a place in, because that is what a seat request is
+for. Both kinds are in the `invitations` category, so there is no switch to
+lose them by, and both are left out of `/api/notifications`, as the seat
+requests once were ([mobile-api.md](../mobile-api.md)).
+
+### Chosen while building the screens
+
+- **Where the preview lives:** `/groups/<id>/merge`. Opened bare, it is the
+  device's own guest place in that group (F1 from B2); the guest place is read
+  from the device's cookie on the server, never named by the browser. Opened
+  with `?place=&with=`, it is an owner's merge from People.
+- **"Merge with…" is on a place that has an account**, since that is the place
+  a merge keeps; it lists the group's other places with the account places
+  held shut and nothing picked, and opens the preview. It is not offered in an
+  archived group, nor to anybody who may not remove people.
+- **Keep both says so, with Undo.** The card leaves the screen, so its toast
+  carries the Undo (AGENTS.md); Undo puts the same request back.
+- **Pushed at once.** Unlike a seat request, asking has no Undo on the asker's
+  screen, so the push is handed to the queue when the request is written. A
+  request put back with Keep both's Undo is left to the sweep.
+- **An owner-started merge into the owner's own place** finishes on the press
+  and takes the owner's choice of name, rule 4's "both" case.
+- **The preview names no address.** The board shows Ben's email under his
+  place; the screens leave it out, as nothing about a merge needs it.

@@ -18,7 +18,7 @@ import {
   startMergeFromDeviceAction,
   undoDeclineMergeAction,
   undoMergeAction,
-} from "@/modules/groups/merge-actions";
+} from "@/modules/merge/actions";
 
 /**
  * What one press does, and where it was pressed: F2's page or an F3 card.

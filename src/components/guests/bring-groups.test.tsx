@@ -191,6 +191,26 @@ describe("the checklist", () => {
     expect(bringGroupsIntoAccountAction).toHaveBeenCalledWith([FLAT.groupId]);
   });
 
+  it("offers This is also me on that row, which opens the preview and merges nothing (F1)", () => {
+    renderChecklist([FLAT, { ...BIRTHDAY, alreadyAs: "Ben Martin" }]);
+
+    const also = screen.getByRole("link", { name: "This is also me" });
+    // The preview reads the guest place from the cookie on the server, so
+    // the address names the group and nothing else.
+    expect(also).toHaveAttribute("href", `/groups/${BIRTHDAY.groupId}/merge`);
+    expect(
+      screen.getAllByRole("link", { name: "This is also me" }),
+    ).toHaveLength(1);
+    expect(bringGroupsIntoAccountAction).not.toHaveBeenCalled();
+  });
+
+  it("offers it on no row the account could bring in", () => {
+    renderChecklist([FLAT, SKI]);
+    expect(
+      screen.queryByRole("link", { name: "This is also me" }),
+    ).not.toBeInTheDocument();
+  });
+
   it("offers places found by the account's address apart, unticked, until the reader ticks them", async () => {
     const user = userEvent.setup();
     bringGroupsIntoAccountAction.mockResolvedValue({ ok: true, data: [] });

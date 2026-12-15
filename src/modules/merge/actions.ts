@@ -22,7 +22,7 @@ import {
   undoDeclineMerge,
   undoMerge,
   type MergeOutcome,
-} from "./merge";
+} from "@/modules/groups/merge";
 
 /**
  * The screens' way into `merge.ts`, §10 of

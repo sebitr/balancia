@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { Loader2, RotateCcw } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { undoMergeAction } from "@/modules/groups/merge-actions";
+import { undoMergeAction } from "@/modules/merge/actions";
 
 /**
  * Undo on a merge's activity line (F5, F6 of board F): the same Undo F4's
