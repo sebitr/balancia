@@ -15,6 +15,9 @@ import { MetaLine, Section } from "@/components/entries/detail-blocks";
  * The direction lives in `stake` and in the split's own words, each in its
  * money tone, never in the accent.
  *
+ * It draws its own card surface: the viewer behind it is dark in both themes,
+ * and the screen's text colours assume a light or a dark page, not a plum one.
+ *
  * Presentational and free of hooks, so a Server Component renders it with the
  * server-only blocks inside it and passes it across as a finished node.
  */
@@ -42,7 +45,7 @@ export function ExpenseGlance({
   split: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 text-card-foreground lg:gap-4">
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold break-words">{title}</h2>
         {facts.length > 0 && (
@@ -61,7 +64,12 @@ export function ExpenseGlance({
         {stake}
       </div>
 
-      <Section label={splitLabel}>{split}</Section>
+      {/* The people and their shares are for the side panel. On a phone the
+          summary sits over the receipt, and a list of everybody would cover
+          the figures the reader opened the photo to check. */}
+      <div className="hidden lg:block">
+        <Section label={splitLabel}>{split}</Section>
+      </div>
     </div>
   );
 }
