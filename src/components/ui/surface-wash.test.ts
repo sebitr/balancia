@@ -51,6 +51,10 @@ const EXEMPT: { file: string; why: string }[] = [
     why: "as dialog.tsx",
   },
   {
+    file: "src/components/attachments/image-viewer.tsx",
+    why: "the image viewer is plum in both themes, because photos read best on dark: its washes are white over that plum",
+  },
+  {
     file: "src/components/layout/group-switcher.tsx",
     why: "a backdrop behind the switcher — a scrim, not a surface",
   },

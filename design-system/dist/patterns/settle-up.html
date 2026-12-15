@@ -717,7 +717,7 @@ code {
 .textarea:focus-visible,
 .select:focus-visible {
   border-color: var(--ring);
-  box-shadow: 0 0 0 3px color-mix(in oklch, var(--ring) 50%, transparent);
+  box-shadow: 0 0 0 3px var(--ring);
 }
 .input[disabled],
 .textarea[disabled],
@@ -1596,6 +1596,16 @@ a.tx-row:hover {
   font-weight: 600;
   flex-shrink: 0;
 }
+/* A face's own hue (src/components/ui/avatar-hue.ts): five muted hues, none
+   within 25 degrees of the money colours. Set `--avatar-hue` inline. */
+.avatar[data-avatar-hue] {
+  background: oklch(0.92 0.035 var(--avatar-hue));
+  color: oklch(0.34 0.09 var(--avatar-hue));
+}
+.dark .avatar[data-avatar-hue] {
+  background: oklch(0.36 0.06 var(--avatar-hue));
+  color: oklch(0.93 0.03 var(--avatar-hue));
+}
 .avatar--lg {
   width: 2.25rem;
   height: 2.25rem;
@@ -2305,6 +2315,249 @@ a[aria-current="page"] .nav-icon--primary {
   background: color-mix(in oklch, var(--foreground) 9%, transparent);
 }
 
+/* ── image viewer — src/components/attachments/image-viewer.tsx ──
+   Plum in both themes: a photo of a white till slip has no edge on cream.
+   The controls are white on that plum, with a white focus ring, because the
+   accent's ring is tuned for the app's own surfaces and plum on plum is none. */
+.viewer {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: #1c0d22;
+  color: #fff;
+}
+.viewer--phone {
+  max-width: 24rem;
+  aspect-ratio: 390 / 760;
+}
+.viewer--desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  max-width: 64rem;
+  min-height: 30rem;
+}
+.viewer-stage {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
+}
+.viewer--phone .viewer-stage {
+  position: absolute;
+  inset: 0;
+}
+.viewer-receipt {
+  width: 62%;
+  aspect-ratio: 3 / 4;
+  border-radius: 4px;
+  background: #fbf8f1;
+  color: #2a2230;
+  padding: 1rem 0.9rem;
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 0.6875rem;
+  line-height: 1.7;
+  box-shadow: 0 12px 40px rgb(0 0 0 / 0.35);
+}
+.viewer-receipt--zoomed {
+  flex-shrink: 0;
+  width: 160%;
+  height: 130%;
+  aspect-ratio: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  font-size: 1.25rem;
+}
+.viewer-bar {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  padding-bottom: 1.5rem;
+  background: linear-gradient(#1c0d22, transparent);
+}
+.viewer-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.viewer-title small {
+  display: block;
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: rgb(255 255 255 / 0.7);
+}
+.viewer-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+.viewer-btn:hover {
+  background: rgb(255 255 255 / 0.1);
+}
+.viewer-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px #fff;
+}
+.viewer-btn:disabled {
+  opacity: 0.4;
+}
+.viewer-btn--text {
+  padding: 0 0.75rem;
+}
+.viewer-btn--side {
+  position: absolute;
+  top: 50%;
+  translate: 0 -50%;
+  background: rgb(255 255 255 / 0.1);
+}
+.viewer-btn svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.viewer-foot {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 2rem 1rem 1rem;
+  background: linear-gradient(transparent, rgb(28 13 34 / 0.9) 30%, #1c0d22);
+}
+.viewer-thumbs {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0.25rem;
+  list-style: none;
+}
+.viewer-thumb {
+  width: 3rem;
+  height: 3rem;
+  border-radius: var(--radius-lg);
+  background: #fbf8f1;
+  opacity: 0.6;
+}
+.viewer-thumb[aria-current] {
+  opacity: 1;
+  box-shadow:
+    0 0 0 2px #fff,
+    0 0 0 4px var(--primary);
+}
+.viewer-panel {
+  padding: 1.25rem;
+  border-left: 1px solid rgb(255 255 255 / 0.1);
+  background: #25122d;
+}
+.viewer-pill {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+.viewer-pill-row {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem;
+  border-radius: 999px;
+  background: rgb(28 13 34 / 0.9);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.15);
+}
+.viewer-hint {
+  font-size: 0.75rem;
+  color: rgb(255 255 255 / 0.6);
+}
+.viewer-hint kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.25rem;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.25);
+  color: rgb(255 255 255 / 0.8);
+  font-family: "Geist Mono", ui-monospace, monospace;
+  font-size: 0.6875rem;
+}
+.viewer-zoom-badge {
+  position: absolute;
+  top: 1rem;
+  left: 50%;
+  translate: -50% 0;
+  padding: 0.25rem 0.75rem;
+  border-radius: 999px;
+  background: rgb(28 13 34 / 0.8);
+  color: rgb(255 255 255 / 0.8);
+  font-size: 0.75rem;
+  white-space: nowrap;
+}
+.viewer-skeleton {
+  width: 62%;
+  aspect-ratio: 3 / 4;
+  border-radius: var(--radius-xl);
+  background: rgb(255 255 255 / 0.1);
+  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+}
+.viewer-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: 16rem;
+  text-align: center;
+}
+.viewer-fallback p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: rgb(255 255 255 / 0.7);
+}
+.viewer-fallback strong {
+  font-size: 1rem;
+  font-weight: 500;
+}
+.viewer-fallback a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 999px;
+  background: #fff;
+  color: #1c0d22;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
 /* ── swatches ── */
 .swatches {
   display: grid;
@@ -2392,7 +2645,9 @@ a[aria-current="page"] .nav-icon--primary {
               class="list-main"
               style="display: flex; align-items: center; gap: 0.5rem"
             >
-              <span class="avatar">J</span>
+              <span class="avatar" data-avatar-hue style="--avatar-hue: 250"
+                >J</span
+              >
               <span>
                 <span class="list-title">Jonas pays you back</span>
                 <span class="list-sub">Reminded 2 days ago</span>
@@ -2408,6 +2663,27 @@ a[aria-current="page"] .nav-icon--primary {
                 I was paid back
               </button>
               <button class="btn btn--outline">Remind</button>
+            </span>
+          </div>
+        </li>
+        <li>
+          <div class="list-row" style="flex-wrap: wrap">
+            <span
+              class="list-main"
+              style="display: flex; align-items: center; gap: 0.5rem"
+            >
+              <span class="avatar" data-avatar-hue style="--avatar-hue: 200"
+                >K</span
+              >
+              <span class="list-title">Katherine pays you back</span>
+            </span>
+            <span style="display: flex; gap: 0.5rem; width: 100%">
+              <button class="btn btn--default" style="flex: 1">
+                I was paid back
+              </button>
+              <button class="btn btn--outline" disabled>
+                &#10003; Reminded &middot; 3 hours ago
+              </button>
             </span>
           </div>
         </li>
