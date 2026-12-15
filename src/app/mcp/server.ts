@@ -10,6 +10,7 @@ import { viewsExtension } from "./apps/register";
 import { registerBalanceWithTool } from "./balance-with-tool";
 import { registerPrompts } from "./prompts";
 import { registerReadTools } from "./read-tools";
+import { registerReceiptTools } from "./receipt-tools";
 import { registerRecurringTool } from "./recurring-tool";
 import { registerSearchTool } from "./search-tool";
 import { registerSettleUpTool } from "./settle-up-tool";
@@ -122,6 +123,7 @@ export function createBalanciaServer(context: McpRequestContext): McpServer {
   registerRecurringTool(server, principal);
   if (principal.scope === "write") {
     registerWriteTools(server, principal);
+    registerReceiptTools(server, principal);
     registerSettleUpTool(server, principal);
   }
   registerPrompts(server, principal);

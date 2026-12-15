@@ -64,21 +64,23 @@ sign-in flow wherever the client has one.
 
 ## What an assistant can do
 
-| Tool                           | Does                                                                                                                                  |
-| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `balancia_list_groups`         | Your groups, and where you stand in each: owe, owed or settled, per currency, and whom you would settle with                          |
-| `balancia_get_group`           | One group: members, every member's balance, the repayments that would settle it, and what it spent this month, last month and overall |
-| `balancia_list_transactions`   | Search and page a group's expenses, income and repayments by text, kind, category, date, amount, payer or person                      |
-| `balancia_search_transactions` | The same search across every group you can see at once, newest first, each row naming its group                                       |
-| `balancia_get_expense`         | One expense in full: who paid, who shares it and how much each owes, and its receipts' file names, types and sizes                    |
-| `balancia_balance_with`        | Where you stand with one person in every group you share with them, group by group and currency by currency                           |
-| `balancia_list_recurring`      | A group's recurring expenses and income: amount, schedule, next date, and whether each is paused                                      |
-| `balancia_add_expense`         | Records an expense. Equal split by default; exact amounts, percentages or shares on request; several payers; foreign currencies       |
-| `balancia_update_expense`      | Changes an expense. Only the fields you name change                                                                                   |
-| `balancia_record_repayment`    | Records that one member paid another to settle a debt                                                                                 |
-| `balancia_delete_entry`        | Deletes an expense or a repayment                                                                                                     |
-| `balancia_restore_entry`       | Puts a deleted one back, exactly as it was                                                                                            |
-| `balancia_settle_up`           | Records, in one go, the repayments that settle a group in one currency: yours by default, everybody's on request                      |
+| Tool                           | Does                                                                                                                                              |
+| ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `balancia_list_groups`         | Your groups, and where you stand in each: owe, owed or settled, per currency, and whom you would settle with                                      |
+| `balancia_get_group`           | One group: members, every member's balance, the repayments that would settle it, and what it spent this month, last month and overall             |
+| `balancia_list_transactions`   | Search and page a group's expenses, income and repayments by text, kind, category, date, amount, payer or person                                  |
+| `balancia_search_transactions` | The same search across every group you can see at once, newest first, each row naming its group                                                   |
+| `balancia_get_expense`         | One expense in full: who paid, who shares it and how much each owes, and its receipts' ids, file names, types and sizes                           |
+| `balancia_balance_with`        | Where you stand with one person in every group you share with them, group by group and currency by currency                                       |
+| `balancia_list_recurring`      | A group's recurring expenses and income: amount, schedule, next date, and whether each is paused                                                  |
+| `balancia_add_expense`         | Records an expense. Equal split by default; exact amounts, percentages or shares on request; several payers; foreign currencies                   |
+| `balancia_update_expense`      | Changes an expense. Only the fields you name change                                                                                               |
+| `balancia_record_repayment`    | Records that one member paid another to settle a debt                                                                                             |
+| `balancia_delete_entry`        | Deletes an expense or a repayment                                                                                                                 |
+| `balancia_restore_entry`       | Puts a deleted one back, exactly as it was                                                                                                        |
+| `balancia_attach_receipt`      | Attaches a receipt or invoice (JPEG, PNG, WebP, GIF, HEIC or PDF) to an expense: inline when small, otherwise through a single-use upload address |
+| `balancia_remove_receipt`      | Takes one receipt off an expense. The file is deleted and cannot be put back                                                                      |
+| `balancia_settle_up`           | Records, in one go, the repayments that settle a group in one currency: yours by default, everybody's on request                                  |
 
 The first seven only look. The rest need read-and-write access, and a
 connection allowed to read only is never shown them. People are named, not
@@ -613,6 +615,28 @@ What the sign-in guarantees, and where each is enforced:
   and refusing would stop most assistants writing at all. It is to be revisited
   once one is seen sending it (`todo/next/mcp-confirmation-fallback.md`), and
   it is one function: `confirmationRoute`.
+- **Receipts travel two ways, because a model has to write out every byte it
+  sends.** `balancia_attach_receipt` takes the file inline, base64 in
+  `content`, up to 150 KB — a photo the assistant has shrunk, a one-page slip —
+  and attaches it at once. For anything larger it leaves `content` out, the
+  person is asked, and it hands back a single-use address,
+  `POST /mcp/upload/<token>`, that the assistant sends the file to as multipart
+  form data (`curl -F file=@…`) from wherever it keeps it. That needs an
+  assistant that can reach this server from a shell (Claude Code and the
+  desktop apps can; a chat that only calls tools cannot, and uses the inline
+  form). The address is a capability, held to what one should be: signed under
+  a key derived from `AUTH_SECRET`; for one expense and one file name, which are
+  what the person was shown; bound to the credential that asked, looked up again
+  when it is used, so a revoked or narrowed connection opens nothing; good for
+  ten minutes; and claimed once in `rate_limits` as the upload starts, so a copy
+  in a log is no use afterwards (a failed upload burns it too, and the assistant
+  asks again). It carries no bearer, and every way it can fail answers the same
+  `404`. Either way the file goes through `uploadAttachment`, so what it is is
+  decided from its bytes — a PDF is a PDF whatever it is called — and the size,
+  the group's room and the ten-per-expense limit are the web app's. The bytes
+  are never sent back to an assistant: `balancia_get_expense` lists receipts by
+  id, name, type and size only. `balancia_remove_receipt` is not undoable, and
+  says so in the question.
 - **Restoring is not asked about.** `balancia_restore_entry` only puts back what
   was there, tells the other members like any change, and is the way out of a
   mistake; asking before it would slow down exactly the person who has just

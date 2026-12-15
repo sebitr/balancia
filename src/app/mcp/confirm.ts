@@ -227,12 +227,13 @@ export async function openConfirmation(
  * The insert decides: two calls racing with one state cannot both claim it.
  */
 export async function claimOnce(
-  payload: ConfirmationPayload,
+  payload: Pick<ConfirmationPayload, "n" | "x">,
+  kind = "mcpConfirmation",
 ): Promise<boolean> {
   const claimed = await getDb()
     .insert(rateLimits)
     .values({
-      bucket: `mcpConfirmation:${payload.n}`,
+      bucket: `${kind}:${payload.n}`,
       windowStart: new Date(payload.x * 1000),
       count: 1,
       updatedAt: new Date(),

@@ -150,8 +150,10 @@ const READ_TOOLS = [
 ];
 const WRITE_TOOLS = [
   "balancia_add_expense",
+  "balancia_attach_receipt",
   "balancia_delete_entry",
   "balancia_record_repayment",
+  "balancia_remove_receipt",
   "balancia_restore_entry",
   "balancia_settle_up",
   "balancia_update_expense",
@@ -221,6 +223,13 @@ describe("the tools themselves", async () => {
     expect(
       byName.get("balancia_delete_entry")!.annotations!.destructiveHint,
     ).toBe(true);
+    // The file is deleted, and there is no putting it back.
+    expect(
+      byName.get("balancia_remove_receipt")!.annotations!.destructiveHint,
+    ).toBe(true);
+    expect(
+      byName.get("balancia_attach_receipt")!.annotations!.destructiveHint,
+    ).toBe(false);
     expect(
       byName.get("balancia_add_expense")!.annotations!.destructiveHint,
     ).toBe(false);
