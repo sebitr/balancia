@@ -679,6 +679,8 @@
     "settlementTitle": "{from} a remboursé {to}",
     "settlementTitleYouPaid": "Tu as remboursé {to}",
     "settlementTitlePaidYou": "{from} t’a remboursé",
+    "settlementTitleOwnPlaces": "{name}, entre ses propres places",
+    "settlementTitleYourOwnPlaces": "Entre tes propres places",
     "repayment": "Remboursement",
     "spreadLabel": "Dépenses par catégorie",
     "uncategorised": "Sans catégorie",
@@ -985,7 +987,9 @@
         "created": "a ajouté quelqu’un au groupe",
         "updated": "a mis à jour les informations de quelqu’un",
         "removed": "a retiré quelqu’un du groupe",
-        "restored": "a rétabli une personne dans le groupe"
+        "restored": "a rétabli une personne dans le groupe",
+        "merged": "a fusionné deux places en une",
+        "merge_undone": "a annulé la fusion de deux places"
       },
       "guest_link": {
         "created": "a envoyé un lien personnel à quelqu’un",
@@ -1008,7 +1012,8 @@
         "created": "a créé le groupe",
         "updated": "a mis à jour le groupe",
         "archived": "a archivé le groupe",
-        "unarchived": "a sorti le groupe des archives"
+        "unarchived": "a sorti le groupe des archives",
+        "copied": "a fait une copie du groupe"
       },
       "reminder": {
         "sent": "a envoyé une relance"
@@ -1026,7 +1031,9 @@
         "created": "a ajouté {name} au groupe",
         "updated": "a mis à jour les informations concernant {name}",
         "removed": "a retiré {name} du groupe",
-        "restored": "a rétabli {name} dans le groupe"
+        "restored": "a rétabli {name} dans le groupe",
+        "merged": "a fusionné {name} avec sa place",
+        "merge_undone": "a redonné à {name} sa propre place"
       },
       "guest_link": {
         "created": "a envoyé un lien personnel à {name}",
@@ -1057,6 +1064,8 @@
     "repaymentWas": "{line} (avant : {before})",
     "participantRenamed": "a renommé {before} en {name}",
     "groupCreated": "a créé le groupe « {name} »",
+    "groupRestored": "a créé ce groupe à partir de « {name} » tel qu’il était le {date}",
+    "groupCopied": "a fait une copie de ce groupe tel qu’il était le {date}",
     "groupChanged": {
       "renamed": "a renommé le groupe « {before} » en « {name} »",
       "timezone": "a réglé le fuseau horaire du groupe sur {timezone}",
@@ -1081,7 +1090,8 @@
       "category": "la catégorie",
       "payers": "qui a payé",
       "split": "la répartition",
-      "notes": "les notes"
+      "notes": "les notes",
+      "receipts": "les reçus"
     },
     "importCompleted": "{imported, plural, =0 {n’a rien importé depuis « {file} »} one {a importé # transaction depuis « {file} »} other {a importé # transactions depuis « {file} »}}{failed, plural, =0 {} one {, # n’a pas pu être importée} other {, # n’ont pas pu être importées}}",
     "repaymentEdited": {
@@ -1166,7 +1176,8 @@
           "created": "as créé le groupe",
           "updated": "as mis à jour le groupe",
           "archived": "as archivé le groupe",
-          "unarchived": "as sorti le groupe des archives"
+          "unarchived": "as sorti le groupe des archives",
+          "copied": "a fait une copie du groupe"
         },
         "reminder": {
           "sent": "as envoyé une relance"
@@ -1216,6 +1227,8 @@
       },
       "participantRenamed": "as renommé {before} en {name}",
       "groupCreated": "as créé le groupe « {name} »",
+      "groupRestored": "as créé ce groupe à partir de « {name} » tel qu’il était le {date}",
+      "groupCopied": "a fait une copie de ce groupe tel qu’il était le {date}",
       "groupChanged": {
         "renamed": "as renommé le groupe « {before} » en « {name} »",
         "timezone": "as réglé le fuseau horaire du groupe sur {timezone}",
@@ -1242,7 +1255,11 @@
       },
       "tookPlaceWithAccount": "as pris ta place avec ton compte"
     },
-    "tookPlaceWithAccount": "a pris sa place avec son compte"
+    "tookPlaceWithAccount": "a pris sa place avec son compte",
+    "mergeConfirmed": {
+      "byOwner": "a fusionné {from} avec sa place, confirmé par {owner}",
+      "byYou": "a fusionné {from} avec sa place, confirmé par toi"
+    }
   },
   "recurring": {
     "saved": {
@@ -2614,11 +2631,14 @@
     "restored": "Groupe restauré",
     "deleteTitle": "Supprimer ce groupe",
     "deleteBody": "Supprime toutes les dépenses, tous les remboursements et tous les reçus. Action irréversible.",
+    "deleteBodyRecoverable": "Supprime toutes les dépenses, tous les remboursements et tous les reçus, pour tout le monde. Tu peux le restaurer comme nouveau groupe pendant 30 jours.",
     "delete": "Supprimer",
     "confirmTitle": "Supprimer « {name} » ?",
     "confirmBody": "Le groupe disparaît pour tout le monde, avec toutes ses dépenses, tous ses remboursements, ses reçus et ses invitations. Cette action est irréversible. Exporte-le d’abord si tu veux en garder une copie.",
+    "confirmBodyRecoverable": "Le groupe disparaît pour tout le monde, avec toutes ses dépenses, tous ses remboursements, ses reçus et ses invitations. Pendant 30 jours, toi seul peux le restaurer comme nouveau groupe, sans ses reçus, depuis Paramètres → Données et imports → Groupes supprimés. Ensuite, il disparaît définitivement.",
     "typeToConfirm": "Saisis <name></name> pour confirmer",
     "deletePermanently": "Supprimer définitivement",
+    "deleteRecoverable": "Supprimer le groupe",
     "deleteFailed": "Le groupe n’a pas pu être supprimé.",
     "failed": "Cela n’a pas fonctionné."
   },
@@ -2748,8 +2768,11 @@
     "title": "Autoriser {client} à utiliser ton compte ?",
     "lead": "Elle demande à travailler avec tes groupes et tes transactions sur ce Balancia, pour qu’un assistant IA qui l’utilise puisse répondre à tes questions et, si tu l’autorises, enregistrer des choses à ta place.",
     "unverified": "Elle s’est présentée sous ce nom. Balancia n’a pas vérifié qui elle est vraiment : ne continue que si tu viens d’en faire la demande.",
+    "verified": "Balancia a vérifié que cette application est publiée sur {host}. Le nom ci-dessus reste ce qu’elle dit d’elle-même.",
+    "verifiedLocal": "Sa description est publiée sur {host}, mais la réponse ira à une appli de cet ordinateur, et n’importe quelle appli de cet ordinateur aurait pu utiliser cette description. Ne continue que si tu viens d’en faire la demande.",
     "impersonationTitle": "Ce n’est pas l’adresse de {vendor}",
     "impersonation": "Elle se présente comme {vendor}, mais elle enverra ta réponse à {host}, qui n’appartient pas à {vendor}. Si tu n’as pas lancé cette connexion depuis {vendor} lui-même, choisis Annuler.",
+    "impersonationDocument": "Elle se présente comme {vendor}, mais elle est publiée sur {host}, qui n’appartient pas à {vendor}. Si tu n’as pas lancé cette connexion depuis {vendor} lui-même, choisis Annuler.",
     "returnTo": "Une fois ton choix fait, retour vers {where}.",
     "whereWeb": "{host}",
     "whereLocal": "{host} (une appli qui tourne sur cet ordinateur)",
@@ -2779,6 +2802,7 @@
     "errorTitle": "Cette connexion ne peut pas aboutir",
     "errorUnknownClient": "Balancia ne reconnaît pas l’application qui t’a envoyé ici. Retourne vers elle et relance la connexion.",
     "errorBadRedirect": "L’application a demandé à te renvoyer vers une adresse qu’elle n’avait pas enregistrée, alors Balancia s’est arrêté. Rien n’a été partagé.",
+    "errorClientMetadata": "Balancia n’a pas pu lire la description que l’application a publiée à son adresse, ou n’a pas pu l’accepter, et s’est donc arrêtée. Rien n’a été partagé. Retourne vers l’application et réessaie dans quelques minutes.",
     "errorTooMany": "Tu as déjà autant d’applications connectées qu’un compte peut en avoir. Déconnecte-en une dans Paramètres → Assistants IA, puis réessaie.",
     "errorNotYourGroup": "Ce groupe ne fait pas partie des tiens. Reviens en arrière et choisis à nouveau.",
     "errorExpired": "Cette page a expiré. Retourne vers l’application et recommence.",
@@ -2949,7 +2973,12 @@
     "linkPending": "En attente d’une réponse. Rien n’est lié sans l’accord du compte sollicité, et {name} garde son lien d’ici là.",
     "linkWithdraw": "Retirer la demande",
     "linkWithdrawn": "Demande retirée",
-    "linkFailed": "Cette demande n’a pas pu être envoyée."
+    "linkFailed": "Cette demande n’a pas pu être envoyée.",
+    "mergeWith": "Fusionner avec…",
+    "mergeWithHelp": "Si une autre place dans le groupe {group} est aussi {name}, réunis-la avec la sienne. {name} doit d’abord accepter : rien ne bouge avant.",
+    "mergeAlsoAccount": "A aussi un compte : deux personnes",
+    "showWhatMoves": "Voir ce qui bouge",
+    "mergeYou": "toi"
   },
   "memberStats": {
     "badgeYou": "Toi",
@@ -3229,6 +3258,8 @@
     },
     "fileKilobytes": "{kind} · {size} Ko",
     "fileMegabytes": "{kind} · {size} Mo",
+    "viewFile": "Voir {name}",
+    "downloadFile": "Télécharger {name}",
     "edit": "Modifier",
     "delete": {
       "trigger": "Supprimer",
@@ -3241,6 +3272,15 @@
       "restored": "Transaction rétablie",
       "failed": "La suppression a échoué.",
       "restoreFailed": "Impossible de la rétablir."
+    },
+    "removeFile": {
+      "trigger": "Retirer {name}",
+      "title": "Retirer ce fichier ?",
+      "body": "« {name} » sera retiré de cette transaction et supprimé du serveur. Cette action est irréversible.",
+      "keep": "Le conserver",
+      "confirm": "Retirer",
+      "removed": "Fichier retiré",
+      "failed": "Impossible de le retirer."
     },
     "gone": {
       "title": "Cette transaction n’est plus là",
@@ -3432,7 +3472,17 @@
     "personNotKnown": "Tu ne peux choisir que quelqu’un avec qui tu es dans un groupe en ce moment.",
     "personAlreadyInGroup": "Cette personne est déjà dans ce groupe, ou a déjà été sollicitée.",
     "requestGone": "Cette demande n’attend plus de réponse.",
-    "seatAlreadyAsked": "Quelqu’un a déjà été sollicité pour prendre cette place."
+    "seatAlreadyAsked": "Quelqu’un a déjà été sollicité pour prendre cette place.",
+    "mergeSamePlace": "Choisis deux places différentes à fusionner.",
+    "mergeTwoAccounts": "Les deux places ont chacune un compte : ce sont deux personnes. Seule une place sans compte peut être fusionnée avec une place qui en a un.",
+    "mergeNeedsAccount": "Une fusion garde la place qui a un compte, et aucune de ces deux places n’en a.",
+    "mergeNotOnDevice": "Tu ne peux fusionner une place avec la tienne que sur un appareil qui détient son lien.",
+    "mergeGone": "Cette fusion n’attend plus de réponse. Recharge la page pour voir où elle en est.",
+    "mergeMovesOthers": "Cette fusion aurait changé le solde de quelqu’un d’autre, donc rien n’a été fusionné.",
+    "mergeUndoExpired": "Cette fusion date de plus de 30 jours et ne peut plus être annulée.",
+    "mergeUndoEdited": "{expense} a été modifiée le {date, date, long} : la fusion ne peut plus être annulée telle quelle",
+    "mergeUndoRepaymentEdited": "Un remboursement a été modifié le {date, date, long} : la fusion ne peut plus être annulée telle quelle",
+    "mergeUndoNotYours": "Seules les personnes qui ont accepté cette fusion peuvent l’annuler."
   },
   "serverValidation": {
     "checkForm": "Vérifie le formulaire.",
@@ -3461,7 +3511,10 @@
     "reminderTitle": "{amount} à régler pour {group}",
     "invitationReceived": "{actor} t’ajoute à {group}",
     "invitationDeclined": "{name} indique que l’invitation à {group} ne lui était pas destinée",
-    "invitationAsksSeat": "{actor} te demande si tu es {name} dans {group}"
+    "invitationAsksSeat": "{actor} te demande si tu es {name} dans {group}",
+    "invitationCopy": "{actor} a fait une copie du groupe {group} tel qu’il était le {date}. Reprendre ta place, {name} ?",
+    "mergeRequested": "{actor} demande si {from}, c’est aussi toi dans {group}",
+    "mergeConfirmRequested": "{actor} demande à fusionner {from} avec sa place"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -3528,7 +3581,8 @@
     "declined": "{actor} saura que ce n’est pas toi",
     "declinedBody": "Rien dans {group} n’a été lié à ton compte.",
     "requestFailed": "Impossible de répondre à cette demande. Elle a peut-être été retirée.",
-    "requestAsksSeat": "{actor} te demande si tu es {name} dans {group}"
+    "requestAsksSeat": "{actor} te demande si tu es {name} dans {group}",
+    "requestCopy": "{actor} a fait une copie du groupe {group} tel qu’il était le {date}. Reprendre ta place, {name} ?"
   },
   "notificationSettings": {
     "categoriesTitle": "Préviens-moi de",
@@ -3670,6 +3724,35 @@
       "breakdown": "{items} d’articles + {shared} partagés",
       "unassigned": "{count, plural, one {# article n’est attribué} other {# articles ne sont attribués}} à personne ; le coût est partagé."
     }
+  },
+  "attachmentViewer": {
+    "counter": "{current} sur {total}",
+    "description": "{total, plural, one {Zoome avec + et −, ajuste à l’écran avec 0, ferme avec Échap.} other {Passe d’une des # images à l’autre avec ← et →. Zoome avec + et −, ajuste à l’écran avec 0, ferme avec Échap.}}",
+    "details": "Détails",
+    "download": "Télécharger",
+    "escapeKey": "Échap",
+    "fit": "Ajuster",
+    "fitLabel": "Ajuster à l’écran",
+    "keysBrowse": "parcourir",
+    "keysClose": "fermer",
+    "loading": "Chargement de l’image",
+    "loadingPdf": "Chargement du PDF",
+    "next": "Image suivante",
+    "nextPage": "Page suivante",
+    "openOriginal": "Ouvrir l’original",
+    "page": "Page {current} sur {total}",
+    "pageAlt": "{name}, page {current} sur {total}",
+    "previous": "Image précédente",
+    "previousPage": "Page précédente",
+    "show": "Afficher {name}",
+    "thumbnails": "Images",
+    "unavailable": "Impossible d’afficher cette image ici.",
+    "unavailableHint": "Télécharge-la pour l’ouvrir sur ton appareil.",
+    "unavailablePdf": "Ce PDF ne peut pas être affiché ici.",
+    "zoom": "Zoom",
+    "zoomIn": "Zoomer",
+    "zoomOut": "Dézoomer",
+    "zoomedHint": "{scale, number, percent} · touche pour afficher les commandes"
   },
   "remind": {
     "action": "Relancer",
@@ -4538,6 +4621,8 @@
       "scheduleTitle": "Fréquence",
       "keepLabel": "Sauvegardes à garder",
       "keepHelp": "Les plus anciennes sont supprimées de ton cloud. Les reçus ne sont jamais supprimés.",
+      "keepTiered": "Par jour, mois et année",
+      "keepTieredHelp": "Une sauvegarde par jour pendant un mois, une par mois pendant un an et une par an pour de bon, et dans tous les cas les {count} dernières. Les sauvegardes annuelles restent jusqu’à ce que tu les supprimes. Les reçus ne sont jamais supprimés.",
       "receiptsTitle": "Sauvegarder aussi les reçus",
       "receiptsOff": "Désactivé par défaut.",
       "receiptsBig": "Les reçus sont plus volumineux que tes données. Ils peuvent consommer ton espace de stockage cloud et ta bande passante.",
@@ -4566,6 +4651,7 @@
       "receiptsDone": "Tous envoyés",
       "nextBlocked": "En attente de ta reconnexion",
       "scheduleValue": "{schedule} · garde les {count} dernières",
+      "scheduleValueTiered": "{schedule} · par jour, mois et année",
       "groups": "{count, plural, one {# groupe} other {# groupes}}",
       "auto": "Sauvegardes automatiques",
       "autoDaily": "Se lancent toutes seules chaque jour.",
@@ -4659,12 +4745,41 @@
       "people": "{count, plural, one {# personne} other {# personnes}}",
       "entries": "{count, plural, one {# transaction} other {# transactions}}",
       "downloadJson": "Télécharger en JSON",
+      "restoreAsNew": "Restaurer en nouveau groupe",
       "showMore": "{count, plural, one {Afficher # groupe de plus} other {Afficher # groupes de plus}}",
       "selfTitle": "Ou déchiffre-la toi-même",
       "selfBody": "Ça marche sans Balancia, avec l’outil gratuit age.",
       "selfCommand": "age -d -i recovery-key.txt balancia-backup-3f2a9c1b7d4e-20261009T033012Z.json.gz.age | gunzip > backup.json",
       "receiptsNote": "Les reçus sont des fichiers à part, dans le même dossier. Déchiffre-les un par un de la même façon ; les remettre en place se fait à la main.",
-      "importHint": "Pour récupérer un groupe, crée un groupe, puis utilise l’import dans ses paramètres avec le fichier que tu as téléchargé.",
+      "importHint": "Restaurer crée un nouveau groupe à côté de l’original, qui ne change pas. Pour ajouter les transactions d’un groupe à un groupe que tu as déjà, télécharge-le et utilise l’import dans les paramètres de ce groupe.",
+      "copy": {
+        "title": "Restaurer « {name} »",
+        "body": "Un nouveau groupe est créé à partir de cette sauvegarde, et tu en es propriétaire. Rien n’est écrit dans un groupe existant.",
+        "nameLabel": "Nom du nouveau groupe",
+        "nameDefault": "{name} ({date})",
+        "youLabel": "Qui es-tu ?",
+        "youHelp": "Cette personne est liée à ton compte. Les autres reviennent comme des noms, sans compte, jusqu’à ce que tu les invites.",
+        "backTitle": "Ce qui revient",
+        "backEntries": "{count, plural, one {# transaction} other {# transactions}}, avec leur répartition, leur catégorie et leurs montants convertis tels qu’ils étaient",
+        "backPeople": "{count, plural, one {# personne} other {# personnes}}, et qui avait quitté le groupe",
+        "backReceipts": "{count, plural, one {# reçu} other {# reçus}}",
+        "notTitle": "Ce qui ne revient pas",
+        "recurringPaused": "{count, plural, one {# dépense récurrente revient en pause} other {# dépenses récurrentes reviennent en pause}}, pour que rien ne soit compté deux fois",
+        "recurringSkipped": "{count, plural, one {# dépense récurrente} other {# dépenses récurrentes}} d’une ancienne sauvegarde, qui n’en dit pas assez pour les recréer",
+        "receiptsMissing": "{missing} sur {total, plural, one {# reçu} other {# reçus}} : ils ne sont plus sur ce serveur, ou tu n’es plus dans le groupe d’où ils viennent",
+        "receiptsChecking": "Vérification des reçus encore présents sur ce serveur…",
+        "noLinks": "Les liens d’invitation. Envoie-en de nouveaux depuis Personnes.",
+        "confirm": "Restaurer en nouveau groupe",
+        "cancel": "Ne pas restaurer",
+        "problem": {
+          "invalid": "Quelque chose dans ce groupe ne tombe pas juste, il ne peut donc pas être restauré. Télécharge-le en JSON pour le garder.",
+          "tooNew": "Ce groupe a été enregistré par une version plus récente de Balancia. Mets ce serveur à jour pour le restaurer.",
+          "tooLarge": "Ce groupe est trop volumineux pour être restauré ici.",
+          "invalidName": "Donne au nouveau groupe un nom de 120 caractères au plus.",
+          "unknownPlace": "Choisis qui tu es.",
+          "failed": "Le groupe n’a pas pu être restauré. Réessaie."
+        }
+      },
       "fileTooBig": "Ce fichier est trop volumineux pour être une sauvegarde.",
       "cloudFailed": "La liste n’a pas pu être lue depuis {provider}. Réessaie, ou utilise le fichier.",
       "downloadFailed": "Impossible de télécharger cette sauvegarde depuis {provider}. Réessaie, ou utilise le fichier.",
@@ -4690,6 +4805,14 @@
       "newTitle": "Crée une nouvelle clé de récupération",
       "cardTitle": "Ta nouvelle clé de récupération",
       "newIntro": "Les sauvegardes à venir seront verrouillées avec cette clé. Les anciennes ont toujours besoin de l’ancienne."
+    },
+    "keepCount": {
+      "title": "Ne garder que les {keep} dernières ?",
+      "body": "{count, plural, =0 {Rien dans {provider} n’est encore plus ancien : rien n’est supprimé.} one {La sauvegarde plus ancienne dans {provider} sera supprimée à la prochaine sauvegarde.} other {Les # sauvegardes plus anciennes dans {provider} seront supprimées à la prochaine sauvegarde.}} Les reçus ne sont jamais supprimés.",
+      "bodyUnknown": "Toutes les sauvegardes dans {provider} plus anciennes que les {keep} dernières seront supprimées à la prochaine sauvegarde. Les reçus ne sont jamais supprimés.",
+      "counting": "Décompte des sauvegardes dans {provider}…",
+      "confirm": "Garder les {keep} dernières",
+      "cancel": "Garder par jour, mois et année"
     },
     "admin": {
       "title": "Fournisseurs de sauvegarde cloud",
@@ -4731,7 +4854,8 @@
     "foundTitle": "{count, plural, one {Tu figures dans un autre groupe} other {Tu figures dans # autres groupes}}",
     "foundIntro": "{count, plural, one {Quelqu’un a ajouté <address>{email}</address> à ce groupe, sous un nom sans compte. Coche-le si c’est bien toi. Rien ne bouge tant que tu n’as pas confirmé.} other {Quelqu’un a ajouté <address>{email}</address> à ces groupes, sous un nom sans compte. Coche ceux où c’est bien toi. Rien ne bouge tant que tu n’as pas confirmé.}}",
     "foundLegend": "Ajouté avec ton adresse",
-    "foundUntickedStay": "Un groupe que tu ne coches pas garde ce nom tel quel."
+    "foundUntickedStay": "Un groupe que tu ne coches pas garde ce nom tel quel.",
+    "alsoMe": "C’est aussi moi"
   },
   "knownPeople": {
     "fromYourGroups": "De tes groupes",
@@ -4741,5 +4865,138 @@
     "added": "{name} est dans le groupe — en attente de sa réponse",
     "askedOnCreate": "Sollicité·e dans l’appli une fois le groupe créé",
     "failed": "Cette personne n’a pas pu être ajoutée."
+  },
+  "earlierVersions": {
+    "title": "Versions précédentes",
+    "settingsIntro": "Le groupe tel qu’il était à la fin de chacun des 30 derniers jours, et de chacun des 12 derniers mois, gardé par ce serveur.",
+    "open": "Voir les versions précédentes",
+    "newest": "La plus récente : {date}",
+    "kept": "{count, plural, one {# version gardée} other {# versions gardées}}",
+    "empty": "La première version précédente est gardée cette nuit.",
+    "emptyBody": "Ensuite, le groupe est gardé tel qu’il était à la fin de chaque jour où il change.",
+    "off": "Ce serveur ne garde plus de nouvelles versions. Celles déjà gardées restent jusqu’à ce qu’elles soient trop anciennes.",
+    "offEmpty": "Ce serveur ne garde pas de versions précédentes des groupes.",
+    "notBackup": "Elles sont gardées sur ce serveur, qui peut les lire : ce n’est donc pas une sauvegarde. Pour une copie que personne d’autre ne peut ouvrir, configure la sauvegarde cloud.",
+    "recent": "30 derniers jours",
+    "monthly": "Chaque mois",
+    "entries": "{count, plural, one {# transaction} other {# transactions}}",
+    "lastChangedBy": "dernier changement par {name}",
+    "lastChangedByYou": "dernier changement par toi",
+    "quietOne": "Aucun changement le {date}",
+    "quietRange": "Aucun changement du {from} au {to}",
+    "pageIntro": "Ouvre un jour pour voir le groupe tel qu’il était ce soir-là. Rien ici ne modifie le groupe.",
+    "asOf": "{name}, tel qu’il était le {date}",
+    "readOnly": "Lecture seule : le groupe tel qu’il était à la fin de ce jour. Rien ici ne le modifie.",
+    "makeCopy": "Faire une copie",
+    "balances": "Soldes",
+    "entriesTitle": "Transactions",
+    "noEntries": "Rien n’avait encore été saisi.",
+    "more": "{count, plural, one {# transaction plus ancienne n’est pas affichée ici. Une copie la contient.} other {# transactions plus anciennes ne sont pas affichées ici. Une copie les contient toutes.}}",
+    "repayment": "{from} a remboursé {to}",
+    "paidBy": "Payé par {names}",
+    "receivedBy": "Reçu par {names}",
+    "unreadable": "Impossible d’ouvrir cette version.",
+    "copy": {
+      "title": "Copier le groupe {name} tel qu’il était le {date}",
+      "body": "Un nouveau groupe est créé à partir de cette version, et c’est toi qui en es propriétaire. Le groupe {name} lui-même ne change pas.",
+      "confirm": "Faire la copie",
+      "cancel": "Ne pas faire de copie",
+      "youKnown": "Ta place, {name}, est liée à ton compte.",
+      "askedTitle": "Qui est invité à la rejoindre",
+      "asked": "{count, plural, one {Invité à reprendre sa place :} other {Invités à reprendre leur place :}} {names}.",
+      "askedRest": "Les autres reviennent sous forme de nom jusqu’à ce que tu les invites.",
+      "askedNone": "Personne n’est invité : les autres reviennent sous forme de nom jusqu’à ce que tu les invites.",
+      "gone": "Cette version n’est plus gardée.",
+      "failed": "La copie n’a pas pu être faite. Réessaie.",
+      "invalid": "Quelque chose dans cette version ne tombe pas juste, aucune copie ne peut donc en être faite.",
+      "tooNew": "Cette version a été gardée par une version plus récente de Balancia."
+    },
+    "deleted": {
+      "title": "Groupes supprimés",
+      "cardHelp": "Les groupes que tu as supprimés ces 30 derniers jours, gardés pour que tu puisses en restaurer un comme nouveau groupe. Personne d’autre que toi ne les voit.",
+      "deletedOn": "Supprimé le {date}",
+      "daysLeft": "{count, plural, one {# jour restant} other {# jours restants}}",
+      "pageIntro": "{name} a été supprimé le {date}. Ouvre un jour pour voir le groupe tel qu’il était, et le restaurer de là comme nouveau groupe.",
+      "until": "Gardé jusqu’au {date}, puis supprimé définitivement avec toutes ses versions.",
+      "readOnly": "Lecture seule : le groupe tel qu’il était à la fin de ce jour. Il a été supprimé le {date}.",
+      "copy": {
+        "title": "Restaurer le groupe {name} tel qu’il était le {date}",
+        "body": "Un nouveau groupe est créé à partir de cette version, et c’est toi qui en es propriétaire. Le groupe supprimé reste ici jusqu’à la fin de son délai : tu peux recommencer.",
+        "nobodyAsked": "Personne. Le groupe n’existe plus, ce serveur ne peut donc pas savoir qui en faisait encore partie. Les autres reviennent sous forme de nom : invite-les depuis Personnes."
+      }
+    },
+    "banner": {
+      "copyOf": "Copie du groupe {name} tel qu’il était le {date}",
+      "asked": "{count, plural, one {# personne invitée} other {# personnes invitées}} à la rejoindre"
+    },
+    "admin": {
+      "title": "Versions précédentes des groupes",
+      "label": "Garder les versions précédentes de chaque groupe",
+      "help": "Chaque nuit, chaque groupe modifié est gardé tel qu’il était : un par jour pendant 30 jours, un par mois pendant 12 mois. Les propriétaires peuvent en faire une copie, et les membres peuvent les consulter. Ce serveur peut les lire, ce n’est donc pas une sauvegarde.",
+      "offNote": "Désactiver ceci arrête de garder de nouvelles versions. Celles déjà gardées restent, et sont supprimées quand elles deviennent trop anciennes.",
+      "saveFailed": "Le paramètre n’a pas pu être enregistré."
+    }
+  },
+  "mcpViews": {
+    "nothingToShow": "Rien à afficher ici : l’assistant a le détail.",
+    "balancesIn": "Soldes en {currency}",
+    "suggestedRepaymentsIn": "Remboursements proposés en {currency}",
+    "expenseAddedTo": "Dépense ajoutée au groupe {group}",
+    "repaymentRecordedIn": "Remboursement enregistré dans le groupe {group}",
+    "deletedAgain": "Cette transaction a été supprimée juste après son enregistrement.",
+    "undoing": "Annulation…",
+    "undone": "Annulé. Si c’était une erreur, l’assistant peut rétablir la transaction.",
+    "notUndone": "Rien n’a été annulé.",
+    "notUndoneAsk": "Rien n’a été annulé. Demande à l’assistant de supprimer la transaction."
+  },
+  "mergePlaces": {
+    "title": "Fusionner {from} avec {to}",
+    "introYou": "Ces deux places, c’est toi. Tout ce que porte {from} passe à {to}, et {from} quitte la liste.",
+    "introOwner": "Ces deux places sont à {to}. Tout ce que porte {from} passe à {to}, et {from} quitte la liste.",
+    "places": "Places",
+    "kept": "Gardée",
+    "mergedIn": "Fusionnée",
+    "you": "toi",
+    "nameThatStays": "Le nom qui reste",
+    "nameOfKept": "Le nom de la place gardée",
+    "balancesIn": "Soldes dans {group}",
+    "before": "Avant",
+    "after": "Après",
+    "unchanged": "inchangé",
+    "nobodyElse": "Aucun autre solde ne change.",
+    "whatMoves": "Ce qui bouge",
+    "expenses": "{count, plural, one {# dépense} other {# dépenses}}",
+    "expensesMove": "Les parts portées par {from} passent à {to}. Là où les deux places avaient une part, elles s’additionnent, sans nouvelle répartition.",
+    "bothPlaces": "Les deux places",
+    "everyoneElseKeeps": "Les autres gardent leur part.",
+    "recurring": "{count, plural, one {# dépense récurrente} other {# dépenses récurrentes}}",
+    "repayments": "{count, plural, one {# remboursement} other {# remboursements}}",
+    "repaymentsMove": "Les remboursements faits ou reçus par {from} passent à {to}.",
+    "repaymentsKept": "{count, plural, one {# remboursement conservé} other {# remboursements conservés}}",
+    "betweenYourOwn": "Entre tes propres places",
+    "betweenOwn": "Entre deux places tenues par {name}",
+    "changesNoOne": "Il ne change le solde de personne.",
+    "ownerAsked": "{owner}, à qui appartient {group}, doit confirmer, car :",
+    "sharedExpense": "{expense} compte une part pour les deux places",
+    "undoable": "Annulable pendant 30 jours.",
+    "askOwner": "Demander à {owner} de confirmer",
+    "nothingUntilOwner": "Rien ne bouge tant que {owner}, à qui appartient {group}, n’a pas confirmé.",
+    "clean": "Les deux places ne partagent ni dépense ni remboursement : personne d’autre n’a besoin de confirmer.",
+    "mergeThem": "Fusionner",
+    "askAccount": "Demander à {name} d’accepter",
+    "nothingUntilAccount": "{name} doit d’abord accepter : rien ne bouge avant.",
+    "done": "{from} fusionné avec {to}",
+    "requestToConfirm": "{actor} demande à fusionner {from} avec sa place",
+    "requestToAccept": "{actor} demande si {from}, c’est aussi toi dans {group}",
+    "askedBecauseOwner": "On te le demande car le groupe {group} t’appartient, et :",
+    "askedBecauseAccount": "On te le demande car {to} est ta place dans {group}.",
+    "keepBoth": "Garder les deux",
+    "keptBoth": "{from} et {to} restent deux places",
+    "failed": "Cette fusion n’a pas pu être faite. Recharge la page pour voir où elle en est.",
+    "undoUntil": "Annulable jusqu’au {date}",
+    "undone": "Annulée",
+    "split": "{method, select, equal {répartie à parts égales} exact {répartie par montants} percentage {répartie en pourcentages} shares {répartie par parts} other {répartie}}",
+    "shareMoves": "La part portée par {from} passe à {to}.",
+    "paidAmount": "{from} a payé {amount} à {to}"
   }
 }

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useAutosave, type Autosave } from "@/components/ui/use-autosave";
 import { updateDestinationAction } from "@/modules/backup/actions";
+import type { RetentionMode } from "@/modules/backup/naming";
 import type { DestinationView } from "@/modules/backup/service";
 
 /**
@@ -31,6 +32,7 @@ export interface Draft {
   readonly paused: boolean;
   readonly frequency: "daily" | "weekly";
   readonly keepLast: number;
+  readonly retention: RetentionMode;
   /** The groups left out. A group is ticked when it is not in here. */
   readonly excludedGroupIds: readonly string[];
   readonly includeReceipts: boolean;
@@ -41,6 +43,7 @@ export function draftOf(destination: DestinationView): Draft {
     paused: destination.status === "paused",
     frequency: destination.frequency,
     keepLast: destination.keepLast,
+    retention: destination.retention,
     excludedGroupIds: destination.excludedGroupIds,
     includeReceipts: destination.includeReceipts,
   };
@@ -55,6 +58,7 @@ function same(a: Draft, b: Draft): boolean {
     a.paused === b.paused &&
     a.frequency === b.frequency &&
     a.keepLast === b.keepLast &&
+    a.retention === b.retention &&
     a.includeReceipts === b.includeReceipts &&
     sameSet(a.excludedGroupIds, b.excludedGroupIds)
   );
@@ -66,6 +70,7 @@ function patchBetween(before: Draft, next: Draft) {
     ...(next.paused !== before.paused && { paused: next.paused }),
     ...(next.frequency !== before.frequency && { frequency: next.frequency }),
     ...(next.keepLast !== before.keepLast && { keepLast: next.keepLast }),
+    ...(next.retention !== before.retention && { retention: next.retention }),
     ...(next.includeReceipts !== before.includeReceipts && {
       includeReceipts: next.includeReceipts,
     }),

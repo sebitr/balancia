@@ -541,6 +541,28 @@ describe("an edited expense", () => {
     );
   });
 
+  it("says a receipt taken off an entry as an edit of the receipts", () => {
+    const removed = edit({ changed: ["receipts"] });
+
+    expect(line(removed, { ...reader(NINA), language: "en" })).toBe(
+      "edited “Dinner”: the receipts",
+    );
+    expect(line(removed, { ...reader(NINA, "fr"), language: "fr" }, "fr")).toBe(
+      typeset("a modifié « Dinner » : les reçus"),
+    );
+  });
+
+  it("says an assistant's receipt on an entry as an edit of the receipts, by the assistant", () => {
+    const attached = edit({ changed: ["receipts"] }, { viaAssistant: true });
+
+    expect(line(attached, { ...reader(NINA), language: "en" })).toMatch(
+      /^edited “Dinner”: the receipts · via an AI assistant$/,
+    );
+    expect(
+      line(attached, { ...reader(NINA, "fr"), language: "fr" }, "fr"),
+    ).toBe(typeset("a modifié « Dinner » : les reçus · via un assistant IA"));
+  });
+
   it("keeps to the plain line, with the amount, for an edit that recorded nothing", () => {
     expect(line(edit({}), reader(NINA))).toBe(
       "edited an expense: Dinner (€36.00)",
@@ -651,6 +673,46 @@ describe("the group's own lines", () => {
     );
     expect(line(event("group.created", null), reader(NINA))).toBe(
       "created the group",
+    );
+  });
+
+  it("says what a restored group was made from, and as of when", () => {
+    const restored = event("group.created", {
+      name: "Lisbon (9 Oct 2026)",
+      restoredFrom: { name: "Lisbon", asOf: "2026-10-09" },
+    });
+
+    // With the reader's own notation for the day, when the caller has it.
+    expect(
+      line(restored, { ...reader(NINA), day: (plain) => `<${plain}>` }),
+    ).toBe("made this group from “Lisbon” as it was on <2026-10-09>");
+    // Without, the day written out in the screen's language.
+    expect(line(restored, reader(NINA))).toBe(
+      "made this group from “Lisbon” as it was on 9 October 2026",
+    );
+    expect(line(restored, reader(NINA, "fr"), "fr")).toBe(
+      "a créé ce groupe à partir de «\u00a0Lisbon\u00a0» tel qu’il était le 9 octobre 2026",
+    );
+    // A restore whose source is unreadable is still the group's creation.
+    expect(
+      line(
+        event("group.created", { name: "Lisbon", restoredFrom: "nonsense" }),
+        reader(NINA),
+      ),
+    ).toBe("created the group “Lisbon”");
+  });
+
+  it("says, in the original, that a copy was made from it and of which day (S6)", () => {
+    const copied = event("group.copied", { asOf: "2026-03-03" });
+    expect(line(copied, reader(NINA))).toBe(
+      "made a copy of this group as it was on 3 March 2026",
+    );
+    expect(line(copied, reader(NINA, "fr"), "fr")).toBe(
+      "a fait une copie de ce groupe tel qu’il était le 3 mars 2026",
+    );
+    // Nothing to say without the day.
+    expect(line(event("group.copied", {}), reader(NINA))).toBe(
+      "made a copy of the group",
     );
   });
 

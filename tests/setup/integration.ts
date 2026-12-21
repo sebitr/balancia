@@ -12,6 +12,7 @@ import { getPool, closeDb } from "@/lib/db/client";
 
 const DOMAIN_TABLES = [
   "activity_events",
+  "group_snapshots",
   "attachments",
   "notifications",
   "notification_preferences",
@@ -28,6 +29,7 @@ const DOMAIN_TABLES = [
   "settlements",
   "guest_sessions",
   "guest_invitations",
+  "place_merges",
   "rate_limits",
   "exchange_rate_quotes",
   "telemetry_counters",

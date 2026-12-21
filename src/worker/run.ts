@@ -17,7 +17,13 @@ import {
   type BackupRunPayload,
   type ImportCommitPayload,
   type NotificationsDeliverPayload,
+  type SnapshotTakePayload,
 } from "@/lib/jobs/queue";
+import {
+  sweepGroupVersions,
+  takeGroupVersion,
+} from "@/modules/snapshots/service";
+import { pruneDeletedGroups } from "@/modules/snapshots/deleted";
 import {
   closeRunsInHand,
   pruneRuns,
@@ -31,6 +37,7 @@ import {
 } from "@/modules/notifications/delivery";
 import { generateDueOccurrences } from "@/modules/recurring/service";
 import { commitImportRun } from "@/modules/imports/service";
+import { prunePlaceMerges } from "@/modules/groups/merge";
 import { sweepOrphanedAttachments } from "@/modules/attachments/service";
 import { pruneRateLimits } from "@/lib/security/rate-limit";
 import { pruneUnusedClients } from "@/modules/agent-access/clients";
@@ -268,6 +275,33 @@ export async function startWorker(): Promise<void> {
     }
   });
 
+  /**
+   * Earlier versions of every group, in two halves like cloud backup's.
+   *
+   * The sweep runs hourly and finds the groups whose own clock has just
+   * reached three in the morning; the take keeps one group's version, if it
+   * changed, and prunes the rest by the tiers. One job per group, so a large
+   * group delays only itself. `takeGroupVersion` never rejects: what went
+   * wrong is in the log, and the next night is the retry.
+   */
+  await boss.work(QUEUES.snapshotSweep, async () => {
+    const jobLogger = logger.child({ queue: QUEUES.snapshotSweep });
+    const report = await instrumented(QUEUES.snapshotSweep, () =>
+      sweepGroupVersions(),
+    );
+    if (report.queued > 0) {
+      jobLogger.info(report, "Queued earlier versions of groups");
+    }
+  });
+
+  await boss.work<SnapshotTakePayload>(QUEUES.snapshotTake, async (jobs) => {
+    for (const job of jobs) {
+      await instrumented(QUEUES.snapshotTake, () =>
+        takeGroupVersion(job.data.groupId),
+      );
+    }
+  });
+
   await boss.work(QUEUES.maintenance, async () => {
     const jobLogger = logger.child({ queue: QUEUES.maintenance });
     const now = new Date();
@@ -285,6 +319,8 @@ export async function startWorker(): Promise<void> {
       agentAccess,
       agentClientRows,
       backupRunRows,
+      placeMergeRows,
+      deletedGroupRows,
     ] = await Promise.all([
       sweepOrphanedAttachments(
         new Date(now.getTime() - ORPHAN_UPLOAD_GRACE_MS),
@@ -310,6 +346,13 @@ export async function startWorker(): Promise<void> {
       // A history, not a record: the newest thirty runs of each destination
       // are always kept, and older ones go after ninety days.
       pruneRuns(new Date(now.getTime() - BACKUP_RUN_RETENTION_MS)),
+      // A merge of two places can be undone for thirty days; after that its
+      // record goes and the merge stands (`modules/groups/merge.ts`).
+      prunePlaceMerges(now),
+      // A group its owner deleted is held for thirty days, so it can be
+      // restored as a new group; then it goes, with every version it held
+      // (`modules/snapshots/deleted.ts`). Never rejects.
+      pruneDeletedGroups(now),
     ]);
     maintenanceLastSuccess().set(Math.floor(Date.now() / 1000));
     jobLogger.info(
@@ -328,6 +371,8 @@ export async function startWorker(): Promise<void> {
         agentGrants: agentAccess.grants,
         agentClientRows,
         backupRunRows,
+        placeMergeRows,
+        deletedGroupRows,
       },
       "Maintenance sweep complete",
     );
@@ -356,6 +401,11 @@ export async function startWorker(): Promise<void> {
   // queue on almost every tick: the schedule itself lives in each
   // destination's `next_run_at`, not here.
   await boss.schedule(QUEUES.backupSweep, "*/10 * * * *");
+  // Hourly, at a quarter past: each group's version is taken when its own
+  // clock reads three in the morning, so one tick an hour reaches every
+  // timezone, as recurring generation's does. Off the hour so it does not
+  // land on top of that one.
+  await boss.schedule(QUEUES.snapshotSweep, "15 * * * *");
 
   logger.info(
     { queues: Object.values(QUEUES), nodeEnv: getEnv().NODE_ENV },

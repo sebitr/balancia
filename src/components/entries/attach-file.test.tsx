@@ -1,8 +1,9 @@
-import { describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { useState } from "react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
-import { AttachFile } from "./attach-file";
+import { AttachFile, type EntryAttachment } from "./attach-file";
 
 const { upload } = vi.hoisted(() => ({ upload: vi.fn() }));
 vi.mock("@/components/expenses/upload-receipt", () => ({
@@ -75,5 +76,102 @@ describe("the attach row", () => {
     );
     // What is already attached is still there, to come back with Repeats off.
     expect(screen.getByText("bill.pdf")).toBeInTheDocument();
+  });
+});
+
+/**
+ * A photo shows itself in its row, from the file that was picked.
+ *
+ * The picture is a `blob:` URL of the local file, so it has to be handed back
+ * to the browser when its row goes and when the sheet closes.
+ */
+describe("a photo's row", () => {
+  function Harness() {
+    const [files, setFiles] = useState<readonly EntryAttachment[]>([]);
+    return (
+      <AttachFile
+        groupId="g1"
+        files={files}
+        onAttached={(file) => setFiles((current) => [...current, file])}
+        onRemove={(id) =>
+          setFiles((current) => current.filter((file) => file.id !== id))
+        }
+      />
+    );
+  }
+
+  const create = vi.fn((file: Blob) => `blob:${(file as File).name}`);
+  const revoke = vi.fn();
+  beforeEach(() => {
+    create.mockClear();
+    revoke.mockClear();
+    // jsdom has neither; this file's environment is its own.
+    Object.assign(URL, { createObjectURL: create, revokeObjectURL: revoke });
+  });
+
+  async function pick(user: ReturnType<typeof userEvent.setup>, file: File) {
+    upload.mockResolvedValueOnce({
+      ok: true,
+      file: { id: `id-${file.name}`, fileName: file.name },
+    });
+    const input =
+      document.querySelector<HTMLInputElement>('input[type="file"]');
+    await user.upload(input as HTMLInputElement, file);
+    await screen.findByText(file.name);
+  }
+
+  it("shows the picked photo in place of the tick", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithIntl(<Harness />);
+
+    await pick(user, new File(["x"], "taxi.jpg", { type: "image/jpeg" }));
+
+    const thumb = container.querySelector("img");
+    expect(thumb).toHaveAttribute("src", "blob:taxi.jpg");
+    expect(thumb).toHaveAttribute("loading", "lazy");
+  });
+
+  it("keeps the tick for a PDF", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithIntl(<Harness />);
+
+    await pick(user, new File(["x"], "bill.pdf", { type: "application/pdf" }));
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+  });
+
+  it("gives the picture back when its row is removed", async () => {
+    const user = userEvent.setup();
+    renderWithIntl(<Harness />);
+
+    await pick(user, new File(["x"], "taxi.jpg", { type: "image/jpeg" }));
+    await user.click(screen.getByRole("button", { name: "Remove taxi.jpg" }));
+
+    expect(revoke).toHaveBeenCalledWith("blob:taxi.jpg");
+    expect(screen.queryByText("taxi.jpg")).toBeNull();
+  });
+
+  it("gives every picture back when the sheet closes", async () => {
+    const user = userEvent.setup();
+    const { unmount } = renderWithIntl(<Harness />);
+
+    await pick(user, new File(["x"], "taxi.jpg", { type: "image/jpeg" }));
+    await pick(user, new File(["y"], "hotel.png", { type: "image/png" }));
+    unmount();
+
+    expect(revoke).toHaveBeenCalledWith("blob:taxi.jpg");
+    expect(revoke).toHaveBeenCalledWith("blob:hotel.png");
+  });
+
+  it("falls back to the tick when the picture will not draw", async () => {
+    const user = userEvent.setup();
+    const { container } = renderWithIntl(<Harness />);
+
+    await pick(user, new File(["x"], "scan.heic", { type: "image/heic" }));
+    fireEvent.error(container.querySelector("img") as HTMLImageElement);
+
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".text-positive-ink")).not.toBeNull();
   });
 });

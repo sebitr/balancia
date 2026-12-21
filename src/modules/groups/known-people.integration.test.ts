@@ -241,8 +241,12 @@ describe("the seat is theirs only on their own Accept (§3 rule 1)", () => {
       inviterName: "Ada",
     });
     // No balance or money of any kind before Accept (§8, answer 7).
+    // `copyOf` is a group's name and a day, set only on a request into a
+    // copy made from an earlier version: no id and no money in it.
+    expect(requests[0]!.copyOf).toBeNull();
     expect(Object.keys(requests[0]!).sort()).toEqual(
       [
+        "copyOf",
         "createdAt",
         "existingSeat",
         "groupName",

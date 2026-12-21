@@ -132,6 +132,7 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
 | 30  | The sign-in field arms a conditional WebAuthn request, and re-arms an expired challenge once   | A discoverable credential kept behind a button is one most returning readers never press, so the page arms it conditionally too — into the email field's own autofill dropdown, over the options the button fetches. Mediation is a client-side flag; the server is not told which asked. What changes is failure: the request is open on a page nobody has touched, so an abort is silent, and the five-minute challenge, which a sign-in page left open outlives, is re-fetched rather than reported. Once, so a server refusing every one cannot loop.                                                                                                                                                                                                                                                                                |
 | 31  | One WebAuthn user handle per account, and never a partial answer to the Signal API             | The handle is what a password manager groups its list by, and Balancia was minting two: a random one for a passkey signup, thrown away with the challenge row, and the account id for anything added from settings — so one login could appear as two entries. It is now a column, minted with the account and adopted from the ceremony that promised it. The rule that follows matters more: `signalAllAcceptedCredentials` **deletes** every credential under a handle that the list it is given omits, so an account holding a credential whose handle is unknown is not described at all rather than described partially. Those rows are repaired from the assertion's own `userHandle` at their next sign-in, which is the only surviving copy — a backfill would have to guess, and a wrong guess throws away somebody's passkey. |
 | 32  | A passkey is created silently after a password sign-in, but never for somebody who removed one | Conditional creation is the only thing that moves passkey adoption without a screen asking people to consider their authentication strategy on the way to splitting a dinner bill, and the password manager announces the save in its own words, so nothing here does. The exception is the whole design: firing on every sign-in meant somebody who went to settings and removed a passkey got another minted seconds after their next password, invisibly. Removing one stamps the account and the unasked-for ceremony stops for good — no expiry, because "no" said once is said. The button still works; pressing it is a fresh decision.                                                                                                                                                                                           |
+| 33  | Earlier versions are kept on the server, readable by it, and called nothing like a backup      | The cloud backup protects a group from the server; most mistakes are a person's, and the server is where the group already is. A version is the export with addresses removed, written only when its hash moves, on the group's own night, and pruned to 30 days and 12 months — no yearly tier, because a readable copy of every group kept for good is not a default anyone can defend. A copy is the cloud restore's restorer, never a second one, and asks the members still in the group rather than linking them: the version keeps no account ids, and a person says yes for themselves.                                                                                                                                                                                                                                          |
 
 ## Domain model (overview)
 
@@ -217,6 +218,33 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
   figure and name it had before, so the line can say "changed the amount from
   … to …" — see `changedFields`, which does not count what a change of the
   total rescales on its own.
+
+- **Earlier versions**: `group_snapshots` keeps a group as it stood at the
+  end of a day it changed — its export (`assembleGroupExport`) with every
+  e-mail address set to null, gzipped into a `bytea`, beside the day it stands
+  for in the group's own zone (`covers_day`), a SHA-256 of the content and the
+  entry count the list shows. `snapshot.sweep` runs hourly and queues one
+  `snapshot.take` per group whose clock reads 03:00; the take writes only when
+  the hash moved, then prunes by `selectVersionsToPrune` (the newest of each of
+  the last 30 days and of each of the last 12 months, and always the newest).
+  A row belongs to a live group (`group_id`) or to a deleted one
+  (`deleted_group_id`), never both and never neither (a check constraint),
+  and cascades with whichever it belongs to. `deleteGroup` is a hard delete of
+  the group, but in the same transaction `holdDeletedGroupVersions` takes a
+  final version if the group changed since its newest, inserts a
+  `deleted_groups` row (the former group's id, name and zone, the deleting
+  account with `ON DELETE CASCADE`, that account's own place id, and an
+  `expires_at` 30 days on) and moves the versions onto it. Nothing is held when
+  the switch is off or the group has no version; `deleteAccount` deletes a
+  group left with nobody directly, so it is never held. The maintenance sweep
+  deletes expired rows (`pruneDeletedGroups`), and the versions with them. A
+  copy is made by the cloud restore's own
+  restorer (`restoreGroupAsCopy`), whose `alsoWrite` hook writes, in the same
+  transaction, a request into the copy for each member still in the original
+  (`guest_invitations.copy_of`) and a `group.copied` line in the original.
+  `instance_settings.group_snapshots_enabled` stops new versions; those kept
+  stay and age out. These are not backups: the server can read them, and they
+  live in the same database. See `docs/design/group-snapshots.md`.
 
 - **Notifications**: `notifications` is one row per person told about one
   event — the in-app inbox, and the outbox push delivery claims through
@@ -322,7 +350,9 @@ without the sidebar's list and the group header's counts, which it never shows
 - Closing an account (`deleteAccount`) promotes the longest-standing member of
   a group it owned, and deletes a group left with nobody — where nobody means
   no member and no participant holding a live guest link. A group a guest is
-  still using is kept, with no owner.
+  still using is kept, with no owner. A group deleted this way takes its
+  earlier versions with it at once, and the deleted groups the account was
+  holding for their 30 days go with the account.
 - Rate limiting: PostgreSQL-backed fixed-window limiter on sign-in,
   registration, password reset and change, sign-in codes, email change and both
   kinds of link redemption. Where what is being spent belongs to somebody, the

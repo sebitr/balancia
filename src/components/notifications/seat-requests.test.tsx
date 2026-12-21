@@ -104,6 +104,32 @@ describe("SeatRequests", () => {
     expect(screen.getByRole("button", { name: "Not me" })).toBeEnabled();
   });
 
+  it("names the group and the day a copy was made from (S5)", () => {
+    renderWithIntl(
+      <SeatRequests
+        requests={[
+          {
+            ...request,
+            groupName: "Ski trip (3 Mar)",
+            seatName: "Ben",
+            existingSeat: true,
+            copyOf: { name: "Ski trip", asOf: "2026-03-03" },
+          },
+        ]}
+        now="2026-12-14T09:00:00.000Z"
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        /^Ada made a copy of Ski trip as on March 3, 2026\. Take your place as Ben\?$/,
+      ),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/[€$£]|CHF|EUR|owe/);
+    expect(screen.getByRole("button", { name: "Accept" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Not me" })).toBeEnabled();
+  });
+
   it("accepts, says what came with the seat, and goes Home", async () => {
     const user = renderCard();
 

@@ -51,6 +51,9 @@ function position(
     net,
     owedTo: null,
     hasEntries: true,
+    settleWith: [],
+    expenseCount: 0,
+    totalSpent: [],
   };
 }
 

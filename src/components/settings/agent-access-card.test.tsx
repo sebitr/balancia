@@ -40,6 +40,7 @@ const CONNECTIONS: SerializedConnection[] = [
   {
     id: "c1",
     clientName: "Claude",
+    clientHost: "claude.ai",
     scope: "write",
     groupId: null,
     groupName: null,
@@ -49,6 +50,7 @@ const CONNECTIONS: SerializedConnection[] = [
   {
     id: "c2",
     clientName: "Cursor",
+    clientHost: null,
     scope: "read",
     groupId: "g1",
     groupName: "Lisbon, March",
@@ -77,6 +79,15 @@ describe("AgentAccessCard", () => {
     expect(rows.getByText("Read and write · All groups")).toBeInTheDocument();
     expect(rows.getByText("Cursor")).toBeInTheDocument();
     expect(rows.getByText("Read only · Lisbon, March")).toBeInTheDocument();
+  });
+
+  it("names the host Balancia checked, for an application that publishes a metadata document", () => {
+    renderCard();
+
+    expect(screen.getByText(/^claude\.ai · Connected/)).toBeInTheDocument();
+    // A registered client has no checked host, and nothing stands in for one.
+    expect(screen.getAllByText(/· Connected|^Connected/)).toHaveLength(2);
+    expect(screen.getByText(/^Connected .*not used yet/)).toBeInTheDocument();
   });
 
   it("says outright when a connection has never been used", () => {

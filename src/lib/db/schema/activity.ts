@@ -28,6 +28,8 @@ export const activityActionEnum = pgEnum("activity_action", [
   "participant.updated",
   "participant.removed",
   "participant.restored",
+  "participant.merged",
+  "participant.merge_undone",
   "guest_link.created",
   "guest_link.revoked",
   "guest_link.redeemed",
@@ -40,6 +42,7 @@ export const activityActionEnum = pgEnum("activity_action", [
   "group.created",
   "group.updated",
   "group.archived",
+  "group.copied",
   "reminder.sent",
 ]);
 

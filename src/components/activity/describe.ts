@@ -45,6 +45,12 @@ export interface ActivityReader extends ActivityPeople {
    * numbers, and "the amount, the date and who paid" is not French.
    */
   readonly language?: string;
+  /**
+   * A stored calendar day in the reader's own date notation. Optional for a
+   * caller with no formatter to hand; the day is then written out long, in
+   * the screen's language.
+   */
+  readonly day?: (plain: string) => string;
 }
 
 /** Whether the reader is the one who did it. */
@@ -213,6 +219,24 @@ function phraseKey(entry: ActivityEntry): string {
     if (entry.action === "recurring.generated") return "income.generated";
   }
   return entry.action;
+}
+
+/**
+ * A stored day written out in the screen's language, for a caller that
+ * passed no formatter of the reader's own. Midnight UTC and read in UTC, so
+ * the day cannot move under a zone.
+ */
+function longDay(plain: string, reader: ActivityReader): string {
+  const date = new Date(`${plain}T00:00:00Z`);
+  if (Number.isNaN(date.getTime())) return plain;
+  try {
+    return new Intl.DateTimeFormat(reader.language ?? reader.locale, {
+      dateStyle: "long",
+      timeZone: "UTC",
+    }).format(date);
+  } catch {
+    return plain;
+  }
 }
 
 /** A non-empty string, or null. Metadata is free-form JSON. */
@@ -463,8 +487,38 @@ function describeGroupEvent(
   const metadata = entry.metadata ?? {};
 
   if (entry.action === "group.created") {
+    /*
+     * A group made from an earlier version of another, or from a group in a
+     * backup. It is still the group being created — the first line of its
+     * activity, by the person who pressed the button — so it is the same
+     * action id with what it was made from beside it, rather than a new kind
+     * of event the database would need a migration to know.
+     */
+    const from = recordOf(metadata.restoredFrom);
+    const source = textOf(from?.name);
+    const asOf = textOf(from?.asOf);
+    if (source && asOf) {
+      return t("groupRestored", {
+        name: source,
+        date: reader.day ? reader.day(asOf) : longDay(asOf, reader),
+      });
+    }
     const name = textOf(metadata.name);
     return name ? t("groupCreated", { name }) : null;
+  }
+  /*
+   * The other side of the same press, in the group the copy was made from
+   * (frame S6): a new action, unlike the copy's own line above, because it
+   * is not this group being created, and the migration that keeps earlier
+   * versions was there to add it. Nothing else in this group changed.
+   */
+  if (entry.action === "group.copied") {
+    const asOf = textOf(metadata.asOf);
+    return asOf
+      ? t("groupCopied", {
+          date: reader.day ? reader.day(asOf) : longDay(asOf, reader),
+        })
+      : null;
   }
   if (entry.action !== "group.updated") return null;
 
@@ -527,6 +581,16 @@ function describePersonEvent(
   if (!entry.action.startsWith("participant.")) return null;
   const name = textOf(metadata.displayName);
   if (!name) return null;
+
+  // F6: a merge an owner confirmed says who, and says "you" to that owner.
+  // A clean merge, the account holder's alone, falls through to the plain
+  // named line below.
+  const owner = textOf(metadata.ownerName);
+  if (entry.action === "participant.merged" && owner) {
+    return reader.you !== null && metadata.ownerParticipantId === reader.you
+      ? t("mergeConfirmed.byYou", { from: name })
+      : t("mergeConfirmed.byOwner", { from: name, owner });
+  }
 
   const was = textOf(metadata.previousName);
   if (entry.action === "participant.updated" && was && was !== name) {

@@ -213,6 +213,7 @@ across pages and at any rendering scale.
 | `src/lib/doc-scan/engine.ts`         | The canvas-facing scanner interface                   |
 | `src/lib/pdf/text-layer.ts`          | A PDF's own text, as the boxes OCR would have found   |
 | `src/lib/pdf/read-pdf.ts`            | Opening a PDF, and which of the two kinds it is       |
+| `src/lib/pdf/preview.ts`             | A PDF's pages, drawn one at a time for the viewer     |
 | `scripts/copy-pdf-assets.ts`         | pdf.js's image codecs into `public/pdfjs`             |
 | `src/components/receipts/`           | Live camera, capture, progress, review, assignment    |
 
@@ -757,6 +758,57 @@ metadata; it passes through the same step anyway, because the upload cannot
 tell it from a photo picked from the library. A PDF is sent as it is. When the
 browser cannot decode the format — HEIC anywhere but Safari — the original is
 sent rather than nothing.
+
+A kept photo is then a row under **Files** on the expense, with a small
+thumbnail of itself. Pressing it opens the photo in an in-app viewer — zoom,
+pan, the next receipt by swiping, and the expense beside it on a wide screen —
+rather than downloading it; the download arrow at the end of the row still
+saves the file. Any other kind of file downloads as it always has. Everything
+comes from one authenticated route, which serves every file as an attachment
+under a sandboxing CSP: the browser draws a photo from it as an `<img>`, which
+runs nothing whatever the file holds, and has no such safe surface for a PDF
+— an `<iframe>` or `<embed>` on it is refused by the very header that keeps a
+PDF from running in the app's origin, and that header stays.
+
+So a **PDF is drawn by the page, not by the browser.** Opening one fetches the
+file with the reader's session, hands the bytes to the pdf.js the receipt
+reader already carries (scripting off, nothing fetched but the image codecs;
+`src/lib/pdf/preview.ts`), and draws one page at a time to a canvas, 2560
+pixels on its long side — what a photograph is reduced to on upload, so the two
+zoom to the same sharpness. That page is a picture, and from there it is the
+viewer's ordinary picture: the same zoom, pan, Back and focus handling. Pages
+are drawn when asked for, so a long statement costs what its first page does
+until somebody turns to the next. A PDF with more than one page gets **Page 1
+of 3** under its name, previous and next page buttons, and Page Up and Page
+Down; ← and → still move between attachments, and arriving at a PDF is
+arriving at its first page. pdf.js is imported only when a PDF is opened, so a
+group that attaches photos never downloads its 1.1 MB. A PDF the viewer cannot
+draw — a password-protected one, a damaged one — says so and offers the
+download; a PDF's row and its tile in the viewer's strip carry the plain file
+mark, because drawing a page for each would open every document at once.
+
+The thumbnail of a photo is the original scaled down by the browser — there
+are no server-side thumbnails — and a photo the browser cannot draw (that HEIC
+original again) shows the plain file mark instead. Nothing about this caches a
+receipt: the route answers `no-store` and the service worker never caches it.
+
+A file already on an expense can be taken off it from the same screen: each
+row has a bin beside its download arrow. It asks first, naming the file, and
+says that it cannot be undone — there is no Undo toast, because the stored
+object is removed from the volume or the bucket along with its row, and a
+photograph a person has just deleted is theirs to expect gone rather than kept
+for a grace period. What follows is a plain "File removed". The bin is shown
+only to someone who may edit the entry (every role today, but it is the edit
+permission that is checked, not the upload one alone) and never in an archived
+group. The server asks the same questions again — group access as for a
+download, then the permission, then that the receipt is on _this_ expense, so
+an id from another entry, an unlinked upload or another group does not
+resolve — and writes one line in Activity, "edited “Dinner”: the receipts",
+in the same transaction as the removal. The line names no file: a file name is
+often a merchant and a date. The other receipts on the expense are untouched,
+and so are the entry's amounts, split and version. The edit form does not list
+files already on an entry, so the entry's own screen is the one place to do
+this. (`removeExpenseReceipt` in `src/modules/attachments/service.ts`.)
 
 Select a provider and the first line changes too, to name the server and the
 provider the photograph is going to. The checkbox is unaffected: sending an

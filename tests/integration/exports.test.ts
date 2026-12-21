@@ -85,6 +85,8 @@ describe("group export", () => {
         participantId: group.ownerParticipantId,
         displayName: "Amélie",
         amount: "3001",
+        // A part of a converted total, for a restore; none in this group.
+        convertedAmount: null,
       },
     ]);
 

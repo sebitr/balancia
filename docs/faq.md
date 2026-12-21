@@ -64,7 +64,8 @@ Making an account, or signing in, on a device that holds guest seats shows
 name you have there, where you stand in each currency and how many expenses
 you are in, all ticked. Nothing moves until you confirm, and a group you
 untick stays on the device as a guest place. A group you are already in with
-your account is shown but cannot be ticked: the two places are never merged.
+your account is shown but cannot be ticked, so bringing groups in never
+merges two places; **This is also me** beside it is how to merge them (below).
 Where the instance asks you to confirm your email address first, the list
 appears once you have confirmed it and signed in on the device that holds
 the groups.
@@ -80,6 +81,36 @@ to take a guest's place in their group; you see the group, who asked and the
 name, and the group's balance only after you press **Accept**. Nothing links a
 place to your account by itself: not a matching name, not a matching address,
 not the owner.
+
+## I have two places in one group. Can they become one?
+
+Yes, when one of them is your account's and the other is a guest place. On the
+device that holds the guest place's link, signed in with your account, the
+"Bring your groups into your account" list shows that group as one you are
+already in, with **This is also me** beside it. That opens a preview: both
+places, the name that stays (you choose), your balance before and after in each
+currency, and everything that moves. Nothing happens until you press. A
+group's owner can also start it, from the People page: open your row and
+choose **Merge with…**. You are then asked in your notifications, with the same
+preview, and nothing moves until you press **Accept**; **Keep both** leaves
+the two places as they are. Expenses, repayments, recurring expenses
+and receipts move to the place you keep, and the shares of an expense you were
+in twice are added together, never re-split, so nobody else's balance moves
+by a cent. A repayment between your two places stays in the history, marked
+as between your own places, and changes nobody's balance.
+
+If the two places were never in the same expense, recurring expense or
+repayment, your press is enough. If they were, an owner confirms too. Two
+places that both belong to accounts are never merged. An owner asked to
+confirm sees the same preview in their notifications, with **Merge them** and
+**Keep both**.
+
+A merge can be undone for 30 days, by you or by the owner who confirmed it —
+from the message that says it is done, or from its line in the group's
+activity — as long as nothing it rewrote has been edited since; the refusal names the
+entry. After 30 days the record that makes Undo possible is deleted and the
+merge stands. The guest place's link stops working when it is merged, and an
+Undo does not bring it back.
 
 ## Which split methods are supported?
 
@@ -213,6 +244,43 @@ which runs its own background jobs — two containers in total. A production
 instance also needs a domain,
 HTTPS, backups, updates and monitoring. The
 [self-hosting guide](self-hosting.md) includes Caddy, Traefik and nginx examples.
+
+## Can I get a group back as it was last week?
+
+Yes, as a copy. The server keeps each group as it stood at the end of every day
+it changed: one a day for the last 30 days, then one a month for the last 12.
+Members find them under the group's settings → Earlier versions and can open
+any day, read-only. The owner can make a copy from one: a new group, theirs,
+with the entries and balances of that day. The group itself is never changed
+by it, apart from a line in its activity saying a copy was made. Everybody who
+is still a member is asked whether to take their place in the copy; nobody is
+put in it without saying yes.
+
+These are not backups. They are kept by this server, which can read them, in
+the same database as the group; if the server is lost, so are they. A copy only
+you can open is what [cloud backup](cloud-backup.md) is for. Earlier versions
+leave out e-mail addresses and do not keep receipts alive: a receipt deleted
+since is not in the copy. An administrator can stop new versions being kept,
+under Administration; those already kept stay until they are too old.
+
+## Can I get back a group I deleted?
+
+For 30 days, as a new group, if the server had kept earlier versions of it.
+Deleting a group still deletes it for everyone at once, with its receipts.
+But the versions the server kept are held for the owner who deleted it, under
+Settings → Data & imports → Deleted groups, with the days left. Open one, pick
+a day, and "Restore as a new group" makes a group of yours with that day's
+entries and balances — the same copy as from a group's earlier versions,
+except that nobody is asked to join: the group no longer exists, so the
+server cannot tell who was still in it. Invite people from People. Receipts
+do not come back; their files were deleted with the group. You can restore
+more than once until the 30 days are up; then everything goes for good.
+
+Only the account that deleted the group sees it there, not its other members.
+The delete confirmation tells you which applies: if the group had no earlier
+version yet, or the administrator has stopped keeping them, it says deletion
+is final, and it is. A group deleted because the last account in it closed is
+never held, and closing your account removes the deleted groups you held.
 
 ## Can I back my groups up to my own cloud?
 

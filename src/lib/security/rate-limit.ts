@@ -48,12 +48,14 @@ export type RateLimitBucket =
   | "apiToken"
   | "agentRegister"
   | "agentToken"
+  | "agentClientMetadata"
   | "agentWrite"
   | "pushSubscribe"
   | "pushTest"
   | "backupTest"
   | "backupRun"
   | "backupDownload"
+  | "groupRestore"
   | "telemetryCrash"
   | "telemetryCrashTotal"
   | "telemetryTest"
@@ -260,6 +262,14 @@ function policies(): Record<RateLimitBucket, RateLimitPolicy> {
      */
     agentToken: { limit: 120, windowSeconds: 600 },
     /*
+     * Fetching an application's client metadata document, per address of
+     * whoever opened the authorization link. Counted only when the document is
+     * not already cached, so a person connecting Claude spends one. Every miss
+     * is an outbound request to an address a stranger chose, which is what
+     * this bounds: a link opened in a loop with a new `client_id` each time.
+     */
+    agentClientMetadata: { limit: 20, windowSeconds: 600 },
+    /*
      * What an AI assistant may change, per connection or key, on top of
      * `apiToken`. Every write notifies the other members of a group, so a
      * connection that has been talked into writing — by text somebody put in an
@@ -285,6 +295,11 @@ function policies(): Record<RateLimitBucket, RateLimitPolicy> {
     // Reading a backup back from the cloud, for the restore screen. Each is a
     // download through this server of a file the size of the whole backup.
     backupDownload: { limit: 20, windowSeconds: 3600 },
+    // Making a group out of one in a backup, and the look at what it would
+    // bring back that comes before it. Each reads a whole group's JSON and
+    // the second writes a group, so a handful an hour is a person restoring
+    // what they lost and anything more is not.
+    groupRestore: { limit: 30, windowSeconds: 3600 },
     // One report per error class per hour. The second occurrence of a failure
     // adds nothing the first did not say, and an instance in a crash loop must
     // not turn itself into a load generator.

@@ -4,6 +4,7 @@ import { z } from "zod";
 import { decodeCursor } from "@/lib/db/keyset";
 import type { Principal } from "@/modules/agent-access/principal";
 import { isoDateSchema } from "@/modules/expenses/schemas";
+import { listAttachmentsForExpense } from "@/modules/attachments/service";
 import { getExpense } from "@/modules/expenses/service";
 import { loadTransactionPage } from "@/modules/expenses/transactions";
 import { parseTransactionFilter } from "@/modules/expenses/transaction-filter";
@@ -19,12 +20,24 @@ import {
   type EntryKind,
   type ListFilter,
 } from "@/components/expenses/list-filter";
+import { isGroupIcon, isGroupIconColor } from "@/modules/groups/icons";
+import {
+  BALANCES_VIEW_URI,
+  OVERVIEW_VIEW_URI,
+  viewLink,
+} from "./apps/register";
 import {
   everyonePeople,
   groupPeople,
   pickPerson,
   resolveGroup,
 } from "./resolve";
+import {
+  GET_EXPENSE_OUTPUT,
+  GET_GROUP_OUTPUT,
+  LIST_GROUPS_OUTPUT,
+  LIST_TRANSACTIONS_OUTPUT,
+} from "./outputs";
 import {
   amountText,
   balanceText,
@@ -64,19 +77,21 @@ export function registerReadTools(server: McpServer, principal: Principal) {
     {
       title: "List my groups",
       description:
-        "Lists the groups the connected account belongs to, with where it stands in each: whether it owes money, is owed, or is settled up, and how much per currency. Start here to find a group's id or to answer 'who do I owe?'. Balances are signed: positive means the account is owed that amount, negative means it owes.",
+        "Lists the groups the connected account belongs to, with where it stands in each: whether it owes money, is owed, or is settled up, and how much per currency. Start here to find a group's id or to answer 'who do I owe?'. Balances are signed: positive means the account is owed that amount, negative means it owes. In an app that draws MCP Apps views the person is shown the result as a card per group, so call this when they ask to see their groups or balances as a card.",
       inputSchema: z.object({
         includeArchived: z
           .boolean()
           .optional()
           .describe("Also list archived groups. Default false."),
       }),
+      outputSchema: LIST_GROUPS_OUTPUT,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
       },
+      _meta: viewLink(OVERVIEW_VIEW_URI),
     },
     ({ includeArchived }) =>
       runTool("balancia_list_groups", principal, async (actor) => {
@@ -107,14 +122,16 @@ export function registerReadTools(server: McpServer, principal: Principal) {
     {
       title: "Get a group",
       description:
-        "Everything about one group: its members (with ids), the balance of each member per currency, the shortest set of repayments that would settle the group, and what the group has spent this month, last month and overall by category. Use it to answer 'who owes whom', 'how much did we spend on food', or to get member ids before recording something.",
+        "Everything about one group: its members (with ids), the balance of each member per currency, the shortest set of repayments that would settle the group, and what the group has spent this month, last month and overall by category. Use it to answer 'who owes whom', 'how much did we spend on food', or to get member ids before recording something. In an app that draws MCP Apps views the person is shown the result as a card, so call this when they ask to see a group or its balances as a card.",
       inputSchema: z.object({ group: GROUP }),
+      outputSchema: GET_GROUP_OUTPUT,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
         idempotentHint: true,
         openWorldHint: false,
       },
+      _meta: viewLink(BALANCES_VIEW_URI),
     },
     ({ group }) =>
       runTool("balancia_get_group", principal, async (actor) => {
@@ -242,6 +259,7 @@ export function registerReadTools(server: McpServer, principal: Principal) {
             "The `nextCursor` of the previous call, to read the next page.",
           ),
       }),
+      outputSchema: LIST_TRANSACTIONS_OUTPUT,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -344,6 +362,7 @@ export function registerReadTools(server: McpServer, principal: Principal) {
           .uuid()
           .describe("The expense's id, from a transaction list."),
       }),
+      outputSchema: GET_EXPENSE_OUTPUT,
       annotations: {
         readOnlyHint: true,
         destructiveHint: false,
@@ -354,7 +373,10 @@ export function registerReadTools(server: McpServer, principal: Principal) {
     ({ group, expenseId }) =>
       runTool("balancia_get_expense", principal, async (actor) => {
         const access = await resolveGroup(actor, group);
-        const expense = await getExpense(access.groupId, expenseId);
+        const [expense, files] = await Promise.all([
+          getExpense(access.groupId, expenseId),
+          listAttachmentsForExpense(access.groupId, expenseId),
+        ]);
         if (!expense) {
           throw new ToolFailure(
             "No such expense in this group. It may have been deleted; look in the transaction list.",
@@ -391,6 +413,7 @@ export function registerReadTools(server: McpServer, principal: Principal) {
             owes: money(share.amount),
           })),
           receipts: expense.attachmentCount,
+          receiptFiles: files.map(receiptFile),
           recurring: expense.recurringExpenseId !== null,
         };
       }),
@@ -421,5 +444,47 @@ function describePosition(position: GroupPosition) {
     yourRole: group.role,
     baseCurrency: group.baseCurrency,
     lastActivity: group.lastActivityAt.toISOString(),
+    // What the overview card draws (`apps/groups-overview-view.ts`), off rows
+    // the balances were already read from. The people named are only the
+    // ones the account would settle with — the narrower set `owesTo` already
+    // names one of — at most three per group, each cut as every name is.
+    icon: isGroupIcon(group.icon) ? group.icon : null,
+    iconColor: isGroupIconColor(group.iconColor) ? group.iconColor : null,
+    settleWith: position.settleWith
+      .slice(0, SETTLE_WITH_SHOWN)
+      .map((party) => ({
+        member: shown(party.name),
+        memberId: party.participantId,
+        balance: balanceText(party.amount.amount, party.amount.currency),
+      })),
+    settleWithMore: Math.max(0, position.settleWith.length - SETTLE_WITH_SHOWN),
+    expenses: position.expenseCount,
+    totalSpent: position.totalSpent.map((spent) =>
+      amountText(spent.amount, spent.currency),
+    ),
+  };
+}
+
+/** How many of the people a group settles with `balancia_list_groups` names. */
+const SETTLE_WITH_SHOWN = 3;
+
+/**
+ * What is attached to an expense, as an assistant may know it: what the file
+ * was called, what kind it is and how big. Never its bytes, and never an
+ * address that serves them — a receipt is somebody's card slip or a photo of
+ * their table, and a link handed to software the account holder does not run
+ * is a link that can be passed on. The name is the uploader's, so it is cut.
+ */
+function receiptFile(file: {
+  id: string;
+  fileName: string;
+  contentType: string;
+  byteSize: bigint;
+}) {
+  return {
+    id: file.id,
+    fileName: shown(file.fileName),
+    type: file.contentType,
+    bytes: Number(file.byteSize),
   };
 }

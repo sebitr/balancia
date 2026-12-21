@@ -18,6 +18,7 @@ are two surfaces, and only one of them needs configuring:
 | An import finishes                          | The person who started it                       |
 | Somebody picks you from a group you share   | You: a request to take a seat, Accept/Not me    |
 | You answer such a request with Not me       | Whoever sent it, if they are still in the group |
+| An owner makes a copy of an earlier version | Each member of the group still in it: a request |
 
 Three rules apply to all of them:
 
@@ -78,6 +79,16 @@ personal link until Accept, which retires it with every session spent from it;
 Not me leaves it working. Withdrawing the request, from the toast's Undo or
 the row, takes only the request.
 
+An owner who makes a copy of an earlier version of a group (frame S5 of
+[design/group-snapshots.md](design/group-snapshots.md)) sends the same request
+to every member of the original who is still in it and holds a place in the
+version: "Ada made a copy of Ski trip as on 3 March. Take your place as Ben?"
+It is the D2 request — `existing_seat`, with the original's name and the day
+in `guest_invitations.copy_of` and in the payload — so Accept links the
+account to its place in the copy and Not me leaves the name and tells the
+owner, as above. One difference: these are pushed at once, not by the sweep.
+The copy has no Undo on the owner's screen, so there is nothing to wait for.
+
 Four things set these two apart from every other row:
 
 - **The request on screen is read from the invitation, not from the
@@ -105,6 +116,50 @@ unread count alike, so an app that predates them cannot fail on a kind it does
 not know. The requests themselves reach it as `/api/seat-requests`, with Accept,
 Not me and its Undo beside it — see
 [mobile-api.md](mobile-api.md#requests-to-take-a-seat).
+
+### A request to merge two places
+
+Merging a guest place into an account's own place in the same group
+([design/people-across-groups.md](design/people-across-groups.md) §10) asks
+somebody else in two cases, and each has a kind of its own — never the seat
+request above, which refuses, on purpose, a request into a group the reader
+already has a place in:
+
+- **`merge.requested`** — an owner started the merge from the People page,
+  and the account holder is asked. "Ada asks if Benji is also you in Flat",
+  with **Accept** and **Keep both**.
+- **`merge.confirm_requested`** — the account holder started a merge with a
+  conflict (an expense, recurring expense or repayment both places are in),
+  and every owner of the group is asked. "Ben asks to merge Benji into their
+  place", with **Merge them** and **Keep both**.
+
+They behave like the seat requests in what a reader sees:
+
+- **The card is the notification.** The inbox draws a card for every merge
+  waiting for the reader (`listWaitingMerges`), with the same preview as the
+  merge's own page — both places, the kept place's balance before and after,
+  and what moves — and leaves the row out of the list below. Unlike a seat
+  request it shows money: both people asked are already in the group and can
+  read its balances anyway.
+- **Gone when it is answered.** Merging, Keep both, or either place leaving
+  the group takes the row with it (`retireMergeRequestNotifications`). Keep
+  both carries an Undo, which asks the same question again.
+- **No switch.** Both are the `invitations` category.
+- **Pushed at once.** The person asking has no Undo to wait for, so the push is
+  handed to the queue when the request commits. A request put back by Keep
+  both's Undo is pushed by the sweep instead.
+- **No account id in the payload.** It holds the group's name and the two
+  places' names; the asker is the notification's actor label, which is their
+  name in the group.
+
+A merge that finishes on one press writes no notification. A finished merge
+appears in the group's activity as `participant.merged`, and an undone one as
+`participant.merge_undone`; the line carries Undo for 30 days, for the two who
+agreed to it and nobody else.
+
+The native client's `/api/notifications` leaves both kinds out, list and
+unread count alike, as it once did the seat requests; the mobile API has no
+merge endpoints yet ([mobile-api.md](mobile-api.md)).
 
 ## The inbox
 
@@ -265,5 +320,5 @@ seconds, reply included, and one that runs out counts as a temporary failure;
 of a rejection's body only the first few hundred bytes are read, for the log. An
 endpoint inside the network — loopback, a private or link-local range, the
 cloud metadata address, multicast, or any of those written as IPv6, NAT64
-included — is refused when the subscription is saved and again before every
+included, and the site-local, 6to4 and Teredo ranges — is refused when the subscription is saved and again before every
 send (`src/lib/security/internal-hosts.ts`).

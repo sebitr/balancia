@@ -38,13 +38,31 @@ export class RestoreError extends Error {
   }
 }
 
+/** A place in a group found in a backup, as the restore sheet offers it. */
+export interface RestoredPerson {
+  readonly id: string;
+  readonly displayName: string;
+  readonly role: string;
+  readonly removed: boolean;
+}
+
 export interface RestoredGroup {
   readonly id: string;
   readonly name: string;
   readonly expenseCount: number;
   readonly settlementCount: number;
   readonly participantCount: number;
-  /** The group exactly as Export writes it, ready for the import screen. */
+  /** When the group was written into the backup; empty when it does not say. */
+  readonly exportedAt: string;
+  /** Its places, for "Which one is you?". The server checks them again. */
+  readonly people: readonly RestoredPerson[];
+  readonly recurringCount: number;
+  /** Receipts on its entries, listed or only counted. */
+  readonly receiptCount: number;
+  /**
+   * The group exactly as Export writes it: what Download saves, and what
+   * "Restore as a new group" posts.
+   */
   readonly json: string;
   /** A name for the downloaded file. */
   readonly fileName: string;
@@ -75,15 +93,61 @@ function slug(text: string): string {
 }
 
 interface GroupLike {
-  readonly balancia?: { readonly exportVersion?: unknown };
+  readonly balancia?: {
+    readonly exportVersion?: unknown;
+    readonly exportedAt?: unknown;
+  };
   readonly group?: { readonly id?: unknown; readonly name?: unknown };
   readonly participants?: unknown;
   readonly expenses?: unknown;
   readonly settlements?: unknown;
+  readonly recurringExpenses?: unknown;
 }
 
 const count = (value: unknown): number =>
   Array.isArray(value) ? value.length : 0;
+
+const records = (value: unknown): Record<string, unknown>[] =>
+  Array.isArray(value)
+    ? value.filter(
+        (item): item is Record<string, unknown> =>
+          typeof item === "object" && item !== null,
+      )
+    : [];
+
+/**
+ * The places, as far as the file says. Only what the sheet shows: whatever is
+ * chosen is posted back and checked by the server against the whole file.
+ */
+function peopleOf(value: unknown): RestoredPerson[] {
+  return records(value).flatMap((person) =>
+    typeof person.id === "string" && typeof person.displayName === "string"
+      ? [
+          {
+            id: person.id,
+            displayName: person.displayName,
+            role: typeof person.role === "string" ? person.role : "guest",
+            removed:
+              typeof person.removedAt === "string" && person.removedAt !== "",
+          },
+        ]
+      : [],
+  );
+}
+
+/** Listed receipts where the file lists them, counted where it only counts. */
+function receiptsOf(value: unknown): number {
+  return records(value).reduce(
+    (total, entry) =>
+      total +
+      (Array.isArray(entry.attachments)
+        ? entry.attachments.length
+        : typeof entry.attachmentCount === "number"
+          ? entry.attachmentCount
+          : 0),
+    0,
+  );
+}
 
 /**
  * Decrypts and reads one backup file.
@@ -163,6 +227,13 @@ export async function openBackup(
       expenseCount: count(entry.expenses),
       settlementCount: count(entry.settlements),
       participantCount: count(entry.participants),
+      exportedAt:
+        typeof entry.balancia?.exportedAt === "string"
+          ? entry.balancia.exportedAt
+          : "",
+      people: peopleOf(entry.participants),
+      recurringCount: count(entry.recurringExpenses),
+      receiptCount: receiptsOf(entry.expenses),
       json: JSON.stringify(entry, null, 2),
       fileName,
     });

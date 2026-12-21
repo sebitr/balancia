@@ -1700,6 +1700,15 @@ async function hasLiveGuest(db: Database, groupId: string): Promise<boolean> {
  *    back in, and it goes with the account rather than becoming unreachable
  *    rows.
  *
+ * What the account kept of groups that no longer exist goes too. A group that
+ * goes with the account is deleted outright, not through `deleteGroup`, so it
+ * is never held as a deleted group: its earlier versions cascade with it, at
+ * once, because nobody is left to restore it and the person asked to leave.
+ * And the groups this account deleted itself and still holds for their thirty
+ * days (`deleted_groups`) cascade with the account, versions and all: an
+ * account that has gone holds nothing here (`docs/design/group-snapshots.md`
+ * §4.9).
+ *
  * The avatar object is swept afterwards, outside the transaction: a bucket
  * that keeps one orphan is a smaller problem than a deletion that fails
  * because a bucket was briefly unreachable.
@@ -1748,7 +1757,8 @@ export async function deleteAccount(
           // — and the closing account's membership goes with the account.
           continue;
         }
-        // Nobody left who could ever open it.
+        // Nobody left who could ever open it. Deleted here rather than by
+        // `deleteGroup`, so its earlier versions go with it and are not held.
         receipts.push(...(await storageKeysOfGroup(tx, membership.groupId)));
         await tx.delete(groups).where(eq(groups.id, membership.groupId));
         continue;

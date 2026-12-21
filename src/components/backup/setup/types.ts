@@ -1,4 +1,5 @@
 import type { ProviderChoice } from "@/components/backup/provider-mark";
+import type { RetentionMode } from "@/modules/backup/naming";
 import type { BackupProvider } from "@/modules/backup/providers";
 import type { Frequency } from "@/modules/backup/schedule";
 import type { ProviderTile } from "@/modules/backup/view";
@@ -45,6 +46,7 @@ export interface SetupReplaced {
   readonly provider: BackupProvider;
   readonly frequency: Frequency;
   readonly keepLast: number;
+  readonly retention: RetentionMode;
   readonly excludedGroupIds: readonly string[];
   readonly includeReceipts: boolean;
 }

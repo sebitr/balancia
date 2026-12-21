@@ -48,6 +48,10 @@ export const ROOT_NAMESPACES: readonly string[] = [
   "agentAccess",
   "apiTokens",
   "appleAccount",
+  // The receipt image viewer. It opens from an entry's detail screen, inside a
+  // group, but nothing mounts it yet; once something does, this moves to the
+  // area that mounts it.
+  "attachmentViewer",
   "auth.errors",
   "auth.validation",
   "common",
@@ -111,7 +115,11 @@ export const AREA_NAMESPACES = {
   group: [
     "activity.restore",
     "addEntry",
+    // A copy made from an earlier version says what comes back in the same
+    // words as a group restored from a backup: one restorer, one list.
+    "cloudBackup.restore.copy",
     "dangerZone",
+    "earlierVersions",
     "exchangeRate",
     "expenses",
     "expensesList",
@@ -131,6 +139,7 @@ export const AREA_NAMESPACES = {
     "timezoneSelect",
     "transactionDetail.delete",
     "transactionDetail.gone",
+    "transactionDetail.removeFile",
   ],
   // "Your groups on this device", a guest's one screen outside any group.
   guestDevice: ["guestDevice"],
@@ -140,6 +149,10 @@ export const AREA_NAMESPACES = {
   // The cloud backup screens, which are the only readers of the namespace: the
   // hub row and the administration cards render theirs on the server.
   backup: ["cloudBackup"],
+  // Settings → Data → Deleted groups: a deleted group's earlier versions, a
+  // day of one, and the sheet that restores it as a new group — step 3's
+  // components, which read these two outside a group too.
+  deletedGroups: ["cloudBackup.restore.copy", "earlierVersions"],
 } as const satisfies Record<string, readonly string[]>;
 
 export type MessageArea = keyof typeof AREA_NAMESPACES;

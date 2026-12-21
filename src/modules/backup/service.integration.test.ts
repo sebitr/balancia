@@ -19,9 +19,10 @@ import {
 import { createRecoveryKey, decryptWith } from "./age";
 import { type BackupBundle } from "./bundle";
 import { BackupError } from "./errors";
-import { bundleName, destinationTag } from "./naming";
+import { bundleName, destinationTag, selectPrunable } from "./naming";
 import {
   closeRunsInHand,
+  countRetentionPreview,
   createDestination,
   deleteDestination,
   finishSetup,
@@ -575,7 +576,7 @@ describe("a backup run", () => {
     const group = await createTestGroup(owner);
     const { id } = await createDestination(
       owner.userId,
-      { provider: "s3", credentials: S3, keepLast: 2 },
+      { provider: "s3", credentials: S3, keepLast: 2, retention: "count" },
       seams(),
     );
     cloud.files.set("README.txt", new Uint8Array([1]));
@@ -611,12 +612,12 @@ describe("a backup run", () => {
     const samGroup = await createTestGroup(sam.owner);
     const { id: adaId } = await createDestination(
       ada.owner.userId,
-      { provider: "s3", credentials: S3, keepLast: 2 },
+      { provider: "s3", credentials: S3, keepLast: 2, retention: "count" },
       seams(),
     );
     const { id: samId } = await createDestination(
       sam.owner.userId,
-      { provider: "s3", credentials: S3, keepLast: 3 },
+      { provider: "s3", credentials: S3, keepLast: 3, retention: "count" },
       seams(),
     );
 
@@ -654,7 +655,7 @@ describe("a backup run", () => {
     const group = await createTestGroup(owner);
     const { id } = await createDestination(
       owner.userId,
-      { provider: "s3", credentials: S3, keepLast: 1 },
+      { provider: "s3", credentials: S3, keepLast: 1, retention: "count" },
       seams(),
     );
     const { id: otherId } = await createDestination(
@@ -702,7 +703,7 @@ describe("a backup run", () => {
     await createTestGroup(owner);
     const { id } = await createDestination(
       owner.userId,
-      { provider: "s3", credentials: S3, keepLast: 1 },
+      { provider: "s3", credentials: S3, keepLast: 1, retention: "count" },
       seams(),
     );
     await runBackup(id, { trigger: "schedule", ...seams() });
@@ -715,6 +716,191 @@ describe("a backup run", () => {
 
     expect(outcome?.status).toBe("succeeded");
     expect(cloud.files.size).toBe(2);
+  });
+
+  describe("keeping by day, month and year", () => {
+    const DAY = 24 * 60 * 60 * 1000;
+
+    /** Backups this destination wrote before, one a day at 03:30, `days` of them. */
+    function history(id: string, last: Date, days: number): string[] {
+      const names = Array.from({ length: days }, (_, back) =>
+        nameAt(id, new Date(last.getTime() - back * DAY)),
+      );
+      for (const name of names) cloud.files.set(name, new Uint8Array([1]));
+      return names;
+    }
+
+    it("is what a new destination does", async () => {
+      const { owner } = await setUp();
+      await createDestination(
+        owner.userId,
+        { provider: "s3", credentials: S3 },
+        seams(),
+      );
+
+      expect((await listDestinations(owner.userId))[0]).toMatchObject({
+        retention: "tiered",
+        keepLast: 10,
+      });
+    });
+
+    it("keeps a day for a month, a month for a year and a year for good, and only its own", async () => {
+      const { owner } = await setUp();
+      const other = await setUp();
+      const group = await createTestGroup(owner);
+      const { id } = await createDestination(
+        owner.userId,
+        { provider: "s3", credentials: S3, keepLast: 3 },
+        seams(),
+      );
+      const { id: otherId } = await createDestination(
+        other.owner.userId,
+        { provider: "s3", credentials: S3 },
+        seams(),
+      );
+
+      clock = new Date("2026-12-14T03:30:00Z");
+      // Four hundred days of this destination's own, and a little of
+      // everything else a shared folder holds.
+      const mine = history(id, new Date("2026-12-13T03:30:00Z"), 400);
+      const theirs = history(otherId, new Date("2026-12-13T03:30:00Z"), 60);
+      const foreign = [
+        "README.txt",
+        "balancia-backup-20200101T000000Z.json.gz.age",
+        "balancia-backup-20200101T000000Z.json.gz.age.old",
+      ];
+      for (const name of foreign) cloud.files.set(name, new Uint8Array([1]));
+
+      await expense(group);
+      const outcome = await runBackup(id, { trigger: "schedule", ...seams() });
+
+      expect(outcome?.status).toBe("succeeded");
+      const written = nameAt(id, clock);
+      const left = new Set(cloud.files.keys());
+      // The one just written, and every one of somebody else's, untouched.
+      expect(left.has(written)).toBe(true);
+      for (const name of [...theirs, ...foreign]) {
+        expect(left.has(name)).toBe(true);
+      }
+      // Of its own: thirty days (the new one and 29 before it), the ends of
+      // January to October, and the end of 2025.
+      const kept = mine.filter((name) => left.has(name));
+      expect(kept).toHaveLength(29 + 10 + 1);
+      for (const day of ["2025-12-31", "2026-01-31", "2026-10-31"]) {
+        expect(left.has(nameAt(id, new Date(`${day}T03:30:00Z`)))).toBe(true);
+      }
+      expect(left.has(nameAt(id, new Date("2026-10-30T03:30:00Z")))).toBe(
+        false,
+      );
+      // Exactly what the pure rule says, oldest first.
+      expect(outcome?.deleted).toEqual(
+        selectPrunable(
+          [...mine, ...theirs, ...foreign, written],
+          3,
+          { tag: destinationTag(id) },
+          "tiered",
+          clock,
+        ),
+      );
+    });
+
+    it("keeps everything the count would keep, and more, for a destination switched to it", async () => {
+      const { owner } = await setUp();
+      const group = await createTestGroup(owner);
+      const { id } = await createDestination(
+        owner.userId,
+        { provider: "s3", credentials: S3, keepLast: 2, retention: "count" },
+        seams(),
+      );
+      await updateDestination(
+        owner.userId,
+        id,
+        { retention: "tiered" },
+        seams(),
+      );
+
+      for (let day = 9; day <= 12; day += 1) {
+        clock = new Date(`2026-10-${String(day).padStart(2, "0")}T03:30:00Z`);
+        await expense(group, `Day ${day}`);
+        await runBackup(id, { trigger: "schedule", ...seams() });
+      }
+
+      // Under the count it would have been the last two; the days keep all four.
+      expect(cloud.files.size).toBe(4);
+      expect((await listDestinations(owner.userId))[0]?.retention).toBe(
+        "tiered",
+      );
+    });
+
+    it("says how many going back to a count would delete, from the folder as it stands", async () => {
+      const { owner } = await setUp();
+      const other = await setUp();
+      const { id } = await createDestination(
+        owner.userId,
+        { provider: "s3", credentials: S3 },
+        seams(),
+      );
+      const { id: otherId } = await createDestination(
+        other.owner.userId,
+        { provider: "s3", credentials: S3 },
+        seams(),
+      );
+      history(id, new Date("2026-10-08T03:30:00Z"), 40);
+      history(otherId, new Date("2026-10-08T03:30:00Z"), 40);
+      cloud.files.set("README.txt", new Uint8Array([1]));
+
+      // Forty of its own; another destination's forty and a README are not
+      // counted, and nothing is deleted by asking.
+      expect(
+        await countRetentionPreview(owner.userId, id, 10, seams()),
+      ).toEqual({ count: 30 });
+      expect(
+        await countRetentionPreview(owner.userId, id, 30, seams()),
+      ).toEqual({ count: 10 });
+      expect(cloud.files.size).toBe(81);
+    });
+
+    it("will not count another person's destination", async () => {
+      const { owner } = await setUp();
+      const stranger = await createTestUser();
+      const { id } = await createDestination(
+        owner.userId,
+        { provider: "s3", credentials: S3 },
+        seams(),
+      );
+
+      await expect(
+        countRetentionPreview(stranger.userId, id, 10, seams()),
+      ).rejects.toMatchObject({ code: "notFound" });
+    });
+
+    it("deletes what the count says once switched back, at the next backup", async () => {
+      const { owner } = await setUp();
+      const group = await createTestGroup(owner);
+      const { id } = await createDestination(
+        owner.userId,
+        { provider: "s3", credentials: S3, keepLast: 2 },
+        seams(),
+      );
+      history(id, new Date("2026-10-08T03:30:00Z"), 20);
+
+      await updateDestination(
+        owner.userId,
+        id,
+        { retention: "count" },
+        seams(),
+      );
+      await expense(group);
+      const outcome = await runBackup(id, { trigger: "manual", ...seams() });
+
+      expect(outcome?.deleted).toHaveLength(19);
+      expect([...cloud.files.keys()].sort()).toEqual(
+        [
+          nameAt(id, new Date("2026-10-08T03:30:00Z")),
+          nameAt(id, clock),
+        ].sort(),
+      );
+    });
   });
 
   it("will not run twice at once", async () => {
@@ -1357,6 +1543,7 @@ describe("finishing the wizard", () => {
   const choices = {
     frequency: "weekly" as const,
     keepLast: 5,
+    retention: "count" as const,
     excludedGroupIds: [] as string[],
     includeReceipts: false,
   };
@@ -1382,6 +1569,7 @@ describe("finishing the wizard", () => {
       status: "active",
       frequency: "weekly",
       keepLast: 5,
+      retention: "count",
       excludedGroupIds: [group.groupId],
       includeReceipts: false,
       nextRunAt: clock,

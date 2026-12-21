@@ -18,10 +18,16 @@ export function GET(): Response {
   if (!getEnv().agentAccessEnabled) {
     return Response.json({ error: "not_found" }, { status: 404 });
   }
-  return Response.json(authorizationServerMetadata(getEnv().appOrigin), {
-    headers: {
-      "Cache-Control": "public, max-age=300",
-      "Access-Control-Allow-Origin": "*",
+  const env = getEnv();
+  return Response.json(
+    authorizationServerMetadata(env.appOrigin, {
+      clientMetadataDocuments: env.agentClientMetadataEnabled,
+    }),
+    {
+      headers: {
+        "Cache-Control": "public, max-age=300",
+        "Access-Control-Allow-Origin": "*",
+      },
     },
-  });
+  );
 }

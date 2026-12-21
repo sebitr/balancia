@@ -278,6 +278,8 @@ export async function recordSeatRequestNotification(
     readonly seatName: string;
     /** A guest seat already in the group (D2), not one made by picking. */
     readonly existingSeat?: boolean;
+    /** A place in a copy made from an earlier version of another group. */
+    readonly copyOf?: { readonly name: string; readonly asOf: string };
   },
 ): Promise<string[]> {
   return recordNotifications(tx, {
@@ -292,6 +294,9 @@ export async function recordSeatRequestNotification(
       groupName: input.groupName,
       seatName: input.seatName,
       ...(input.existingSeat ? { existingSeat: true } : {}),
+      ...(input.copyOf
+        ? { copyOf: { name: input.copyOf.name, asOf: input.copyOf.asOf } }
+        : {}),
     },
   });
 }
@@ -355,6 +360,70 @@ export async function retireSeatRequestNotifications(
       and(
         eq(notifications.type, "invitation.received"),
         inArray(notifications.entityId, [...invitationIds]),
+      ),
+    );
+}
+
+/**
+ * A merge of two places waiting for the reader's answer: the account holder's
+ * (`merge.requested`, an owner started it) or an owner's
+ * (`merge.confirm_requested`, the account holder's merge has a conflict).
+ *
+ * Its own kind, never a seat request: the seat request refuses, on purpose, a
+ * request into a group where the reader already has a place, and a merge is
+ * exactly that. The card in the inbox is read from `place_merges`
+ * (`listWaitingMerges`); this row is for the badge and the lock screen, and
+ * goes when the merge is answered (`retireMergeRequestNotifications`).
+ */
+export async function recordMergeRequestNotification(
+  tx: Database,
+  input: {
+    readonly type: Extract<
+      NotificationType,
+      "merge.requested" | "merge.confirm_requested"
+    >;
+    readonly groupId: string;
+    readonly groupName: string;
+    readonly mergeId: string;
+    readonly userIds: readonly string[];
+    /** Who asked, by their name in the group. */
+    readonly actorLabel: string;
+    readonly keptName: string;
+    readonly mergedName: string;
+  },
+): Promise<string[]> {
+  if (input.userIds.length === 0) return [];
+  return recordNotifications(tx, {
+    type: input.type,
+    groupId: input.groupId,
+    entityType: "place_merge",
+    entityId: input.mergeId,
+    actorLabel: input.actorLabel,
+    userIds: input.userIds,
+    payload: {
+      kind: "merge",
+      groupName: input.groupName,
+      keptName: input.keptName,
+      mergedName: input.mergedName,
+    },
+  });
+}
+
+/** An answered merge takes its rows with it, so the badge counts no card. */
+export async function retireMergeRequestNotifications(
+  tx: Database,
+  mergeIds: readonly string[],
+): Promise<void> {
+  if (mergeIds.length === 0) return;
+  await tx
+    .delete(notifications)
+    .where(
+      and(
+        inArray(notifications.type, [
+          "merge.requested",
+          "merge.confirm_requested",
+        ]),
+        inArray(notifications.entityId, [...mergeIds]),
       ),
     );
 }

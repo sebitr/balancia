@@ -74,6 +74,11 @@ vi.mock("@/modules/expenses/actions", () => ({
 vi.mock("@/modules/recurring/actions", () => ({ restoreRecurringAction }));
 vi.mock("@/modules/groups/actions", () => ({ restoreParticipantAction }));
 
+const { undoMergeAction } = vi.hoisted(() => ({
+  undoMergeAction: vi.fn<ById>(async () => ({ ok: true })),
+}));
+vi.mock("@/modules/merge/actions", () => ({ undoMergeAction }));
+
 const success = vi.fn();
 const error = vi.fn();
 vi.mock("sonner", () => ({
@@ -960,5 +965,101 @@ describe("the feed's days, links and reader", () => {
     expect(screen.getByText("You")).toBeVisible();
     expect(screen.queryByText("Ada")).toBeNull();
     expect(screen.getByText("added an expense: Lunch")).toBeVisible();
+  });
+});
+
+/*
+ * Board F, F5 and F6: the line a merge leaves, and its Undo — offered for
+ * thirty days to the two who agreed, and to nobody else. Which rows carry it
+ * is the page's question (`undoableUntil`); the feed draws what it is handed.
+ */
+describe("a merge in the feed", () => {
+  const MERGED = event({
+    id: "m1",
+    action: "participant.merged",
+    entityType: "place_merge",
+    entityId: "merge-1",
+    actorLabel: "Ben",
+    actorParticipantId: "p-ben",
+    metadata: {
+      displayName: "Benji",
+      mergedName: "Benji",
+      keptName: "Ben",
+      participantId: "p-ben",
+      ownerName: "Ada",
+      ownerParticipantId: "p-ada",
+    },
+    createdAt: new Date("2027-03-02T21:05:00Z"),
+  });
+
+  async function draw(
+    you: string,
+    mergeUndo?: ReadonlyMap<string, { mergeId: string; until: string }>,
+  ) {
+    renderWithIntl(
+      await ActivityFeed({
+        entries: [MERGED],
+        groupId: "g1",
+        restorable: new Set(),
+        timeZone: "UTC",
+        people: { you, names: new Map() },
+        now: new Date("2027-03-03T10:00:00Z"),
+        mergeUndo,
+      }),
+      GROUP,
+    );
+  }
+
+  it("reads as Chloe reads it, with no Undo (F6)", async () => {
+    await draw("p-chloe");
+    expect(
+      screen.getByText("merged Benji into their place, confirmed by Ada"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Undo" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText(/Undo possible until/)).not.toBeInTheDocument();
+  });
+
+  it("carries Undo, and until when, for one of the two who agreed (F5)", async () => {
+    await draw(
+      "p-ada",
+      new Map([
+        ["m1", { mergeId: "merge-1", until: "2027-04-01T21:05:00.000Z" }],
+      ]),
+    );
+    expect(
+      screen.getByText("merged Benji into their place, confirmed by you"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Undo possible until 01/04/2027"),
+    ).toBeInTheDocument();
+
+    await userEvent.setup().click(screen.getByRole("button", { name: "Undo" }));
+    expect(undoMergeAction).toHaveBeenCalledWith("g1", "merge-1");
+    // It worked: the line says so where the button was, and no toast does.
+    expect(await screen.findByText("Undone")).toBeInTheDocument();
+    expect(success).not.toHaveBeenCalled();
+  });
+
+  it("says which expense stops it when Undo is refused, and keeps the button (F5)", async () => {
+    undoMergeAction.mockResolvedValueOnce({
+      ok: false,
+      error:
+        "Dinner was changed on 3 March 2027, so this can't be put back as it was",
+    });
+    await draw(
+      "p-ben",
+      new Map([
+        ["m1", { mergeId: "merge-1", until: "2027-04-01T21:05:00.000Z" }],
+      ]),
+    );
+    await userEvent.setup().click(screen.getByRole("button", { name: "Undo" }));
+    await waitFor(() =>
+      expect(error).toHaveBeenCalledWith(
+        "Dinner was changed on 3 March 2027, so this can't be put back as it was",
+      ),
+    );
+    expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
   });
 });

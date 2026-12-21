@@ -1,9 +1,11 @@
+import { generateHybridIdentity, identityToRecipient } from "age-encryption";
 import { describe, expect, it } from "vitest";
 import {
   createRecoveryKey,
   decryptWith,
   encryptTo,
   keyFingerprint,
+  MAX_RECIPIENT_LENGTH,
   parseRecipient,
   recipientOf,
 } from "./age";
@@ -118,6 +120,56 @@ describe("parseRecipient", () => {
     expect(await parseRecipient("hello")).toBeNull();
     expect(await parseRecipient("ssh-ed25519 AAAAC3Nz")).toBeNull();
     expect(await parseRecipient("age1tag1qqqq")).toBeNull();
+  });
+});
+
+/**
+ * The key an owner brings. `age-keygen` makes a post-quantum pair by default
+ * from age 1.4, and the docs send the owner who distrusts our JavaScript to
+ * exactly that command, so its keys are as much this feature's as ours are.
+ * Made here by the library, so this runs on a machine with no `age` at all;
+ * `restore.test.ts` does the same with the real command.
+ */
+describe("a post-quantum key brought from age-keygen", () => {
+  async function pqKey() {
+    const identity = await generateHybridIdentity();
+    return { identity, recipient: await identityToRecipient(identity) };
+  }
+
+  it("is accepted as a recipient, all 1,959 characters of it", async () => {
+    const { identity, recipient } = await pqKey();
+
+    expect(identity).toMatch(/^AGE-SECRET-KEY-PQ-1[A-Z0-9]+$/);
+    expect(recipient.startsWith("age1pq1")).toBe(true);
+    expect(recipient.length).toBeLessThanOrEqual(MAX_RECIPIENT_LENGTH);
+    expect(await parseRecipient(`${recipient}\n`)).toBe(recipient);
+  });
+
+  it("is refused with one character changed, like the short kind", async () => {
+    const { recipient } = await pqKey();
+    const last = recipient.at(-1) === "q" ? "p" : "q";
+
+    expect(await parseRecipient(recipient.slice(0, -1) + last)).toBeNull();
+  });
+
+  it("round-trips a document, and the restore screen can name its recipient", async () => {
+    const { identity, recipient } = await pqKey();
+
+    const sealed = await encryptTo(recipient, text("private"));
+
+    expect(new TextDecoder().decode(await decryptWith(identity, sealed))).toBe(
+      "private",
+    );
+    expect(await recipientOf(identity)).toBe(recipient);
+    expect(await parseRecipient(identity)).toBeNull();
+  });
+});
+
+describe("MAX_RECIPIENT_LENGTH", () => {
+  it("bounds what parseRecipient will even look at", async () => {
+    expect(
+      await parseRecipient(`age1${"q".repeat(MAX_RECIPIENT_LENGTH)}`),
+    ).toBeNull();
   });
 });
 

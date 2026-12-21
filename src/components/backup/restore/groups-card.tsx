@@ -2,22 +2,37 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Download } from "lucide-react";
+import { CopyPlus, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useDateFormatter } from "@/i18n/format-context";
 import type { RestoredBackup, RestoredGroup } from "@/modules/backup/restore";
+import { RestoreCopySheet } from "./restore-copy-sheet";
 import { saveTextFile } from "./save-file";
 
 /** How many groups are listed before "Show more". */
 const FIRST = 5;
 
 /**
- * What was inside the backup: the groups, each with a way to take it out.
+ * What was inside the backup: the groups, each with two ways to take it out.
  *
- * The way out is a JSON file, the same one Export writes, which the group's
- * own Import accepts. There is deliberately no "Import into a new group" here:
- * making a group is a different act from reading a backup, and a screen that
- * has just decrypted the person's data should hand it back and stop.
+ * **Restore as a new group** makes a group from it, on this server, beside
+ * whatever is there. It is always a copy and never a write into a group that
+ * exists: the original, if it is still here, may have moved on since the
+ * backup was made, and other people's changes in it are not this backup's to
+ * undo. It is the person's own act — the one who holds the key, which is the
+ * owner who set the backup up — so the copy is theirs, and everybody else in
+ * it is a name until they are invited back. What it posts is the one group's
+ * JSON, which the server is about to hold anyway; the key stays in this page.
+ *
+ * This card used to offer only the download, and argued against a button that
+ * made a group: reading a backup and making a group seemed different acts. The
+ * owner overruled that on 2026-12-14 with the group snapshots brief
+ * (`docs/design/group-snapshots.md` §4.3–4.5), because the download-then-
+ * import road loses what a backup is for — recurring expenses, converted
+ * amounts, receipts and who was who all fell away on the way through Import.
+ *
+ * **Download as JSON** stays: the same file Export writes, for keeping, or for
+ * the Import of a group the person made themselves.
  *
  * A backup of no groups is a real one (somebody who stopped owning any), so it
  * gets its heading and its line and no list.
@@ -69,7 +84,11 @@ export function GroupsCard({ backup }: { backup: RestoredBackup }) {
         <>
           <ul className="mt-3 border-t border-border">
             {shown.map((group) => (
-              <GroupRow key={group.id} group={group} />
+              <GroupRow
+                key={group.id}
+                group={group}
+                backupCreatedAt={backup.createdAt}
+              />
             ))}
           </ul>
           {hidden > 0 && (
@@ -93,9 +112,16 @@ export function GroupsCard({ backup }: { backup: RestoredBackup }) {
   );
 }
 
-function GroupRow({ group }: { group: RestoredGroup }) {
+function GroupRow({
+  group,
+  backupCreatedAt,
+}: {
+  group: RestoredGroup;
+  backupCreatedAt: string;
+}) {
   const t = useTranslations("cloudBackup");
   const nameId = useId();
+  const [restoring, setRestoring] = useState(false);
 
   return (
     <li className="flex flex-col gap-2.5 px-4 py-3.5 not-first:border-t not-first:border-border lg:flex-row lg:items-center lg:justify-between lg:gap-4">
@@ -113,19 +139,41 @@ function GroupRow({ group }: { group: RestoredGroup }) {
           </span>
         </p>
       </div>
-      <Button
-        type="button"
-        variant="outline"
-        size="sm"
-        // Every row says the same thing, so the group's name is what tells a
-        // screen reader which one this is.
-        aria-describedby={nameId}
-        className="w-full lg:w-auto lg:shrink-0"
-        onClick={() => saveTextFile(group.fileName, group.json)}
-      >
-        <Download aria-hidden="true" />
-        {t("restore.downloadJson")}
-      </Button>
+      <div className="flex flex-col gap-2 lg:shrink-0 lg:flex-row">
+        <Button
+          type="button"
+          size="sm"
+          // Every row says the same thing, so the group's name is what tells
+          // a screen reader which one this is.
+          aria-describedby={nameId}
+          className="w-full lg:w-auto"
+          onClick={() => setRestoring(true)}
+        >
+          <CopyPlus aria-hidden="true" />
+          {t("restore.restoreAsNew")}
+        </Button>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          aria-describedby={nameId}
+          className="w-full lg:w-auto"
+          onClick={() => saveTextFile(group.fileName, group.json)}
+        >
+          <Download aria-hidden="true" />
+          {t("restore.downloadJson")}
+        </Button>
+      </div>
+      {/* Mounted only while open: a fresh sheet each time, with its own
+          look at what would come back. */}
+      {restoring && (
+        <RestoreCopySheet
+          group={group}
+          backupCreatedAt={backupCreatedAt}
+          open
+          onOpenChange={setRestoring}
+        />
+      )}
     </li>
   );
 }

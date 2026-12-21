@@ -1,6 +1,6 @@
 # Compute a pinned assistant connection's overview from its own group only
 
-Branch: `perf/mcp-pinned-overview`
+Merged: 2026-12-14 in #551
 
 See: `src/app/mcp/read-tools.ts`, `todo/done/mcp-hardening.md`
 

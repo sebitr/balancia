@@ -39,15 +39,29 @@ import {
  * keyboard to leave the text alone, the comparison ignores the spaces around
  * it, and closing the dialog forgets what was typed — reopening it on a name
  * half-typed last time is a confirmation already given.
+ *
+ * What the dialog says about getting it back is exactly what the server will
+ * do (`deleteGroup`). When this server has kept earlier versions of the group
+ * and is still keeping them, the versions are held for thirty days by the
+ * owner who deletes it, so the words say it can be restored as a new group
+ * from Settings → Data, and where. Otherwise nothing is held, and the words
+ * say, as they always did, that it cannot be undone. Neither wording promises
+ * the receipts: their files are deleted at once either way.
  */
 export function DangerZone({
   groupId,
   groupName,
   archived,
+  recoverable = false,
 }: {
   groupId: string;
   groupName: string;
   archived: boolean;
+  /**
+   * Whether deleting it now would hold its earlier versions: there is at least
+   * one, and the administrator's switch is on.
+   */
+  recoverable?: boolean;
 }) {
   const router = useRouter();
   const t = useTranslations("dangerZone");
@@ -133,7 +147,7 @@ export function DangerZone({
           <div className="min-w-0">
             <p className="text-sm font-medium">{t("deleteTitle")}</p>
             <p className="mt-0.5 text-xs text-pretty text-muted-foreground">
-              {t("deleteBody")}
+              {recoverable ? t("deleteBodyRecoverable") : t("deleteBody")}
             </p>
           </div>
           <AlertDialog
@@ -153,7 +167,7 @@ export function DangerZone({
                   {t("confirmTitle", { name: groupName })}
                 </AlertDialogTitle>
                 <AlertDialogDescription>
-                  {t("confirmBody")}
+                  {recoverable ? t("confirmBodyRecoverable") : t("confirmBody")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <div className="space-y-2">
@@ -184,7 +198,9 @@ export function DangerZone({
                   {pending && (
                     <Loader2 aria-hidden="true" className="animate-spin" />
                   )}
-                  {t("deletePermanently")}
+                  {recoverable
+                    ? t("deleteRecoverable")
+                    : t("deletePermanently")}
                 </Button>
               </AlertDialogFooter>
             </AlertDialogContent>

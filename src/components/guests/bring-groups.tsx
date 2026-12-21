@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Loader2, Lock } from "lucide-react";
+import Link from "next/link";
+import { Combine, Loader2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BalanceAmount } from "@/components/money/amount";
@@ -28,8 +29,12 @@ import type { SeatClaimOutcome } from "@/modules/guests/service";
  * choice among seats the device holds and never a way to one it does not.
  *
  * A seat in a group the account is already in cannot come (two seats in one
- * group are never merged here), so its row is disabled and says why, and that
- * its guest place stays on this device (§8, question 4).
+ * group are never merged by ticking), so its row is disabled and says why,
+ * and that its guest place stays on this device (§8, question 4). Under that
+ * it offers "This is also me" (board F1), the account holder's way into
+ * merging the two places: it opens the preview of that merge (F2), which
+ * reads the guest place from this browser's cookie on the server, and
+ * nothing moves until it is pressed there.
  *
  * Below the device's seats come the places found by the account's verified
  * address (board D1), under their own heading, so the reader can tell what
@@ -281,6 +286,18 @@ function SeatRow({
           {!blocked && <Positions positions={seat.positions} />}
         </span>
       </label>
+      {blocked && seat.found === "device" && (
+        // Outside the label, which belongs to a checkbox that cannot move:
+        // a link inside it would be a second control in one target.
+        <div className="-mt-1.5 px-3.5 pb-3.5 pl-[46px] md:px-4 md:pl-[52px]">
+          <Button asChild variant="outline" size="sm" className="h-10">
+            <Link href={`/groups/${seat.groupId}/merge`}>
+              <Combine aria-hidden="true" />
+              {t("alsoMe")}
+            </Link>
+          </Button>
+        </div>
+      )}
     </li>
   );
 }

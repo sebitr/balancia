@@ -55,7 +55,10 @@ export function protectedResourceMetadata(origin: string) {
 }
 
 /** RFC 8414: what the authorization endpoints are and what they accept. */
-export function authorizationServerMetadata(origin: string) {
+export function authorizationServerMetadata(
+  origin: string,
+  options: { readonly clientMetadataDocuments?: boolean } = {},
+) {
   return {
     issuer: origin,
     authorization_endpoint: `${origin}${OAUTH_AUTHORIZE_PATH}`,
@@ -74,6 +77,14 @@ export function authorizationServerMetadata(origin: string) {
     // RFC 9207. The authorization response carries `iss`, and a client that
     // talks to more than one server can tell whose answer it is reading.
     authorization_response_iss_parameter_supported: true,
+    // A `client_id` may be the HTTPS address of a Client ID Metadata Document,
+    // which MCP clients prefer to registering. `registration_endpoint` stays,
+    // for the clients that only register. See `client-metadata.ts`. Stated
+    // as `false` rather than left out when an operator has switched it off
+    // (`AGENT_CLIENT_METADATA_DOCUMENTS`): the field is a boolean in the
+    // draft, and a client that finds it false registers instead.
+    client_id_metadata_document_supported:
+      options.clientMetadataDocuments ?? true,
     service_documentation: `${origin}/llms.txt`,
   };
 }

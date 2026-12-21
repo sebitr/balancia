@@ -68,6 +68,22 @@ describe("the authorization server document (RFC 8414)", () => {
     expect(doc.authorization_response_iss_parameter_supported).toBe(true);
   });
 
+  it("accepts metadata documents and keeps registration for the clients that only register", () => {
+    expect(doc.client_id_metadata_document_supported).toBe(true);
+    expect(doc.registration_endpoint).toBe(`${ORIGIN}/oauth/register`);
+  });
+
+  it("says metadata documents are not supported when the operator switched them off, and still registers", () => {
+    const off = authorizationServerMetadata(ORIGIN, {
+      clientMetadataDocuments: false,
+    });
+    expect(off.client_id_metadata_document_supported).toBe(false);
+    expect(off.registration_endpoint).toBe(`${ORIGIN}/oauth/register`);
+    expect({ ...off, client_id_metadata_document_supported: true }).toEqual(
+      doc,
+    );
+  });
+
   it("lists the same scopes as the resource", () => {
     expect(doc.scopes_supported).toEqual(
       protectedResourceMetadata(ORIGIN).scopes_supported,

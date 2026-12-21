@@ -103,6 +103,14 @@ export interface TransactionPage {
   readonly rows: readonly RowView[];
   /** Feed back to read the next page; null when the list has ended. */
   readonly cursor: string | null;
+  /**
+   * Each row's own cursor, in the order of `rows` — only when the query asked
+   * for them (`withKeys`). For a caller that merges the pages of several
+   * groups into one list and has to resume after any row of it, not only
+   * after the last of one group's: the assistant's search across groups.
+   * Left out otherwise, so the screen and the endpoint answer as they did.
+   */
+  readonly keys?: readonly string[];
 }
 
 interface Keyed {
@@ -123,6 +131,8 @@ export interface TransactionQuery {
   readonly dateText?: (date: string) => string;
   /** Today in the group's timezone, which `This month` counts from. */
   readonly today?: string;
+  /** Also hand back each row's cursor: see `TransactionPage.keys`. */
+  readonly withKeys?: boolean;
   readonly db?: Database;
 }
 
@@ -309,10 +319,17 @@ export async function loadTransactionPage(
           date: settlement.settledOn,
           // Named from the reader's side when they are on one: "Sam paid you
           // back", never their own name in a sentence about somebody else.
-          title: t(REPAYMENT_TITLE[side], {
-            from: settlement.fromName,
-            to: settlement.toName,
-          }),
+          // A repayment between two places since merged into one has the
+          // same person at both ends, and "Ben paid Ben" says nothing; it is
+          // named as what it now is, from the reader's side as ever.
+          title: settlement.betweenOwnPlaces
+            ? side === "between"
+              ? t("settlementTitleOwnPlaces", { name: settlement.fromName })
+              : t("settlementTitleYourOwnPlaces")
+            : t(REPAYMENT_TITLE[side], {
+                from: settlement.fromName,
+                to: settlement.toName,
+              }),
           amount: money.amount.toString(),
           currency: money.currency,
           note: settlement.notes,
@@ -322,8 +339,10 @@ export async function loadTransactionPage(
           // shown neutrally — and only to the two people it names. Signed by
           // which way the money went for the reader: in when they received
           // it, out when they paid it, which is the word the row prints.
-          position:
-            side === "received"
+          // Neither in nor out for anybody, the one person on it included.
+          position: settlement.betweenOwnPlaces
+            ? null
+            : side === "received"
               ? money.amount.toString()
               : side === "paid"
                 ? (-money.amount).toString()
@@ -364,6 +383,9 @@ export async function loadTransactionPage(
   return {
     rows: taken.map((entry) => entry.row),
     cursor: more && last ? encodeCursor(last.key) : null,
+    ...(options.withKeys
+      ? { keys: taken.map((entry) => encodeCursor(entry.key)) }
+      : {}),
   };
 }
 

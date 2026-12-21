@@ -88,6 +88,13 @@ vi.mock("@/components/activity/since-last-opened", () => ({
   SinceLastOpened: () => null,
 }));
 vi.mock("@/components/entries/draft-row", () => ({ DraftRow: () => null }));
+// Not a copy: the banner over one is its own test's business.
+vi.mock("@/modules/snapshots/copy", () => ({
+  describeCopyOrigin: async () => null,
+}));
+vi.mock("@/components/snapshots/copy-banner", () => ({
+  CopyBanner: () => null,
+}));
 vi.mock("@/components/groups/position-hero", () => ({
   PositionHero: () => <p>Position</p>,
 }));

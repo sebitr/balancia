@@ -190,6 +190,8 @@ export function PeopleCard({
               canInvite={canInvite}
               canRemove={canRemove}
               canLeave={canLeave}
+              people={people}
+              viewerId={viewerId}
             />
           ))}
 

@@ -16,6 +16,13 @@ import { loadGroupBalances } from "@/modules/balances/service";
 import { money, toMajorString } from "@/modules/currencies/money";
 import { isSpending, type EntryDirection } from "@/modules/expenses/direction";
 import { toCsv } from "./csv";
+import {
+  loadRestoreDetails,
+  type ActorType,
+  type RateSource,
+  type SplitEntryDetail,
+} from "./restore-details";
+import type { SplitMethod } from "@/modules/expenses/split";
 import { buildXlsx, xlsxNumber, type XlsxCell, type XlsxSheet } from "./xlsx";
 
 /**
@@ -32,6 +39,14 @@ import { buildXlsx, xlsxNumber, type XlsxCell, type XlsxSheet } from "./xlsx";
  *    from — bump `exportVersion` rather than quietly moving a field. Adding
  *    one is not that: an older instance ignores a field it does not know,
  *    where a version it does not know makes it refuse the whole file.
+ *
+ *    The fields marked "for a restore" below were added in December 2026 so
+ *    that one file is enough to make a faithful copy of the group
+ *    (`src/modules/snapshots/`): the split as it was typed, the converted
+ *    share of each payer and each person, who was removed, the receipts on
+ *    each entry, and everything a recurring expense needs to run again. They
+ *    are optional in this type because a file written before then does not
+ *    carry them, and the restorer reads such a file too.
  *  - **CSV** is for a spreadsheet or a script. One row per share, so "what did
  *    this person owe on this expense" is a filter rather than a calculation.
  *  - **XLSX** is the same data as a workbook, for people who do not want to
@@ -67,6 +82,16 @@ export interface GroupExport {
     readonly baseCurrency: string | null;
     readonly timezone: string;
     readonly archivedAt: string | null;
+    /** For a restore. */
+    readonly description?: string | null;
+    readonly icon?: string | null;
+    readonly iconColor?: string | null;
+    /** The split the group offers first; see `groups.default_split`. */
+    readonly defaultSplit?: {
+      readonly method: SplitMethod;
+      readonly includedIds: readonly string[];
+      readonly values: Readonly<Record<string, string>>;
+    } | null;
   };
   readonly participants: readonly {
     readonly id: string;
@@ -74,6 +99,14 @@ export interface GroupExport {
     readonly email: string | null;
     readonly role: "owner" | "member" | "guest";
     readonly hasAccount: boolean;
+    /**
+     * For a restore: when the place was taken out of the group, or null while
+     * it is still in it. A removed place is still listed, because entries name
+     * it.
+     */
+    readonly removedAt?: string | null;
+    /** For a restore: when the place was added — the order the list shows. */
+    readonly createdAt?: string;
   }[];
   readonly expenses: readonly {
     readonly id: string;
@@ -97,15 +130,49 @@ export interface GroupExport {
     readonly createdAt: string;
     readonly recurringExpenseId: string | null;
     readonly attachmentCount: number;
+    /**
+     * For a restore: the split as it was typed — percentages, weights, exact
+     * amounts — so that editing the copy offers what editing the original
+     * did. The shares below are what it came to, and are what balances read.
+     */
+    readonly splitInput?: {
+      readonly method: SplitMethod;
+      readonly entries: readonly SplitEntryDetail[];
+    } | null;
+    /** For a restore: where the frozen rate came from, and when. */
+    readonly exchangeRateSource?: RateSource | null;
+    readonly exchangeRateAt?: string | null;
+    /** For a restore: the place that recorded it. */
+    readonly createdByParticipantId?: string | null;
+    readonly createdByActorType?: ActorType;
+    /**
+     * For a restore: the receipts on this entry, described, never their
+     * contents and never where they are stored. A restore on this server can
+     * copy a file it still holds; see `restoreGroupAsCopy`.
+     */
+    readonly attachments?: readonly {
+      readonly id: string;
+      readonly fileName: string;
+      readonly contentType: string;
+      /** Bytes, as a string like every other large integer here. */
+      readonly byteSize: string;
+    }[];
     readonly payers: readonly {
       readonly participantId: string;
       readonly displayName: string;
       readonly amount: string;
+      /**
+       * For a restore: this payer's part of `convertedAmount`, as stored. A
+       * converted group's balances are summed from these, never recomputed.
+       */
+      readonly convertedAmount?: string | null;
     }[];
     readonly shares: readonly {
       readonly participantId: string;
       readonly displayName: string;
       readonly amount: string;
+      /** For a restore: as on the payers. */
+      readonly convertedAmount?: string | null;
     }[];
   }[];
   readonly settlements: readonly {
@@ -122,6 +189,14 @@ export interface GroupExport {
     readonly settledOn: string;
     readonly notes: string | null;
     readonly createdAt: string;
+    /** For a restore: "TWINT", "Cash"… as recorded. */
+    readonly paymentMethod?: string | null;
+    readonly exchangeRateSource?: RateSource | null;
+    readonly exchangeRateAt?: string | null;
+    readonly createdByParticipantId?: string | null;
+    readonly createdByActorType?: ActorType;
+    /** Between two places since merged into one: payer and receiver are one person. */
+    readonly betweenOwnPlaces: boolean;
   }[];
   readonly recurringExpenses: readonly {
     readonly id: string;
@@ -143,6 +218,30 @@ export interface GroupExport {
     readonly paused: boolean;
     readonly timezone: string;
     readonly generatedCount: number;
+    /** For a restore: what each occurrence is written from. */
+    readonly notes?: string | null;
+    readonly exchangeRate?: string | null;
+    readonly exchangeRateSource?: RateSource | null;
+    readonly payers?: readonly {
+      readonly participantId: string;
+      readonly amount: string;
+    }[];
+    readonly splitMethod?: SplitMethod;
+    readonly splitEntries?: readonly SplitEntryDetail[];
+    readonly nextRunAt?: string | null;
+    readonly lastRunAt?: string | null;
+    readonly createdAt?: string;
+    readonly createdByParticipantId?: string | null;
+    readonly createdByActorType?: ActorType;
+    /**
+     * For a restore: the days it has already run, and the entry each one
+     * wrote. They are what `generatedCount` counts, and what tells a resumed
+     * series where it stopped.
+     */
+    readonly occurrences?: readonly {
+      readonly occurrenceDate: string;
+      readonly expenseId: string | null;
+    }[];
   }[];
   readonly balances: readonly {
     readonly currency: string;
@@ -167,16 +266,34 @@ export async function buildGroupExport(
   options: { db?: Database; now?: Date } = {},
 ): Promise<GroupExport> {
   requirePermission(access, "exportData");
+  return assembleGroupExport(access, options);
+}
+
+/**
+ * The export itself, with nobody asking.
+ *
+ * For the server's own earlier versions of a group (`modules/snapshots/`),
+ * which a job takes at night for every group with no person behind it, and
+ * which no one reads except through `authorizeGroup` again. Every other caller
+ * goes through `buildGroupExport`, which checks who is asking first. One body
+ * for both, so a version kept on the server is the export, field for field.
+ */
+export async function assembleGroupExport(
+  access: Pick<GroupAccess, "groupId" | "group">,
+  options: { db?: Database; now?: Date } = {},
+): Promise<GroupExport> {
   const { db } = options;
 
-  const [participants, expenses, settlements, recurring, balances] =
+  const [participants, expenses, settlements, recurring, balances, details] =
     await Promise.all([
       listParticipants(access.groupId, { db, includeRemoved: true }),
       listAllExpenses(access.groupId, db),
       listSettlements(access.groupId, { db, limit: Number.MAX_SAFE_INTEGER }),
       listRecurringExpenses(access.groupId, { db }),
       loadGroupBalances(access, { db }),
+      loadRestoreDetails(access.groupId, { db }),
     ]);
+  const iso = (value: Date | null | undefined) => value?.toISOString() ?? null;
 
   return {
     balancia: {
@@ -190,6 +307,10 @@ export async function buildGroupExport(
       baseCurrency: access.group.baseCurrency,
       timezone: access.group.timezone,
       archivedAt: access.group.archivedAt?.toISOString() ?? null,
+      description: details.group.description,
+      icon: details.group.icon,
+      iconColor: details.group.iconColor,
+      defaultSplit: details.group.defaultSplit,
     },
     participants: participants.map((participant) => ({
       id: participant.id,
@@ -197,71 +318,115 @@ export async function buildGroupExport(
       email: participant.email,
       role: participant.role,
       hasAccount: participant.userId !== null,
+      removedAt: iso(details.participants.get(participant.id)?.removedAt),
+      createdAt: participant.createdAt.toISOString(),
     })),
-    expenses: expenses.map((expense) => ({
-      id: expense.id,
-      direction: expense.direction,
-      description: expense.description,
-      notes: expense.notes,
-      category: expense.category,
-      subcategory: expense.subcategory,
-      amount: expense.amount.toString(),
-      currency: expense.currency,
-      convertedAmount: expense.convertedAmount?.toString() ?? null,
-      convertedCurrency: expense.convertedCurrency,
-      exchangeRate: expense.exchangeRate,
-      splitMethod: expense.splitMethod,
-      expenseDate: expense.expenseDate,
-      createdAt: expense.createdAt.toISOString(),
-      recurringExpenseId: expense.recurringExpenseId,
-      attachmentCount: expense.attachmentCount,
-      payers: expense.payers.map((payer) => ({
-        participantId: payer.participantId,
-        displayName: payer.displayName,
-        amount: payer.amount.toString(),
-      })),
-      shares: expense.shares.map((share) => ({
-        participantId: share.participantId,
-        displayName: share.displayName,
-        amount: share.amount.toString(),
-      })),
-    })),
-    settlements: settlements.map((settlement) => ({
-      id: settlement.id,
-      fromParticipantId: settlement.fromParticipantId,
-      fromName: settlement.fromName,
-      toParticipantId: settlement.toParticipantId,
-      toName: settlement.toName,
-      amount: settlement.amount.toString(),
-      currency: settlement.currency,
-      convertedAmount: settlement.convertedAmount?.toString() ?? null,
-      convertedCurrency: settlement.convertedCurrency,
-      exchangeRate: settlement.exchangeRate,
-      settledOn: settlement.settledOn,
-      notes: settlement.notes,
-      createdAt: settlement.createdAt.toISOString(),
-    })),
-    recurringExpenses: recurring.map((template) => ({
-      id: template.id,
-      direction: template.direction,
-      description: template.description,
-      category: template.category,
-      subcategory: template.subcategory,
-      amount: template.amount.toString(),
-      currency: template.currency,
-      frequency: template.frequency,
-      interval: template.interval,
-      weekday: template.weekday,
-      weekOfMonth: template.weekOfMonth,
-      dayOfMonth: template.dayOfMonth,
-      monthOfYear: template.monthOfYear,
-      startDate: template.startDate,
-      endDate: template.endDate,
-      occurrenceCount: template.occurrenceCount,
-      paused: template.pausedAt !== null,
-      timezone: template.timezone,
-      generatedCount: template.generatedCount,
-    })),
+    expenses: expenses.map((expense) => {
+      const more = details.expenses.get(expense.id);
+      return {
+        id: expense.id,
+        direction: expense.direction,
+        description: expense.description,
+        notes: expense.notes,
+        category: expense.category,
+        subcategory: expense.subcategory,
+        amount: expense.amount.toString(),
+        currency: expense.currency,
+        convertedAmount: expense.convertedAmount?.toString() ?? null,
+        convertedCurrency: expense.convertedCurrency,
+        exchangeRate: expense.exchangeRate,
+        splitMethod: expense.splitMethod,
+        expenseDate: expense.expenseDate,
+        createdAt: expense.createdAt.toISOString(),
+        recurringExpenseId: expense.recurringExpenseId,
+        attachmentCount: expense.attachmentCount,
+        splitInput: more?.splitInput ?? null,
+        exchangeRateSource: more?.exchangeRateSource ?? null,
+        exchangeRateAt: iso(more?.exchangeRateAt),
+        createdByParticipantId: more?.createdByParticipantId ?? null,
+        createdByActorType: more?.createdByActorType ?? "user",
+        attachments: (details.receipts.get(expense.id) ?? []).map(
+          (receipt) => ({
+            id: receipt.id,
+            fileName: receipt.fileName,
+            contentType: receipt.contentType,
+            byteSize: receipt.byteSize.toString(),
+          }),
+        ),
+        payers: expense.payers.map((payer) => ({
+          participantId: payer.participantId,
+          displayName: payer.displayName,
+          amount: payer.amount.toString(),
+          convertedAmount: payer.convertedAmount?.toString() ?? null,
+        })),
+        shares: expense.shares.map((share) => ({
+          participantId: share.participantId,
+          displayName: share.displayName,
+          amount: share.amount.toString(),
+          convertedAmount: share.convertedAmount?.toString() ?? null,
+        })),
+      };
+    }),
+    settlements: settlements.map((settlement) => {
+      const more = details.settlements.get(settlement.id);
+      return {
+        id: settlement.id,
+        fromParticipantId: settlement.fromParticipantId,
+        fromName: settlement.fromName,
+        toParticipantId: settlement.toParticipantId,
+        toName: settlement.toName,
+        amount: settlement.amount.toString(),
+        currency: settlement.currency,
+        convertedAmount: settlement.convertedAmount?.toString() ?? null,
+        convertedCurrency: settlement.convertedCurrency,
+        exchangeRate: settlement.exchangeRate,
+        settledOn: settlement.settledOn,
+        notes: settlement.notes,
+        createdAt: settlement.createdAt.toISOString(),
+        betweenOwnPlaces: settlement.betweenOwnPlaces,
+        paymentMethod: settlement.paymentMethod,
+        exchangeRateSource: more?.exchangeRateSource ?? null,
+        exchangeRateAt: iso(more?.exchangeRateAt),
+        createdByParticipantId: more?.createdByParticipantId ?? null,
+        createdByActorType: more?.createdByActorType ?? "user",
+      };
+    }),
+    recurringExpenses: recurring.map((template) => {
+      const more = details.recurring.get(template.id);
+      return {
+        id: template.id,
+        direction: template.direction,
+        description: template.description,
+        category: template.category,
+        subcategory: template.subcategory,
+        amount: template.amount.toString(),
+        currency: template.currency,
+        frequency: template.frequency,
+        interval: template.interval,
+        weekday: template.weekday,
+        weekOfMonth: template.weekOfMonth,
+        dayOfMonth: template.dayOfMonth,
+        monthOfYear: template.monthOfYear,
+        startDate: template.startDate,
+        endDate: template.endDate,
+        occurrenceCount: template.occurrenceCount,
+        paused: template.pausedAt !== null,
+        timezone: template.timezone,
+        generatedCount: template.generatedCount,
+        notes: more?.notes ?? null,
+        exchangeRate: more?.exchangeRate ?? null,
+        exchangeRateSource: more?.exchangeRateSource ?? null,
+        payers: more?.payers ?? [],
+        splitMethod: more?.splitMethod ?? "equal",
+        splitEntries: more?.splitEntries ?? [],
+        nextRunAt: iso(template.nextRunAt),
+        lastRunAt: iso(template.lastRunAt),
+        createdAt: iso(more?.createdAt) ?? undefined,
+        createdByParticipantId: more?.createdByParticipantId ?? null,
+        createdByActorType: more?.createdByActorType ?? "user",
+        occurrences: more?.occurrences ?? [],
+      };
+    }),
     balances: balances.currencies.map((entry) => ({
       currency: entry.currency,
       entries: entry.balances.map((balance) => ({

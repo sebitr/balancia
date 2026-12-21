@@ -1,9 +1,8 @@
-import { z } from "zod";
 import { getEnv } from "@/lib/env";
 import { trackRoute } from "@/lib/metrics/http";
 import { getClientIp } from "@/lib/security/actor";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
-import { getClient } from "@/modules/agent-access/clients";
+import { findStoredClient } from "@/modules/agent-access/clients";
 import { OAuthError } from "@/modules/agent-access/errors";
 import {
   exchangeAuthorizationCode,
@@ -36,8 +35,6 @@ import {
  * and unusable without the verifier whose hash was committed to up front.
  */
 
-const uuid = z.uuid();
-
 export async function POST(request: Request) {
   return trackRoute("/oauth/token", "POST", () => handle(request));
 }
@@ -55,16 +52,17 @@ async function handle(request: Request): Promise<Response> {
       );
     }
 
-    const clientId = required(params, "client_id");
-    // Before the limiter, and against the table: an id that merely looks like a
-    // UUID would otherwise mint a rate-limit row per guess, which is a way to
-    // grow `rate_limits` without limit from outside.
-    if (
-      !uuid.safeParse(clientId).success ||
-      (await getClient(clientId)) === null
-    ) {
+    // A registration's UUID, or the address of a metadata document. Either is
+    // looked up in the table and nothing is fetched: a document's client that
+    // nobody has allowed has no row, and no code or token to present either.
+    // Before the limiter, and against the table: an id that merely looks right
+    // would otherwise mint a rate-limit row per guess, which is a way to grow
+    // `rate_limits` without limit from outside.
+    const client = await findStoredClient(required(params, "client_id"));
+    if (client === null) {
       throw new OAuthError("invalid_client", "Unknown client.");
     }
+    const clientId = client.id;
     // Per client *and* per address. A client id is not a secret — it is in the
     // authorize URL, so in browser history and proxy logs — and keyed by it alone
     // anybody who has seen one could spend its allowance and stop that

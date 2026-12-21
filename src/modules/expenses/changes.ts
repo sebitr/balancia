@@ -27,7 +27,12 @@ export type ExpenseField =
   | "category"
   | "payers"
   | "split"
-  | "notes";
+  | "notes"
+  /** A receipt put on or taken off the entry. Not compared by `changedFields`:
+   *  it is added by whoever moved the receipts — a removal, an assistant's
+   *  attachment, an edit that linked a new upload — which are not edits of the
+   *  form's own fields. */
+  | "receipts";
 
 /** One side of an edit: just enough of an expense to tell two apart. */
 export interface ExpenseSnapshot {

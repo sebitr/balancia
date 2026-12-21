@@ -3,6 +3,7 @@ import {
   boolean,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp,
@@ -73,6 +74,17 @@ export const guestInvitations = pgTable(
      * the same way, and the seat's history comes with it.
      */
     existingSeat: boolean("existing_seat").notNull().default(false),
+    /**
+     * Set when the place is in a copy made from an earlier version of another
+     * group (`modules/snapshots/copy.ts`), and the account asked is the one
+     * that held it in the original, still a member there. Only the words
+     * differ again: "Ada made a copy of Ski trip as on 3 March. Take your
+     * place as Ben?" The name is the original's as the version had it, the
+     * day the one the copy stands for. Like `existingSeat`, the place is
+     * already in the group with its history, and Accept takes it the same
+     * way.
+     */
+    copyOf: jsonb("copy_of").$type<{ name: string; asOf: string }>(),
   },
   (table) => [
     uniqueIndex("guest_invitations_token_hash_unique").on(table.tokenHash),

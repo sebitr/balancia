@@ -69,8 +69,12 @@ Anything that lets someone:
     allow — writes on a read-only connection, reads a group it was not pinned
     to, reaches anything an API key cannot — is. That includes a connection
     that may write to every group being steered to copy one group's text into
-    another's; the answer is to pin it or leave it read only, as
-    [AI assistants](docs/ai-agents.md) says.
+    another's. Where the assistant's app can show a question, Balancia asks the
+    person before each change, in its own words; where it cannot, the answer is
+    to pin the connection or leave it read only, as
+    [AI assistants](docs/ai-agents.md) says. A change written after the person
+    declined, or under a confirmation given for a different change, by another
+    connection or a second time, is a vulnerability.
   - **A guest who owes someone sees how to pay them** — the IBAN or handle and
     the payment code — and a guest can create that debt by recording an
     expense "paid by X, split on me". Guests keep this so that a group whose
@@ -158,8 +162,9 @@ addresses never reaches:
   its answer slower than an unknown address's.
 - **Registration** is limited per client, per recipient and across the
   instance; **six-digit codes** per address; **API keys** per key; **AI
-  assistants** per connection, with the token endpoint per application and their
-  registration per address and across the instance.
+  assistants** per connection, with the token endpoint per application, their
+  registration per address and across the instance, and the fetching of a
+  client metadata document per requesting address.
 - **The client address** is read from the right of `X-Forwarded-For`, counting
   back `TRUSTED_PROXY_HOPS` proxies; everything left of that is the caller's to
   invent. An IPv6 client is counted by its /64, because a subscriber holds at
@@ -217,6 +222,22 @@ addresses never reaches:
   the account already has another place are refused. The request shows no
   balance before Accept. The seat's personal link and sessions stay live
   until Accept, which retires them in the transaction that links.
+- **Two places become one only with the account holder's say-so, proven by
+  the device.** Merging a guest place into the account's own place in a group
+  (`src/modules/groups/merge.ts`) is started by the account holder from a
+  browser whose guest cookie holds a live session for that very place — the
+  server re-resolves the cookie and refuses anything else, whatever the
+  request claims — or by an owner (`removeParticipants`), in which case the
+  account holder still has to accept. When the two places were in one
+  expense, recurring expense or repayment, an owner confirms as well. Two
+  places that both have an account are refused on the server. The merge runs
+  in one transaction that computes every place's balance per currency before
+  and after with the app's own balance code and rolls back if any other
+  place's figure moved. The guest place's links and sessions are revoked in
+  that transaction. Undo is open for 30 days to the account holder and the
+  confirming owner only, and is refused once anything the merge rewrote has
+  been edited. Nothing a merge sends a reader carries another person's
+  account id.
 - Removing a group from a browser takes its session out of the cookie; it is
   not revoked, so the toast's Undo can put it back within a minute, and the
   link still opens the group anywhere.
@@ -275,7 +296,20 @@ and the sign-in is built to the current MCP and OAuth security guidance.
 - **It acts as the person and cannot exceed them.** Every tool call goes through
   the same `authorizeGroup` and permission checks as the web app. A pinned
   connection answers another group exactly as it answers one that does not
-  exist.
+  exist. The tools that look across groups — the search, where the account
+  stands with a person, and completing a group's name in a prompt — list the
+  groups for the pinned one alone and filter to it again, and the search also
+  authorizes each group it reads.
+- **A person across groups is matched by account, never by name.** Where the
+  account stands with somebody is read from the seats held by that person's
+  account (`participants.userId`); the words an assistant passes only find which
+  seat is meant, and a name that fits seats of two accounts, or an account and a
+  guest, is refused with every candidate. Guests without an account are left
+  out, since nothing says two of their seats are one person. No account id or
+  email is returned.
+- **Receipts are described, never handed over.** An expense lists its receipts'
+  file names (cut like any member-typed text), types and sizes, never their
+  contents, storage keys or an address that opens them.
 - **It can never** change the account, add or remove people, create invitations
   or join links, export or delete a group, or read anybody's payout details or
   email address — the API-key allowlist in `src/modules/api-tokens/scope.ts`,
@@ -299,6 +333,24 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   (so a flood cannot lock real people out), the name it gives is sanitised and
   shown with the address the answer goes to and a statement that Balancia has
   not checked it, and registrations nobody allowed are swept after a week.
+- **An application may instead name itself by an HTTPS address** (a Client ID
+  Metadata Document, which MCP clients prefer), and Balancia fetches the JSON
+  there — the one request it makes to an address a stranger chose. The address
+  must be `https`, canonical, on a domain name rather than an IP literal, on the
+  default port, with a path and no query, fragment or credentials. The name is
+  resolved and every address it answers with is judged as numbers: private,
+  loopback, link-local, CGNAT, multicast, unspecified, the IPv4 forms of those
+  carried in IPv6, and cloud metadata services are refused. The judging is the
+  socket's own lookup, so the address connected to is the address checked and a
+  rebinding name has no second answer to give. No redirects, five seconds, five
+  kilobytes counted as they arrive, JSON only, no cookies or credentials sent.
+  Fetches are rate limited per requesting address and cached (the document's
+  `Cache-Control` between one minute and six hours, in a bounded in-memory
+  cache); failures and invalid documents are never cached. The document's
+  `client_id` must equal its address exactly, its redirect addresses pass the
+  registration rules, and a document that asks for a client secret or any token
+  endpoint method other than `none` is refused. The guard is
+  `src/lib/security/outbound-guard.ts`, shared with cloud backup.
 - **A request Balancia cannot use is shown to the person, not redirected.** An
   unregistered or mismatched address never redirects anywhere, and neither does a
   malformed request to a registered one: with open registration that address is a
@@ -318,7 +370,31 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   pool of its own, so a burst of writes cannot exhaust the connections the
   writes need. A connection may make a hundred changes an hour,
   because each one tells the other members of a group; write tools are
-  annotated so clients can ask first.
+  annotated so clients can ask first. Settling a group up records the group's
+  own plan — who pays whom and how much are computed by the server, never taken
+  from the assistant — in one transaction, after reading the plan again under a
+  lock on the group and currency and refusing if it moved. It counts as one
+  change: once written there is nothing left to settle, so it cannot be repeated
+  into a flood, and its size is bounded by the group.
+- **The person confirms each change, where the client can ask.** On the
+  2026-07-28 revision, a client that declares form elicitation is answered
+  `input_required` before an expense is added or changed, a repayment recorded,
+  a group settled up (one question listing every repayment) or an entry
+  deleted, with a question the server builds from what it resolved —
+  group, amount and currency, payers, sharers, date, and every member-typed name
+  or note in quotation marks. Only a call that carries the person's accept and a
+  `requestState` for that exact change writes. The state is HMAC-sealed under a
+  key derived from `AUTH_SECRET`, bound to the credential and account, five
+  minutes long, and holds a digest of the resolved change; it is claimed in the
+  database as the write proceeds, so it works once. It authorizes nothing: the
+  second call is resolved and permission-checked again, and a change that no
+  longer matches is asked about afresh. Which clients show such a question
+  varies. A client that cannot be asked — every 2025-era client, since the server
+  keeps no session to send a request on — writes as it did before, relying on the
+  client's own approval prompt. Decided on 2026-12-14 to leave that unchanged
+  for now, because no shipping client is yet confirmed to send form elicitation
+  and refusing would stop writing for nearly everyone; it is to be revisited
+  (`confirmationRoute` in `src/app/mcp/confirm.ts`).
 - **Nothing a stranger typed is repeated at length, and a change says where it
   went.** Names of groups and people are cut to sixty characters when an error
   quotes them, the list of groups returns a count of members rather than their
@@ -340,8 +416,32 @@ and the sign-in is built to the current MCP and OAuth security guidance.
 - **A name on the consent screen is a claim, and one is checked.** An
   application that calls itself Claude or ChatGPT — spelled with a Cyrillic
   letter or a digit for one of its own included — while sending the answer
-  somewhere that is not that vendor's own address is told so, in red, above the
-  buttons.
+  somewhere that is not that vendor's own address, or whose metadata document is
+  published on a host that is not that vendor's, is told so, in red, above the
+  buttons. For a metadata-document client the screen names the host it checked
+  and still calls the name a claim; when the answer goes to an app on the
+  person's own computer it says the check proves little, since any local
+  program could present the same document.
+- **Views drawn by an assistant's app are sandboxed, and member text in them
+  stays text.** The two MCP Apps views (`src/app/mcp/apps/`) are fixed HTML
+  documents served as `ui://` resources through the same gate as a tool call;
+  the entry card only to a credential that may write. The host frames them
+  under a policy built from what the resource declares, and they declare no
+  origin, so a view may not fetch, connect, load anything or frame anything.
+  Each document carries a stricter policy of its own as well, which forbids
+  everything but the one inline script and one inline style it ships, named
+  by their SHA-256 — no `'unsafe-inline'`. A view draws only from the tool result
+  the host hands it, believes a message only from the window that framed it,
+  and sets every name, description and note with `textContent`; no `innerHTML`
+  exists in either script, a test fails if one appears, and another runs the
+  shipped script against names like `<img src=x onerror=…>` and checks that
+  they come out as those characters and nothing runs. So even text that did
+  become markup could not run a script or load an image. A view's one way to
+  act is the Undo on the entry card: it asks the host to call
+  `balancia_delete_entry` for that entry, only when the host says it proxies
+  tool calls, and that call reaches the server as any other — scope, permission
+  checks and the person's confirmation included. The view holds no credential.
+  What it tells the model afterwards names ids, never member-typed text.
 - **It can be switched off** with `AGENT_ACCESS=false`, which makes every route
   answer `404`.
 
@@ -385,6 +485,49 @@ The long form, and what it does not protect against, is
   Balancia itself wrote, never the newest N, never a receipt.
 - **API keys reach none of it** (`/api/backup/*` is `account` in
   `src/modules/api-tokens/scope.ts`).
+
+### Earlier versions of groups
+
+Unlike a cloud backup, these are kept by this server and readable by it. What
+it keeps, and for how long, is a claim about code, so here it is plainly:
+
+- **What**: a group's export as it stood at the end of a day it changed —
+  entries, splits, repayments, recurring expenses, balances, names, and the
+  description of each receipt (never its contents). **Every e-mail address is
+  removed** before the version is written. No account ids beyond those the
+  export already carries for its own places are added; a copy finds who to ask
+  from today's members, never from the version.
+- **How long**: the newest of each of the last 30 days and of each of the last
+  12 months, in the group's own timezone, and the newest whatever its age.
+  Nothing is kept for longer, and there is no yearly tier. A group that is
+  deleted keeps them for 30 days more at most — see the next point — and
+  otherwise loses them in the same statement (`ON DELETE CASCADE`).
+- **A deleted group, for 30 days**: when an owner deletes a group that has
+  versions, and versions are being kept, the versions are moved in the same
+  transaction onto a `deleted_groups` row — with one more taken as the group
+  goes — and held for 30 days, so the owner can restore it as a new group from
+  Settings → Data → Deleted groups. Everything else of the group is deleted at
+  once, **receipt files included**. Only the account that deleted it can see
+  it: not the group's other members, not a guest, not an API key or assistant,
+  and not an administrator through any screen. The row holds the name, the
+  timezone, the deleting account and that account's own place in the group,
+  nothing about anybody else. After 30 days the maintenance sweep deletes it
+  and its versions; screens stop offering it at the moment it expires, even
+  before the sweep runs. With the administrator's switch off, or for a group
+  with no version yet, nothing is held and deletion is final, as the
+  confirmation then says. A group deleted because its last account closed is
+  never held, and closing an account deletes every group it holds here
+  (`ON DELETE CASCADE` on the account).
+- **Where**: the `group_snapshots` table, gzipped JSON. So a database dump
+  carries them, and anyone who can read the database can read them. They are
+  not encrypted at rest beyond whatever the database's storage is.
+- **Who**: members and owners can read a version of their group; guests cannot,
+  as they cannot export it. Only an owner can make a copy. API keys and AI
+  assistants reach none of it.
+- **Off**: an instance administrator can stop new versions under
+  Administration. What is already kept stays readable and is pruned by the same
+  tiers until only the newest of each group is left; an operator who wants them
+  gone at once deletes the rows (`DELETE FROM group_snapshots`).
 
 ### Authorization
 
@@ -462,6 +605,8 @@ Not conventionally "security", but it is what the application is for:
 - Financial writes and their activity events commit in the same transaction.
 - Exchange rates are frozen per expense; history is never silently
   recalculated.
+- Merging two places adds their shares together and refuses, rolling
+  everything back, if any other place's balance would move in any currency.
 
 ### Privacy
 

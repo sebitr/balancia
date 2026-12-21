@@ -15,6 +15,7 @@ import {
   type ActivityTranslate,
 } from "./describe";
 import { RestoreDeleted } from "./restore-deleted";
+import { UndoMerge } from "./undo-merge";
 
 /**
  * Activity history rendering.
@@ -51,6 +52,7 @@ export async function ActivityFeed({
   timeZone,
   people = NOBODY,
   now = new Date(),
+  mergeUndo = new Map(),
 }: {
   entries: readonly ActivityEntry[];
   groupId: string;
@@ -64,8 +66,15 @@ export async function ActivityFeed({
   people?: ActivityPeople;
   /** Which day is "Today"; the clock, unless a test holds it still. */
   now?: Date;
+  /**
+   * The merge lines this reader may still undo, by activity row: only the
+   * two who agreed to it, for thirty days (board F, F5 and F6).
+   */
+  mergeUndo?: ReadonlyMap<string, { mergeId: string; until: string }>;
 }) {
   const t = await getTranslations("activity");
+  const tMerge = await getTranslations("mergePlaces");
+  const tCommon = await getTranslations("common");
   const dates = await getDateFormatter();
   const numberLocale = await getNumberLocale();
   // The action id is runtime data, so its key cannot be checked at compile
@@ -75,6 +84,7 @@ export async function ActivityFeed({
     ...people,
     locale: numberLocale,
     language: await getLocale(),
+    day: (plain: string) => dates.plain(plain),
   };
 
   if (entries.length === 0) {
@@ -118,6 +128,7 @@ export async function ActivityFeed({
               const actor = actorOf(entry, translate, people.names, people.you);
               const kind = restorableKind(entry);
               const href = openHref(entry, groupId, openable);
+              const undo = mergeUndo.get(entry.id);
 
               const text = (
                 <>
@@ -133,6 +144,16 @@ export async function ActivityFeed({
                   >
                     {dates.clock(entry.createdAt, timeZone)}
                   </time>
+                  {undo && (
+                    <span className="block text-xs text-muted-foreground">
+                      {tMerge("undoUntil", {
+                        date: dates.at(undo.until, {
+                          style: "long",
+                          timeZone,
+                        }),
+                      })}
+                    </span>
+                  )}
                 </>
               );
 
@@ -159,6 +180,17 @@ export async function ActivityFeed({
                       entityId={entry.entityId}
                       label={restoreLabel(entry, kind, translate, numberLocale)}
                       deleted={restorable.has(entry.id)}
+                    />
+                  )}
+                  {undo && (
+                    <UndoMerge
+                      groupId={groupId}
+                      mergeId={undo.mergeId}
+                      words={{
+                        undo: tCommon("undo"),
+                        undone: tMerge("undone"),
+                        failed: tMerge("failed"),
+                      }}
                     />
                   )}
                 </li>

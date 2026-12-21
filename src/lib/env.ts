@@ -295,6 +295,21 @@ const envSchema = z
     AGENT_ACCESS: booleanish.default(true),
 
     /**
+     * Whether an assistant may name itself by the address of a Client ID
+     * Metadata Document, which Balancia then fetches over HTTPS.
+     *
+     * On by default: Claude and ChatGPT prefer it to registering whenever it
+     * is advertised. Turn it off on a server that cannot reach the internet on
+     * port 443, where the fetch would fail and the assistant, having chosen
+     * that way in, would show a connection error on the consent page. Off,
+     * the discovery document stops advertising it, a `client_id` that is an
+     * address is refused as an unknown client without being fetched, and
+     * registration (RFC 7591) carries on as before. Meaningless while
+     * `AGENT_ACCESS` is off. See docs/ai-agents.md.
+     */
+    AGENT_CLIENT_METADATA_DOCUMENTS: booleanish.default(true),
+
+    /**
      * Turns this whole process into a public demo.
      *
      * The instance stops using PostgreSQL entirely: `getDb()` returns an
@@ -930,6 +945,8 @@ export interface AppEnv extends RawEnv {
   readonly appleSignInEnabled: boolean;
   /** `AGENT_ACCESS`, and never on a demo. */
   readonly agentAccessEnabled: boolean;
+  /** `AGENT_CLIENT_METADATA_DOCUMENTS`; only meaningful while agent access is on. */
+  readonly agentClientMetadataEnabled: boolean;
   /** Which OAuth backup providers this instance has an app registered for. */
   readonly backupOAuthApps: {
     readonly google?: BackupOAuthApp;
@@ -980,6 +997,7 @@ function buildEnv(source: NodeJS.ProcessEnv): AppEnv {
       value.APPLE_PRIVATE_KEY,
     ),
     agentAccessEnabled: value.AGENT_ACCESS && !value.DEMO_MODE,
+    agentClientMetadataEnabled: value.AGENT_CLIENT_METADATA_DOCUMENTS,
     backupOAuthApps: {
       google: oauthApp(
         value.BACKUP_GOOGLE_CLIENT_ID,

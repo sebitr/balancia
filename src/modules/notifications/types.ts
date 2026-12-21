@@ -31,6 +31,8 @@ export const CATEGORY_BY_TYPE: Record<NotificationType, NotificationCategory> =
     "reminder.received": "reminders",
     "invitation.received": "invitations",
     "invitation.declined": "invitations",
+    "merge.requested": "invitations",
+    "merge.confirm_requested": "invitations",
   };
 
 /**
@@ -158,12 +160,38 @@ export interface InvitationPayload extends BasePayload {
    * than "Ada added you to Flat". Still no money, for the same reason.
    */
   readonly existingSeat?: boolean;
+  /**
+   * The seat is in a copy the owner made from an earlier version of a group
+   * the reader is in (`modules/snapshots/copy.ts`): "Ada made a copy of Ski
+   * trip as on 3 March. Take your place as Ben?" The original's name as that
+   * version had it, and the day the copy stands for, `YYYY-MM-DD`.
+   */
+  readonly copyOf?: { readonly name: string; readonly asOf: string };
 }
 
 /** The invited account said "Not me". Told to whoever sent the request. */
 export interface InvitationDeclinedPayload extends BasePayload {
   readonly kind: "invitationDeclined";
   readonly seatName: string;
+}
+
+/**
+ * Two places in one group are one person, and the reader is asked about
+ * folding one into the other (§10 of `docs/design/people-across-groups.md`).
+ *
+ * `merge.requested` reaches the account holder when an owner started it from
+ * the People page: "Ada asks if Benji is also you in Flat". `merge.confirm_requested`
+ * reaches an owner when the account holder's merge has a conflict: "Ben asks
+ * to merge Benji into their place". Names only, as a seat request's are: the
+ * figures are drawn on the card from the group, which both readers are
+ * already in, and never travel to a lock screen.
+ */
+export interface MergeRequestPayload extends BasePayload {
+  readonly kind: "merge";
+  /** The place that stays, by its name in the group. */
+  readonly keptName: string;
+  /** The place folded into it. */
+  readonly mergedName: string;
 }
 
 export type NotificationPayload =
@@ -173,7 +201,8 @@ export type NotificationPayload =
   | ImportPayload
   | ReminderPayload
   | InvitationPayload
-  | InvitationDeclinedPayload;
+  | InvitationDeclinedPayload
+  | MergeRequestPayload;
 
 /** One notification as the inbox and the renderer see it. */
 export interface NotificationEntry {

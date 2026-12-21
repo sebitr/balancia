@@ -3,14 +3,17 @@ import { z } from "zod";
 import { getEnv } from "@/lib/env";
 import { readRequestText } from "@/lib/http/read-capped";
 import { trackRoute } from "@/lib/metrics/http";
-import { getCurrentUser } from "@/lib/security/actor";
+import { getClientIp, getCurrentUser } from "@/lib/security/actor";
 import {
   approveAuthorization,
   AuthorizationChoiceError,
   denialRedirect,
   type AuthorizationRequest,
 } from "@/modules/agent-access/authorization";
-import { getClient } from "@/modules/agent-access/clients";
+import {
+  ClientMetadataError,
+  resolveClient,
+} from "@/modules/agent-access/clients";
 import { OAUTH_AUTHORIZE_PATH } from "@/modules/agent-access/constants";
 import { openConsent } from "@/modules/agent-access/consent-token";
 import { handoffPage } from "@/modules/agent-access/handoff";
@@ -89,7 +92,9 @@ async function handoff(location: string): Promise<Response> {
 }
 
 /** Back to the screen, which explains what went wrong in the person's words. */
-function problem(reason: "tooMany" | "notYourGroup" | "expired"): Response {
+function problem(
+  reason: "tooMany" | "notYourGroup" | "expired" | "clientMetadata",
+): Response {
   return seeOther(`${OAUTH_AUTHORIZE_PATH}?problem=${reason}`);
 }
 
@@ -126,15 +131,25 @@ async function handle(request: Request): Promise<Response> {
   if (!claims || user.userId !== claims.u) return problem("expired");
 
   // The client and its address are re-read rather than believed: the seal says
-  // what was true ten minutes ago, and a client can have been removed since.
-  const client = await getClient(claims.c);
+  // what was true ten minutes ago, and a client can have been removed since —
+  // or, for one described by a metadata document, the document changed.
+  let client: Awaited<ReturnType<typeof resolveClient>>;
+  try {
+    client = await resolveClient(claims.c, env.appOrigin, {
+      limitKey: await getClientIp(),
+    });
+  } catch (error) {
+    if (error instanceof ClientMetadataError) return problem("clientMetadata");
+    throw error;
+  }
   if (!client || !redirectUriMatches(client.redirectUris, claims.r)) {
     return problem("expired");
   }
 
   const authorization: AuthorizationRequest = {
-    clientId: client.id,
+    clientId: client.clientId,
     clientName: client.name,
+    clientHost: client.verifiedHost,
     redirectUri: claims.r,
     state: claims.s,
     codeChallenge: claims.h,
@@ -170,6 +185,7 @@ async function handle(request: Request): Promise<Response> {
       // or was posted by hand, gets the least it could.
       { scope: form.get("scope") === "write" ? "write" : "read", groupId },
       env.appOrigin,
+      { limitKey: await getClientIp() },
     );
     return handoff(location);
   } catch (error) {

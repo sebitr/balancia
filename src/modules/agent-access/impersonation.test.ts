@@ -5,10 +5,11 @@ describe("an application that names an assistant it is not", () => {
   it("is caught when the answer is bound for somebody else's address", () => {
     expect(
       impersonation("Claude", "https://evil.example/api/mcp/auth_callback"),
-    ).toEqual({ claims: "Claude", host: "evil.example" });
+    ).toEqual({ claims: "Claude", host: "evil.example", at: "redirect" });
     expect(impersonation("ChatGPT", "https://chat-gpt.example/cb")).toEqual({
       claims: "ChatGPT",
       host: "chat-gpt.example",
+      at: "redirect",
     });
   });
 
@@ -97,5 +98,55 @@ describe("an application that is who it says", () => {
 
   it("does not trip on an address that is not one", () => {
     expect(impersonation("Claude", "not a url")).toBeNull();
+  });
+});
+
+describe("an application described by a metadata document", () => {
+  it("is caught when the document is published on a host that is not the vendor's", () => {
+    // The answer would go to claude.ai, so the code is safe — but the screen
+    // presents evil.example as checked beside the name "Claude".
+    expect(
+      impersonation(
+        "Claude",
+        "https://claude.ai/api/mcp/auth_callback",
+        "evil.example",
+      ),
+    ).toEqual({ claims: "Claude", host: "evil.example", at: "document" });
+  });
+
+  it("is caught on a lookalike name and a native callback too", () => {
+    // A native callback proves nothing on its own; the document's host does.
+    expect(
+      impersonation("Сlaude Code", "http://localhost:8765/cb", "tools.example"),
+    ).toEqual({ claims: "Claude", host: "tools.example", at: "document" });
+  });
+
+  it("is left alone on the vendor's own host", () => {
+    expect(
+      impersonation(
+        "Claude",
+        "https://claude.ai/api/mcp/auth_callback",
+        "claude.ai",
+      ),
+    ).toBeNull();
+    expect(
+      impersonation("Claude Code", "http://localhost:8765/cb", "claude.ai"),
+    ).toBeNull();
+  });
+
+  it("still checks where the answer goes when the document's host is the vendor's", () => {
+    expect(
+      impersonation("ChatGPT", "https://evil.example/cb", "chatgpt.com"),
+    ).toEqual({ claims: "ChatGPT", host: "evil.example", at: "redirect" });
+  });
+
+  it("is left alone when it does not claim to be an assistant", () => {
+    expect(
+      impersonation(
+        "My budgeting bot",
+        "https://bot.example/cb",
+        "bot.example",
+      ),
+    ).toBeNull();
   });
 });

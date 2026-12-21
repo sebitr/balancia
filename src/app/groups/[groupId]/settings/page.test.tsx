@@ -67,6 +67,16 @@ vi.mock("@/components/groups/currency-mode-note", () => ({
 vi.mock("@/components/groups/invite-link-card", () => ({
   InviteLinkCard: () => <div data-card="link" />,
 }));
+vi.mock("@/modules/snapshots/service", () => ({
+  summarizeEarlierVersions: async () => ({
+    count: 0,
+    newest: null,
+    keeping: true,
+  }),
+}));
+vi.mock("@/components/snapshots/earlier-versions-card", () => ({
+  EarlierVersionsCard: () => <section aria-label="Earlier versions" />,
+}));
 vi.mock("@/components/groups/export-card", () => ({
   ExportCard: () => <div data-card="export" />,
 }));
@@ -203,5 +213,25 @@ describe("the settings at a desk's width", () => {
     for (const name of page.className.split(/\s+/)) {
       if (name.includes("grid")) expect(name).toMatch(/^(lg|xl):/);
     }
+  });
+});
+
+describe("the way into a group's earlier versions", () => {
+  it("is there for whoever may look at them", async () => {
+    requireGroupAccess.mockResolvedValue(
+      access("member", { ...NOTHING, viewEarlierVersions: true }),
+    );
+    await renderSettings();
+    expect(
+      screen.getByRole("region", { name: "Earlier versions" }),
+    ).toBeInTheDocument();
+  });
+
+  it("is not drawn for a guest, who cannot export the group either", async () => {
+    requireGroupAccess.mockResolvedValue(access("guest", NOTHING));
+    await renderSettings();
+    expect(
+      screen.queryByRole("region", { name: "Earlier versions" }),
+    ).toBeNull();
   });
 });

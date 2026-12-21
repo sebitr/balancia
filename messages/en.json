@@ -679,6 +679,8 @@
     "settlementTitle": "{from} paid {to}",
     "settlementTitleYouPaid": "You paid {to} back",
     "settlementTitlePaidYou": "{from} paid you back",
+    "settlementTitleOwnPlaces": "Between {name}'s own places",
+    "settlementTitleYourOwnPlaces": "Between your own places",
     "repayment": "Repayment",
     "spreadLabel": "Spending by category",
     "uncategorised": "Uncategorised",
@@ -985,7 +987,9 @@
         "created": "added someone to the group",
         "updated": "updated someone's details",
         "removed": "removed someone from the group",
-        "restored": "put someone back in the group"
+        "restored": "put someone back in the group",
+        "merged": "merged two places into one",
+        "merge_undone": "undid a merge of two places"
       },
       "guest_link": {
         "created": "sent someone a personal link",
@@ -1008,7 +1012,8 @@
         "created": "created the group",
         "updated": "updated the group",
         "archived": "archived the group",
-        "unarchived": "took the group out of the archive"
+        "unarchived": "took the group out of the archive",
+        "copied": "made a copy of the group"
       },
       "reminder": {
         "sent": "sent a reminder"
@@ -1026,7 +1031,9 @@
         "created": "added {name} to the group",
         "updated": "updated {name}'s details",
         "removed": "removed {name} from the group",
-        "restored": "put {name} back in the group"
+        "restored": "put {name} back in the group",
+        "merged": "merged {name} into their place",
+        "merge_undone": "put {name} back as a place of their own"
       },
       "guest_link": {
         "created": "sent {name} a personal link",
@@ -1057,6 +1064,8 @@
     "repaymentWas": "{line} (was {before})",
     "participantRenamed": "renamed {before} to {name}",
     "groupCreated": "created the group “{name}”",
+    "groupRestored": "made this group from “{name}” as it was on {date}",
+    "groupCopied": "made a copy of this group as it was on {date}",
     "groupChanged": {
       "renamed": "renamed the group from “{before}” to “{name}”",
       "timezone": "set the group's time zone to {timezone}",
@@ -1081,7 +1090,8 @@
       "category": "the category",
       "payers": "who paid",
       "split": "the split",
-      "notes": "the notes"
+      "notes": "the notes",
+      "receipts": "the receipts"
     },
     "importCompleted": "{imported, plural, =0 {imported nothing from “{file}”} one {imported # entry from “{file}”} other {imported # entries from “{file}”}}{failed, plural, =0 {} one {, # could not be imported} other {, # could not be imported}}",
     "repaymentEdited": {
@@ -1166,7 +1176,8 @@
           "created": "created the group",
           "updated": "updated the group",
           "archived": "archived the group",
-          "unarchived": "took the group out of the archive"
+          "unarchived": "took the group out of the archive",
+          "copied": "made a copy of the group"
         },
         "reminder": {
           "sent": "sent a reminder"
@@ -1216,6 +1227,8 @@
       },
       "participantRenamed": "renamed {before} to {name}",
       "groupCreated": "created the group “{name}”",
+      "groupRestored": "made this group from “{name}” as it was on {date}",
+      "groupCopied": "made a copy of this group as it was on {date}",
       "groupChanged": {
         "renamed": "renamed the group from “{before}” to “{name}”",
         "timezone": "set the group's time zone to {timezone}",
@@ -1242,7 +1255,11 @@
       },
       "tookPlaceWithAccount": "took your place with your account"
     },
-    "tookPlaceWithAccount": "took their place with their account"
+    "tookPlaceWithAccount": "took their place with their account",
+    "mergeConfirmed": {
+      "byOwner": "merged {from} into their place, confirmed by {owner}",
+      "byYou": "merged {from} into their place, confirmed by you"
+    }
   },
   "recurring": {
     "saved": {
@@ -2614,11 +2631,14 @@
     "restored": "Group restored",
     "deleteTitle": "Delete this group",
     "deleteBody": "Removes every expense, repayment and receipt. Cannot be undone.",
+    "deleteBodyRecoverable": "Removes every expense, repayment and receipt, for everyone. You can restore it as a new group for 30 days.",
     "delete": "Delete",
     "confirmTitle": "Delete “{name}”?",
     "confirmBody": "The group goes for everyone in it, with every expense, repayment, receipt and invitation. This cannot be undone. Export it first if you want a copy.",
+    "confirmBodyRecoverable": "The group goes for everyone in it, with every expense, repayment, receipt and invitation. For 30 days you alone can restore it as a new group, without its receipts, from Settings → Data & imports → Deleted groups. After that it is gone for good.",
     "typeToConfirm": "Type <name></name> to confirm",
     "deletePermanently": "Delete permanently",
+    "deleteRecoverable": "Delete group",
     "deleteFailed": "The group could not be deleted.",
     "failed": "That did not work."
   },
@@ -2748,8 +2768,11 @@
     "title": "Allow {client} to use your account?",
     "lead": "It asked to work with your groups and entries on this Balancia, so that an AI assistant using it can answer your questions and, if you allow it, record things for you.",
     "unverified": "It introduced itself by this name. Balancia has not checked who it really is, so only continue if you have just asked for this.",
+    "verified": "Balancia checked that this application is published at {host}. The name above is still its own claim.",
+    "verifiedLocal": "Its description is published at {host}, but the answer goes to an app on this computer, and any app on it could have used that description. Only continue if you have just asked for this.",
     "impersonationTitle": "This is not {vendor}’s address",
     "impersonation": "It calls itself {vendor}, but it will send your answer to {host}, which does not belong to {vendor}. If you did not start this from {vendor} itself, choose Cancel.",
+    "impersonationDocument": "It calls itself {vendor}, but it is published at {host}, which does not belong to {vendor}. If you did not start this from {vendor} itself, choose Cancel.",
     "returnTo": "After you choose, you will be sent back to {where}.",
     "whereWeb": "{host}",
     "whereLocal": "{host} (an app running on this computer)",
@@ -2779,6 +2802,7 @@
     "errorTitle": "This connection cannot go ahead",
     "errorUnknownClient": "Balancia does not recognise the application that sent you here. Go back to it and start the connection again.",
     "errorBadRedirect": "The application asked to be sent back to an address it had not registered, so Balancia stopped. Nothing was shared.",
+    "errorClientMetadata": "Balancia could not read the description the application published at its address, or could not accept it, so it stopped. Nothing was shared. Go back to the application and try again in a few minutes.",
     "errorTooMany": "You already have as many connected applications as one account can hold. Disconnect one in Settings → AI assistants, then try again.",
     "errorNotYourGroup": "That group is not one of yours. Go back and choose again.",
     "errorExpired": "This page has expired. Go back to the application and start again.",
@@ -2949,7 +2973,12 @@
     "linkPending": "Waiting for an answer. Nothing is linked until the account you asked accepts, and {name} keeps their link until then.",
     "linkWithdraw": "Withdraw the request",
     "linkWithdrawn": "Request withdrawn",
-    "linkFailed": "That request could not be sent."
+    "linkFailed": "That request could not be sent.",
+    "mergeWith": "Merge with…",
+    "mergeWithHelp": "If another place in {group} is also {name}, fold it into {name}'s. Nothing moves until {name} agrees.",
+    "mergeAlsoAccount": "Also has an account: two people",
+    "showWhatMoves": "Show what moves",
+    "mergeYou": "you"
   },
   "memberStats": {
     "badgeYou": "You",
@@ -3229,6 +3258,8 @@
     },
     "fileKilobytes": "{kind} · {size} kB",
     "fileMegabytes": "{kind} · {size} MB",
+    "viewFile": "View {name}",
+    "downloadFile": "Download {name}",
     "edit": "Edit",
     "delete": {
       "trigger": "Delete",
@@ -3241,6 +3272,15 @@
       "restored": "Entry restored",
       "failed": "It could not be deleted.",
       "restoreFailed": "It could not be put back."
+    },
+    "removeFile": {
+      "trigger": "Remove {name}",
+      "title": "Remove this file?",
+      "body": "“{name}” will be taken off this entry and deleted from the server. This cannot be undone.",
+      "keep": "Keep it",
+      "confirm": "Remove",
+      "removed": "File removed",
+      "failed": "It could not be removed."
     },
     "gone": {
       "title": "That entry is no longer here",
@@ -3432,7 +3472,17 @@
     "personNotKnown": "You can only pick somebody you are in a group with now.",
     "personAlreadyInGroup": "That person is already in this group, or has been asked.",
     "requestGone": "That request is no longer waiting for an answer.",
-    "seatAlreadyAsked": "Somebody has already been asked to take this place."
+    "seatAlreadyAsked": "Somebody has already been asked to take this place.",
+    "mergeSamePlace": "Pick two different places to merge.",
+    "mergeTwoAccounts": "Both places have an account of their own, so they are two people. Only a place without an account can be merged into one with an account.",
+    "mergeNeedsAccount": "A merge keeps the place that has an account, and neither of these has one.",
+    "mergeNotOnDevice": "You can merge a place into yours only on a device that holds its link.",
+    "mergeGone": "That merge is no longer waiting for an answer. Reload the page to see where it stands.",
+    "mergeMovesOthers": "This merge would have changed somebody else's balance, so nothing was merged.",
+    "mergeUndoExpired": "This merge is more than 30 days old, so it can no longer be undone.",
+    "mergeUndoEdited": "{expense} was changed on {date, date, long}, so this can't be put back as it was",
+    "mergeUndoRepaymentEdited": "A repayment was changed on {date, date, long}, so this can't be put back as it was",
+    "mergeUndoNotYours": "Only the people who agreed to this merge can undo it."
   },
   "serverValidation": {
     "checkForm": "Check the form.",
@@ -3461,7 +3511,10 @@
     "reminderTitle": "{amount} from {group}",
     "invitationReceived": "{actor} added you to {group}",
     "invitationDeclined": "{name} says the invitation to {group} wasn't for them",
-    "invitationAsksSeat": "{actor} asks if you are {name} in {group}"
+    "invitationAsksSeat": "{actor} asks if you are {name} in {group}",
+    "invitationCopy": "{actor} made a copy of {group} as on {date}. Take your place as {name}?",
+    "mergeRequested": "{actor} asks if {from} is also you in {group}",
+    "mergeConfirmRequested": "{actor} asks to merge {from} into their place"
   },
   "notificationsPage": {
     "metaTitle": "Notifications",
@@ -3528,7 +3581,8 @@
     "declined": "{actor} will be told it isn't you",
     "declinedBody": "Nothing in {group} was linked to your account.",
     "requestFailed": "That request could not be answered. It may have been withdrawn.",
-    "requestAsksSeat": "{actor} asks if you are {name} in {group}"
+    "requestAsksSeat": "{actor} asks if you are {name} in {group}",
+    "requestCopy": "{actor} made a copy of {group} as on {date}. Take your place as {name}?"
   },
   "notificationSettings": {
     "categoriesTitle": "Tell me about",
@@ -3670,6 +3724,35 @@
       "breakdown": "{items} of items + {shared} shared",
       "unassigned": "{count, plural, one {# item has} other {# items have}} nobody assigned; the cost is shared."
     }
+  },
+  "attachmentViewer": {
+    "counter": "{current} of {total}",
+    "description": "{total, plural, one {Zoom with + and −, fit to the screen with 0, close with Escape.} other {Move between the # images with ← and →. Zoom with + and −, fit to the screen with 0, close with Escape.}}",
+    "details": "Details",
+    "download": "Download",
+    "escapeKey": "Esc",
+    "fit": "Fit",
+    "fitLabel": "Fit to screen",
+    "keysBrowse": "browse",
+    "keysClose": "close",
+    "loading": "Loading the image",
+    "loadingPdf": "Loading the PDF",
+    "next": "Next image",
+    "nextPage": "Next page",
+    "openOriginal": "Open original",
+    "page": "Page {current} of {total}",
+    "pageAlt": "{name}, page {current} of {total}",
+    "previous": "Previous image",
+    "previousPage": "Previous page",
+    "show": "Show {name}",
+    "thumbnails": "Images",
+    "unavailable": "This image can’t be shown here.",
+    "unavailableHint": "Download it to open it on your device.",
+    "unavailablePdf": "This PDF can’t be shown here.",
+    "zoom": "Zoom",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "zoomedHint": "{scale, number, percent} · tap to show controls"
   },
   "remind": {
     "action": "Remind",
@@ -4538,6 +4621,8 @@
       "scheduleTitle": "How often",
       "keepLabel": "Backups to keep",
       "keepHelp": "Older backups are removed from your cloud. Receipts are never removed.",
+      "keepTiered": "By day, month and year",
+      "keepTieredHelp": "One backup a day for a month, one a month for a year and one a year for good, and always the newest {count}. Yearly backups stay until you delete them. Receipts are never removed.",
       "receiptsTitle": "Also back up receipts",
       "receiptsOff": "Off by default.",
       "receiptsBig": "Receipts are bigger than your data. They can use up your cloud storage and bandwidth.",
@@ -4566,6 +4651,7 @@
       "receiptsDone": "All uploaded",
       "nextBlocked": "Waiting until you reconnect",
       "scheduleValue": "{schedule} · keeps the last {count}",
+      "scheduleValueTiered": "{schedule} · by day, month and year",
       "groups": "{count, plural, one {# group} other {# groups}}",
       "auto": "Automatic backups",
       "autoDaily": "Runs by itself every day.",
@@ -4659,12 +4745,41 @@
       "people": "{count, plural, one {# person} other {# people}}",
       "entries": "{count, plural, one {# entry} other {# entries}}",
       "downloadJson": "Download as JSON",
+      "restoreAsNew": "Restore as a new group",
       "showMore": "Show {count, plural, one {# more group} other {# more groups}}",
       "selfTitle": "Or decrypt it yourself",
       "selfBody": "This works without Balancia, with the free age tool.",
       "selfCommand": "age -d -i recovery-key.txt balancia-backup-3f2a9c1b7d4e-20261009T033012Z.json.gz.age | gunzip > backup.json",
       "receiptsNote": "Receipts are separate files in the same folder. Decrypt each one the same way; putting them back is a manual step.",
-      "importHint": "To bring a group back, create a group, then use Import in its settings with the file you downloaded.",
+      "importHint": "Restoring makes a new group beside the original, which is not changed. To add a group’s entries to one you already have, download it and use Import in that group’s settings.",
+      "copy": {
+        "title": "Restore “{name}”",
+        "body": "A new group is made from this backup, owned by you. Nothing is written into any group that exists.",
+        "nameLabel": "Name of the new group",
+        "nameDefault": "{name} ({date})",
+        "youLabel": "Which one is you?",
+        "youHelp": "That place is linked to your account. Everyone else comes back as a name, without an account, until you invite them.",
+        "backTitle": "What comes back",
+        "backEntries": "{count, plural, one {# entry} other {# entries}}, each with its split, category and converted amounts as they were",
+        "backPeople": "{count, plural, one {# person} other {# people}}, and who had left the group",
+        "backReceipts": "{count, plural, one {# receipt} other {# receipts}}",
+        "notTitle": "What does not",
+        "recurringPaused": "{count, plural, one {# recurring expense comes back paused} other {# recurring expenses come back paused}}, so nothing is charged twice",
+        "recurringSkipped": "{count, plural, one {# recurring expense} other {# recurring expenses}} from an older backup, which does not say enough to set them up again",
+        "receiptsMissing": "{missing} of {total, plural, one {# receipt} other {# receipts}}: they are no longer on this server, or you are no longer in the group they came from",
+        "receiptsChecking": "Checking which receipts are still on this server…",
+        "noLinks": "Invitation links. Send new ones from People.",
+        "confirm": "Restore as a new group",
+        "cancel": "Don’t restore",
+        "problem": {
+          "invalid": "Something in this group does not add up, so it cannot be restored. Download it as JSON to keep it.",
+          "tooNew": "This group was saved by a newer Balancia. Update this server to restore it.",
+          "tooLarge": "This group is too large to restore here.",
+          "invalidName": "Give the new group a name of 120 characters or fewer.",
+          "unknownPlace": "Choose which one is you.",
+          "failed": "The group could not be restored. Try again."
+        }
+      },
       "fileTooBig": "That file is too large to be a backup.",
       "downloadFailed": "That backup could not be downloaded from {provider}. Try again, or use the file.",
       "noKeyInFile": "No recovery key was found in that file.",
@@ -4690,6 +4805,14 @@
       "newTitle": "Create a new recovery key",
       "cardTitle": "Your new recovery key",
       "newIntro": "Backups from now on are locked with this key. Older backups still need your old one."
+    },
+    "keepCount": {
+      "title": "Keep only the newest {keep}?",
+      "body": "{count, plural, =0 {Nothing in {provider} is older than those yet, so nothing is deleted.} one {The # older backup in {provider} will be deleted at the next backup.} other {The # older backups in {provider} will be deleted at the next backup.}} Receipts are never deleted.",
+      "bodyUnknown": "Every backup in {provider} older than the newest {keep} will be deleted at the next backup. Receipts are never deleted.",
+      "counting": "Counting the backups in {provider}…",
+      "confirm": "Keep the newest {keep}",
+      "cancel": "Keep by day, month and year"
     },
     "admin": {
       "title": "Cloud backup providers",
@@ -4731,7 +4854,8 @@
     "foundTitle": "{count, plural, one {We found you in one other group} other {We found you in # other groups}}",
     "foundIntro": "{count, plural, one {Someone added <address>{email}</address> to this group, under a name with no account. Tick it if it's you. Nothing moves until you confirm.} other {Someone added <address>{email}</address> to these groups, under a name with no account. Tick the ones that are you. Nothing moves until you confirm.}}",
     "foundLegend": "Added with your address",
-    "foundUntickedStay": "A group you leave unticked keeps the name as it is."
+    "foundUntickedStay": "A group you leave unticked keeps the name as it is.",
+    "alsoMe": "This is also me"
   },
   "knownPeople": {
     "fromYourGroups": "From your groups",
@@ -4741,5 +4865,138 @@
     "added": "{name} added — waiting for their answer",
     "askedOnCreate": "Asked in the app once the group exists",
     "failed": "That person could not be added."
+  },
+  "earlierVersions": {
+    "title": "Earlier versions",
+    "settingsIntro": "The group as it stood at the end of each of the last 30 days, and of each of the last 12 months, kept by this server.",
+    "open": "See earlier versions",
+    "newest": "Newest: {date}",
+    "kept": "{count, plural, one {# version kept} other {# versions kept}}",
+    "empty": "The first earlier version is kept tonight.",
+    "emptyBody": "From then on, the group is kept as it stood at the end of each day it changes.",
+    "off": "This server has stopped keeping new versions. Those already kept stay until they are too old.",
+    "offEmpty": "This server does not keep earlier versions of groups.",
+    "notBackup": "They are kept on this server, which can read them, so they are not a backup. For a copy only you can open, set up cloud backup.",
+    "recent": "Last 30 days",
+    "monthly": "Each month",
+    "entries": "{count, plural, one {# entry} other {# entries}}",
+    "lastChangedBy": "last change by {name}",
+    "lastChangedByYou": "last change by you",
+    "quietOne": "No changes on {date}",
+    "quietRange": "No changes from {from} to {to}",
+    "pageIntro": "Open a day to see the group as it stood that night. Nothing here changes the group.",
+    "asOf": "{name} as on {date}",
+    "readOnly": "Read-only: the group as it stood at the end of that day. Nothing here changes it.",
+    "makeCopy": "Make a copy",
+    "balances": "Balances",
+    "entriesTitle": "Entries",
+    "noEntries": "Nothing had been entered yet.",
+    "more": "{count, plural, one {# earlier entry is not shown here. A copy has it.} other {# earlier entries are not shown here. A copy has them all.}}",
+    "repayment": "{from} paid {to}",
+    "paidBy": "Paid by {names}",
+    "receivedBy": "Received by {names}",
+    "unreadable": "This version could not be opened.",
+    "copy": {
+      "title": "Make a copy of {name} as on {date}",
+      "body": "A new group is made from this version, owned by you. {name} itself is not changed.",
+      "confirm": "Make a copy",
+      "cancel": "Don’t make a copy",
+      "youKnown": "You come back as {name}, linked to your account.",
+      "askedTitle": "Who is asked to join",
+      "asked": "{count, plural, one {Asked to take their place:} other {Asked to take their places:}} {names}.",
+      "askedRest": "Anyone else comes back as a name until you invite them.",
+      "askedNone": "Nobody is asked: everyone else comes back as a name until you invite them.",
+      "gone": "That version is no longer kept.",
+      "failed": "The copy could not be made. Try again.",
+      "invalid": "Something in this version does not add up, so no copy can be made from it.",
+      "tooNew": "This version was kept by a newer Balancia."
+    },
+    "deleted": {
+      "title": "Deleted groups",
+      "cardHelp": "Groups you deleted in the last 30 days, kept so you can restore one as a new group. Only you can see them.",
+      "deletedOn": "Deleted {date}",
+      "daysLeft": "{count, plural, one {# day left} other {# days left}}",
+      "pageIntro": "{name} was deleted on {date}. Open a day to see the group as it stood then, and restore it from there as a new group.",
+      "until": "Kept until {date}, then deleted for good with every version.",
+      "readOnly": "Read-only: the group as it stood at the end of that day. It was deleted on {date}.",
+      "copy": {
+        "title": "Restore {name} as on {date}",
+        "body": "A new group is made from this version, owned by you. The deleted group stays here until its days run out, so you can do this again.",
+        "nobodyAsked": "Nobody. The group no longer exists, so this server cannot tell who was still in it. Everyone else comes back as a name: invite them from People."
+      }
+    },
+    "banner": {
+      "copyOf": "Copy of {name} as on {date}",
+      "asked": "{count, plural, one {# person asked} other {# people asked}} to join"
+    },
+    "admin": {
+      "title": "Earlier versions of groups",
+      "label": "Keep earlier versions of every group",
+      "help": "Each night, every group that changed is kept as it stood: a day at a time for 30 days, a month at a time for 12 months. Owners can make a copy from any of them, and members can look at them. This server can read them, so they are not a backup.",
+      "offNote": "Turning this off stops new versions being kept. Those already kept stay, and are deleted as they grow too old.",
+      "saveFailed": "The setting could not be saved."
+    }
+  },
+  "mcpViews": {
+    "nothingToShow": "Nothing to show here: the assistant has the details.",
+    "balancesIn": "Balances in {currency}",
+    "suggestedRepaymentsIn": "Suggested repayments in {currency}",
+    "expenseAddedTo": "Expense added to {group}",
+    "repaymentRecordedIn": "Repayment recorded in {group}",
+    "deletedAgain": "It was deleted again straight after it was written.",
+    "undoing": "Undoing…",
+    "undone": "Undone. The assistant can put it back if that was a mistake.",
+    "notUndone": "Not undone.",
+    "notUndoneAsk": "Not undone. Ask the assistant to delete it."
+  },
+  "mergePlaces": {
+    "title": "Merge {from} into {to}",
+    "introYou": "Both places are you. Everything under {from} moves to {to}, and {from} leaves the list.",
+    "introOwner": "Both places are {to}. Everything under {from} moves to {to}, and {from} leaves the list.",
+    "places": "Places",
+    "kept": "Kept",
+    "mergedIn": "Merged in",
+    "you": "you",
+    "nameThatStays": "Name that stays",
+    "nameOfKept": "Name of the place you keep",
+    "balancesIn": "Balances in {group}",
+    "before": "Before",
+    "after": "After",
+    "unchanged": "unchanged",
+    "nobodyElse": "Nobody else's balance changes.",
+    "whatMoves": "What moves",
+    "expenses": "{count, plural, one {# expense} other {# expenses}}",
+    "expensesMove": "{from}'s shares move to {to}. Where both places had a share, the two are added together, never split again.",
+    "bothPlaces": "Both places",
+    "everyoneElseKeeps": "Everyone else keeps their share.",
+    "recurring": "{count, plural, one {# recurring expense} other {# recurring expenses}}",
+    "repayments": "{count, plural, one {# repayment} other {# repayments}}",
+    "repaymentsMove": "{from}'s repayments move to {to}.",
+    "repaymentsKept": "{count, plural, one {# repayment kept} other {# repayments kept}}",
+    "betweenYourOwn": "Between your own places",
+    "betweenOwn": "Between {name}'s own places",
+    "changesNoOne": "It changes no one's balance.",
+    "ownerAsked": "{owner}, who owns {group}, is asked to confirm, because:",
+    "sharedExpense": "{expense} has a share for both places",
+    "undoable": "Can be undone for 30 days.",
+    "askOwner": "Ask {owner} to confirm",
+    "nothingUntilOwner": "Nothing moves until {owner}, who owns {group}, confirms.",
+    "clean": "The two places share no expense and no repayment, so nobody else needs to confirm.",
+    "mergeThem": "Merge them",
+    "askAccount": "Ask {name} to accept",
+    "nothingUntilAccount": "Nothing moves until {name} agrees.",
+    "done": "{from} merged into {to}",
+    "requestToConfirm": "{actor} asks to merge {from} into their place",
+    "requestToAccept": "{actor} asks if {from} is also you in {group}",
+    "askedBecauseOwner": "You're asked because you own {group}, and:",
+    "askedBecauseAccount": "You're asked because {to} is your place in {group}.",
+    "keepBoth": "Keep both",
+    "keptBoth": "{from} and {to} stay two places",
+    "failed": "That merge could not be done. Reload the page to see where it stands.",
+    "undoUntil": "Undo possible until {date}",
+    "undone": "Undone",
+    "split": "{method, select, equal {split equally} exact {split by amounts} percentage {split by percentages} shares {split by shares} other {split}}",
+    "shareMoves": "{from}'s share moves to {to}.",
+    "paidAmount": "{from} paid {to} {amount}"
   }
 }

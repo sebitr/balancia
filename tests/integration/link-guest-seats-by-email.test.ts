@@ -511,8 +511,12 @@ describe("D3: the asked account answers", () => {
       inviterName: "Ada",
       existingSeat: true,
     });
+    // `copyOf` is a group's name and a day, set only on a request into a
+    // copy made from an earlier version: no id and no money in it.
+    expect(request!.copyOf).toBeNull();
     expect(Object.keys(request!).sort()).toEqual(
       [
+        "copyOf",
         "createdAt",
         "existingSeat",
         "groupName",

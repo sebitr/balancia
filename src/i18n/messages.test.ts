@@ -127,10 +127,11 @@ describe("message catalogues", () => {
   it("ships a language as soon as its catalogue is finished", () => {
     // A finished translation nobody wired up is invisible: no switcher entry,
     // no negotiation, no email in it. Registering one means naming the code in
-    // five places — LOCALES and LOCALE_LABELS in src/i18n/locales.ts, then the
+    // six places — LOCALES and LOCALE_LABELS in src/i18n/locales.ts, then the
     // catalogue maps in src/i18n/request.ts, src/i18n/emails.ts,
-    // src/components/i18n/language-switcher.tsx and tests/helpers/intl.tsx.
-    // The last four are `Record<AppLocale, …>`, so `pnpm typecheck` names them
+    // src/components/i18n/language-switcher.tsx, tests/helpers/intl.tsx and
+    // src/app/mcp/apps/messages.ts. The last five are
+    // `Record<AppLocale, …>`, so `pnpm typecheck` names them
     // one at a time once this test has said the language is ready.
     const ready = [...CATALOGUES.keys()].filter(
       (code) => !isAppLocale(code) && untranslated(code).length === 0,
@@ -236,6 +237,8 @@ describe("message catalogues", () => {
       // Placeholders around a separator dot: nothing in them to translate.
       "cloudBackup.hub.summary",
       "cloudBackup.overview.lastValue",
+      // A name and a date in brackets: the restored copy's suggested name.
+      "cloudBackup.restore.copy.nameDefault",
       // A shell command and a key prefix, typed exactly as they are.
       "cloudBackup.restore.selfCommand",
       "cloudBackup.restore.keyPlaceholder",

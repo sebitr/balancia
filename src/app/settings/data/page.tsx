@@ -5,10 +5,12 @@ import { Upload } from "lucide-react";
 import { SettingsScreen } from "@/components/settings/settings-screen";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { ExportPanel } from "@/components/settings/export-panel";
+import { DeletedGroupsCard } from "@/components/snapshots/deleted-groups-card";
 import { getDateFormatter } from "@/i18n/preferences";
 import { getCurrentUser } from "@/lib/security/actor";
 import { listGroupsForUser } from "@/modules/groups/service";
 import { listRecentImportRunsForUser } from "@/modules/imports/service";
+import { listDeletedGroups } from "@/modules/snapshots/deleted";
 import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -23,17 +25,22 @@ export async function generateMetadata(): Promise<Metadata> {
  * why each starts by naming a group. That is the honest shape: expenses belong
  * to a group, there is no such thing as exporting "the account", and a button
  * that pretended otherwise would have to pick a group anyway.
+ *
+ * Below them, only for somebody who has deleted a group in the last thirty
+ * days, the groups this server is holding for them to restore (frame T1).
  */
 export default async function DataSettingsPage() {
   const user = await getCurrentUser();
   if (!user) return null;
 
   const t = await getTranslations("userSettings");
+  const tDeleted = await getTranslations("earlierVersions.deleted");
   const dates = await getDateFormatter();
 
-  const [groups, runs] = await Promise.all([
+  const [groups, runs, deleted] = await Promise.all([
     listGroupsForUser(user.userId),
     listRecentImportRunsForUser(user.userId),
+    listDeletedGroups(user.userId),
   ]);
 
   // Importing writes expenses, so it is offered only where this account is
@@ -98,6 +105,21 @@ export default async function DataSettingsPage() {
           </ul>
         )}
       </SettingsCard>
+
+      <DeletedGroupsCard
+        groups={deleted.map((group) => ({
+          id: group.id,
+          name: group.name,
+          deletedOn: tDeleted("deletedOn", {
+            date: dates.at(group.deletedAt, {
+              style: "dayMonth",
+              timeZone: group.timezone,
+            }),
+          }),
+          daysLeft: tDeleted("daysLeft", { count: group.daysLeft }),
+        }))}
+        words={{ title: tDeleted("title"), help: tDeleted("cardHelp") }}
+      />
     </SettingsScreen>
   );
 }

@@ -3,11 +3,12 @@ import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { fileTypeFromBuffer } from "file-type";
 import { getDb, type Database } from "@/lib/db/client";
-import { attachments, groups } from "@/lib/db/schema";
+import { attachments, expenses, groups } from "@/lib/db/schema";
 import { getEnv } from "@/lib/env";
-import { getStorage } from "@/lib/storage";
+import { getStorage, type StoredObject } from "@/lib/storage";
 import { logger } from "@/lib/logger";
 import { telemetry } from "@/lib/telemetry";
+import { activityActorFrom, recordActivity } from "@/modules/activity/service";
 import {
   AuthorizationError,
   requirePermission,
@@ -107,6 +108,29 @@ function generateStorageKey(groupId: string): string {
   // is what actually makes the key unguessable.
   const random = randomBytes(24).toString("hex");
   return `receipts/${groupId}/${random}`;
+}
+
+/**
+ * A stored receipt, copied to a new object for another group.
+ *
+ * Storage keys are unique (`attachments_storage_key_unique`), and a receipt's
+ * object goes when its row goes, so two groups can never share one file: the
+ * second group's delete would take the first group's receipt with it. A copy
+ * of a group therefore gets copies of the files, under keys of its own,
+ * generated here like every other key.
+ *
+ * Authorisation is the caller's. This reads whatever key it is given, so it
+ * is only ever handed a key read from a row the caller has already checked
+ * belongs to a group the person may see (`restoreGroupAsCopy`).
+ */
+export async function copyStoredReceipt(
+  sourceKey: string,
+  groupId: string,
+  contentType: string,
+): Promise<StoredObject> {
+  const storage = getStorage();
+  const bytes = await storage.get(sourceKey);
+  return storage.put(generateStorageKey(groupId), bytes, contentType);
 }
 
 /**
@@ -226,6 +250,155 @@ export async function uploadAttachment(
   }
 }
 
+/** The most receipts one expense holds; the same ceiling the entry form has. */
+export const MAX_RECEIPTS_PER_EXPENSE = 10;
+
+/** The expense already holds as many receipts as it may. */
+export class ReceiptLimitError extends Error {
+  constructor() {
+    super(
+      `An expense holds at most ${MAX_RECEIPTS_PER_EXPENSE} receipts. Remove one first.`,
+    );
+    this.name = "ReceiptLimitError";
+  }
+}
+
+async function requireLiveExpense(
+  db: Database,
+  groupId: string,
+  expenseId: string,
+): Promise<void> {
+  const [expense] = await db
+    .select({ id: expenses.id })
+    .from(expenses)
+    .where(
+      and(
+        eq(expenses.id, expenseId),
+        eq(expenses.groupId, groupId),
+        isNull(expenses.deletedAt),
+      ),
+    )
+    .limit(1);
+  if (!expense) {
+    throw new AuthorizationError(
+      "That expense is not part of this group.",
+      "notInGroup",
+    );
+  }
+}
+
+async function receiptsHeld(
+  db: Database,
+  groupId: string,
+  expenseId: string,
+): Promise<number> {
+  const [row] = await db
+    .select({ count: sql<number>`count(*)::int` })
+    .from(attachments)
+    .where(
+      and(
+        eq(attachments.groupId, groupId),
+        eq(attachments.expenseId, expenseId),
+        isNull(attachments.deletedAt),
+      ),
+    );
+  return row?.count ?? 0;
+}
+
+/**
+ * A receipt put on an expense that already exists: the upload, with every rule
+ * `uploadAttachment` has, and then the link the entry form makes when it is
+ * saved.
+ *
+ * For a caller that has no form — an assistant on `/mcp`. The expense is checked
+ * first, so a file is never stored for one that is not there, and the ceiling
+ * is checked twice: before the file is written, to refuse cheaply, and under a
+ * lock on the expense once it is, so two uploads arriving together cannot both
+ * take the last place. A file that cannot be linked is removed again rather than
+ * left as an orphan for the sweeper.
+ */
+export async function attachReceiptToExpense(
+  access: GroupAccess,
+  expenseId: string,
+  file: { name: string; bytes: Buffer },
+  options: { db?: Database } = {},
+): Promise<UploadedAttachment> {
+  requirePermission(access, "editAnyExpense");
+  const db = options.db ?? getDb();
+
+  await requireLiveExpense(db, access.groupId, expenseId);
+  if (
+    (await receiptsHeld(db, access.groupId, expenseId)) >=
+    MAX_RECEIPTS_PER_EXPENSE
+  ) {
+    throw new ReceiptLimitError();
+  }
+
+  const uploaded = await uploadAttachment(access, file, { db });
+  try {
+    await db.transaction(async (tx) => {
+      const [locked] = await tx
+        .select({
+          description: expenses.description,
+          amount: expenses.amount,
+          currency: expenses.currency,
+          direction: expenses.direction,
+        })
+        .from(expenses)
+        .where(
+          and(
+            eq(expenses.id, expenseId),
+            eq(expenses.groupId, access.groupId),
+            isNull(expenses.deletedAt),
+          ),
+        )
+        .for("no key update");
+      if (!locked) {
+        throw new AuthorizationError(
+          "That expense is not part of this group.",
+          "notInGroup",
+        );
+      }
+      if (
+        (await receiptsHeld(tx, access.groupId, expenseId)) >=
+        MAX_RECEIPTS_PER_EXPENSE
+      ) {
+        throw new ReceiptLimitError();
+      }
+      await tx
+        .update(attachments)
+        .set({ expenseId })
+        .where(
+          and(eq(attachments.id, uploaded.id), isNull(attachments.expenseId)),
+        );
+
+      // The same line a removal writes, saying the receipts are what moved —
+      // in the transaction that links the file, so the history never names a
+      // receipt that is not on the entry. For an assistant it carries "via an
+      // AI assistant" like every other change it makes. Never the file's name,
+      // which is often a merchant and a date.
+      await recordActivity(tx, {
+        groupId: access.groupId,
+        action: "expense.updated",
+        entityType: "expense",
+        entityId: expenseId,
+        ...activityActorFrom(access),
+        metadata: {
+          description: locked.description,
+          amount: locked.amount.toString(),
+          currency: locked.currency,
+          direction: locked.direction,
+          changed: ["receipts"],
+        },
+      });
+    });
+  } catch (error) {
+    await deleteAttachment(access, uploaded.id, { db }).catch(() => undefined);
+    throw error;
+  }
+  return uploaded;
+}
+
 export interface AttachmentDownload {
   readonly fileName: string;
   readonly contentType: string;
@@ -338,6 +511,111 @@ export async function deleteAttachment(
       // The row is already marked deleted; a stuck blob is a cleanup problem,
       // not a reason to fail the user's action. The row keeps its key, and the
       // sweeper removes the object again before it removes the row.
+      logger.warn(
+        { err: error },
+        "Failed to remove stored receipt; it will be swept later",
+      );
+    });
+}
+
+/**
+ * Takes one receipt off an expense, from the expense's own screen.
+ *
+ * Narrower than `deleteAttachment`, which only knows the group: this one is
+ * told which expense the person was looking at and finds the receipt only if
+ * it is on that expense. A receipt id from another expense of the same group,
+ * from an upload nobody has linked yet, or from another group simply does not
+ * resolve — the same answer as one that never existed.
+ *
+ * It takes two permissions, not one. Uploading a receipt is `uploadReceipt`;
+ * taking one off an expense changes that expense, which is `editAnyExpense`,
+ * and a role that could do the first without the second must not be able to
+ * edit an entry's record by the back door.
+ *
+ * There is no way back, deliberately. The object leaves storage with the row —
+ * that is what the page says about deleted receipts, and a person who removes
+ * a photograph of a receipt is owed that it is gone — so the screen asks first
+ * instead of offering an Undo the server could not honour.
+ *
+ * The row is marked and the activity written in one transaction, so the log
+ * never says a receipt was removed that is still there, nor the reverse. The
+ * object is removed after it commits, as in `deleteAttachment`.
+ */
+export async function removeExpenseReceipt(
+  access: GroupAccess,
+  expenseId: string,
+  attachmentId: string,
+  options: { db?: Database } = {},
+): Promise<void> {
+  requirePermission(access, "editAnyExpense");
+  requirePermission(access, "uploadReceipt");
+  const db = options.db ?? getDb();
+
+  const storageKey = await db.transaction(async (tx) => {
+    const [expense] = await tx
+      .select({
+        description: expenses.description,
+        amount: expenses.amount,
+        currency: expenses.currency,
+        direction: expenses.direction,
+      })
+      .from(expenses)
+      .where(
+        and(
+          eq(expenses.id, expenseId),
+          eq(expenses.groupId, access.groupId),
+          isNull(expenses.deletedAt),
+        ),
+      )
+      .limit(1);
+
+    const removed = expense
+      ? await tx
+          .update(attachments)
+          .set({ deletedAt: new Date() })
+          .where(
+            and(
+              eq(attachments.id, attachmentId),
+              eq(attachments.groupId, access.groupId),
+              eq(attachments.expenseId, expenseId),
+              isNull(attachments.deletedAt),
+            ),
+          )
+          .returning({ storageKey: attachments.storageKey })
+      : [];
+
+    if (!expense || removed.length === 0) {
+      throw new AuthorizationError(
+        "That receipt is not part of this expense.",
+        "notInGroup",
+      );
+    }
+
+    // The same action an edit writes, saying the receipts were what moved.
+    // Never the file's name — often a merchant and a date — and not its key.
+    await recordActivity(tx, {
+      groupId: access.groupId,
+      action: "expense.updated",
+      entityType: "expense",
+      entityId: expenseId,
+      ...activityActorFrom(access),
+      metadata: {
+        description: expense.description,
+        amount: expense.amount.toString(),
+        currency: expense.currency,
+        direction: expense.direction,
+        changed: ["receipts"],
+      },
+    });
+
+    return removed[0].storageKey;
+  });
+
+  await getStorage()
+    .delete(storageKey)
+    .catch((error: unknown) => {
+      // Marked deleted already; the sweeper removes the object again before it
+      // removes the row, exactly as for `deleteAttachment`.
       logger.warn(
         { err: error },
         "Failed to remove stored receipt; it will be swept later",
