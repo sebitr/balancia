@@ -13,11 +13,15 @@ import { reconnectTarget } from "./reconnect";
 /**
  * What a person must hear before anything else on the screen, drawn above it.
  *
- * Two things earn it. A revoked connection, which stops every backup until the
- * person acts and is not retried on its own; and a run of failures, which the
+ * Three things earn it. A revoked connection, which stops every backup until the
+ * person acts and is not retried on its own; a run of failures, which the
  * server *is* retrying but which has gone on long enough to stop being a
- * hiccup. Both are destructive alerts: they say "this is not working", which is
- * exactly what that ink is spoken for.
+ * hiccup; and a destination held since the account was taken back, which waits
+ * for its owner to say it is theirs. All are destructive alerts: they say "this
+ * is not working", which is exactly what that ink is spoken for.
+ *
+ * The last has no button. Its two answers are already on the card below — the
+ * switch, and Stop backing up — and the point of it is that they look first.
  *
  * The action sits under the text, not at the corner. `AlertAction` is absolute
  * and reserves a column on the right, which on a 362px card would leave the
@@ -31,9 +35,12 @@ import { reconnectTarget } from "./reconnect";
 export function BackupBanner({
   destination,
   failedRun,
+  keyFingerprint,
   onDetails,
 }: {
   destination: DestinationView;
+  /** The key backups are locked with, for the owner to check it is theirs. */
+  keyFingerprint: string | null;
   /** The most recent run that failed, whose words the banner repeats. */
   failedRun: RunView | null;
   /** Opens that run in History. */
@@ -70,6 +77,24 @@ export function BackupBanner({
             )}
           </Button>
         </div>
+      </Alert>
+    );
+  }
+
+  if (destination.attention === "held") {
+    return (
+      <Alert variant="destructive">
+        <CircleAlert aria-hidden="true" />
+        <AlertTitle>{t("attention.heldTitle")}</AlertTitle>
+        <AlertDescription className="space-y-1.5">
+          <p>{t("attention.held")}</p>
+          <p>
+            {keyFingerprint
+              ? t("attention.heldMine", { id: keyFingerprint })
+              : t("attention.heldMineNoKey")}
+          </p>
+          <p>{t("attention.heldNotMine")}</p>
+        </AlertDescription>
       </Alert>
     );
   }

@@ -5031,7 +5031,12 @@
       "revoked": "Der Zugriff wurde widerrufen. Deshalb sind die Backups gestoppt.",
       "reconnect": "Erneut verbinden",
       "failedTitle": "Die letzten {count} Backups sind fehlgeschlagen",
-      "details": "Details ansehen"
+      "details": "Details ansehen",
+      "heldTitle": "Gehört dieses Backup dir?",
+      "held": "Es wurde angehalten, als dein Passwort zurückgesetzt oder deine E-Mail-Adresse geändert wurde.",
+      "heldMine": "Wenn du es eingerichtet hast und der Schlüssel {id} dir gehört, schalte die automatischen Backups wieder ein.",
+      "heldMineNoKey": "Wenn du es eingerichtet hast, schalte die automatischen Backups wieder ein.",
+      "heldNotMine": "Wenn du es nicht kennst, beende die Backups hier und erstelle einen neuen Wiederherstellungsschlüssel."
     },
     "error": {
       "reconnect": "Der Zugriff wurde widerrufen oder ist abgelaufen.",
@@ -5057,7 +5062,8 @@
       "tooMany": "Du hast die maximale Anzahl an Backup-Zielen erreicht. Deaktiviere zuerst ein Ziel.",
       "invalidDetails": "Einige Angaben sind ungültig. Prüfe sie und teste erneut.",
       "interrupted": "Diese Sicherung wurde abgebrochen, meist weil der Server neu gestartet wurde.",
-      "interruptedHint": "Frühere Sicherungen sind unberührt. Die nächste läuft wie geplant."
+      "interruptedHint": "Frühere Sicherungen sind unberührt. Die nächste läuft wie geplant.",
+      "held": "Schalte zuerst die automatischen Backups wieder ein."
     },
     "restore": {
       "title": "Aus einem Backup wiederherstellen",

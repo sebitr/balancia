@@ -138,6 +138,7 @@ export const API_ROUTES = {
   "/api/push/key": "account",
   "/api/push/subscriptions": "account",
   "/api/push/subscriptions/[id]": "account",
+  "/api/push/subscriptions/known": "account",
   "/api/push/test": "account",
 
   // The door into a group.

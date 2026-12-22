@@ -188,6 +188,44 @@ export async function listPushTargets(
     .where(eq(pushSubscriptions.userId, userId));
 }
 
+/** Whether this account has this device, and only this account. */
+export async function hasSubscription(
+  userId: string,
+  endpoint: string,
+  options: { db?: Database } = {},
+): Promise<boolean> {
+  const db = options.db ?? getDb();
+  const [row] = await db
+    .select({ id: pushSubscriptions.id })
+    .from(pushSubscriptions)
+    .where(
+      and(
+        eq(pushSubscriptions.userId, userId),
+        eq(pushSubscriptions.endpoint, endpoint),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
+/**
+ * Forgets every device of an account, for when the account is taken back
+ * (`endBorrowedAccess`). A row records no session, so there is no telling the
+ * owner's phone from the one that borrowed the account; the owner finds push
+ * off and turns it on again.
+ */
+export async function deleteAllSubscriptions(
+  userId: string,
+  options: { db?: Database } = {},
+): Promise<number> {
+  const db = options.db ?? getDb();
+  const rows = await db
+    .delete(pushSubscriptions)
+    .where(eq(pushSubscriptions.userId, userId))
+    .returning({ id: pushSubscriptions.id });
+  return rows.length;
+}
+
 /** Devices for the "where you get notified" list. Endpoints are never returned. */
 export async function listSubscriptions(
   userId: string,

@@ -30,6 +30,7 @@ type SentenceKey =
   | "error.invalidKey"
   | "error.tooMany"
   | "error.invalidDetails"
+  | "error.held"
   | "error.unknown";
 
 type HintKey =
@@ -65,6 +66,7 @@ const SENTENCES: Readonly<Record<string, SentenceKey>> = {
   invalidKey: "error.invalidKey",
   tooMany: "error.tooMany",
   invalidDetails: "error.invalidDetails",
+  held: "error.held",
   unknown: "error.unknown",
 };
 

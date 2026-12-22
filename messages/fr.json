@@ -4691,7 +4691,12 @@
       "revoked": "L’accès a été révoqué, donc les sauvegardes se sont arrêtées.",
       "reconnect": "Reconnecter",
       "failedTitle": "Les {count} dernières sauvegardes ont échoué",
-      "details": "Voir les détails"
+      "details": "Voir les détails",
+      "heldTitle": "Cette sauvegarde est-elle à toi ?",
+      "held": "Elle s’est arrêtée quand ton mot de passe a été réinitialisé ou ton adresse e-mail modifiée.",
+      "heldMine": "Si tu l’as configurée et que la clé {id} est la tienne, réactive les sauvegardes automatiques.",
+      "heldMineNoKey": "Si tu l’as configurée, réactive les sauvegardes automatiques.",
+      "heldNotMine": "Si tu ne la reconnais pas, arrête de sauvegarder ici et crée une nouvelle clé de récupération."
     },
     "error": {
       "reconnect": "L’accès a été révoqué ou a expiré.",
@@ -4717,7 +4722,8 @@
       "unknown": "Une erreur est survenue.",
       "invalidKey": "Ce n’est pas une clé de récupération valide.",
       "tooMany": "Tu sauvegardes déjà vers le maximum d’endroits permis. Arrête-en un d’abord.",
-      "invalidDetails": "Certains de ces champs ne sont pas valides. Vérifie-les, puis teste de nouveau."
+      "invalidDetails": "Certains de ces champs ne sont pas valides. Vérifie-les, puis teste de nouveau.",
+      "held": "Réactive d’abord les sauvegardes automatiques."
     },
     "restore": {
       "title": "Restaurer une sauvegarde",

@@ -1,8 +1,13 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, asc, desc, eq, gt, inArray, lte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, inArray, isNull, lte, sql } from "drizzle-orm";
 import { getDb, type Database } from "@/lib/db/client";
-import { backupDestinations, backupKeys, backupRuns } from "@/lib/db/schema";
+import {
+  backupDestinations,
+  backupKeys,
+  backupRuns,
+  users,
+} from "@/lib/db/schema";
 import { publish, QUEUES, type BackupRunPayload } from "@/lib/jobs/queue";
 import { logger } from "@/lib/logger";
 import { open, seal } from "@/lib/security/secret-box";
@@ -91,7 +96,13 @@ const RECEIPT_CONTINUE_MS = 60 * 60 * 1000;
 export const MAX_DESTINATIONS_PER_USER = 5;
 
 export type BackupInputCode =
-  "invalidKey" | "noKey" | "tooMany" | "notFound" | "invalidDetails";
+  | "invalidKey"
+  | "noKey"
+  | "tooMany"
+  | "notFound"
+  | "invalidDetails"
+  /** Stopped when the account was taken back; its owner has to turn it on. */
+  | "held";
 
 /** A refusal caused by what was asked, as opposed to a fault in the cloud. */
 export class BackupInputError extends Error {
@@ -249,7 +260,7 @@ export interface DestinationView {
   readonly consecutiveFailures: number;
   readonly createdAt: Date;
   /** What a screen should raise above everything else, if anything. */
-  readonly attention: "reconnect" | "failing" | null;
+  readonly attention: "reconnect" | "held" | "failing" | null;
   readonly latestRun: RunView | null;
   readonly latestSuccess: RunView | null;
 }
@@ -358,9 +369,11 @@ export async function listDestinations(
       attention:
         row.status === "needs_reconnect"
           ? "reconnect"
-          : row.consecutiveFailures >= FAILING_AFTER
-            ? "failing"
-            : null,
+          : row.heldAt
+            ? "held"
+            : row.consecutiveFailures >= FAILING_AFTER
+              ? "failing"
+              : null,
       latestRun: run ? toRunView(run) : null,
       latestSuccess: success ? toRunView(success) : null,
     };
@@ -436,6 +449,16 @@ export interface Seams {
   readonly now?: () => Date;
   /** Where receipts are read from; the configured storage driver unless a test says otherwise. */
   readonly storage?: StorageDriver;
+  /**
+   * Asked once a connection has been tested and before it is kept.
+   *
+   * The test waits on a server the person asking named, which can take minutes
+   * over its answer. A session borrowed for a moment could otherwise keep one
+   * test open, let the owner take the account back, and have its destination
+   * saved afterwards. Every request passes `isStillSignedIn`; absent means
+   * there is no session to ask about, as in a test or a script.
+   */
+  readonly stillSignedIn?: () => Promise<boolean>;
   /** Most receipt bytes one run may send. The default is `RECEIPT_BYTE_BUDGET`. */
   readonly receiptByteBudget?: number;
 }
@@ -483,6 +506,13 @@ async function proveDetails(
   );
   await transport.check();
   return current;
+}
+
+/** Refuses to keep what a session that has since ended asked for. */
+async function assertStillSignedIn(seams: Seams): Promise<void> {
+  if (seams.stillSignedIn && !(await seams.stillSignedIn())) {
+    throw new BackupInputError("notFound");
+  }
 }
 
 /**
@@ -539,6 +569,7 @@ export async function createDestination(
   // Not saved until it has been shown to work. A destination that can never be
   // written to would otherwise sit there looking fine until the first night.
   const proven = await proveDetails(input.provider, parsed.data, seams);
+  await assertStillSignedIn(seams);
 
   const id = randomUUID();
   await db.insert(backupDestinations).values({
@@ -672,6 +703,8 @@ export async function updateDestination(
     } else if (row.status === "paused") {
       set.status = "active";
       set.nextRunAt = now;
+      // The owner saying it is theirs, if it was waiting for that.
+      set.heldAt = null;
     }
   }
 
@@ -697,12 +730,14 @@ export async function replaceCredentials(
   const parsed = credentialSchemas[row.provider].safeParse(credentials);
   if (!parsed.success) throw new BackupInputError("invalidDetails");
   const proven = await proveDetails(row.provider, parsed.data, seams);
+  await assertStillSignedIn(seams);
 
   await db
     .update(backupDestinations)
     .set({
       credentials: sealCredentials(id, proven),
       status: "active",
+      heldAt: null,
       consecutiveFailures: 0,
       nextRunAt: now,
       updatedAt: now,
@@ -913,7 +948,8 @@ export async function requestRun(
 ): Promise<RequestResult> {
   const db = seams.db ?? getDb();
   const now = (seams.now ?? (() => new Date()))();
-  await loadOwn(userId, destinationId, db);
+  const row = await loadOwn(userId, destinationId, db);
+  if (row.heldAt) throw new BackupInputError("held");
 
   const runId = await startRun(db, destinationId, "manual", now);
   if (!runId) return { status: "already-running" };
@@ -1044,8 +1080,9 @@ export interface RunOutcome {
 /**
  * Writes one encrypted backup to one destination.
  *
- * Returns null when there was nothing to do (the destination is gone or has
- * been switched off, or another run is already going).
+ * Returns null when there was nothing to do (the destination is gone, has been
+ * switched off or is held, its account is disabled, or another run is already
+ * going).
  */
 export async function runBackup(
   destinationId: string,
@@ -1067,13 +1104,23 @@ export async function runBackup(
     return null;
   }
 
-  const [dest] = await db
-    .select()
+  const [found] = await db
+    .select({ dest: backupDestinations })
     .from(backupDestinations)
-    .where(eq(backupDestinations.id, destinationId))
+    .innerJoin(users, eq(users.id, backupDestinations.userId))
+    .where(
+      and(eq(backupDestinations.id, destinationId), isNull(users.disabledAt)),
+    )
     .limit(1);
+  const dest = found?.dest;
 
-  if (!dest || (options.trigger === "schedule" && dest.status !== "active")) {
+  // Held is asked here as well as where a run is requested, for the run that
+  // was already in the queue when the account was taken back.
+  if (
+    !dest ||
+    dest.heldAt ||
+    (options.trigger === "schedule" && dest.status !== "active")
+  ) {
     // A run the requester opened for something that has since gone away.
     if (options.runId) {
       await finishRun(db, options.runId, {
@@ -1399,7 +1446,7 @@ async function markSuccess(
     }),
     // A run that worked is proof the connection works again. Nothing else: a
     // pause stays a pause, whoever pressed what while this ran.
-    ...(current.status === "needs_reconnect"
+    ...(current.status === "needs_reconnect" && !current.heldAt
       ? { status: "active" as const }
       : {}),
     updatedAt: at,
@@ -1498,10 +1545,13 @@ export async function sweepDueBackups(
   const due = await db
     .select({ id: backupDestinations.id })
     .from(backupDestinations)
+    .innerJoin(users, eq(users.id, backupDestinations.userId))
     .where(
       and(
         eq(backupDestinations.status, "active"),
+        isNull(backupDestinations.heldAt),
         lte(backupDestinations.nextRunAt, now),
+        isNull(users.disabledAt),
       ),
     )
     .orderBy(asc(backupDestinations.nextRunAt))

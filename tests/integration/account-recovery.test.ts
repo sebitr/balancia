@@ -2,16 +2,27 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { oauthIdentities, passkeys, users } from "@/lib/db/schema";
+import {
+  backupDestinations,
+  backupKeys,
+  oauthIdentities,
+  passkeys,
+  payoutAddresses,
+  payoutMethods,
+  pushSubscriptions,
+  users,
+} from "@/lib/db/schema";
 import { resetEnvCache } from "@/lib/env";
 import { createApiToken, resolveApiToken } from "@/modules/api-tokens/service";
 import {
+  changePassword,
   confirmEmailChange,
   linkAppleIdentity,
   registerUser,
   requestEmailChange,
   requestPasswordReset,
   resetPassword,
+  setFirstPassword,
   signInWithPassword,
   verifyEmail,
 } from "@/modules/auth/service";
@@ -131,6 +142,86 @@ async function plantCredentials(userId: string) {
   return { apiKey: key.token, session: session.token };
 }
 
+/**
+ * What a session leaves behind that is not a way in, and still hands the
+ * account's groups or money to whoever made it: a backup written to their
+ * cloud under their key, a phone that is sent every expense, an IBAN shown to
+ * everybody who owes the account.
+ */
+async function plantOutlets(
+  userId: string,
+  status: "setup" | "active" | "paused" | "needs_reconnect" = "active",
+) {
+  const db = getDb();
+  await db.insert(backupKeys).values({
+    userId,
+    recipient: "age1planted",
+    fingerprint: "deadbeef",
+  });
+  await db.insert(backupDestinations).values({
+    userId,
+    provider: "s3",
+    label: "S3-compatible · family-backups",
+    credentials: "sealed",
+    status,
+  });
+  await db.insert(pushSubscriptions).values({
+    userId,
+    endpoint: `https://push.example.test/${randomUUID()}`,
+    p256dh: "key",
+    auth: "auth",
+  });
+  await db.insert(payoutMethods).values({
+    userId,
+    method: "bank_transfer",
+    detail: "CH9300762011623852957",
+    position: 0,
+  });
+  await db.insert(payoutAddresses).values({
+    userId,
+    postalCode: "1000",
+    town: "Lausanne",
+    country: "CH",
+  });
+}
+
+async function outletRows(userId: string) {
+  const db = getDb();
+  return {
+    keys: await db
+      .select({ fingerprint: backupKeys.fingerprint })
+      .from(backupKeys)
+      .where(eq(backupKeys.userId, userId)),
+    destinations: await db
+      .select({
+        status: backupDestinations.status,
+        heldAt: backupDestinations.heldAt,
+      })
+      .from(backupDestinations)
+      .where(eq(backupDestinations.userId, userId)),
+    push: await db
+      .select({ id: pushSubscriptions.id })
+      .from(pushSubscriptions)
+      .where(eq(pushSubscriptions.userId, userId)),
+    payouts: await db
+      .select({ id: payoutMethods.id })
+      .from(payoutMethods)
+      .where(eq(payoutMethods.userId, userId)),
+    addresses: await db
+      .select({ userId: payoutAddresses.userId })
+      .from(payoutAddresses)
+      .where(eq(payoutAddresses.userId, userId)),
+  };
+}
+
+const NO_OUTLETS = {
+  keys: [],
+  destinations: [],
+  push: [],
+  payouts: [],
+  addresses: [],
+};
+
 /** A credential as the ceremony would have reduced one, for rows only. */
 function storedPasskey(): VerifiedRegistration {
   return {
@@ -156,6 +247,24 @@ async function credentialRows(userId: string) {
       .from(oauthIdentities)
       .where(eq(oauthIdentities.userId, userId)),
   };
+}
+
+/** An account whose address was proved long ago, with a password and a passkey. */
+async function provedAccount() {
+  const email = uniqueEmail("owner");
+  const [row] = await getDb()
+    .insert(users)
+    .values({
+      email,
+      name: "Owner",
+      passwordHash: await hashPassword(PASSWORD),
+      emailVerifiedAt: new Date(),
+    })
+    .returning({ id: users.id, handle: users.webauthnUserHandle });
+  await insertPasskey(row!.id, storedPasskey(), undefined, {
+    userHandle: row!.handle,
+  });
+  return { userId: row!.id, email };
 }
 
 describe("recovering an address somebody else signed up with a passkey", () => {
@@ -212,6 +321,28 @@ describe("recovering an address somebody else signed up with a passkey", () => {
 
     expect(owner.user.emailVerified).toBe(true);
     expect(await resolveSession(owner.session.token)).not.toBeNull();
+  });
+
+  it("a password reset removes the backups, devices and payout details they set up", async () => {
+    const email = uniqueEmail("squatted");
+    const squat = await passkeySignup(email);
+    await plantOutlets(squat.userId);
+
+    await requestPasswordReset(email);
+    await resetPassword(lastLinkTo(email), "the-owners-own-42");
+
+    expect(await outletRows(squat.userId)).toEqual(NO_OUTLETS);
+  });
+
+  it("a sign-in code removes them too", async () => {
+    const email = uniqueEmail("squatted");
+    const squat = await passkeySignup(email);
+    await plantOutlets(squat.userId);
+
+    await requestSignInCode(email);
+    await signInWithCode({ email, code: lastCodeTo(email) });
+
+    expect(await outletRows(squat.userId)).toEqual(NO_OUTLETS);
   });
 
   it("stops an email change the squatter asked for before the owner arrived", async () => {
@@ -278,33 +409,23 @@ describe("recovering an address somebody else signed up with a passkey", () => {
       userHandle: "owners-handle",
     });
     const later = await createSession(owner.userId);
+    await plantOutlets(owner.userId);
 
     await requestSignInCode(email);
     await signInWithCode({ email, code: lastCodeTo(email) });
 
+    expect(await outletRows(owner.userId)).toMatchObject({
+      keys: [{ fingerprint: "deadbeef" }],
+      destinations: [{ status: "active", heldAt: null }],
+      push: [{}],
+      payouts: [{}],
+    });
     expect((await credentialRows(owner.userId)).passkeys).toHaveLength(1);
     expect(await resolveSession(later.token)).not.toBeNull();
   });
 });
 
 describe("a password reset on an address that was already proved", () => {
-  async function provedAccount() {
-    const email = uniqueEmail("owner");
-    const [row] = await getDb()
-      .insert(users)
-      .values({
-        email,
-        name: "Owner",
-        passwordHash: await hashPassword(PASSWORD),
-        emailVerifiedAt: new Date(),
-      })
-      .returning({ id: users.id, handle: users.webauthnUserHandle });
-    await insertPasskey(row!.id, storedPasskey(), undefined, {
-      userHandle: row!.handle,
-    });
-    return { userId: row!.id, email };
-  }
-
   it("keeps the owner's passkeys and Apple link", async () => {
     const account = await provedAccount();
     await linkAppleIdentity(account.userId, {
@@ -360,7 +481,115 @@ describe("a password reset on an address that was already proved", () => {
   });
 });
 
+describe("what else a borrowed session leaves on a proved account", () => {
+  it.each(["active", "paused"] as const)(
+    "a reset holds a backup that was %s until the owner says it is theirs",
+    async (status) => {
+      const account = await provedAccount();
+      await plantOutlets(account.userId, status);
+
+      await requestPasswordReset(account.email);
+      await resetPassword(lastLinkTo(account.email), "a-brand-new-password");
+
+      // Held, not deleted: in the ordinary case it is the owner's own.
+      const rows = await outletRows(account.userId);
+      expect(rows.destinations).toEqual([
+        { status: "paused", heldAt: expect.any(Date) },
+      ]);
+      expect(rows.keys).toHaveLength(1);
+    },
+  );
+
+  it("a reset holds one waiting to be reconnected, without losing why it waits", async () => {
+    const account = await provedAccount();
+    await plantOutlets(account.userId, "needs_reconnect");
+
+    await requestPasswordReset(account.email);
+    await resetPassword(lastLinkTo(account.email), "a-brand-new-password");
+
+    expect((await outletRows(account.userId)).destinations).toEqual([
+      { status: "needs_reconnect", heldAt: expect.any(Date) },
+    ]);
+  });
+
+  it("a reset lets go of a connection nobody finished setting up", async () => {
+    const account = await provedAccount();
+    await plantOutlets(account.userId, "setup");
+
+    await requestPasswordReset(account.email);
+    await resetPassword(lastLinkTo(account.email), "a-brand-new-password");
+
+    expect((await outletRows(account.userId)).destinations).toEqual([]);
+  });
+
+  it("a reset forgets every device push was turned on for, and keeps payout details", async () => {
+    const account = await provedAccount();
+    await plantOutlets(account.userId);
+
+    await requestPasswordReset(account.email);
+    await resetPassword(lastLinkTo(account.email), "a-brand-new-password");
+
+    const rows = await outletRows(account.userId);
+    expect(rows.push).toEqual([]);
+    expect(rows.payouts).toHaveLength(1);
+  });
+
+  it("changing the password stops an email change still waiting for its link", async () => {
+    const account = await provedAccount();
+    const theirs = uniqueEmail("borrowers-inbox");
+    await requestEmailChange(account.userId, theirs);
+
+    await changePassword(account.userId, PASSWORD, "a-brand-new-password");
+
+    expect(await confirmEmailChange(lastLinkTo(theirs))).toBe("invalid");
+  });
+
+  it("so does setting a first password", async () => {
+    const account = await provedAccount();
+    await getDb()
+      .update(users)
+      .set({ passwordHash: null })
+      .where(eq(users.id, account.userId));
+    const theirs = uniqueEmail("borrowers-inbox");
+    await requestEmailChange(account.userId, theirs);
+
+    await setFirstPassword(account.userId, "a-brand-new-password");
+
+    expect(await confirmEmailChange(lastLinkTo(theirs))).toBe("invalid");
+  });
+});
+
 describe("confirming an email change", () => {
+  it("spends the reset link and sign-in code already mailed to the old address", async () => {
+    const account = await provedAccount();
+    const target = uniqueEmail("moved");
+    await requestPasswordReset(account.email);
+    const reset = lastLinkTo(account.email);
+    await requestSignInCode(account.email);
+    const code = lastCodeTo(account.email);
+
+    await requestEmailChange(account.userId, target);
+    expect(await confirmEmailChange(lastLinkTo(target))).toBe("changed");
+
+    expect(await resetPassword(reset, "from-the-old-inbox-42")).toBe(false);
+    await expect(signInWithCode({ email: target, code })).rejects.toThrow();
+  });
+
+  it("holds the backups and forgets the devices, as a reset does", async () => {
+    const account = await provedAccount();
+    await plantOutlets(account.userId);
+    const target = uniqueEmail("moved");
+
+    await requestEmailChange(account.userId, target);
+    expect(await confirmEmailChange(lastLinkTo(target))).toBe("changed");
+
+    const rows = await outletRows(account.userId);
+    expect(rows.destinations).toEqual([
+      { status: "paused", heldAt: expect.any(Date) },
+    ]);
+    expect(rows.push).toEqual([]);
+  });
+
   it("revokes every API key the account held", async () => {
     const [row] = await getDb()
       .insert(users)

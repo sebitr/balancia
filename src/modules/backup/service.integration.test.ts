@@ -42,6 +42,7 @@ import {
   updateDestination,
   type Seams,
 } from "./service";
+import { holdBackups } from "./takeover";
 import type { BackupTransport } from "./transport";
 
 /**
@@ -1525,6 +1526,154 @@ describe("the schedule", () => {
 
     expect(removed).toBe(10);
     expect(await listRuns(owner.userId, id, { limit: 100 })).toHaveLength(30);
+  });
+});
+
+describe("a destination held since its account was taken back", () => {
+  async function held() {
+    const { owner } = await setUp();
+    await createTestGroup(owner);
+    const { id } = await createDestination(
+      owner.userId,
+      { provider: "s3", credentials: S3 },
+      seams(),
+    );
+    await holdBackups(owner.userId, { db: getDb(), now: clock });
+    return { owner, id };
+  }
+
+  const one = async (userId: string) => (await listDestinations(userId))[0];
+
+  it("asks for its owner, and says so ahead of anything else", async () => {
+    const { owner } = await held();
+
+    expect(await one(owner.userId)).toMatchObject({
+      status: "paused",
+      attention: "held",
+    });
+  });
+
+  it("is written to by nobody: not the schedule, not the button, not a run queued before", async () => {
+    const { owner } = await setUp();
+    await createTestGroup(owner);
+    const { id } = await createDestination(
+      owner.userId,
+      { provider: "s3", credentials: S3 },
+      seams(),
+    );
+    const queued = await requestRun(owner.userId, id, seams());
+    if (queued.status !== "queued") throw new Error("not queued");
+    await holdBackups(owner.userId, { db: getDb(), now: clock });
+    published.jobs.length = 0;
+
+    expect(
+      await runBackup(id, {
+        trigger: "manual",
+        runId: queued.runId,
+        ...seams(),
+      }),
+    ).toBeNull();
+    await sweepDueBackups({ now: clock });
+    await expect(requestRun(owner.userId, id, seams())).rejects.toMatchObject({
+      code: "held",
+    });
+
+    expect(published.jobs).toEqual([]);
+    expect(cloud.files.size).toBe(0);
+  });
+
+  it("runs again once its owner turns it back on", async () => {
+    const { owner, id } = await held();
+
+    await updateDestination(owner.userId, id, { paused: false }, seams());
+
+    expect(await one(owner.userId)).toMatchObject({
+      status: "active",
+      attention: null,
+    });
+    expect(
+      await runBackup(id, { trigger: "schedule", ...seams() }),
+    ).toMatchObject({ status: "succeeded" });
+  });
+
+  it("is not let go by any other setting", async () => {
+    const { owner, id } = await held();
+
+    await updateDestination(owner.userId, id, { frequency: "weekly" }, seams());
+
+    expect((await one(owner.userId))?.attention).toBe("held");
+  });
+
+  it("is the owner's again when they connect it themselves", async () => {
+    const { owner, id } = await held();
+
+    await replaceCredentials(owner.userId, id, S3, seams());
+
+    expect(await one(owner.userId)).toMatchObject({
+      status: "active",
+      attention: null,
+    });
+  });
+});
+
+describe("a connection being tested when the account is taken back", () => {
+  // The test waits on a server the person asking chose, for minutes if it
+  // likes, so the session that asked can be over by the time it answers.
+  it("is not kept", async () => {
+    const { owner } = await setUp();
+
+    await expect(
+      createDestination(
+        owner.userId,
+        { provider: "s3", credentials: S3 },
+        { ...seams(), stillSignedIn: async () => false },
+      ),
+    ).rejects.toMatchObject({ code: "notFound" });
+
+    expect(cloud.checks).toBe(1);
+    expect(await listDestinations(owner.userId)).toEqual([]);
+  });
+
+  it("does not let a held destination go", async () => {
+    const { owner } = await setUp();
+    const { id } = await createDestination(
+      owner.userId,
+      { provider: "s3", credentials: S3 },
+      seams(),
+    );
+    await holdBackups(owner.userId, { db: getDb(), now: clock });
+
+    await expect(
+      replaceCredentials(owner.userId, id, S3, {
+        ...seams(),
+        stillSignedIn: async () => false,
+      }),
+    ).rejects.toMatchObject({ code: "notFound" });
+
+    expect((await listDestinations(owner.userId))[0]?.attention).toBe("held");
+  });
+});
+
+describe("a disabled account", () => {
+  it("is not backed up, by the schedule or by a run already queued", async () => {
+    const { owner } = await setUp();
+    await createTestGroup(owner);
+    const { id } = await createDestination(
+      owner.userId,
+      { provider: "s3", credentials: S3 },
+      seams(),
+    );
+    await getDb()
+      .update(users)
+      .set({ disabledAt: clock })
+      .where(eq(users.id, owner.userId));
+    published.jobs.length = 0;
+
+    await sweepDueBackups({ now: clock });
+    expect(await runBackup(id, { trigger: "schedule", ...seams() })).toBeNull();
+
+    expect(published.jobs).toEqual([]);
+    expect(cloud.files.size).toBe(0);
   });
 });
 

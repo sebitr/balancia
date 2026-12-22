@@ -64,6 +64,7 @@ export function BackupOverview({
       <BackupBanner
         destination={destination}
         failedRun={failedRun}
+        keyFingerprint={keyFingerprint}
         onDetails={showDetails}
       />
 

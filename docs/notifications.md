@@ -271,8 +271,15 @@ gone with it and only the browser's half has anything left to do.
 
 The next person to sign in on the device finds push off and can turn it on for
 themselves. The switch reads the browser's own subscription each time the
-screen opens, never a remembered flag, and the permission is still granted, so
-it is one tap.
+screen opens, never a remembered flag, and asks the server whether it still has
+that device (`POST /api/push/subscriptions/known`). The permission is still
+granted, so it is one tap.
+
+**Taking an account back forgets every device.** A password reset, a confirmed
+change of address and the first proof of an address all end push everywhere: a
+row does not say which session made it, so there is no telling the owner's phone
+from one that had the account for a minute. The owner finds the switch off and
+turns it on again, once a device.
 
 **Why the browser does it, and not the server.** A subscription row records the
 account, the endpoint and a user-agent label, and no session. When a session
@@ -281,7 +288,7 @@ signing out, and deleting all of them would silence the account's other phones.
 Only the browser knows its own endpoint.
 
 **What this does not cover.** A session that ends some other way — it expires,
-or is revoked from another device — does not unsubscribe anything, because no
+or a password change ends it from another device — does not unsubscribe anything, because no
 page on the device is running to do it. The subscription stays with the old
 account until somebody signs out on that device or turns push on there for
 themselves; turning it on moves the row to the new account, since a

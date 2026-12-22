@@ -53,6 +53,27 @@ function needsInstallFirst(): boolean {
   return isIos && !installed;
 }
 
+/**
+ * Whether the server has forgotten this device, which a password reset or a
+ * change of address makes it do. The browser is not told, and still holds its
+ * half. Only a plain "no" counts: a server that cannot be asked is not one
+ * that has forgotten.
+ */
+async function serverForgot(endpoint: string): Promise<boolean> {
+  try {
+    const response = await fetch("/api/push/subscriptions/known", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ endpoint }),
+    });
+    if (!response.ok) return false;
+    const { known } = (await response.json()) as { known?: boolean };
+    return known === false;
+  } catch {
+    return false;
+  }
+}
+
 export function usePushSubscription() {
   const [state, setState] = useState<PushState>({
     status: "checking",
@@ -96,8 +117,9 @@ export function usePushSubscription() {
 
     const registration = await navigator.serviceWorker.getRegistration();
     const existing = await registration?.pushManager.getSubscription();
+    const on = existing && !(await serverForgot(existing.endpoint));
     setState({
-      status: existing ? "on" : "off",
+      status: on ? "on" : "off",
       busy: false,
       error: null,
     });

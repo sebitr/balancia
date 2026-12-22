@@ -123,6 +123,36 @@ export async function resolveSession(
   };
 }
 
+/**
+ * Whether a session named by its id is still live, for this account.
+ *
+ * For the Apple callback, which cannot be sent the cookie: the ceremony
+ * carries the id of the session that began it, and is good for no longer than
+ * that session is.
+ */
+export async function isSessionLive(
+  sessionId: string,
+  userId: string,
+  options: { db?: Database; now?: Date } = {},
+): Promise<boolean> {
+  const db = options.db ?? getDb();
+  const [row] = await db
+    .select({ id: sessions.id })
+    .from(sessions)
+    .innerJoin(users, eq(users.id, sessions.userId))
+    .where(
+      and(
+        eq(sessions.id, sessionId),
+        eq(sessions.userId, userId),
+        isNull(sessions.revokedAt),
+        gt(sessions.expiresAt, options.now ?? new Date()),
+        isNull(users.disabledAt),
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 export async function revokeSession(
   rawToken: string,
   options: { db?: Database } = {},
@@ -144,13 +174,8 @@ export async function revokeSession(
  * never used. Both are answers to "I have lost control of this account", so
  * both take the whole set.
  *
- * Sessions are not the whole answer to that, and neither caller stops here.
- * Both also revoke every API key, which a session can mint and which never
- * expires; a reset spends any email change still waiting for its link. What a
- * reset leaves standing is the account's passkeys and its Apple link, which
- * are the owner's own in the ordinary case — unless the address had never
- * been proved, when those go too (`proveAddress`). An owner who suspects a
- * passkey removes it from the security screen.
+ * Sessions are not the whole answer to that, and neither caller stops here:
+ * `endBorrowedAccess` is the list of what else goes, and of what stays.
  */
 export async function revokeAllSessionsForUser(
   userId: string,

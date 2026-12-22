@@ -1,0 +1,1 @@
+ALTER TABLE "backup_destinations" ADD COLUMN "held_at" timestamp with time zone;

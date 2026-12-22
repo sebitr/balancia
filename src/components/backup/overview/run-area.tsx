@@ -57,7 +57,10 @@ export function RunArea({ destination }: { destination: DestinationView }) {
 
   const latest = destination.latestRun;
   const running = latest?.status === "running";
-  const blocked = destination.status === "needs_reconnect";
+  // Nothing is written to a held destination until its owner turns it on again.
+  const blocked =
+    destination.status === "needs_reconnect" ||
+    destination.attention === "held";
 
   const [starting, setStarting] = useState(false);
   const [refreshing, startRefresh] = useTransition();
