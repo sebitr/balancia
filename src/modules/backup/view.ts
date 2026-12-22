@@ -158,7 +158,10 @@ export type BackupSummary =
       readonly frequency: "daily" | "weekly";
       readonly labels: readonly string[];
     }
-  | { readonly state: "attention"; readonly reason: "reconnect" | "failing" }
+  | {
+      readonly state: "attention";
+      readonly reason: "reconnect" | "held" | "failing";
+    }
   | { readonly state: "paused" };
 
 export async function loadBackupSummary(

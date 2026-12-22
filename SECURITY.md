@@ -123,19 +123,26 @@ Implemented in this repository — there is no third-party auth service.
   holder with a PIN, fingerprint or face. Beside a password, a key that only
   proves somebody touched it is still accepted.
 - **Recovery takes the account back, not only the password.** A password reset
-  ends every session, revokes every API key and spends any email change still
-  waiting for its link. Confirming an email change ends every session and
-  revokes every API key. A reset leaves the account's passkeys and its Apple
-  link in place: they are the owner's own in the ordinary case, and each can be
-  removed from Settings → Security. Changing a password while signed in ends
-  every other session and every connected AI assistant, and leaves API keys,
-  passkeys and the Apple link alone.
+  and a confirmed change of email address both end every session, revoke every
+  API key and connected AI assistant, spend every link and code already mailed,
+  forget every device push was turned on for, and hold every cloud backup until
+  the owner turns it on again. Both leave the account's passkeys, its Apple link
+  and its payout details in place: they are the owner's own in the ordinary
+  case, and each can be removed from Settings. Changing a password while signed
+  in ends every other session, every connected AI assistant and any email change
+  still waiting for its link, and leaves API keys, backups, push, passkeys and
+  the Apple link alone.
+- **Linking Apple is good only while the session that began it is.** The
+  callback cannot be sent the session cookie, so who is linking travels in a
+  signed one. The signature covers when it expires, ten minutes on, and which
+  session asked, and the callback refuses it once that session has ended.
 - **The first proof of an address removes everything from before it.** A
   passkey signup takes its address on trust, so an account can exist, with
   credentials, before anybody has shown they read its inbox. The first reset
   link, sign-in code or confirmation link that proves the address removes every
   passkey, Apple link, API key, pending email change and session the account
-  held until then; a sign-in code also drops a password set before the proof.
+  held until then, with its cloud backups and their key, its push devices and
+  its payout details; a sign-in code also drops a password set before the proof.
   Whoever proves the inbox starts with only what the proof handed them.
 
 ### Rate limiting

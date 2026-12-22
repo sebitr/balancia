@@ -36,6 +36,16 @@ import { getEnv } from "@/lib/env";
  * would be an invitation to link an Apple account to somebody else's.
  * An HMAC over the payload closes that: only this instance can mint one.
  *
+ * ## Why it says when it ends, and which session began it
+ *
+ * `Max-Age` is a request to a browser. Whoever held the account's session for a
+ * minute could copy the value out, and a signature alone would have gone on
+ * vouching for it for ever: weeks after the owner had reset the password, it
+ * linked the copier's Apple account to theirs. So the ten minutes are inside
+ * the signature, and a link names the session that asked for it, which the
+ * callback checks is still live. Taking the account back ends that session, and
+ * the ceremony with it.
+ *
  * Signing is worth it even for the plain sign-in case, where there is no user
  * ID to protect. It means an attacker who can write cookies for this host —
  * from a sibling subdomain, say — still cannot plant a `state` of their
@@ -64,19 +74,23 @@ const RANDOM_BYTES = 32;
 const pendingSchema = z.object({
   state: z.string().min(1),
   nonce: z.string().min(1),
+  /** Milliseconds since the epoch, after which this is worth nothing. */
+  expiresAt: z.number().int(),
   /** Set when the ceremony is a deliberate link, not a sign-in. */
-  linkUserId: z.uuid().optional(),
+  link: z.object({ userId: z.uuid(), sessionId: z.uuid() }).optional(),
 });
 
 export type PendingAppleSignIn = z.infer<typeof pendingSchema>;
 
 export function createPendingSignIn(
-  options: { linkUserId?: string } = {},
+  options: { link?: PendingAppleSignIn["link"]; now?: Date } = {},
 ): PendingAppleSignIn {
+  const now = options.now ?? new Date();
   return {
     state: randomBytes(RANDOM_BYTES).toString("base64url"),
     nonce: randomBytes(RANDOM_BYTES).toString("base64url"),
-    ...(options.linkUserId ? { linkUserId: options.linkUserId } : {}),
+    expiresAt: now.getTime() + APPLE_STATE_TTL_SECONDS * 1000,
+    ...(options.link ? { link: options.link } : {}),
   };
 }
 
@@ -99,6 +113,7 @@ export function encodePendingSignIn(pending: PendingAppleSignIn): string {
 
 export function decodePendingSignIn(
   raw: string | undefined,
+  now: Date = new Date(),
 ): PendingAppleSignIn | null {
   if (!raw) return null;
 
@@ -113,7 +128,8 @@ export function decodePendingSignIn(
     const parsed = pendingSchema.safeParse(
       JSON.parse(Buffer.from(payload, "base64url").toString("utf8")),
     );
-    return parsed.success ? parsed.data : null;
+    if (!parsed.success || parsed.data.expiresAt <= now.getTime()) return null;
+    return parsed.data;
   } catch {
     return null;
   }

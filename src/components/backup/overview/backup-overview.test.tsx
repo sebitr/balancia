@@ -205,6 +205,34 @@ describe("a connection whose app the provider turned away", () => {
   });
 });
 
+describe("a destination held since the account was taken back", () => {
+  const held = () => destination({ status: "paused", attention: "held" });
+
+  it("asks whether it is theirs, naming the key, and says what to do either way", () => {
+    renderOverview({ destination: held() });
+
+    const banner = screen.getByRole("alert");
+    expect(
+      within(banner).getByText("Is this backup yours?"),
+    ).toBeInTheDocument();
+    expect(
+      within(banner).getByText(/key 9f3a07c2 is yours/),
+    ).toBeInTheDocument();
+    expect(
+      within(banner).getByText(/create a new recovery key/),
+    ).toBeInTheDocument();
+  });
+
+  it("cannot be backed up to by hand, and can be turned back on", () => {
+    renderOverview({ destination: held() });
+
+    expect(screen.getByRole("button", { name: "Back up now" })).toBeDisabled();
+    expect(
+      screen.getByRole("switch", { name: "Automatic backups" }),
+    ).toBeEnabled();
+  });
+});
+
 describe("a run of failures", () => {
   const failing = () => {
     const latest = run({

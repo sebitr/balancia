@@ -14,11 +14,15 @@ import { unsubscribeThisDevice } from "./unsubscribe-device";
 
 let current: { endpoint: string; unsubscribe: () => Promise<boolean> } | null;
 
+/** What the server answers when asked whether it holds this browser's endpoint. */
+let known: () => Response;
+
 function define(target: object, key: string, value: unknown) {
   Object.defineProperty(target, key, { value, configurable: true });
 }
 
 beforeEach(() => {
+  known = () => Response.json({ known: true });
   current = {
     endpoint: "https://push.example.test/send/abc123",
     unsubscribe: async () => {
@@ -38,7 +42,9 @@ beforeEach(() => {
     vi.fn(async (url: string) =>
       url === "/api/push/key"
         ? Response.json({ publicKey: "BPublicKey" })
-        : Response.json({ ok: true }),
+        : url === "/api/push/subscriptions/known"
+          ? known()
+          : Response.json({ ok: true }),
     ),
   );
 });
@@ -52,6 +58,25 @@ afterEach(() => {
 
 describe("usePushSubscription", () => {
   it("reads push as on while this browser holds a subscription", async () => {
+    const { result } = renderHook(() => usePushSubscription());
+
+    await waitFor(() => expect(result.current.status).toBe("on"));
+  });
+
+  it("reads it as off when the server has forgotten this device", async () => {
+    // A password reset forgets every device. The browser still holds its half,
+    // and a switch that read "on" from that alone would promise notifications
+    // nobody is going to send.
+    known = () => Response.json({ known: false });
+
+    const { result } = renderHook(() => usePushSubscription());
+
+    await waitFor(() => expect(result.current.status).toBe("off"));
+  });
+
+  it("goes by the browser when the server cannot say", async () => {
+    known = () => new Response(null, { status: 500 });
+
     const { result } = renderHook(() => usePushSubscription());
 
     await waitFor(() => expect(result.current.status).toBe("on"));

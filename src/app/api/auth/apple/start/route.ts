@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
 import { getEnv } from "@/lib/env";
-import { getCurrentUser } from "@/lib/security/actor";
 import { buildAuthorizationUrl, getAppleConfig } from "@/modules/auth/apple";
 import { createPendingSignIn } from "@/modules/auth/apple-state";
-import { setPendingAppleSignInCookie } from "@/modules/auth/cookies";
+import {
+  readSessionCookie,
+  setPendingAppleSignInCookie,
+} from "@/modules/auth/cookies";
+import { resolveSession } from "@/modules/auth/sessions";
 import { trackRoute } from "@/lib/metrics/http";
 
 /**
@@ -17,8 +20,8 @@ import { trackRoute } from "@/lib/metrics/http";
  * This request is same-site, so it is also the only point in the ceremony
  * where the session cookie is present. If someone is already signed in they
  * are linking Apple to that account rather than signing in, and their user ID
- * is recorded in the (signed) pending cookie now, because the callback will
- * have no way to ask.
+ * and session are recorded in the (signed) pending cookie now, because the
+ * callback will have no way to ask.
  *
  * Deliberately unrate-limited: it touches no database beyond resolving the
  * session and does no crypto beyond two `randomBytes` calls, so counting
@@ -38,8 +41,12 @@ async function handleGet() {
     return NextResponse.redirect(new URL("/sign-in", getEnv().appOrigin), 303);
   }
 
-  const current = await getCurrentUser();
-  const pending = createPendingSignIn({ linkUserId: current?.userId });
+  const session = await resolveSession(await readSessionCookie());
+  const pending = createPendingSignIn({
+    link: session
+      ? { userId: session.userId, sessionId: session.sessionId }
+      : undefined,
+  });
   await setPendingAppleSignInCookie(pending);
 
   return NextResponse.redirect(buildAuthorizationUrl(config, pending), 303);

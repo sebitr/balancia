@@ -17,6 +17,7 @@ import {
   linkAppleIdentity,
   signInWithApple,
 } from "@/modules/auth/service";
+import { isSessionLive } from "@/modules/auth/sessions";
 import { applyStoredPreferences } from "@/i18n/cookie";
 import { offerGuestSeats } from "@/modules/auth/session-handoff";
 import { trackRoute } from "@/lib/metrics/http";
@@ -114,7 +115,7 @@ async function handlePost(request: Request) {
   const pending = await readPendingAppleSignInCookie();
   await clearPendingAppleSignInCookie();
 
-  const isLink = pending?.linkUserId !== undefined;
+  const isLink = pending?.link !== undefined;
   const failedLink = (reason: string) =>
     redirectTo("/settings/security", { error: reason });
 
@@ -157,9 +158,20 @@ async function handlePost(request: Request) {
     return isLink ? failedLink("appleFailed") : backToSignIn("appleFailed");
   }
 
-  if (pending.linkUserId) {
+  if (pending.link) {
+    const { userId, sessionId } = pending.link;
+    // Asked last, after Apple has answered: signing out, a new password or
+    // taking the account back while Apple's sheet was open all end the link
+    // that was being made. See `apple-state.ts`.
+    if (!(await isSessionLive(sessionId, userId))) {
+      logger.warn(
+        { userId },
+        "Apple link refused: the session that began it has ended",
+      );
+      return backToSignIn("appleExpired");
+    }
     try {
-      await linkAppleIdentity(pending.linkUserId, identity);
+      await linkAppleIdentity(userId, identity);
     } catch (error) {
       if (error instanceof AuthError) {
         return failedLink(error.code ?? "generic");

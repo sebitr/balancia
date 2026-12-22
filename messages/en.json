@@ -4691,7 +4691,12 @@
       "revoked": "Access was revoked, so backups have stopped.",
       "reconnect": "Reconnect",
       "failedTitle": "The last {count} backups failed",
-      "details": "See details"
+      "details": "See details",
+      "heldTitle": "Is this backup yours?",
+      "held": "It stopped when your password was reset or your email address changed.",
+      "heldMine": "If you set it up and key {id} is yours, turn automatic backups back on.",
+      "heldMineNoKey": "If you set it up, turn automatic backups back on.",
+      "heldNotMine": "If you don’t recognize it, stop backing up here and create a new recovery key."
     },
     "error": {
       "reconnect": "Access was revoked or has expired.",
@@ -4717,7 +4722,8 @@
       "unknown": "Something went wrong.",
       "invalidKey": "That is not a valid recovery key.",
       "tooMany": "You are already backing up to the most places allowed. Stop one first.",
-      "invalidDetails": "Some of those details are not valid. Check them and test again."
+      "invalidDetails": "Some of those details are not valid. Check them and test again.",
+      "held": "Turn automatic backups back on first."
     },
     "restore": {
       "title": "Restore from a backup",

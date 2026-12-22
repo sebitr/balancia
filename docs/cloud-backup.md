@@ -258,6 +258,25 @@ provider's connection holding a spent token.
   machine you control and paste only the `age1…` line under _Use my own key_.
 - **Metadata.** The cloud sees when backups happen and how big they are.
 
+## When the account is taken back
+
+Setting up a backup needs only a signed-in session, so somebody who had one for
+a minute could point it at their own cloud, under their own key, and go on
+receiving every group the account owns. Recovery therefore reaches backups too:
+
+- **A password reset, or a confirmed change of email address, holds every
+  destination.** Nothing is written to it, by the schedule or by _Back up now_,
+  until its owner turns automatic backups on again. The screen asks whether the
+  backup is theirs and names the key it is locked with. Compare that with the
+  one saved with your recovery key: if the destination or the key is not yours,
+  stop backing up there and create a new recovery key.
+- **The first proof of an address removes them**, key included, with every other
+  thing from before it (see `SECURITY.md`). Set them up again afterwards. Files
+  already in the cloud stay there and open with the key they were written under.
+
+Changing the password while signed in leaves backups running. An account an
+operator has disabled is not backed up.
+
 ## Choosing a destination
 
 | Provider      | How you connect it              | Notes                                                                                                                       |

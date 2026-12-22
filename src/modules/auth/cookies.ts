@@ -7,7 +7,7 @@ import {
   serializeGuestCookie,
 } from "@/lib/security/guest-device";
 import { JOIN_COOKIE_NAME, JOIN_COOKIE_TTL_MS } from "@/lib/security/join-link";
-import { SESSION_COOKIE_NAME } from "./sessions";
+import { resolveSession, SESSION_COOKIE_NAME } from "./sessions";
 import {
   APPLE_STATE_COOKIE_NAME,
   APPLE_STATE_COOKIE_PATH,
@@ -77,6 +77,17 @@ export async function clearSessionCookie(): Promise<void> {
 export async function readSessionCookie(): Promise<string | undefined> {
   const cookieStore = await cookies();
   return cookieStore.get(SESSION_COOKIE_NAME)?.value;
+}
+
+/**
+ * Whether this request's session is live now, and still this account's.
+ *
+ * `getCurrentUser` answers once per request and remembers. This asks again,
+ * for a request that has been waiting on somebody else's server since.
+ */
+export async function isStillSignedIn(userId: string): Promise<boolean> {
+  const session = await resolveSession(await readSessionCookie());
+  return session?.userId === userId;
 }
 
 /**

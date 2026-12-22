@@ -147,6 +147,18 @@ export const backupDestinations = pgTable(
     /** Off until the owner switches it on, after reading what it costs. */
     includeReceipts: boolean("include_receipts").notNull().default(false),
     status: backupDestinationStatusEnum("status").notNull().default("active"),
+    /**
+     * Set when the account was taken back — a password reset, a new address —
+     * and cleared when its owner turns the destination on again. Until then
+     * nothing is written to it, by the schedule or by hand: a session held for
+     * a minute is enough to point a backup at somebody else's cloud, and only
+     * the owner can say which destinations are theirs. See
+     * `src/modules/backup/takeover.ts`.
+     *
+     * Beside `status` rather than one more value of it, because a destination
+     * that was waiting to be reconnected still is.
+     */
+    heldAt: timestamp("held_at", { withTimezone: true }),
     /** The scheduler picks up an active destination once this has passed. */
     nextRunAt: timestamp("next_run_at", { withTimezone: true })
       .notNull()

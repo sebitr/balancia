@@ -358,6 +358,13 @@
       "when": 1797326820372,
       "tag": "0050_merge_requests",
       "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797977621757,
+      "tag": "0051_hold_backup_destinations",
+      "breakpoints": true
     }
   ]
 }

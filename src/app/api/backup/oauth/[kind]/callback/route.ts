@@ -5,6 +5,7 @@ import { logger } from "@/lib/logger";
 import { trackRoute } from "@/lib/metrics/http";
 import { getCurrentUser } from "@/lib/security/actor";
 import { takePendingConnection } from "@/app/api/backup/oauth/cookie";
+import { isStillSignedIn } from "@/modules/auth/cookies";
 import { completeConnection } from "@/modules/backup/connect";
 import { BackupError } from "@/modules/backup/errors";
 import { isOAuthKind, PROVIDER_OF } from "@/modules/backup/oauth";
@@ -110,17 +111,20 @@ async function handleGet(
   }
 
   try {
-    const connected = await completeConnection({
-      userId: user.userId,
-      kind,
-      code: query.data.code,
-      verifier: pending.verifier,
-      reconnectId:
-        pending.reconnectId && isUuid(pending.reconnectId)
-          ? pending.reconnectId
-          : undefined,
-      app: pending.app,
-    });
+    const connected = await completeConnection(
+      {
+        userId: user.userId,
+        kind,
+        code: query.data.code,
+        verifier: pending.verifier,
+        reconnectId:
+          pending.reconnectId && isUuid(pending.reconnectId)
+            ? pending.reconnectId
+            : undefined,
+        app: pending.app,
+      },
+      { stillSignedIn: () => isStillSignedIn(user.userId) },
+    );
     return back(
       connected.reconnected
         ? { reconnected: "1" }

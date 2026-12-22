@@ -366,12 +366,14 @@ without the sidebar's list and the group header's counts, which it never shows
   address has an account.
 - Account recovery and email change: single-use hashed tokens, opened from a
   link, spent by a route handler so the token is consumed exactly once and does
-  not survive into the address bar. A reset ends every session, revokes every
-  API key and spends any pending email change; it keeps passkeys and the Apple
-  link. An email change is announced to the old address at request time,
-  before it can take effect, only completes when the new address is confirmed,
-  and then ends every session and revokes every API key. Neither is offered on
-  an instance with no SMTP configured.
+  not survive into the address bar. An email change is announced to the old
+  address at request time, before it can take effect, and only completes when
+  the new address is confirmed. Both end everything a borrowed session can have
+  left behind — sessions, API keys, assistants, mailed links, push devices —
+  and hold cloud backups for the owner to confirm; they keep passkeys and the
+  Apple link. That list is one function, `endBorrowedAccess` in
+  `modules/auth/address-proof.ts`, and anything new that outlives a session
+  belongs in it. Neither is offered on an instance with no SMTP configured.
 - Email confirmation: the same kind of token, spent the same way. It verifies
   the address wherever it is opened, and starts a session only in the browser
   that registered — the one holding the registration cookie for that account
@@ -380,8 +382,9 @@ without the sidebar's list and the group header's counts, which it never shows
   forwarded link cannot sign somebody else's browser in and claim the guest
   seat it holds.
 - The first proof of an address — reset link, sign-in code or confirmation
-  link — removes every passkey, Apple link, API key, pending email change and
-  session the account held before it (`modules/auth/address-proof.ts`). A
+  link — removes every passkey, Apple link, API key, pending email change,
+  session, cloud backup, push device and payout detail the account held before
+  it (`modules/auth/address-proof.ts`). A
   passkey signup takes its address on trust, and without this whoever typed
   somebody else's address kept a way into the account after its owner had
   recovered it.

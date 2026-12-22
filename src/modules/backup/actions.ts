@@ -11,6 +11,7 @@ import {
   type RateLimitBucket,
 } from "@/lib/security/rate-limit";
 import { setPendingConnection } from "@/app/api/backup/oauth/cookie";
+import { isStillSignedIn } from "@/modules/auth/cookies";
 import { MAX_RECIPIENT_LENGTH } from "./age";
 import { beginConnection } from "./begin";
 import { BackupError, type BackupErrorCode } from "./errors";
@@ -269,7 +270,9 @@ export async function createDestinationAction(
     await spend("backupTest", user.userId);
     const { replaces, ...rest } = parsed.data;
     const outcome = await attempt(async () => {
-      const { id } = await createDestination(user.userId, rest);
+      const { id } = await createDestination(user.userId, rest, {
+        stillSignedIn: () => isStillSignedIn(user.userId),
+      });
       await forgetReplaced(user.userId, replaces, id);
       await requestRun(user.userId, id).catch(() => undefined);
       return { id };
@@ -396,7 +399,9 @@ export async function replaceCredentialsAction(
   return runAction("replaceBackupCredentials", async () => {
     await spend("backupTest", user.userId);
     const outcome = await attempt(async () => {
-      await replaceCredentials(user.userId, parsedId.data, parsed.data);
+      await replaceCredentials(user.userId, parsedId.data, parsed.data, {
+        stillSignedIn: () => isStillSignedIn(user.userId),
+      });
       return null;
     });
     if (outcome.ok) refresh();

@@ -35,7 +35,6 @@ import {
 } from "./passwords";
 import {
   createSession,
-  revokeAllSessionsForUser,
   revokeOtherSessionsForUser,
   type CreatedSession,
 } from "./sessions";
@@ -49,9 +48,12 @@ import {
   renderVerifyEmail,
 } from "./emails/templates";
 import { sanitiseFavoriteCurrencies } from "@/modules/currencies/favorites";
-import { revokeAllApiTokensForUser } from "@/modules/api-tokens/service";
 import { disconnectAll } from "@/modules/agent-access/grants";
-import { endPendingEmailChanges, proveAddress } from "./address-proof";
+import {
+  endBorrowedAccess,
+  endPendingEmailChanges,
+  proveAddress,
+} from "./address-proof";
 
 /**
  * Authentication service.
@@ -1280,22 +1282,12 @@ export async function resetPassword(
       .where(eq(users.id, userId));
 
     /*
-     * What a reset ends on every account, proved or not: each session, each
-     * API key, and any email change still waiting for its link. Those are
-     * what a session held for a few minutes by somebody else can leave behind
-     * — a key needs nothing more to mint and never expires, and a pending
-     * change would carry the recovery address off to their inbox an hour
-     * later. A reset is what the owner is told to do when they suspect exactly
-     * that, so it has to be the thing that ends it.
-     *
-     * Passkeys and an Apple link on a proved address stay. They are the
-     * owner's own in the ordinary case, and somebody who forgot a password
-     * should not have to enrol every device again as well. They are listed on
-     * the security screen, one tap each, for the owner who suspects more.
+     * And on every account, proved or not, what a session held for a few
+     * minutes by somebody else can leave behind. A reset is what the owner is
+     * told to do when they suspect exactly that, so it has to be the thing
+     * that ends it.
      */
-    await revokeAllSessionsForUser(userId, { db: tx });
-    await revokeAllApiTokensForUser(userId, { db: tx });
-    await endPendingEmailChanges(userId, { db: tx });
+    await endBorrowedAccess(userId, { db: tx });
   });
   logger.info({ userId }, "Password reset completed");
   return true;
@@ -1314,8 +1306,10 @@ export async function resetPassword(
  * one needs nothing but a live session, and its refresh token lasts ninety
  * days, so a session borrowed for five minutes could leave behind a connection
  * that outlived the very change meant to evict the borrower. The owner
- * reconnects the assistants they meant to keep, one Allow each. API keys are
- * left alone: they belong to scripts, and recovery is what takes them back.
+ * reconnects the assistants they meant to keep, one Allow each. An email change
+ * still waiting for its link goes too, or the borrower's inbox would become the
+ * account's an hour later. API keys, backups and push are left alone: recovery
+ * is what takes those back.
  *
  * Optional, and omitting it signs the caller out as well. A caller that cannot
  * name its own session should lose it rather than be guessed at.
@@ -1373,6 +1367,7 @@ export async function changePassword(
   );
   // And every assistant, with any code waiting to be exchanged for one.
   const disconnected = await disconnectAll(userId, { db });
+  await endPendingEmailChanges(userId, { db });
   logger.info(
     { userId, ended, disconnected },
     "Password changed; other sessions and assistant connections revoked",
@@ -1391,7 +1386,8 @@ export async function changePassword(
  * A live session is the proof, the same one that already lets the account
  * register another passkey. What it must not be is a quiet way for a borrowed
  * session to leave a credential behind, so it ends what a password change
- * ends: every other session and every connected assistant.
+ * ends: every other session, every connected assistant and any email change
+ * still waiting for its link.
  *
  * Refuses an account that already has a password. That is `changePassword`'s
  * job and it needs the current one; letting this overwrite would be a way to
@@ -1445,6 +1441,7 @@ export async function setFirstPassword(
     { db },
   );
   const disconnected = await disconnectAll(userId, { db });
+  await endPendingEmailChanges(userId, { db });
   logger.info(
     { userId, ended, disconnected },
     "First password set; other sessions and assistant connections revoked",
@@ -1590,23 +1587,6 @@ export async function confirmEmailChange(
   if (!consumed?.newEmail) return "invalid";
   const { userId, newEmail } = consumed;
 
-  try {
-    await db
-      .update(users)
-      .set({
-        email: newEmail,
-        emailVerifiedAt: new Date(),
-        updatedAt: new Date(),
-      })
-      .where(eq(users.id, userId));
-  } catch (error) {
-    // Somebody else registered the address while this link sat in an inbox.
-    // The unique index is the authority; the check at request time was only
-    // ever a courtesy.
-    if (isUniqueViolation(error)) return "taken";
-    throw error;
-  }
-
   /*
    * Every session ends, this browser's included.
    *
@@ -1622,18 +1602,31 @@ export async function confirmEmailChange(
    * caller with no session to /sign-in, so the person who confirms on their
    * phone lands where they were going anyway — now with the new address.
    *
-   * API keys go too, for the reason they go on a reset: a key outlives every
-   * session and needs only one to mint, so ending the sessions alone would
-   * leave standing the one thing a borrowed session is most likely to have
-   * made.
+   * Everything else a borrowed session leaves goes with them, as on a reset
+   * (`endBorrowedAccess`) — and here the links and codes already mailed matter
+   * most, because they went to the address the account has just left.
    */
-  const ended = await revokeAllSessionsForUser(userId, { db });
-  const revokedKeys = await revokeAllApiTokensForUser(userId, { db });
+  try {
+    await db.transaction(async (tx) => {
+      await tx
+        .update(users)
+        .set({
+          email: newEmail,
+          emailVerifiedAt: new Date(),
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, userId));
+      await endBorrowedAccess(userId, { db: tx });
+    });
+  } catch (error) {
+    // Somebody else registered the address while this link sat in an inbox.
+    // The unique index is the authority; the check at request time was only
+    // ever a courtesy.
+    if (isUniqueViolation(error)) return "taken";
+    throw error;
+  }
 
-  logger.info(
-    { userId, ended, revokedKeys },
-    "Email change confirmed; sessions and API keys revoked",
-  );
+  logger.info({ userId }, "Email change confirmed");
   return "changed";
 }
 
