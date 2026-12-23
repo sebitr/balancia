@@ -16,24 +16,32 @@ import { open, seal } from "@/lib/security/secret-box";
  * sender's account and moves the guest's seat, their history and their
  * balance, across to it, retiring the guest's own link on the way.
  *
- * So registration leaves this cookie behind, and the link signs in only a
- * browser that carries it for the same account. Everywhere else it still
- * confirms the address — the person may simply have read their mail on
- * another device — and the sign-in page says so, and asks for the password
- * that the forwarder, by construction, never handed over.
+ * So registration leaves this cookie behind, and only a browser that carries
+ * it for the password now on the account is signed in by the link, or spends
+ * it by opening it at all. Everywhere else the reader is asked for that
+ * password first: they may simply have read their mail on another device, or
+ * may never have asked for an account, and the forwarder, by construction,
+ * never handed it over.
+ *
+ * It names the password that was set here (`passwordCredential`), and not the
+ * account. An account whose address is unproved can be begun again by anybody
+ * who types that address (`reclaimUnclaimedAccount`), and it is then the same
+ * row with somebody else's name and password on it. A cookie naming the
+ * account would go on vouching for that second attempt in the browser that
+ * made the first.
  *
  * The value is sealed rather than merely random, so the route needs no row to
  * check it against: it opens only under this instance's `AUTH_SECRET`, only
- * for this purpose, and it names the account and when it stops counting. A
- * cookie planted from elsewhere, or one lifted from another account's
- * registration, opens to the wrong answer or to nothing.
+ * for this purpose, and it says when it stops counting. A cookie planted from
+ * elsewhere, or one lifted from another registration, opens to the wrong
+ * answer or to nothing.
  */
 
 export const REGISTRATION_COOKIE_NAME = "balancia_registration";
 
 /**
- * Sent to the one route that spends the link and to nothing else, so the
- * cookie never rides along with a page request.
+ * Sent to the route that spends the link, and to the page under it that asks
+ * first, which does not read it. Nothing else in the app sees it.
  */
 export const REGISTRATION_COOKIE_PATH = "/verify-email";
 
@@ -47,23 +55,28 @@ export const REGISTRATION_COOKIE_TTL_SECONDS = 24 * 60 * 60;
 const PURPOSE = "registration-browser";
 
 const payloadSchema = z.object({
-  userId: z.uuid(),
+  credential: z.string().min(1),
   /** Milliseconds since the epoch. */
   expiresAt: z.number().int(),
 });
 
-export function encodeRegistration(userId: string, now = new Date()): string {
+/** `credential` is which password was set, as `registerUser` returns it. */
+export function encodeRegistration(
+  credential: string,
+  now = new Date(),
+): string {
   return seal(
     PURPOSE,
     JSON.stringify({
-      userId,
+      credential,
       expiresAt: now.getTime() + REGISTRATION_COOKIE_TTL_SECONDS * 1000,
     }),
   );
 }
 
 /**
- * Whether the cookie says this browser registered `userId`, and still counts.
+ * Whether the cookie says `credential` was chosen in a registration made in
+ * this browser, and still counts.
  *
  * The expiry travels inside the seal as well as on the cookie, because the
  * browser's own expiry is a courtesy the server cannot see: a value copied
@@ -71,7 +84,7 @@ export function encodeRegistration(userId: string, now = new Date()): string {
  */
 export function registeredHere(
   raw: string | undefined,
-  userId: string,
+  credential: string,
   now = new Date(),
 ): boolean {
   const opened = open(PURPOSE, raw ?? null);
@@ -81,7 +94,7 @@ export function registeredHere(
     const parsed = payloadSchema.safeParse(JSON.parse(opened));
     return (
       parsed.success &&
-      parsed.data.userId === userId &&
+      parsed.data.credential === credential &&
       parsed.data.expiresAt > now.getTime()
     );
   } catch {

@@ -144,7 +144,7 @@ export async function registerAction(
     if (result.verificationRequired) {
       // The link in that mail signs in this browser and no other one; see
       // registration-browser.ts.
-      await setRegistrationCookie(result.user.userId);
+      await setRegistrationCookie(result.credential);
     }
     return { verificationRequired: result.verificationRequired };
   });

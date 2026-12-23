@@ -172,6 +172,11 @@ describe("which pages the collector is told about", () => {
     "/join/g/some-token",
     "/invite",
     "/offline",
+    // Whoever is here was mailed a link, and nobody is told they opened it.
+    "/verify-email",
+    "/verify-email/confirm",
+    "/confirm-email",
+    "/confirm-email/confirm",
   ])("sends nothing at all from %s", (address) => {
     expect(sent(address)).toBeNull();
   });

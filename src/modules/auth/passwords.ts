@@ -1,4 +1,5 @@
 import {
+  createHash,
   randomBytes,
   scrypt,
   timingSafeEqual,
@@ -225,4 +226,15 @@ let dummyHashPromise: Promise<string> | undefined;
 export async function getDummyHash(): Promise<string> {
   dummyHashPromise ??= hashPassword(randomBytes(32).toString("base64url"));
   return dummyHashPromise;
+}
+
+/**
+ * Which password this is, for telling one attempt at an account from another.
+ *
+ * The stored hash is salted, so it differs each time a password is set, even
+ * to the same words. This is a digest of it: enough to ask "is that still the
+ * password that was checked?" without carrying the hash itself about.
+ */
+export function passwordCredential(storedHash: string): string {
+  return createHash("sha256").update(storedHash, "utf8").digest("hex");
 }

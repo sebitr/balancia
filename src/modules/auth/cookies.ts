@@ -17,6 +17,11 @@ import {
   type PendingAppleSignIn,
 } from "./apple-state";
 import {
+  MAILED_LINK_COOKIE_NAME,
+  MAILED_LINK_COOKIE_TTL_SECONDS,
+  type AskingPage,
+} from "./mailed-link";
+import {
   REGISTRATION_COOKIE_NAME,
   REGISTRATION_COOKIE_PATH,
   REGISTRATION_COOKIE_TTL_SECONDS,
@@ -229,15 +234,16 @@ export async function readJoinCookie(): Promise<string | undefined> {
 /**
  * The browser that registered, for the confirmation link to recognise.
  *
- * The same three attributes, a path that reaches only `/verify-email`, and
- * the life of the link. Lax is enough: the link arrives as a top-level GET
+ * `credential` is which password the registration set. The same three
+ * attributes, a path that reaches only `/verify-email`, and the life of
+ * the link. Lax is enough: the link arrives as a top-level GET
  * from a mail client, which is exactly the cross-site request Lax still sends
  * a cookie on. See registration-browser.ts for why it exists at all.
  */
-export async function setRegistrationCookie(userId: string): Promise<void> {
+export async function setRegistrationCookie(credential: string): Promise<void> {
   const env = getEnv();
   const cookieStore = await cookies();
-  cookieStore.set(REGISTRATION_COOKIE_NAME, encodeRegistration(userId), {
+  cookieStore.set(REGISTRATION_COOKIE_NAME, encodeRegistration(credential), {
     httpOnly: true,
     sameSite: "lax",
     secure: env.appOrigin.startsWith("https://"),
@@ -246,12 +252,14 @@ export async function setRegistrationCookie(userId: string): Promise<void> {
   });
 }
 
-/** Whether this browser registered `userId`, by the cookie above. */
-export async function isRegistrationBrowser(userId: string): Promise<boolean> {
+/** Whether `credential` was chosen by a registration made in this browser. */
+export async function isRegistrationBrowser(
+  credential: string,
+): Promise<boolean> {
   const cookieStore = await cookies();
   return registeredHere(
     cookieStore.get(REGISTRATION_COOKIE_NAME)?.value,
-    userId,
+    credential,
   );
 }
 
@@ -264,6 +272,49 @@ export async function clearRegistrationCookie(): Promise<void> {
     sameSite: "lax",
     secure: env.appOrigin.startsWith("https://"),
     path: REGISTRATION_COOKIE_PATH,
+    maxAge: 0,
+  });
+}
+
+/**
+ * The mailed link a reader is being asked about, on its way to the page that
+ * asks.
+ *
+ * It carries the token itself, as the join cookie does and for its reason: the
+ * page is reached by a redirect, and this is what lets the address it is
+ * reached at say nothing. Sent to that one page and no other. The page hands
+ * the token on to its own form, so this is read when the page is drawn and
+ * never when the button is pressed.
+ */
+export async function setMailedLinkCookie(
+  page: AskingPage,
+  token: string,
+): Promise<void> {
+  const env = getEnv();
+  const cookieStore = await cookies();
+  cookieStore.set(MAILED_LINK_COOKIE_NAME, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: env.appOrigin.startsWith("https://"),
+    path: page,
+    maxAge: MAILED_LINK_COOKIE_TTL_SECONDS,
+  });
+}
+
+export async function readMailedLinkCookie(): Promise<string | undefined> {
+  const cookieStore = await cookies();
+  return cookieStore.get(MAILED_LINK_COOKIE_NAME)?.value;
+}
+
+export async function clearMailedLinkCookie(page: AskingPage): Promise<void> {
+  const env = getEnv();
+  const cookieStore = await cookies();
+  // Expired on the path it was set on, as the registration cookie is.
+  cookieStore.set(MAILED_LINK_COOKIE_NAME, "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: env.appOrigin.startsWith("https://"),
+    path: page,
     maxAge: 0,
   });
 }

@@ -367,22 +367,33 @@ without the sidebar's list and the group header's counts, which it never shows
   sent from `after()`, so the answer takes the same time whether or not the
   address has an account.
 - Account recovery and email change: single-use hashed tokens, opened from a
-  link, spent by a route handler so the token is consumed exactly once and does
-  not survive into the address bar. An email change is announced to the old
+  link and consumed exactly once. An email change is announced to the old
   address at request time, before it can take effect, and only completes when
-  the new address is confirmed. Both end everything a borrowed session can have
+  the new address is confirmed: at once in a browser signed in to that account,
+  and by a button in any other. Both end everything a borrowed session can have
   left behind — sessions, API keys, assistants, mailed links, push devices —
   and hold cloud backups for the owner to confirm; they keep passkeys and the
   Apple link. That list is one function, `endBorrowedAccess` in
   `modules/auth/address-proof.ts`, and anything new that outlives a session
   belongs in it. Neither is offered on an instance with no SMTP configured.
-- Email confirmation: the same kind of token, spent the same way. It verifies
-  the address wherever it is opened, and starts a session only in the browser
-  that registered — the one holding the registration cookie for that account
+- Email confirmation: the same kind of token. Opening the link verifies the
+  address and starts a session only in the browser that registered — the one
+  holding the registration cookie for the password now on the account
   (`modules/auth/registration-browser.ts`, sealed with `lib/security/secret-box.ts`
-  and scoped to `/verify-email`). Elsewhere it lands on the sign-in page, so a
-  forwarded link cannot sign somebody else's browser in and claim the guest
-  seat it holds.
+  and scoped to `/verify-email`). Elsewhere it takes that password, typed, to do
+  either, so a forwarded link cannot sign somebody else's browser in and claim
+  the guest seat it holds, and an account begun again at the same address by
+  somebody else is not confirmed for them by the inbox's owner. `verifyEmail`
+  compares the password in the transaction that spends the link.
+- The page that asks, for both links (`modules/auth/mailed-link.ts`): the
+  mailed address stays a route handler, since a page and a handler cannot share
+  a path and only a handler can set cookies. It checks the token without
+  spending it, puts it in a cookie scoped to the one page and redirects there,
+  `/verify-email/confirm` or `/confirm-email/confirm`. The page posts the token
+  back from its own form — with the password for a new account, alone for a
+  change of address — and the token is spent in the same transaction as the
+  change it makes, so a second press finds the work done and says so. The pages
+  use the sign-in screens' shell without their page counter.
 - The first proof of an address — reset link, sign-in code or confirmation
   link — removes every passkey, Apple link, API key, pending email change,
   session, cloud backup, push device and payout detail the account held before

@@ -107,7 +107,9 @@ describe("what the app must not take over", () => {
     ["/register/password", "registration"],
     ["/reset-password", "password recovery"],
     ["/verify-email", "a mailed verification link"],
+    ["/verify-email/confirm", "the page that link asks on"],
     ["/confirm-email", "a mailed confirmation link"],
+    ["/confirm-email/confirm", "the page that link asks on"],
     ["/groups/abc", "an ordinary group page"],
     ["/", "the marketing homepage"],
   ])("leaves %s to the browser (%s)", (pathname) => {

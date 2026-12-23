@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, isNull, ne, or, sql } from "drizzle-orm";
+import { and, eq, gt, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { getDb, type Database } from "@/lib/db/client";
 import { isUniqueViolation } from "@/lib/db/errors";
 import {
@@ -32,6 +32,7 @@ import {
   getDummyHash,
   hashPassword,
   verifyPassword,
+  passwordCredential,
 } from "./passwords";
 import {
   createSession,
@@ -156,6 +157,11 @@ export interface RegisterResult {
   /** Absent when the instance requires email verification before sign-in. */
   readonly session: CreatedSession | null;
   readonly verificationRequired: boolean;
+  /**
+   * Which password this registration set (`passwordCredential`). It is what
+   * the registering browser is remembered by; see `registration-browser.ts`.
+   */
+  readonly credential: string;
 }
 
 /**
@@ -377,6 +383,7 @@ export async function registerUser(
   assertPasswordPolicy(input.password, { email, name });
 
   const passwordHash = await hashPassword(input.password);
+  const credential = passwordCredential(passwordHash);
   const claimAddress = async (on: Database) =>
     (await reclaimUnclaimedAccount(
       { email, name },
@@ -396,6 +403,7 @@ export async function registerUser(
       user: userFor(userId),
       session: null,
       verificationRequired: true,
+      credential,
     };
   }
 
@@ -405,7 +413,12 @@ export async function registerUser(
   return db.transaction(async (tx) => {
     const userId = await claimAddress(tx);
     const session = await createSession(userId, context, { db: tx });
-    return { user: userFor(userId), session, verificationRequired: false };
+    return {
+      user: userFor(userId),
+      session,
+      verificationRequired: false,
+      credential,
+    };
   });
 }
 
@@ -1191,6 +1204,104 @@ async function consumeVerificationToken(
   return row ?? null;
 }
 
+/** The two mailed links that prove an address. */
+export type AddressLinkPurpose = "email_verification" | "email_change";
+
+export interface AddressLink {
+  readonly userId: string;
+  readonly address: string;
+  /** Whether the account's present address has been proved already. */
+  readonly proved: boolean;
+  /** Which password the account has now, or null where it has none. */
+  readonly credential: string | null;
+}
+
+/**
+ * What a mailed link would do, without doing it.
+ *
+ * For the page that asks first. Whoever opens the link may never have heard
+ * of the account, so they are told which address it is about, and nothing the
+ * account's creator typed besides: their name, and anything else they chose,
+ * would be a stranger's words to a stranger under Balancia's own heading.
+ *
+ * Reading decides nothing. The link is spent by `verifyEmail` or
+ * `confirmEmailChange`, which check it again in the statement that spends it.
+ */
+export async function readAddressLink(
+  rawToken: string,
+  purpose: AddressLinkPurpose,
+  options: { db?: Database } = {},
+): Promise<AddressLink | null> {
+  if (!isWellFormedToken(rawToken)) return null;
+  const db = options.db ?? getDb();
+
+  const [row] = await db
+    .select({
+      userId: verificationTokens.userId,
+      newEmail: verificationTokens.newEmail,
+      email: users.email,
+      emailVerifiedAt: users.emailVerifiedAt,
+      passwordHash: users.passwordHash,
+    })
+    .from(verificationTokens)
+    .innerJoin(users, eq(users.id, verificationTokens.userId))
+    .where(
+      and(
+        eq(verificationTokens.tokenHash, hashToken(rawToken)),
+        eq(verificationTokens.purpose, purpose),
+        isNull(verificationTokens.consumedAt),
+        gt(verificationTokens.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+  if (!row) return null;
+
+  const address = purpose === "email_change" ? row.newEmail : row.email;
+  if (!address) return null;
+  return {
+    userId: row.userId,
+    address,
+    proved: row.emailVerifiedAt !== null,
+    credential: row.passwordHash ? passwordCredential(row.passwordHash) : null,
+  };
+}
+
+/**
+ * Whether a spent link has already had the effect it was sent for.
+ *
+ * What a second press of the same button is answered with: the first spent
+ * the link, and "no longer valid" would tell somebody whose address has just
+ * been confirmed that it had not been. Asked of the account as it is now, so a
+ * link that was spent by being replaced or called off is still a dead one.
+ */
+export async function addressLinkIsDone(
+  rawToken: string,
+  purpose: AddressLinkPurpose,
+  options: { db?: Database } = {},
+): Promise<boolean> {
+  if (!isWellFormedToken(rawToken)) return false;
+  const db = options.db ?? getDb();
+
+  const [row] = await db
+    .select({ id: verificationTokens.id })
+    .from(verificationTokens)
+    .innerJoin(users, eq(users.id, verificationTokens.userId))
+    .where(
+      and(
+        eq(verificationTokens.tokenHash, hashToken(rawToken)),
+        eq(verificationTokens.purpose, purpose),
+        isNotNull(verificationTokens.consumedAt),
+        gt(verificationTokens.expiresAt, new Date()),
+        isNotNull(users.emailVerifiedAt),
+        purpose === "email_change"
+          ? eq(sql`lower(${users.email})`, verificationTokens.newEmail)
+          : undefined,
+      ),
+    )
+    .limit(1);
+  return row !== undefined;
+}
+
 export async function sendVerificationEmail(
   userId: string,
   email: string,
@@ -1216,28 +1327,112 @@ export async function sendVerificationEmail(
   });
 }
 
+/**
+ * Confirms a new account's address, for somebody who knows its password.
+ *
+ * The link says who reads the inbox. It does not say whose the account is: an
+ * address nobody has proved can be registered again by anybody who types it,
+ * and the row is then theirs, password and all (`reclaimUnclaimedAccount`).
+ * So `credential` is the password the caller has reason to think is this
+ * person's own — typed just now, or set by this very browser — and unless it
+ * is still the one on the account, nothing is confirmed and the link is not
+ * spent. Proving an address never leaves standing a password that the person
+ * proving it did not choose.
+ */
 export async function verifyEmail(
   rawToken: string,
+  credential: string,
   options: { db?: Database } = {},
 ): Promise<{ userId: string } | null> {
+  if (!isWellFormedToken(rawToken)) return null;
   const db = options.db ?? getDb();
-  const consumed = await consumeVerificationToken(
+  // Spent and acted on together, so a second request for the same link waits
+  // for the first and then finds its work done; see `addressLinkIsDone`.
+  const consumed = await db.transaction(async (tx) => {
+    // The row is held from here on, so the password cannot be replaced
+    // between being compared and being kept.
+    const [account] = await tx
+      .select({ passwordHash: users.passwordHash })
+      .from(users)
+      .innerJoin(verificationTokens, eq(verificationTokens.userId, users.id))
+      .where(
+        and(
+          eq(verificationTokens.tokenHash, hashToken(rawToken)),
+          eq(verificationTokens.purpose, "email_verification"),
+        ),
+      )
+      .for("update", { of: users });
+    if (
+      !account?.passwordHash ||
+      passwordCredential(account.passwordHash) !== credential
+    ) {
+      return null;
+    }
+
+    const spent = await consumeVerificationToken(
+      rawToken,
+      "email_verification",
+      { db: tx },
+    );
+    // Anything that got into the account before its address was proved goes
+    // now; see `proveAddress`. The password is the one thing that stays.
+    if (spent) {
+      await proveAddress(spent.userId, { db: tx, password: "keep" });
+    }
+    return spent;
+  });
+  if (!consumed) return null;
+  // Whose address was just proved, so the link can sign them in.
+  return { userId: consumed.userId };
+}
+
+/**
+ * The same, for a browser that did not register: the password chosen at
+ * sign-up is asked for, and checked as the sign-in form checks one.
+ *
+ * `refused` spends nothing, so a mistyped password costs a second try and not
+ * a second mail. An account with no password, or a disabled one, is refused in
+ * the same words after the same work. Rate limits are the caller's, as they
+ * are for `signInWithPassword`.
+ */
+export async function verifyEmailWithPassword(
+  rawToken: string,
+  password: string,
+  options: { db?: Database } = {},
+): Promise<"confirmed" | "refused" | "invalid"> {
+  if (!isWellFormedToken(rawToken)) return "invalid";
+  const db = options.db ?? getDb();
+
+  const [row] = await db
+    .select({
+      passwordHash: users.passwordHash,
+      disabledAt: users.disabledAt,
+    })
+    .from(verificationTokens)
+    .innerJoin(users, eq(users.id, verificationTokens.userId))
+    .where(
+      and(
+        eq(verificationTokens.tokenHash, hashToken(rawToken)),
+        eq(verificationTokens.purpose, "email_verification"),
+        isNull(verificationTokens.consumedAt),
+        gt(verificationTokens.expiresAt, new Date()),
+      ),
+    )
+    .limit(1);
+
+  const matches = await verifyPassword(
+    password,
+    row?.passwordHash ?? (await getDummyHash()),
+  );
+  if (!row) return "invalid";
+  if (!row.passwordHash || !matches || row.disabledAt) return "refused";
+
+  const confirmed = await verifyEmail(
     rawToken,
-    "email_verification",
+    passwordCredential(row.passwordHash),
     { db },
   );
-  if (!consumed) return null;
-
-  // Anything that got into the account before its address was proved goes
-  // now; see `proveAddress`. The password stays, because this link was mailed
-  // to whoever registered with it.
-  await db.transaction((tx) =>
-    proveAddress(consumed.userId, { db: tx, password: "keep" }),
-  );
-  // Whose address was just proved, so the link can sign them in: the token
-  // was the whole of the proof, and asking for a password after it is
-  // asking twice.
-  return { userId: consumed.userId };
+  return confirmed ? "confirmed" : "invalid";
 }
 
 /**
@@ -1654,7 +1849,11 @@ export type EmailChangeOutcome = "changed" | "taken" | "invalid";
  * hours, and carries the target address itself — the address is not something
  * the request gets to choose.
  *
- * The address arrives verified, because clicking the link is the proof that
+ * Opening it is not enough, for the same reason: that person may not be who
+ * asked. `/confirm-email` shows them a page first, unless the browser is
+ * signed in to this very account, and calls this when they press the button.
+ *
+ * The address arrives verified, because having the link is the proof that
  * `sendVerificationEmail` would otherwise ask for separately.
  */
 export async function confirmEmailChange(
@@ -1663,53 +1862,68 @@ export async function confirmEmailChange(
 ): Promise<EmailChangeOutcome> {
   const db = options.db ?? getDb();
 
-  const consumed = await consumeVerificationToken(rawToken, "email_change", {
-    db,
-  });
-  if (!consumed?.newEmail) return "invalid";
-  const { userId, newEmail } = consumed;
+  // Spent and acted on together, so a second request for the same link waits
+  // for the first and then finds its work done; see `addressLinkIsDone`.
+  const { outcome, userId } = await db.transaction(
+    async (
+      tx,
+    ): Promise<{ outcome: EmailChangeOutcome; userId: string | null }> => {
+      const consumed = await consumeVerificationToken(
+        rawToken,
+        "email_change",
+        {
+          db: tx,
+        },
+      );
+      if (!consumed?.newEmail) return { outcome: "invalid", userId: null };
+      const { userId, newEmail } = consumed;
 
-  /*
-   * Every session ends, this browser's included.
-   *
-   * The address on an account is its recovery channel: whoever holds it can
-   * ask for a password reset and get one. Moving it is therefore the same
-   * class of event as resetting the password, and it is a step in an account
-   * takeover as often as it is housekeeping — so it should not leave a
-   * previously-signed-in device holding a live session.
-   *
-   * Nothing is kept here, unlike a password change, because there is nothing
-   * to keep: this link is opened wherever the new inbox is read, which is
-   * frequently a device that has never signed in. The route already sends a
-   * caller with no session to /sign-in, so the person who confirms on their
-   * phone lands where they were going anyway — now with the new address.
-   *
-   * Everything else a borrowed session leaves goes with them, as on a reset
-   * (`endBorrowedAccess`) — and here the links and codes already mailed matter
-   * most, because they went to the address the account has just left.
-   */
-  try {
-    await db.transaction(async (tx) => {
-      await tx
-        .update(users)
-        .set({
-          email: newEmail,
-          emailVerifiedAt: new Date(),
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, userId));
-      await endBorrowedAccess(userId, { db: tx });
-    });
-  } catch (error) {
-    // Somebody else registered the address while this link sat in an inbox.
-    // The unique index is the authority; the check at request time was only
-    // ever a courtesy.
-    if (isUniqueViolation(error)) return "taken";
-    throw error;
-  }
+      /*
+       * Every session ends, this browser's included.
+       *
+       * The address on an account is its recovery channel: whoever holds it can
+       * ask for a password reset and get one. Moving it is therefore the same
+       * class of event as resetting the password, and it is a step in an account
+       * takeover as often as it is housekeeping — so it should not leave a
+       * previously-signed-in device holding a live session.
+       *
+       * Nothing is kept here, unlike a password change, because there is nothing
+       * to keep: this link is opened wherever the new inbox is read, which is
+       * frequently a device that has never signed in. The route already sends a
+       * caller with no session to /sign-in, so the person who confirms on their
+       * phone lands where they were going anyway — now with the new address.
+       *
+       * Everything else a borrowed session leaves goes with them, as on a reset
+       * (`endBorrowedAccess`) — and here the links and codes already mailed matter
+       * most, because they went to the address the account has just left.
+       */
+      try {
+        // A savepoint of its own, so an address somebody else took leaves the
+        // account untouched and the link spent all the same.
+        await tx.transaction(async (change) => {
+          await change
+            .update(users)
+            .set({
+              email: newEmail,
+              emailVerifiedAt: new Date(),
+              updatedAt: new Date(),
+            })
+            .where(eq(users.id, userId));
+          await endBorrowedAccess(userId, { db: change });
+        });
+      } catch (error) {
+        // Somebody else registered the address while this link sat in an inbox.
+        // The unique index is the authority; the check at request time was only
+        // ever a courtesy.
+        if (isUniqueViolation(error)) return { outcome: "taken", userId };
+        throw error;
+      }
+      return { outcome: "changed", userId };
+    },
+  );
 
-  logger.info({ userId }, "Email change confirmed");
-  return "changed";
+  if (outcome === "changed") logger.info({ userId }, "Email change confirmed");
+  return outcome;
 }
 
 /**

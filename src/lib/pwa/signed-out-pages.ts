@@ -24,6 +24,10 @@ const SIGNED_OUT_SCREENS = [
   "/sign-in",
   "/forgot-password",
   "/reset-password",
+  // The two mailed links and the page under each: an answer about one link,
+  // with its token in the form.
+  "/verify-email",
+  "/confirm-email",
 ];
 
 export function isSignedOutPage(pathname: string): boolean {
