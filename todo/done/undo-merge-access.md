@@ -1,6 +1,6 @@
 # Undo a merge of two places only while you are in the group
 
-Branch: `harden/undo-merge-access`
+Merged: 2026-12-23 in #602
 
 Undoing a merge, and answering one that waits, now needs current access to the
 group as well as having agreed or been asked. A merge is not undone while the
