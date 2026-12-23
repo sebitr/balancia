@@ -55,11 +55,12 @@ by the owner:
   click, no sign-up, an account of your own pre-filled with a Lisbon trip and a
   flat share, swept a couple of hours later), and **self-hosting** with Docker
   Compose via a `bootstrap.sh` wizard.
-- An installable PWA, not an App Store or Play Store download. It shows a clear
-  offline screen but accepts no financial entries offline.
+- An installable PWA, not an App Store or Play Store download. Expenses and
+  income can be added offline and are sent on reconnect; editing an entry and
+  recording a repayment need a connection.
 - Phone first. Desktop layouts (home, sidebar, transactions table, entry dialog,
   settle-up and detail screens) are being built out; see `todo/now/`.
-- English and French, with language, date format, number format and display
+- English, French and German, with language, date format, number format and display
   currency chosen independently. Further languages are translated on Weblate.
 - Self-hosters own HTTPS, updates, monitoring and backups. Telemetry is off by
   default for them.
@@ -140,5 +141,5 @@ by the owner:
   not zoom the page.
 - Colour never carries meaning alone: every figure has a sign and a word beside
   it.
-- Interface languages are English and French today; the layout must survive
+- Interface languages are English, French and German today; the layout must survive
   longer translations and different number and date formats.

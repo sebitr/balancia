@@ -22,7 +22,14 @@ import type {
  * enough to become so in combination. See docs/telemetry.md.
  */
 
-/** The running version, from `package.json` — the same string the image is built from. */
+/**
+ * The running version, from `package.json`.
+ *
+ * In a released image that is the release's own number: the Dockerfile writes
+ * the tag into `package.json` before it builds (`APP_VERSION`). A `:preview`
+ * image or a build from source says what the repository says, which is the last
+ * release somebody remembered to write down there.
+ */
 export function appVersion(): string {
   return packageJson.version;
 }

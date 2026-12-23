@@ -73,6 +73,14 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
     DATABASE_URL=postgres://build:build@localhost:5432/build \
     AUTH_SECRET=build-time-placeholder-not-used-at-runtime-0123456789
 
+# The release's number, written into package.json before anything reads it:
+# the help screen, telemetry, the metrics and the MCP server all take the
+# version from there. release.yml passes the tag. Empty, as it is for a build
+# from source, leaves the file as the repository has it. It was never passed
+# until December 2026, and every release up to 3.0.1 called itself 0.1.0.
+ARG APP_VERSION=""
+RUN if [ -n "$APP_VERSION" ]; then npm pkg set version="${APP_VERSION#v}"; fi
+
 # `next build` keeps Turbopack's work in .next/cache, and a build that starts
 # from it redoes only what changed, in a fraction of the time. No layer can
 # carry it — `COPY . .` above changes with every commit, and .next is in

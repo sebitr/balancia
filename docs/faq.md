@@ -300,10 +300,13 @@ no separate App Store or Play Store package.
 
 ## Does Balancia work offline?
 
-Balancia provides an offline screen and caches the application shell, but it
-does not accept or queue expense changes without a connection to the instance.
-Financial writes need conflict resolution, so the product is explicit instead
-of pretending an offline entry was saved.
+Partly. You can add an expense or income with no connection: it is kept on your
+device, marked as waiting, and sent when you are back online. A group is
+available offline once you have opened its add screen on that device.
+
+Editing an existing entry, recording a repayment and reading up-to-date
+balances still need a connection, because each depends on what other people may
+have changed meanwhile. [Offline expense entry](offline.md) has the details.
 
 ## Is Balancia production-ready?
 

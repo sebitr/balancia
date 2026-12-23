@@ -24,14 +24,17 @@ export async function generateMetadata(): Promise<Metadata> {
  * change these two lines.
  */
 const REPOSITORY = "https://github.com/sebitr/balancia";
-const HOMEPAGE = "https://balancia.app";
 
 export default async function HelpSettingsPage() {
   const t = await getTranslations("userSettings");
 
   const links = [
     { href: `${REPOSITORY}/releases`, icon: Sparkles, label: t("whatsNew") },
-    { href: `${HOMEPAGE}/docs`, icon: BookOpen, label: t("documentation") },
+    {
+      href: `${REPOSITORY}/blob/main/docs/README.md`,
+      icon: BookOpen,
+      label: t("documentation"),
+    },
     { href: `${REPOSITORY}/issues`, icon: Bug, label: t("reportProblem") },
     { href: REPOSITORY, icon: Code2, label: t("sourceCode") },
   ];

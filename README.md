@@ -40,8 +40,6 @@
   <a href="./LICENSE"><img src="https://img.shields.io/github/license/sebitr/balancia?label=licence&color=5b255f" alt="AGPL-3.0-or-later licence"></a>
   <a href="https://hosted.weblate.org/engage/balancia/"><img src="https://hosted.weblate.org/widget/balancia/messages/svg-badge.svg" alt="Translation status"></a>
   <a href="https://github.com/sebitr/balancia/commits/main"><img src="https://img.shields.io/github/last-commit/sebitr/balancia?label=last%20commit&color=5b255f" alt="Last commit"></a>
-  <a href="https://github.com/sponsors/sebitr"><img src="https://img.shields.io/badge/sponsor-%E2%99%A5-db61a2?logo=githubsponsors&logoColor=white" alt="Sponsor Balancia on GitHub"></a>
-  <a href="https://opencollective.com/balancia"><img src="https://img.shields.io/badge/donate-Open%20Collective-1f87ff?logo=opencollective&logoColor=white" alt="Donate to Balancia on Open Collective"></a>
 </p>
 
 https://github.com/user-attachments/assets/c12399e7-ccd7-42ef-99fa-fa8f41d46d85
@@ -124,7 +122,9 @@ it, banner and all, rather than drawn for the occasion.
 
 - Balancia is young software maintained by a small open-source project.
 - It is an installable web app (PWA), not an App Store or Play Store download.
-- It shows a clear offline screen but does not accept financial entries offline.
+- Expenses and income can be added offline and are sent when you reconnect;
+  editing an entry and recording a repayment still need a connection. See
+  [offline entry](./docs/offline.md).
 - Self-hosters are responsible for HTTPS, updates, monitoring and backups.
 
 See the [full project status](./docs/implementation-status.md),
@@ -168,7 +168,7 @@ See the [full project status](./docs/implementation-status.md),
   service unless an administrator turns on server-side receipt reading and a
   person chooses it for a scan; an assistant you connect yourself sees only what
   you allow it to.
-- **English and French.** Language, date format, number format and currency
+- **English, French and German.** Language, date format, number format and currency
   preferences are independent. A language Balancia does not have yet is
   [a browser away](https://hosted.weblate.org/engage/balancia/).
 
@@ -277,17 +277,11 @@ Balancia is free, has no paid tier and sells nothing. The hosted instance at
 [balancia.app](https://balancia.app), the demo, the translation platform and
 the domains are paid for out of pocket.
 
-<p align="left">
-  <a href="https://github.com/sponsors/sebitr"><img src="https://img.shields.io/badge/Sponsor%20on%20GitHub-%E2%99%A5-db61a2?style=for-the-badge&logo=githubsponsors&logoColor=white" alt="Sponsor Balancia on GitHub"></a>
-  <a href="https://opencollective.com/balancia"><img src="https://img.shields.io/badge/Donate%20on-Open%20Collective-1f87ff?style=for-the-badge&logo=opencollective&logoColor=white" alt="Donate to Balancia on Open Collective"></a>
-</p>
-
-A recurring donation pays the hosting; a one-off pays a year of a domain. Both
-are welcome, and neither buys a feature — the roadmap stays in
-[todo/](./todo/), in the open. If money is not what you have to give, a
+There is nowhere to donate yet. What helps today is a
 [star](https://github.com/sebitr/balancia), a bug report or
-[a translation](https://hosted.weblate.org/engage/balancia/) all help more than
-they look like they do.
+[a translation](https://hosted.weblate.org/engage/balancia/), and all three
+help more than they look like they do. The roadmap is in [todo/](./todo/), in
+the open.
 
 ## Licence
 
