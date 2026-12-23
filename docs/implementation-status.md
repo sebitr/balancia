@@ -221,6 +221,3 @@ These are deliberate omissions for this version, not oversights:
    still have to be downloaded one expense at a time. A single archive would
    finish the job — and it is the last gap in the promise that a group can
    leave with everything.
-3. **A default split preference.** Every other split control is here; what is
-   missing is remembering the one a group uses most, so the common case stops
-   being retyped.
