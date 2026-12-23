@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, gt, isNull, lt, sql } from "drizzle-orm";
+import { and, eq, gt, lt, sql } from "drizzle-orm";
 import type {
   PublicKeyCredentialCreationOptionsJSON,
   RegistrationResponseJSON,
@@ -11,10 +11,11 @@ import { logger } from "@/lib/logger";
 import { provisionalNameFor } from "@/modules/profile/provisional-name";
 import {
   AuthError,
+  findUnfinishedAdministrator,
   insertUser,
-  neverGotIn,
   normalizeEmail,
   reclaimUnclaimedAccount,
+  unclaimed,
   type AuthenticatedUser,
   type StoredPreferences,
 } from "./service";
@@ -244,6 +245,10 @@ export async function finishPasskeySignup(
  * The row is written before the address is proved, exactly as registering with
  * a password has always done — which is what makes an unconfirmed address able
  * to hold a name, and why the code that follows is worth asking for.
+ *
+ * Asked again before the address is proved, it takes the same row over with
+ * what was typed this time — except on the administrator's account, which is
+ * mailed another code and otherwise left exactly as it was.
  */
 export async function startCodeSignup(
   input: SignupIdentity,
@@ -257,6 +262,7 @@ export async function startCodeSignup(
 
   const userId =
     (await reclaimUnclaimedAccount(identity, { db })) ??
+    (await findUnfinishedAdministrator(identity.email, { db })) ??
     (await insertUser(
       { email: identity.email, name: identity.name, passwordHash: null },
       { db },
@@ -505,9 +511,9 @@ const UNCLAIMED_GRACE_MS = 24 * 60 * 60 * 1000;
  * Nothing older than a week is ever touched, which is the guard against the
  * one configuration change that would otherwise be catastrophic: an instance
  * that ran without SMTP for a year — where *every* account is unverified by
- * construction — and then switches it on. Sessions last thirty days and are
- * themselves pruned, so "has no session" cannot be trusted to mean "never
- * arrived" on an old row. Recency can.
+ * construction — and then switches it on. `first_session_at` tells those
+ * accounts apart, and an upgraded instance counts every account it already had
+ * as entered; this is the second guard, and it does not depend on the stamp.
  */
 const UNCLAIMED_HORIZON_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -531,11 +537,11 @@ const UNCLAIMED_HORIZON_MS = 7 * 24 * 60 * 60 * 1000;
  *  - **No SMTP, no sweep.** Without a mail server nothing is ever verified and
  *    every account on the instance looks exactly like an abandoned one. This
  *    is the check that must never be removed.
- *  - **Nothing attached.** No session ever created, no passkey, no linked
- *    Apple identity, no group membership, no participant row claimed. An
- *    account with any of those got in, and getting in is proof enough.
+ *  - **Nobody ever got in**, by the stamp the first session leaves and by
+ *    everything an account can hold: see `unclaimed`.
  *  - **Not the administrator**, who on a self-hosted instance is whoever
- *    registered first.
+ *    registered first, and not a disabled account, whose address deleting it
+ *    would free.
  *  - **Recent, but not brand new** — see the two constants above.
  */
 export async function pruneUnclaimedAccounts(
@@ -549,11 +555,9 @@ export async function pruneUnclaimedAccounts(
     .delete(users)
     .where(
       and(
-        isNull(users.emailVerifiedAt),
-        eq(users.isAdmin, false),
+        ...unclaimed(),
         lt(users.createdAt, new Date(now.getTime() - UNCLAIMED_GRACE_MS)),
         gt(users.createdAt, new Date(now.getTime() - UNCLAIMED_HORIZON_MS)),
-        ...neverGotIn(),
       ),
     );
 

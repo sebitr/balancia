@@ -422,4 +422,40 @@ describe("mail sent to an address somebody typed", () => {
     const signedIn = await signInWithCode({ email: account.email, code });
     expect(signedIn.user.userId).toBe(account.userId);
   });
+
+  it("resends a sign-up code to the first account like any other, three a day", async () => {
+    // The first of these is the first account on the instance, and so the
+    // administrator's. Nothing in the answers may say which one it is.
+    const answersFor = async (email: string, net: string) => {
+      const answers = [];
+      for (let attempt = 1; attempt <= 4; attempt += 1) {
+        from(`${net}.${attempt}`);
+        answers.push(
+          await actions.startCodeSignupAction({ email, name: "Somebody" }),
+        );
+      }
+      return answers;
+    };
+    const first = uniqueEmail("first");
+    const ordinary = uniqueEmail("ordinary");
+
+    const answers = await answersFor(first, "198.51.100");
+    expect(answers.map((answer) => answer.ok)).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
+    expect(await answersFor(ordinary, "203.0.113")).toEqual(answers);
+    expect(sent.map((message) => message.to)).toEqual([
+      ...Array<string>(3).fill(first),
+      ...Array<string>(3).fill(ordinary),
+    ]);
+
+    const admins = await getDb()
+      .select({ email: users.email })
+      .from(users)
+      .where(eq(users.isAdmin, true));
+    expect(admins).toEqual([{ email: first }]);
+  });
 });

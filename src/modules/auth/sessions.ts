@@ -43,6 +43,17 @@ export interface CreatedSession {
   readonly sessionId: string;
 }
 
+/**
+ * Signs an account in. Every way in ends here, and nothing else writes to
+ * `sessions` — which is what lets it also be the one place that records that
+ * somebody got in at all.
+ *
+ * The stamp and the session are one transaction, and the stamp goes first: it
+ * takes the lock on the account's row, so a signup trying to reclaim the same
+ * row (`reclaimUnclaimedAccount`) either finishes before this starts or waits
+ * and then sees an account that has been entered. An account already stamped
+ * is not written to again.
+ */
 export async function createSession(
   userId: string,
   context: { userAgent?: string | null; ipAddress?: string | null } = {},
@@ -53,20 +64,28 @@ export async function createSession(
   const token = generateToken();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
 
-  const [created] = await db
-    .insert(sessions)
-    .values({
-      userId,
-      tokenHash: token.hash,
-      createdAt: now,
-      expiresAt,
-      lastSeenAt: now,
-      userAgent: context.userAgent?.slice(0, 300) ?? null,
-      ipAddress: context.ipAddress ?? null,
-    })
-    .returning({ id: sessions.id });
+  const sessionId = await db.transaction(async (tx) => {
+    await tx
+      .update(users)
+      .set({ firstSessionAt: now })
+      .where(and(eq(users.id, userId), isNull(users.firstSessionAt)));
 
-  return { token: token.raw, expiresAt, sessionId: created.id };
+    const [created] = await tx
+      .insert(sessions)
+      .values({
+        userId,
+        tokenHash: token.hash,
+        createdAt: now,
+        expiresAt,
+        lastSeenAt: now,
+        userAgent: context.userAgent?.slice(0, 300) ?? null,
+        ipAddress: context.ipAddress ?? null,
+      })
+      .returning({ id: sessions.id });
+    return created.id;
+  });
+
+  return { token: token.raw, expiresAt, sessionId };
 }
 
 /** Resolves a session cookie into the signed-in user, or null. */

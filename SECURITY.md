@@ -144,6 +144,17 @@ Implemented in this repository — there is no third-party auth service.
   held until then, with its cloud backups and their key, its push devices and
   its payout details; a sign-in code also drops a password set before the proof.
   Whoever proves the inbox starts with only what the proof handed them.
+- **A signup takes over only an account nobody has got into.** Registering by
+  password or by code writes the account before its address is proved, so a
+  second attempt at the same address continues the first, with its own name and
+  password. That stops for good at the first session: the account records it
+  once, in `users.first_session_at`, and the record outlives the session. An
+  administrator's account and a disabled one are never taken over, entered or
+  not. An administrator who has not proved the address yet can ask for the
+  sign-up code again: it goes to the inbox on the account and nothing on the
+  account changes. Any other signup at the address is told it is already registered; where
+  mail is configured, a sign-in code or a password reset opens the account for
+  whoever reads the inbox.
 
 ### Rate limiting
 

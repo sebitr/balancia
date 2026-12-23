@@ -10,6 +10,7 @@ import {
   signInWithApple,
 } from "@/modules/auth/service";
 import { startCodeSignup, startPasskeySignup } from "@/modules/auth/signup";
+import { createTestUser } from "../helpers/factories";
 
 /**
  * Which accounts the dashboard is allowed to ask about their name.
@@ -122,6 +123,9 @@ describe("a passkey ceremony started before the name screen", () => {
 
 describe("reclaiming an unproved address", () => {
   it("hands back the placeholder rather than the last attempt's name", async () => {
+    // Whoever set the instance up: the first account is the administrator's,
+    // and that one is never reclaimed.
+    await createTestUser({ name: "Operator" });
     const email = `reclaimed-${Date.now()}@example.test`;
     await startCodeSignup({ email, name: "Somebody Else" });
 
