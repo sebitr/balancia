@@ -38,8 +38,17 @@ type Age = typeof import("age-encryption");
 let loaded: Promise<Age> | undefined;
 const age = (): Promise<Age> => (loaded ??= import("age-encryption"));
 
-/** Recipient prefixes this feature will encrypt to: X25519 and post-quantum hybrid. */
-const ACCEPTED_RECIPIENTS = ["age1pq1", "age1"] as const;
+/**
+ * The kinds of recipient this feature will encrypt to: X25519 and post-quantum
+ * hybrid, by their whole Bech32 prefix — everything before the *last* `1`,
+ * since `1` never appears in the characters after it.
+ *
+ * Whole, because the characters after an X25519 prefix are random. Hardware
+ * tokens were told apart by `startsWith("age1tag")` once, and one ordinary key
+ * in 32,768 goes on `tag` by chance: a new key, made by this app, that it then
+ * refused to save.
+ */
+const ACCEPTED_PREFIXES: readonly string[] = ["age", "age1pq"];
 
 /**
  * The longest recipient this feature will take, in characters.
@@ -66,10 +75,8 @@ export const MAX_RECIPIENT_LENGTH = 4096;
 export async function parseRecipient(value: string): Promise<string | null> {
   const recipient = value.trim();
   if (recipient.length > MAX_RECIPIENT_LENGTH) return null;
-  if (!ACCEPTED_RECIPIENTS.some((prefix) => recipient.startsWith(prefix))) {
-    return null;
-  }
-  if (recipient.startsWith("age1tag")) return null;
+  const prefix = recipient.slice(0, Math.max(0, recipient.lastIndexOf("1")));
+  if (!ACCEPTED_PREFIXES.includes(prefix)) return null;
   try {
     new (await age()).Encrypter().addRecipient(recipient);
   } catch {

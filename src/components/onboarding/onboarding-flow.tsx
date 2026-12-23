@@ -652,7 +652,7 @@ export function OnboardingFlow({
         key={screen}
         className={cn(
           "flex flex-1 flex-col pt-2",
-          "motion-safe:slide-in-from-bottom-1.5 motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in",
+          "motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-bottom-1.5",
           sideBySide &&
             "lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:pt-6",
         )}

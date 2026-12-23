@@ -130,6 +130,31 @@ describe("parseRecipient", () => {
  * Made here by the library, so this runs on a machine with no `age` at all;
  * `restore.test.ts` does the same with the real command.
  */
+/**
+ * An ordinary recovery key whose recipient happens to go on "tag" after
+ * "age1". The characters there are random, so one key in 32,768 does, and
+ * it was refused as a hardware token: somebody's new key could not be saved,
+ * and a release failed its tests on it. Made once, for this file, and used
+ * nowhere else.
+ */
+const TAG_BY_CHANCE = {
+  identity:
+    "AGE-SECRET-KEY-1VQ6YCMHRQKNC07X3HJ9P2YXAD5K2D8A3VXTMT36Q3JD0UKTFS4FSQ9HJWU",
+  recipient: "age1tag25l7gcvgplwypg87x5mr8epe7uxlntw3jgd9nzey30jpgtfus8r72al",
+};
+
+describe("a recovery key that spells the start of a hardware token's", () => {
+  it("is accepted, and opens what was written for it", async () => {
+    const { identity, recipient } = TAG_BY_CHANCE;
+
+    expect(await recipientOf(identity)).toBe(recipient);
+    expect(await parseRecipient(recipient)).toBe(recipient);
+
+    const file = await encryptTo(recipient, text("a backup"));
+    expect(await decryptWith(identity, file)).toEqual(text("a backup"));
+  });
+});
+
 describe("a post-quantum key brought from age-keygen", () => {
   async function pqKey() {
     const identity = await generateHybridIdentity();

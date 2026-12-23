@@ -190,7 +190,8 @@ describe("opening a backup from a file", () => {
     await user.click(openButton());
 
     const heading = await foundHeading("2 groups in this backup");
-    expect(heading).toHaveFocus();
+    // Focus moves in an effect, which can land just after the heading does.
+    await waitFor(() => expect(heading).toHaveFocus());
     expect(
       screen.getByText(
         `Made ${written("2026-10-09T03:30:00.000Z")} on balancia.example.com. Nothing has been imported yet.`,
