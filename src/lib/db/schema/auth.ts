@@ -88,6 +88,20 @@ export const users = pgTable(
      */
     nameChosenAt: timestamp("name_chosen_at", { withTimezone: true }),
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    /**
+     * When somebody first got into this account. Null means nobody has.
+     *
+     * Written once, by `createSession`, and never cleared. It is a stamp
+     * because the sessions themselves cannot answer the question for long:
+     * they last thirty days and are then deleted, so an account left alone for
+     * a season looks exactly like a signup nobody finished. Two things act on
+     * the difference — a signup that may take over an unfinished one, and the
+     * sweep that deletes them (`unclaimed` in modules/auth/service.ts).
+     *
+     * Accounts from before the column carry the day they were made, whether or
+     * not anybody ever got in: see drizzle/0052_first_session_at.sql.
+     */
+    firstSessionAt: timestamp("first_session_at", { withTimezone: true }),
     /** scrypt hash. Null for an account that only has passkeys. */
     passwordHash: text("password_hash"),
     /**

@@ -230,22 +230,41 @@ export async function insertUser(
 }
 
 /**
- * The clauses that say nothing ever got into an account.
+ * The clauses that say an account was begun and never finished.
  *
- * No session ever created, no passkey, no linked Apple identity, no group
- * membership, no participant row claimed. An account with any of those got
- * in, and getting in is proof enough. Shared by the sweep that deletes such
- * rows and by the signup that reclaims them, so the two cannot disagree about
- * what "unclaimed" means.
+ * Its address was never proved and nobody ever got into it. That second half
+ * is `first_session_at`, a stamp that outlives the sessions: they are deleted
+ * once they expire, so having none today says nothing about last spring. The
+ * rows an account can hold — a session, a passkey, a linked Apple identity, a
+ * group membership, a claimed participant — are asked about as well, since any
+ * one of them is proof enough by itself. An account somebody disabled is not
+ * unfinished either, entered or not: treating it as such would undo a decision.
  */
-export function neverGotIn() {
+function unfinished() {
   return [
+    isNull(users.emailVerifiedAt),
+    isNull(users.firstSessionAt),
+    isNull(users.disabledAt),
     sql`NOT EXISTS (SELECT 1 FROM ${sessions} WHERE ${sessions.userId} = ${users.id})`,
     sql`NOT EXISTS (SELECT 1 FROM ${passkeys} WHERE ${passkeys.userId} = ${users.id})`,
     sql`NOT EXISTS (SELECT 1 FROM ${oauthIdentities} WHERE ${oauthIdentities.userId} = ${users.id})`,
     sql`NOT EXISTS (SELECT 1 FROM ${groupMembers} WHERE ${groupMembers.userId} = ${users.id})`,
     sql`NOT EXISTS (SELECT 1 FROM ${participants} WHERE ${participants.userId} = ${users.id})`,
   ];
+}
+
+/**
+ * The clauses that say an unfinished account is anybody's to finish.
+ *
+ * All of them but the administrator's, which would hand over the instance.
+ * That one waits for whoever reads its inbox: see
+ * `findUnfinishedAdministrator`.
+ *
+ * Shared by the sweep that deletes such rows and by the signup that reclaims
+ * them, so the two cannot disagree about what "unclaimed" means.
+ */
+export function unclaimed() {
+  return [...unfinished(), eq(users.isAdmin, false)];
 }
 
 /**
@@ -258,8 +277,9 @@ export function neverGotIn() {
  * the password form all used to be answered with `emailTaken`: the wrong
  * sentence for the person who typed the address twice, and a door with no way
  * through for the one who closed the tab. The row is theirs to reclaim as long
- * as nothing has ever got into it, decided in the UPDATE's own predicate so
- * that two attempts cannot both win it.
+ * as it is `unclaimed`, decided in the UPDATE's own predicate so that two
+ * attempts cannot both win it, and neither can one that overlaps a first
+ * sign-in: `createSession` writes the same row, so one waits for the other.
  *
  * The name and the credential are replaced. Whoever made the first attempt may
  * not be the person about to prove the inbox, and a password they chose must
@@ -287,12 +307,45 @@ export async function reclaimUnclaimedAccount(
     .where(
       and(
         eq(sql`lower(${users.email})`, normalizeEmail(identity.email)),
-        isNull(users.emailVerifiedAt),
-        ...neverGotIn(),
+        ...unclaimed(),
       ),
     )
     .returning({ id: users.id });
   return reclaimed?.id ?? null;
+}
+
+/**
+ * The administrator's account at this address, if its signup was never
+ * finished. Returns its id, or null.
+ *
+ * The first account on an instance is the administrator's before anybody has
+ * proved its address, so the person setting one up who asks for the code again
+ * is asking about a row that is never reclaimed. They may still be mailed
+ * another: a code goes to the inbox on the row and to nobody else, so it can
+ * be sent without letting the request touch the name, the password or
+ * anything else there. Only for a signup by code — a password typed into a
+ * form proves nothing about the inbox, and has no business on this row.
+ *
+ * Read under the row's lock rather than plainly, so that a first sign-in
+ * still being written is waited for and then seen.
+ */
+export async function findUnfinishedAdministrator(
+  email: string,
+  options: { db?: Database } = {},
+): Promise<string | null> {
+  const db = options.db ?? getDb();
+  const [found] = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(
+      and(
+        eq(sql`lower(${users.email})`, normalizeEmail(email)),
+        eq(users.isAdmin, true),
+        ...unfinished(),
+      ),
+    )
+    .for("no key update");
+  return found?.id ?? null;
 }
 
 export async function registerUser(
@@ -323,26 +376,36 @@ export async function registerUser(
   assertPasswordPolicy(input.password, { email, name });
 
   const passwordHash = await hashPassword(input.password);
-  const userId =
-    (await reclaimUnclaimedAccount({ email, name }, { db, passwordHash })) ??
-    (await insertUser({ email, name, passwordHash }, { db }));
-
-  const user: AuthenticatedUser = {
+  const claimAddress = async (on: Database) =>
+    (await reclaimUnclaimedAccount(
+      { email, name },
+      { db: on, passwordHash },
+    )) ?? (await insertUser({ email, name, passwordHash }, { db: on }));
+  const userFor = (userId: string): AuthenticatedUser => ({
     userId,
     email,
     name,
     emailVerified: false,
-  };
+  });
 
   if (env.smtpEnabled) {
+    const userId = await claimAddress(db);
     await sendVerificationEmail(userId, email, { db, locale: context.locale });
-    return { user, session: null, verificationRequired: true };
+    return {
+      user: userFor(userId),
+      session: null,
+      verificationRequired: true,
+    };
   }
 
   // No mail server: the account is usable immediately, which is the only
-  // sensible behaviour for a base installation.
-  const session = await createSession(userId, context, { db });
-  return { user, session, verificationRequired: false };
+  // sensible behaviour for a base installation. One transaction, so that the
+  // row is never there to be reclaimed with its owner a moment from getting in.
+  return db.transaction(async (tx) => {
+    const userId = await claimAddress(tx);
+    const session = await createSession(userId, context, { db: tx });
+    return { user: userFor(userId), session, verificationRequired: false };
+  });
 }
 
 /**
@@ -421,7 +484,25 @@ export async function signInWithPassword(
     );
   }
 
-  const session = await createSession(row.id, context, { db });
+  /*
+   * The password was checked against a row read a moment ago, and checking it
+   * is slow on purpose. In between, a signup may have reclaimed an account
+   * nobody had got into yet and put its own password there. So the hash is
+   * looked at again under the row's lock, which is held until the session —
+   * and the stamp that ends any reclaiming — is written.
+   */
+  const { id: userId, passwordHash } = row;
+  const session = await db.transaction(async (tx) => {
+    const [current] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.id, userId), eq(users.passwordHash, passwordHash)))
+      .for("no key update");
+    if (!current) {
+      throw new AuthError(INVALID_CREDENTIALS, "invalidCredentials");
+    }
+    return createSession(userId, context, { db: tx });
+  });
   return {
     user: {
       userId: row.id,

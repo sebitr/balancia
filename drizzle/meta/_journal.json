@@ -365,6 +365,13 @@
       "when": 1797977621757,
       "tag": "0051_hold_backup_destinations",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797980556518,
+      "tag": "0052_first_session_at",
+      "breakpoints": true
     }
   ]
 }

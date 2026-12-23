@@ -137,7 +137,9 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
 ## Domain model (overview)
 
 - **Identity**: `users` (scrypt `password_hash`, nullable so an account can be
-  passkey-only), `sessions` (random token, only its SHA-256 hash stored),
+  passkey-only; `users.first_session_at` records that somebody once got in,
+  which the sessions stop saying when they expire and are deleted), `sessions`
+  (random token, only its SHA-256 hash stored),
   `passkeys` (WebAuthn credential, public key and signature counter, the user
   handle it is filed under and the AAGUID naming the provider it lives in;
   `users.passkey_removed_at` records that somebody took one off, which is what

@@ -14,7 +14,7 @@ import {
   readProofOfWork,
   verifyProofOfWork,
 } from "@/lib/security/proof-of-work";
-import { createSession } from "@/modules/auth/sessions";
+import { createSession, pruneSessions } from "@/modules/auth/sessions";
 import { pruneUnclaimedAccounts } from "@/modules/auth/signup";
 import { createTestUser, createTestGroup } from "../helpers/factories";
 
@@ -119,6 +119,27 @@ describe("pruneUnclaimedAccounts", () => {
 
     expect(await pruneUnclaimedAccounts()).toBe(0);
     expect(await stillThere(arrived)).toBe(true);
+  });
+
+  it("spares it after that session has run out and been cleared", async () => {
+    const arrived = await unclaimedAccount("idle@corp.test", 2 * DAY);
+    await createSession(arrived, {});
+    expect(await pruneSessions(new Date(Date.now() + 31 * DAY))).toBe(1);
+
+    expect(await pruneUnclaimedAccounts()).toBe(0);
+    expect(await stillThere(arrived)).toBe(true);
+  });
+
+  it("spares an account that has been disabled", async () => {
+    // Deleting it would free the address and undo the decision.
+    const disabled = await unclaimedAccount("disabled@corp.test", 2 * DAY);
+    await getDb()
+      .update(users)
+      .set({ disabledAt: new Date() })
+      .where(eq(users.id, disabled));
+
+    expect(await pruneUnclaimedAccounts()).toBe(0);
+    expect(await stillThere(disabled)).toBe(true);
   });
 
   it("spares an account whose credential is a passkey", async () => {
