@@ -87,6 +87,14 @@ describe("classify", () => {
     );
   });
 
+  it("takes no longer than the output is long, whatever it repeats", () => {
+    const started = Date.now();
+
+    classify("userrateLimitExceeded ".repeat(50_000));
+
+    expect(Date.now() - started).toBeLessThan(1000);
+  });
+
   it("does not mistake a word for the end of the stream", () => {
     expect(classify("the thereof clause was rejected")).toBe("unknown");
   });

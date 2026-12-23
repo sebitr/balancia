@@ -39,6 +39,12 @@ let loaded: Promise<Age> | undefined;
 const age = (): Promise<Age> => (loaded ??= import("age-encryption"));
 
 /**
+ * How every file written here begins: the first line of an age file in its
+ * binary form. `encryptTo` never armors, so there is no second spelling.
+ */
+export const AGE_HEADER = "age-encryption.org/v1\n";
+
+/**
  * The kinds of recipient this feature will encrypt to: X25519 and post-quantum
  * hybrid, by their whole Bech32 prefix — everything before the *last* `1`,
  * since `1` never appears in the characters after it.

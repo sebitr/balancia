@@ -12,7 +12,7 @@ import { NOW, run } from "./fixtures";
  *
  * Every status is an icon and a word. A failed row is the only row that is a
  * button, and what it opens to is the reason somebody came: Balancia's sentence,
- * what to do, and the provider's own words in monospace, untranslated.
+ * what to do, and the status in monospace, untranslated.
  */
 
 vi.mock("next/navigation", () => ({
@@ -27,7 +27,7 @@ const FAILED = run({
   groupCount: 0,
   bytes: 0,
   errorCode: "forbidden",
-  errorDetail: "403 AccessDenied: the key cannot write to this bucket",
+  errorDetail: "HTTP 403",
 });
 
 /** Holds which row is open, the way the overview does. */
@@ -119,7 +119,7 @@ describe("a row", () => {
 });
 
 describe("a failed row", () => {
-  it("opens to the sentence, what to do, and the provider's own words", async () => {
+  it("opens to the sentence, what to do, and the status", async () => {
     const { user } = renderHistory([run(), FAILED]);
     const row = screen.getByRole("button", { name: /Failed/ });
     expect(row).toHaveAttribute("aria-expanded", "false");
@@ -140,11 +140,9 @@ describe("a failed row", () => {
         "Check that this key may write to the bucket, then test again.",
       ),
     ).toBeInTheDocument();
-    expect(within(panel).getByText("The provider said")).toBeInTheDocument();
-    // Verbatim, and in monospace: it is the provider's, not ours to translate.
-    const words = within(panel).getByText(
-      "403 AccessDenied: the key cannot write to this bucket",
-    );
+    expect(within(panel).getByText("Details")).toBeInTheDocument();
+    // In monospace, and the same in every language.
+    const words = within(panel).getByText("HTTP 403");
     expect(words.tagName).toBe("CODE");
     expect(words).toHaveClass("font-mono");
   });
@@ -157,7 +155,7 @@ describe("a failed row", () => {
     expect(screen.queryByText("What happened")).toBeNull();
   });
 
-  it("leaves out the provider's words when it had none to give", async () => {
+  it("leaves out the details when there are none to give", async () => {
     const { user } = renderHistory([
       run({
         id: "f2",
@@ -170,7 +168,7 @@ describe("a failed row", () => {
     await user.click(screen.getByRole("button", { name: /Failed/ }));
 
     expect(screen.getByText("Reconnect to carry on.")).toBeInTheDocument();
-    expect(screen.queryByText("The provider said")).toBeNull();
+    expect(screen.queryByText("Details")).toBeNull();
   });
 
   it("reads a code it does not know as something going wrong, never as a key", async () => {

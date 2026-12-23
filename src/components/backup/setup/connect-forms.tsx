@@ -363,8 +363,8 @@ function ProtonMain({
  *
  * A pass is neutral ink with a check; a failure is the destructive token with
  * a circle-alert, Balancia's sentence for the code, what to do about it where
- * there is a line for that, and the provider's own words in monospace — never
- * translated, because they are what somebody would search for.
+ * there is a line for that, and in monospace what `detail` adds: an HTTP
+ * status, or a sentence of this server's own.
  */
 function TestResult({ test, provider }: { test: TestState; provider: string }) {
   const t = useTranslations("cloudBackup");

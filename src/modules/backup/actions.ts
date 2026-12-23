@@ -46,9 +46,9 @@ import {
  * a full Dropbox, a mistyped password are ordinary outcomes the screen has a
  * sentence ready for. So a refusal comes back as `{ ok: false, code, detail }`
  * inside a *successful* action result, and the client words it in the reader's
- * language, from its own catalogue (`cloudBackup.error`). `detail` is the
- * provider's own words, scrubbed of anything secret and cut short, for the
- * person who needs to know *which* bucket policy.
+ * language, from its own catalogue (`cloudBackup.error`). `detail` is only what
+ * Balancia can say itself, or an HTTP status: never the storage server's words
+ * (`rclone.ts`).
  *
  * Only a genuine fault — a bug, a database that vanished — is a failed action,
  * and it gets the generic message and a log line like everywhere else.

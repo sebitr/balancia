@@ -470,7 +470,9 @@ The long form, and what it does not protect against, is
   command and no Balancia.
 - **A provider's credentials are sealed** with AES-256-GCM under a key derived
   from `AUTH_SECRET`, never returned to a browser, and scrubbed from every error
-  and log line. Google, Dropbox and OneDrive are asked for the narrowest access
+  and log line. What a storage server answers is not passed on either: an owner
+  sees a code and at most an HTTP status, and the server's own words, scrubbed,
+  go to the operator's log. Google, Dropbox and OneDrive are asked for the narrowest access
   each offers (only the files Balancia creates, or its own app folder). Rotating
   `AUTH_SECRET` makes them unreadable, which reads as "reconnect". Those three
   need an app (a client ID and secret), and an owner may bring their own: it is
