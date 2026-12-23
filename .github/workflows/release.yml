@@ -139,6 +139,10 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
+          # What the running app says its version is. Only a tag has one; a
+          # :preview build keeps the number in package.json.
+          build-args: |
+            APP_VERSION=${{ github.ref_type == 'tag' && github.ref_name || '' }}
           # Pushed under its digest and nothing else: a tag here would be
           # overwritten by the other architecture a minute later.
           outputs: type=image,name=${{ env.IMAGE }},push-by-digest=true,name-canonical=true,push=true

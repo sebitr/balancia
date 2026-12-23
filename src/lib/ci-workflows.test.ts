@@ -244,6 +244,21 @@ describe("what the published image carries", () => {
     expect(build).toMatch(/^ {10}sbom: true$/m);
   });
 
+  it("is told the release's number, before anything is built from it", () => {
+    // Without both halves every release calls itself whatever package.json
+    // says, which was 0.1.0 for all of them up to 3.0.1.
+    expect(read("release.yml")).toMatch(
+      /build-args: \|\n\s+APP_VERSION=\$\{\{ github\.ref_type == 'tag' && github\.ref_name/,
+    );
+    const dockerfile = readFileSync(
+      path.join(process.cwd(), "Dockerfile"),
+      "utf8",
+    );
+    const stamped = dockerfile.indexOf("npm pkg set version=");
+    expect(stamped).toBeGreaterThan(-1);
+    expect(stamped).toBeLessThan(dockerfile.indexOf("    pnpm build\n"));
+  });
+
   it("signs the manifest list it tags, and only the jobs that attest may", () => {
     const publish = jobs.get("publish")!.body;
     const mirror = jobs.get("mirror")!.body;
