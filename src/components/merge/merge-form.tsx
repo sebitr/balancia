@@ -133,7 +133,7 @@ export function MergeForm({
         toastUndoable(words.done, {
           label: words.undo,
           onUndo: async () => {
-            const undone = await undoMergeAction(mode.groupId, outcome.mergeId);
+            const undone = await undoMergeAction(outcome.mergeId);
             if (!undone.ok) toast.error(undone.error ?? words.failed);
             router.refresh();
           },

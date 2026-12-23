@@ -1036,7 +1036,7 @@ describe("a merge in the feed", () => {
     ).toBeInTheDocument();
 
     await userEvent.setup().click(screen.getByRole("button", { name: "Undo" }));
-    expect(undoMergeAction).toHaveBeenCalledWith("g1", "merge-1");
+    expect(undoMergeAction).toHaveBeenCalledWith("merge-1");
     // It worked: the line says so where the button was, and no toast does.
     expect(await screen.findByText("Undone")).toBeInTheDocument();
     expect(success).not.toHaveBeenCalled();

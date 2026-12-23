@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import IntlMessageFormat from "intl-messageformat";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import en from "../../messages/en.json";
 import { getDb } from "@/lib/db/client";
 import {
@@ -34,7 +34,13 @@ import {
   updateExpense,
 } from "@/modules/expenses/service";
 import type { ExpenseInput } from "@/modules/expenses/schemas";
-import { createInvitation, listParticipants } from "@/modules/groups/service";
+import {
+  createInvitation,
+  listParticipants,
+  removeParticipant,
+  restoreParticipant,
+  setGroupArchived,
+} from "@/modules/groups/service";
 import {
   acceptMerge,
   confirmMerge,
@@ -970,6 +976,152 @@ describe("Undo", () => {
     // The merge stands.
     expect((await placeOf(m.benjiId)).mergedIntoId).toBe(m.benId);
   });
+
+  /** Ada and Chloe pay Ben what they owe him, so that he can leave. */
+  async function squareUp(m: Awaited<ReturnType<typeof merged>>) {
+    for (const [from, amount] of [
+      [m.adaId, "2500"],
+      [m.chloeId, "3500"],
+    ] as const) {
+      await createSettlement(m.access, {
+        fromParticipantId: from,
+        toParticipantId: m.benId,
+        amount,
+        currency: "CHF",
+        settledOn: today,
+      });
+    }
+  }
+
+  /** Everything an undo could write, for a before and an after. */
+  async function everything(groupId: string) {
+    return {
+      rows: await snapshot(groupId),
+      merges: await getDb().select().from(placeMerges),
+      lines: await getDb()
+        .select({ id: activityEvents.id })
+        .from(activityEvents)
+        .where(eq(activityEvents.groupId, groupId))
+        .orderBy(asc(activityEvents.id)),
+    };
+  }
+
+  it("is refused to somebody who agreed and has left the group since, and nothing changes", async () => {
+    const m = await merged();
+    await squareUp(m);
+    await removeParticipant(m.access, m.benId);
+    const after = await everything(m.group.groupId);
+    const balances = await balancesOf(m.access);
+
+    const error = await refusal(undoMerge(m.ben, m.mergeId));
+    expect(await everything(m.group.groupId)).toEqual(after);
+    expect(await balancesOf(m.access)).toEqual(balances);
+    // The words of a merge that is not there, as an outsider gets them.
+    expect(error).toEqual(
+      await refusal(undoMerge(m.ben, "00000000-0000-4000-8000-000000000000")),
+    );
+    expect((error as MergeError).code).toBe("mergeGone");
+    expect(await undoableUntil(m.ben.userId, m.mergeId)).toBeNull();
+
+    // Put back, he is one of the two who agreed again, and it is his to undo.
+    await restoreParticipant(m.access, m.benId);
+    expect(await undoableUntil(m.ben.userId, m.mergeId)).toBeInstanceOf(Date);
+    await undoMerge(m.ben, m.mergeId);
+    expect((await placeOf(m.benjiId)).mergedIntoId).toBeNull();
+  });
+
+  it("answers somebody outside the group as if there were no such merge", async () => {
+    const m = await merged();
+    const stranger = await createTestUser({ name: "Mallory" });
+    expect(await refusal(undoMerge(stranger, m.mergeId))).toEqual(
+      await refusal(
+        undoMerge(stranger, "00000000-0000-4000-8000-000000000000"),
+      ),
+    );
+  });
+
+  it("waits for a removal already under way, and is then refused", async () => {
+    const m = await merged();
+    await squareUp(m);
+    let removed!: () => void;
+    let commit!: () => void;
+    const isRemoved = new Promise<void>((resolve) => (removed = resolve));
+    const mayCommit = new Promise<void>((resolve) => (commit = resolve));
+    const removal = getDb().transaction(async (tx) => {
+      await removeParticipant(m.access, m.benId, { db: tx });
+      removed();
+      await mayCommit;
+    });
+    await isRemoved;
+
+    // Not committed yet, so Ben still reads as a member when this begins.
+    const undo = refusal(undoMerge(m.ben, m.mergeId));
+    await vi.waitFor(async () => {
+      const waiting = await getDb().execute(
+        sql`SELECT 1 FROM pg_stat_activity
+            WHERE datname = current_database() AND wait_event_type = 'Lock'`,
+      );
+      expect(waiting.rows).toHaveLength(1);
+    });
+    commit();
+    await removal;
+
+    expect(((await undo) as MergeError).code).toBe("mergeGone");
+    expect((await placeOf(m.benjiId)).mergedIntoId).toBe(m.benId);
+  });
+
+  it("does not bring back the other place of somebody who has left", async () => {
+    const m = await merged();
+    await squareUp(m);
+    await removeParticipant(m.access, m.benId);
+    const after = await everything(m.group.groupId);
+
+    // Ada agreed and is still here, but the two places were both Ben's.
+    expect(await undoableUntil(m.ada.userId, m.mergeId)).toBeNull();
+    const error = await refusal(undoMerge(m.ada, m.mergeId));
+    expect((error as MergeError).code).toBe("mergeGone");
+    expect(await everything(m.group.groupId)).toEqual(after);
+
+    await restoreParticipant(m.access, m.benId);
+    await undoMerge(m.ada, m.mergeId);
+    expect((await placeOf(m.benjiId)).removedAt).toBeNull();
+  });
+
+  it("is refused in an archived group, as every other change is", async () => {
+    const m = await merged();
+    await setGroupArchived(m.access, true);
+    const after = await everything(m.group.groupId);
+
+    expect(await undoableUntil(m.ben.userId, m.mergeId)).toBeNull();
+    const error = await refusal(undoMerge(m.ben, m.mergeId));
+    expect(error).toBeInstanceOf(AuthorizationError);
+    expect((error as AuthorizationError).code).toBe("groupArchived");
+    expect(await everything(m.group.groupId)).toEqual(after);
+
+    await setGroupArchived(m.access, false);
+    await undoMerge(m.ben, m.mergeId);
+    expect(await snapshot(m.group.groupId)).toEqual(m.before);
+  });
+
+  it("is refused to a key pinned to another group, and allowed to one pinned here", async () => {
+    const m = await merged();
+    const elsewhere = await createTestGroup(m.ben, { name: "Elsewhere" });
+    const after = await everything(m.group.groupId);
+
+    const pinned = (groupId: string): UserActor => ({
+      ...m.ben,
+      viaApiToken: true,
+      tokenGroupId: groupId,
+    });
+    const error = await refusal(
+      undoMerge(pinned(elsewhere.groupId), m.mergeId),
+    );
+    expect((error as MergeError).code).toBe("mergeGone");
+    expect(await everything(m.group.groupId)).toEqual(after);
+
+    await undoMerge(pinned(m.group.groupId), m.mergeId);
+    expect(await snapshot(m.group.groupId)).toEqual(m.before);
+  });
 });
 
 describe("§3 rule 6: no other account id reaches a reader", () => {
@@ -1201,6 +1353,81 @@ describe("the two request kinds", () => {
       expect.objectContaining({ type: "merge.requested" }),
     ]);
     expect(await balancesOf(f.access)).toEqual(before);
+  });
+
+  it("stops asking somebody who has left the group, and takes no answer from them", async () => {
+    const ada = await createTestUser({ name: "Ada" });
+    const ben = await createTestUser({ name: "Ben" });
+    const group = await createTestGroup(ada, { name: "Flat" });
+    const benjiId = await addTestParticipant(group.groupId, "Benji");
+    const benId = await join(ben, group.groupId);
+    const { mergeId } = await startMergeAsOwner(group.access, {
+      placeId: benjiId,
+      otherId: benId,
+    });
+    expect(await mergeRows(ben.userId)).toHaveLength(1);
+
+    await removeParticipant(group.access, benId);
+
+    // The card and what the badge counts go together.
+    expect(await listWaitingMerges(ben.userId)).toEqual([]);
+    expect(await mergeRows(ben.userId)).toEqual([]);
+    for (const answer of [
+      () => acceptMerge(ben, mergeId),
+      () => declineMerge(ben, mergeId),
+    ]) {
+      expect(((await refusal(answer())) as MergeError).code).toBe("mergeGone");
+    }
+    const [waiting] = await getDb().select().from(placeMerges);
+    expect(waiting?.status).toBe("awaiting_account");
+
+    // Back in the group, the question is there to answer again.
+    await restoreParticipant(group.access, benId);
+    expect(await listWaitingMerges(ben.userId)).toHaveLength(1);
+    await declineMerge(ben, mergeId);
+    await removeParticipant(group.access, benId);
+    expect(
+      ((await refusal(undoDeclineMerge(ben, mergeId))) as MergeError).code,
+    ).toBe("mergeGone");
+  });
+
+  it("answers an outsider, and a key pinned to another group, as if nothing were waiting", async () => {
+    const f = await flat();
+    const stranger = await createTestUser({ name: "Mallory" });
+    const elsewhere = await createTestGroup(f.ben, { name: "Elsewhere" });
+    const pinned: UserActor = {
+      ...f.ben,
+      viaApiToken: true,
+      tokenGroupId: elsewhere.groupId,
+    };
+    const codeOf = async (promise: Promise<unknown>) =>
+      ((await refusal(promise)) as MergeError).code;
+
+    const byOwner = await startMergeAsOwner(f.access, {
+      placeId: f.benjiId,
+      otherId: f.benId,
+    });
+    expect(await codeOf(acceptMerge(pinned, byOwner.mergeId))).toBe(
+      "mergeGone",
+    );
+    expect(await codeOf(declineMerge(pinned, byOwner.mergeId))).toBe(
+      "mergeGone",
+    );
+    await declineMerge(f.ben, byOwner.mergeId);
+    expect(await codeOf(undoDeclineMerge(pinned, byOwner.mergeId))).toBe(
+      "mergeGone",
+    );
+
+    const byBen = await startMergeFromDevice(f.ben, [f.token], {
+      groupId: f.group.groupId,
+    });
+    expect(await codeOf(declineMerge(stranger, byBen.mergeId))).toBe(
+      "mergeGone",
+    );
+    await declineMerge(f.ada, byBen.mergeId);
+    expect(await codeOf(undoDeclineMerge(stranger, byBen.mergeId))).toBe(
+      "mergeGone",
+    );
   });
 
   it("puts no other account's id in any payload either reader is sent", async () => {
