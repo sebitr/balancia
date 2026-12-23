@@ -20,6 +20,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import {
+  AuthorizationError,
   authorizeGroup,
   requirePermission,
   type AuthorizationCode,
@@ -82,8 +83,9 @@ import { combinedAllocations, combineSplitInput } from "./merge-split";
  * are revoked — a bearer link must not open an account's place — and are not
  * revived by Undo, for the reason `restoreParticipant` gives for a removal.
  *
- * Undo is open for thirty days to the two who agreed, and is refused, naming
- * the entry, when anything the merge rewrote has been edited since. The
+ * Undo is open for thirty days to the two who agreed, while they are in the
+ * group and it is not archived, and is refused, naming the entry, when
+ * anything the merge rewrote has been edited since. The
  * maintenance sweep deletes a merge's record after those thirty days
  * (`prunePlaceMerges`), and the merge then simply stands.
  */
@@ -131,6 +133,31 @@ function gone(): MergeError {
     "mergeGone",
     "That merge is no longer waiting for an answer.",
   );
+}
+
+/**
+ * The reader's own access to the group a merge belongs to, read now.
+ *
+ * A merge's row names the people it asks, and that is not enough to act on it:
+ * the row outlives their time in the group. So everything that answers a merge
+ * by its id asks this too, with the group id from the row and never one the
+ * browser sent. Somebody with no access is told what they would be told of a
+ * merge that does not exist; an archived group says so, to those who are in it.
+ */
+async function accessForMerge(
+  tx: Database,
+  user: UserActor,
+  groupId: string,
+  options: { requireActive?: boolean } = {},
+): Promise<GroupAccess> {
+  try {
+    return await authorizeGroup(user, groupId, { db: tx, ...options });
+  } catch (error) {
+    if (error instanceof AuthorizationError && error.code === "noGroupAccess") {
+      throw gone();
+    }
+    throw error;
+  }
 }
 
 interface PlaceRow {
@@ -1427,10 +1454,10 @@ export async function acceptMerge(
     const row = await waitingMerge(tx, mergeId, "awaiting_account");
     if (row.accountUserId !== user.userId) throw gone();
     const ids = [row.keptParticipantId, row.mergedParticipantId] as const;
-    const { kept, merged } = keptAndMerged(
-      await lockPlaces(tx, row.groupId, ids),
-      ids,
-    );
+    const places = await lockPlaces(tx, row.groupId, ids);
+    // Once their place is locked, so that a removal cannot land in between.
+    await accessForMerge(tx, user, row.groupId, { requireActive: true });
+    const { kept, merged } = keptAndMerged(places, ids);
     if (kept.id !== row.keptParticipantId || kept.userId !== user.userId)
       throw gone();
     const conflict = hasConflict(
@@ -1459,7 +1486,8 @@ export async function acceptMerge(
 
 /**
  * "Keep both": the person asked says no. An owner declines what waits for an
- * owner, the account holder what waits for them; nothing moves either way.
+ * owner, the account holder what waits for them, and either only while they are
+ * in the group; nothing moves either way.
  */
 export async function declineMerge(
   user: UserActor,
@@ -1481,11 +1509,11 @@ export async function declineMerge(
       .limit(1)
       .for("update");
     if (!row) throw gone();
+    const access = await accessForMerge(tx, user, row.groupId);
     const allowed =
       row.status === "awaiting_account"
         ? row.accountUserId === user.userId
-        : (await authorizeGroup(user, row.groupId, { db: tx })).role ===
-          "owner";
+        : access.role === "owner";
     if (!allowed) throw gone();
     await tx
       .update(placeMerges)
@@ -1524,11 +1552,11 @@ export async function undoDeclineMerge(
       row.ownerUserId !== null && row.startedByUserId === row.ownerUserId
         ? ("awaiting_account" as const)
         : ("awaiting_owner" as const);
+    const access = await accessForMerge(tx, user, row.groupId);
     const allowed =
       status === "awaiting_account"
         ? row.accountUserId === user.userId
-        : (await authorizeGroup(user, row.groupId, { db: tx })).role ===
-          "owner";
+        : access.role === "owner";
     if (!allowed) throw gone();
     const ids = [row.keptParticipantId, row.mergedParticipantId] as const;
     const live = (await lockPlaces(tx, row.groupId, ids)).filter(
@@ -1592,20 +1620,22 @@ function agreed(
 
 /**
  * Undo: puts back exactly what the merge moved. Open for thirty days, and only
- * to the two who agreed; refused, naming the entry, when anything the merge
- * rewrote has been edited since — putting the old rows back would throw that
- * edit away.
+ * to the two who agreed, for as long as they are in the group; refused, naming
+ * the entry, when anything the merge rewrote has been edited since — putting
+ * the old rows back would throw that edit away.
+ *
+ * Returns the group it changed, read from the merge, for the caller to redraw.
  */
 export async function undoMerge(
   user: UserActor,
   mergeId: string,
   options: { db?: Database; now?: Date } = {},
-): Promise<void> {
+): Promise<{ readonly groupId: string }> {
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
   if (!/^[0-9a-f-]{36}$/i.test(mergeId)) throw gone();
 
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const [row] = await tx
       .select()
       .from(placeMerges)
@@ -1613,6 +1643,19 @@ export async function undoMerge(
       .limit(1)
       .for("update");
     if (!row || !row.record || !row.completedAt) throw gone();
+    const keptId = row.keptParticipantId;
+    const mergedId = row.mergedParticipantId;
+    const ids = [keptId, mergedId] as const;
+    /*
+     * Locked before the access is read, not after. `removeParticipant` locks
+     * the place of whoever is leaving, and the kept place is the account
+     * holder's own, so their removal either committed before this — and the
+     * membership read next is gone — or waits until the undo is done. The
+     * other person who may ask is the owner, who cannot be removed at all.
+     */
+    const places = await lockPlaces(tx, row.groupId, ids);
+    // Before anything that says there is a merge here to be asked about.
+    await accessForMerge(tx, user, row.groupId, { requireActive: true });
     if (!agreed(row, user.userId)) {
       throw new MergeError(
         "mergeUndoNotYours",
@@ -1626,15 +1669,20 @@ export async function undoMerge(
       );
     }
     const record = row.record as MergeRecord;
-    const keptId = row.keptParticipantId;
-    const mergedId = row.mergedParticipantId;
-    const ids = [keptId, mergedId] as const;
-    const places = await lockPlaces(tx, row.groupId, ids);
     const [folded] = await tx
       .select({ mergedIntoId: participants.mergedIntoId })
       .from(participants)
       .where(eq(participants.id, mergedId));
     if (places.length !== 2 || folded?.mergedIntoId !== keptId) throw gone();
+    /*
+     * Both places are the account holder's. Once they have left the group,
+     * putting the folded one back would return them to it as a guest place,
+     * and split the balance they left square between a place in the group and
+     * one that is not. Their place is restored first, and then this works.
+     */
+    if (places.find((place) => place.id === keptId)!.removedAt !== null) {
+      throw gone();
+    }
 
     // Refused before anything is written, naming what was edited.
     if (record.expenses.length > 0) {
@@ -1917,6 +1965,7 @@ export async function undoMerge(
         participantId: keptId,
       },
     });
+    return { groupId: row.groupId };
   });
 }
 
@@ -2229,7 +2278,10 @@ export interface WaitingMerge {
 
 const keptPlace = alias(participants, "kept_place");
 
-/** Every merge waiting for the reader, newest first. No account id in it. */
+/**
+ * Every merge waiting for the reader, newest first, in the groups they are in
+ * now. No account id in it.
+ */
 export async function listWaitingMerges(
   userId: string,
   options: { db?: Database } = {},
@@ -2253,14 +2305,17 @@ export async function listWaitingMerges(
           AND p.removed_at IS NULL
         LIMIT 1)`,
       createdAt: placeMerges.createdAt,
-      ownsGroup: sql<boolean>`EXISTS (
-        SELECT 1 FROM ${groupMembers}
-        WHERE ${groupMembers.groupId} = ${placeMerges.groupId}
-          AND ${groupMembers.userId} = ${userId}
-          AND ${groupMembers.role} = 'owner')`,
+      role: groupMembers.role,
     })
     .from(placeMerges)
     .innerJoin(groups, eq(groups.id, placeMerges.groupId))
+    .innerJoin(
+      groupMembers,
+      and(
+        eq(groupMembers.groupId, placeMerges.groupId),
+        eq(groupMembers.userId, userId),
+      ),
+    )
     .innerJoin(
       participants,
       eq(participants.id, placeMerges.mergedParticipantId),
@@ -2278,7 +2333,7 @@ export async function listWaitingMerges(
     .filter((row) =>
       row.status === "awaiting_account"
         ? row.accountUserId === userId
-        : row.ownsGroup,
+        : row.role === "owner",
     )
     .map((row) => ({
       mergeId: row.mergeId,
@@ -2299,7 +2354,9 @@ export async function listWaitingMerges(
 
 /**
  * Whether the reader may undo a merge now, and until when: F4's toast and
- * F6's line. False for everybody but the two who agreed.
+ * F6's line. Null for everybody but the two who agreed, and null wherever
+ * `undoMerge` would refuse them whatever has been edited: they have left the
+ * group, it is archived, or the person whose places these are has left it.
  */
 export async function undoableUntil(
   userId: string,
@@ -2316,7 +2373,22 @@ export async function undoableUntil(
       status: placeMerges.status,
     })
     .from(placeMerges)
-    .where(eq(placeMerges.id, mergeId))
+    .innerJoin(groups, eq(groups.id, placeMerges.groupId))
+    .innerJoin(
+      groupMembers,
+      and(
+        eq(groupMembers.groupId, placeMerges.groupId),
+        eq(groupMembers.userId, userId),
+      ),
+    )
+    .innerJoin(keptPlace, eq(keptPlace.id, placeMerges.keptParticipantId))
+    .where(
+      and(
+        eq(placeMerges.id, mergeId),
+        isNull(groups.archivedAt),
+        isNull(keptPlace.removedAt),
+      ),
+    )
     .limit(1);
   if (!row || row.status !== "done" || !row.completedAt) return null;
   if (!agreed(row, userId)) return null;

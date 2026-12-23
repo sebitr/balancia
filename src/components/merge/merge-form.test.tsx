@@ -109,7 +109,7 @@ describe("This is also me (F2 → F4)", () => {
     expect(push).toHaveBeenCalledWith(`/groups/${GROUP}/members`);
 
     await toastUndoable.mock.calls[0]![1].onUndo();
-    expect(actions.undoMergeAction).toHaveBeenCalledWith(GROUP, MERGE);
+    expect(actions.undoMergeAction).toHaveBeenCalledWith(MERGE);
   });
 
   it("only asks when an owner has to confirm, and offers no Undo for what has not happened", async () => {

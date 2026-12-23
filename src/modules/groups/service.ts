@@ -31,7 +31,10 @@ import { loadGroupBalances } from "@/modules/balances/service";
 import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { DEFAULT_JOIN_LINK_EXPIRY, expiryDate } from "@/modules/join/expiry";
 import { rescheduleAfterUnarchive } from "@/modules/recurring/service";
-import { retireSeatRequestNotifications } from "@/modules/notifications/events";
+import {
+  retireMergeRequestsOf,
+  retireSeatRequestNotifications,
+} from "@/modules/notifications/events";
 import { holdDeletedGroupVersions } from "@/modules/snapshots/deleted";
 import { requestSeatFor } from "./known-people";
 import type {
@@ -1142,6 +1145,12 @@ export async function removeParticipant(
       tx,
       invitations.map((invitation) => invitation.id),
     );
+    if (target.userId) {
+      await retireMergeRequestsOf(tx, {
+        groupId: access.groupId,
+        userId: target.userId,
+      });
+    }
 
     await tx
       .delete(groupMembers)

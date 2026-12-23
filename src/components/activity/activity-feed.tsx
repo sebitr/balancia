@@ -184,7 +184,6 @@ export async function ActivityFeed({
                   )}
                   {undo && (
                     <UndoMerge
-                      groupId={groupId}
                       mergeId={undo.mergeId}
                       words={{
                         undo: tCommon("undo"),

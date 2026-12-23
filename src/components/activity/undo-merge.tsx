@@ -11,21 +11,19 @@ import { undoMergeAction } from "@/modules/merge/actions";
  * Undo on a merge's activity line (F5, F6 of board F): the same Undo F4's
  * toast carries, there for the thirty days the toast is not.
  *
- * The feed mounts it only for the two who agreed to the merge, so nobody else
- * ever sees the button. It says nothing when it works, as Restore beside it
- * does: the line changes under the finger to say so, and a new line above
- * says the merge was undone. A refusal is said in a toast, in the server's
+ * The feed mounts it only for the two who agreed to the merge, while they can
+ * still undo it, so nobody else ever sees the button. It says nothing when it
+ * works, as Restore beside it does: the line changes under the finger to say
+ * so, and a new line above says the merge was undone. A refusal is said in a toast, in the server's
  * words, because nothing on the line can say it — F5: "Dinner was changed on
  * 3 March, so this can't be put back as it was".
  *
  * The words come from the server, which renders the feed.
  */
 export function UndoMerge({
-  groupId,
   mergeId,
   words,
 }: {
-  groupId: string;
   mergeId: string;
   words: { undo: string; undone: string; failed: string };
 }) {
@@ -52,7 +50,7 @@ export function UndoMerge({
   const onUndo = async () => {
     if (state === "pending") return;
     setState("pending");
-    const result = await undoMergeAction(groupId, mergeId);
+    const result = await undoMergeAction(mergeId);
     if (!result.ok) {
       setState("idle");
       toast.error(result.error ?? words.failed);

@@ -107,9 +107,12 @@ confirm sees the same preview in their notifications, with **Merge them** and
 
 A merge can be undone for 30 days, by you or by the owner who confirmed it —
 from the message that says it is done, or from its line in the group's
-activity — as long as nothing it rewrote has been edited since; the refusal names the
-entry. After 30 days the record that makes Undo possible is deleted and the
-merge stands. The guest place's link stops working when it is merged, and an
+activity — as long as nothing it rewrote has been edited since; the refusal
+names the entry. Whoever undoes it has to be in the group still, and a merge of
+your places cannot be undone by the owner after you have left, unless you are
+put back first. An archived group is restored first, as for any other change.
+After 30 days the record that makes Undo possible is deleted and the merge
+stands. The guest place's link stops working when it is merged, and an
 Undo does not bring it back.
 
 ## Which split methods are supported?

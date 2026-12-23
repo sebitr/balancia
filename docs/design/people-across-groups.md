@@ -294,7 +294,10 @@ guest sessions and invitations, and the group's creator seat.
    came from which place, the original split inputs, the payments it marked
    and the name it replaced, so Undo restores exactly what was there. Undo is
    refused, with the expense named, if one of the merged expenses has been
-   edited since. After 30 days the record is deleted and the merge stands.
+   edited since. It takes being in the group as well as having agreed: neither
+   somebody who has left it nor an archived group's members can undo, and a
+   merge is not undone while the person whose places they were is out of the
+   group. After 30 days the record is deleted and the merge stands.
    Restoring a whole group to an earlier day is a different feature, group
    snapshots (`todo/now/group-snapshots-on-server.md`), not this one.
 7. **Never automatic, never by name, never across groups, never two

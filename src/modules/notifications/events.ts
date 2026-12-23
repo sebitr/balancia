@@ -409,6 +409,29 @@ export async function recordMergeRequestNotification(
   });
 }
 
+/**
+ * Somebody leaving a group takes their own unanswered merge requests about it
+ * with them: `listWaitingMerges` no longer draws them the card, so the badge
+ * must not go on counting it.
+ */
+export async function retireMergeRequestsOf(
+  tx: Database,
+  input: { readonly groupId: string; readonly userId: string },
+): Promise<void> {
+  await tx
+    .delete(notifications)
+    .where(
+      and(
+        inArray(notifications.type, [
+          "merge.requested",
+          "merge.confirm_requested",
+        ]),
+        eq(notifications.groupId, input.groupId),
+        eq(notifications.userId, input.userId),
+      ),
+    );
+}
+
 /** An answered merge takes its rows with it, so the badge counts no card. */
 export async function retireMergeRequestNotifications(
   tx: Database,
