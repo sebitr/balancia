@@ -2,9 +2,11 @@ import "server-only";
 import { spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { mkdtemp, rm } from "node:fs/promises";
+import { STATUS_CODES } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { getEnv } from "@/lib/env";
+import { logger } from "@/lib/logger";
 import { BackupError, classify, scrub } from "./errors";
 import { REMOTE, type RcloneRemote } from "./rclone-config";
 
@@ -28,8 +30,10 @@ import { REMOTE, type RcloneRemote } from "./rclone-config";
  *  - **Everything has a deadline.** A child that hangs is killed, because a
  *    worker that waits forever on someone's slow NAS is a worker that no longer
  *    backs anyone else up.
- *  - **What comes back is scrubbed** before it is stored or shown: the secrets
- *    it was given are removed by value, then anything shaped like one.
+ *  - **What comes back stays here.** A failed call leaves this file as a code
+ *    and at most an HTTP status (`failureOf`). rclone's own words, which quote
+ *    the server it spoke to, go to the operator's log, scrubbed: the secrets it
+ *    was given are removed by value, then anything shaped like one.
  */
 
 /** Error text kept from a child. Listings are short; this is a guard, not a budget. */
@@ -125,9 +129,53 @@ function childEnvironment(
   return env as NodeJS.ProcessEnv;
 }
 
-/** Why a child that exited badly failed, scrubbed of what it was given. */
-function failureOf(stderr: string, secrets: readonly string[]): BackupError {
-  return new BackupError(classify(stderr), scrub(stderr, secrets));
+/**
+ * The HTTP status rclone reported, or nothing.
+ *
+ * Read only from where rclone itself writes it, since most of what it prints is
+ * quoted from the other server. The S3 SDK writes it ahead of anything the
+ * server said. WebDAV writes it after, as the last thing on the line, and only
+ * with the phrase that goes with the number.
+ */
+function httpStatus(stderr: string, type: string | undefined): string {
+  if (type === "s3") {
+    const found =
+      /operation error S3: \w+, (?:exceeded maximum number of attempts, \d+, )?https response error StatusCode: ([1-5]\d\d), /.exec(
+        stderr,
+      );
+    return found?.[1] ?? "";
+  }
+  if (type === "webdav") {
+    let last = "";
+    for (const [, status = "", phrase] of stderr.matchAll(
+      /: ([1-5]\d\d) ([^\r\n:]{1,40})$/gm,
+    )) {
+      if (STATUS_CODES[status] === phrase) last = status;
+    }
+    return last;
+  }
+  return "";
+}
+
+/**
+ * Why a child that exited badly failed: the one place rclone's words are turned
+ * into a `BackupError`, so that no caller can pass them on.
+ */
+function failureOf(
+  stderr: string,
+  remote: RcloneRemote | undefined,
+  secrets: readonly string[],
+): BackupError {
+  const code = classify(stderr);
+  logger.info(
+    { module: "backup", code, rclone: scrub(stderr, secrets, 2000, 1) },
+    "rclone failed",
+  );
+  const status = httpStatus(
+    stderr,
+    remote?.env[`RCLONE_CONFIG_${REMOTE}_TYPE`],
+  );
+  return new BackupError(code, status && `HTTP ${status}`);
 }
 
 function timeoutFailure(): BackupError {
@@ -213,7 +261,7 @@ async function run(
         } else if (timedOut) {
           reject(timeoutFailure());
         } else if (code !== 0) {
-          reject(failureOf(stderr, secrets));
+          reject(failureOf(stderr, options.remote, secrets));
         } else {
           resolve({ stdout: Buffer.concat(out), stderr });
         }
@@ -331,13 +379,19 @@ export async function deleteObject(
  * password, a missing file, an unreachable host), so a caller can still answer
  * with a code a screen can word. A failure after that, the deadline, or a file
  * that runs past `maxBytes` errors the stream instead of ending it: a download
- * cut short must never read as a whole one. The child gets the same
- * environment, scratch directory and scrubbing as every other call.
+ * cut short must never read as a whole one. `signal` stops the child and ends
+ * the read the same way, for a caller whose own reader has gone, which may be
+ * before there is a stream to cancel. The child gets the same environment,
+ * scratch directory and scrubbing as every other call.
  */
 export async function streamObject(
   remote: RcloneRemote,
   name: string,
-  options: { maxBytes?: number; timeoutMs?: number } = {},
+  options: {
+    maxBytes?: number;
+    timeoutMs?: number;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<ReadableStream<Uint8Array>> {
   const path = target(remote, name);
   const limit = options.maxBytes ?? MAX_READ_BYTES;
@@ -346,6 +400,13 @@ export async function streamObject(
   const cleanUp = () => {
     void rm(scratch, { recursive: true, force: true }).catch(() => {});
   };
+  const { signal } = options;
+  const gone = () =>
+    new BackupError("interrupted", "The download was abandoned.");
+  if (signal?.aborted) {
+    cleanUp();
+    throw gone();
+  }
 
   const child = spawn(binary(), [...COMMON_FLAGS, "cat", path], {
     env: childEnvironment(scratch, remote),
@@ -393,8 +454,14 @@ export async function streamObject(
       options.timeoutMs ?? 10 * 60_000,
     );
 
+    const abandon = () => {
+      fail(gone());
+      child.kill("SIGKILL");
+    };
+    signal?.addEventListener("abort", abandon, { once: true });
+
     child.stdout.on("data", (chunk: Buffer) => {
-      if (tooLarge || cancelled) return;
+      if (tooLarge || cancelled || settled) return;
       size += chunk.length;
       if (size > limit) {
         tooLarge = true;
@@ -421,6 +488,7 @@ export async function streamObject(
 
     child.on("close", (code) => {
       clearTimeout(timer);
+      signal?.removeEventListener("abort", abandon);
       cleanUp();
       if (cancelled || settled) return;
       if (tooLarge) {
@@ -433,7 +501,7 @@ export async function streamObject(
       } else if (timedOut) {
         fail(timeoutFailure());
       } else if (code !== 0) {
-        fail(failureOf(Buffer.concat(err).toString("utf8"), secrets));
+        fail(failureOf(Buffer.concat(err).toString("utf8"), remote, secrets));
       } else {
         settled = true;
         // An empty file arrives as no data at all, and is still a file.

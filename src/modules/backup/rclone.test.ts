@@ -4,8 +4,9 @@ import { createServer as createHttpServer, type Server } from "node:http";
 import { createServer, connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { resetEnvCache } from "@/lib/env";
+import { logger } from "@/lib/logger";
 import { BackupError } from "./errors";
 import { buildRemote } from "./rclone-config";
 import {
@@ -276,19 +277,22 @@ describe.skipIf(!HAVE_RCLONE)("rclone over WebDAV", () => {
     );
   });
 
-  it("calls a server that is not there unreachable, and says which one", async () => {
+  it("calls a server that is not there unreachable, and tells the operator which one", async () => {
     const dead = await freePort();
 
+    const info = vi.spyOn(logger, "info");
     const attempt = checkConnection(
       await remote({ url: `http://127.0.0.1:${dead}` }),
     );
 
-    // The address is what the person needs to see to know what is wrong. It
-    // is not a secret, and is no longer blanked as if it were one.
     await expect(attempt).rejects.toMatchObject({
       code: "unreachable",
-      detail: expect.stringContaining(`127.0.0.1:${dead}`),
+      detail: "",
     });
+    // The address is what says what is wrong. It is not a secret, and is not
+    // blanked from the log as if it were one.
+    expect(JSON.stringify(info.mock.calls)).toContain(`127.0.0.1:${dead}`);
+    info.mockRestore();
   });
 
   it("refuses a file name that is not one it made", async () => {
@@ -437,6 +441,134 @@ describe.skipIf(!HAVE_RCLONE)("a server that redirects elsewhere", () => {
     await listObjects(target).catch(() => []);
 
     for (const authorization of reached) expect(authorization).toBeUndefined();
+  });
+});
+
+describe.skipIf(!HAVE_RCLONE)("what a server writes back", () => {
+  const opened: Server[] = [];
+  let answer = { status: 403, type: "text/plain", body: "" };
+  let port: number;
+
+  beforeAll(async () => {
+    const server = createHttpServer((request, response) => {
+      request.resume();
+      // Its own answer, with the request's credentials read back at it.
+      response.writeHead(answer.status, { "content-type": answer.type });
+      response.end(
+        `${answer.body} ${request.headers.authorization ?? ""}`.trim(),
+      );
+    });
+    opened.push(server);
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    port = (server.address() as { port: number }).port;
+  });
+
+  afterAll(() => {
+    for (const server of opened) {
+      server.closeAllConnections();
+      server.close();
+    }
+  });
+
+  const dav = () =>
+    buildRemote(
+      "webdav",
+      {
+        url: `http://127.0.0.1:${port}`,
+        vendor: "other",
+        username: "ada",
+        password: "correct horse battery",
+        folder: "",
+      },
+      { obscure },
+    );
+  const s3 = () =>
+    buildRemote(
+      "s3",
+      {
+        endpoint: `http://127.0.0.1:${port}`,
+        region: "us-east-1",
+        flavour: "Other",
+        bucket: "family",
+        prefix: "",
+        accessKeyId: "AKIAEXAMPLE",
+        secretAccessKey: "s3cr3t-s3cr3t-s3cr3t",
+        pathStyle: true,
+      },
+      { obscure },
+    );
+
+  async function failureFrom(attempt: Promise<unknown>): Promise<BackupError> {
+    const error = await attempt.then(
+      () => undefined,
+      (thrown: unknown) => thrown,
+    );
+    expect(error).toBeInstanceOf(BackupError);
+    return error as BackupError;
+  }
+
+  const xml =
+    "<Error><Code>WRITTENBYSERVER</Code><Message>WRITTENBYSERVER too</Message></Error>";
+
+  it.each([
+    ["WebDAV", dav, "text/plain", "WRITTENBYSERVER"],
+    ["S3", s3, "application/xml", xml],
+  ] as const)(
+    "is not repeated over %s: only the status is",
+    async (_, remote, type, body) => {
+      answer = { status: 403, type, body };
+      const target = await remote();
+
+      for (const attempt of [
+        () => putObject(target, "a.txt", new Uint8Array([1])),
+        () => listObjects(target),
+        () => readObject(target, "a.txt"),
+      ]) {
+        const failure = await failureFrom(attempt());
+        expect(failure.code).toBe("forbidden");
+        expect(failure.detail).toBe("HTTP 403");
+        expect(failure.message).not.toContain("WRITTENBYSERVER");
+      }
+    },
+  );
+
+  it("cannot choose the status by writing one into its answer", async () => {
+    answer = {
+      status: 500,
+      type: "text/plain",
+      body: "a room number: 418 I'm a Teapot\nand more: 204 No Content\nthe end",
+    };
+
+    const failure = await failureFrom(checkConnection(await dav()));
+
+    expect(failure.detail).toBe("HTTP 500");
+  });
+
+  it("gives no number where rclone wrote none", async () => {
+    answer = { status: 200, type: "text/plain", body: "status: 418" };
+
+    const failure = await failureFrom(checkConnection(await dav()));
+
+    expect(failure.detail).toBe("");
+  });
+
+  it("reaches the operator's log without the credentials", async () => {
+    answer = { status: 403, type: "text/plain", body: "WRITTENBYSERVER" };
+    const info = vi.spyOn(logger, "info");
+
+    await failureFrom(checkConnection(await dav()));
+
+    const logged = JSON.stringify(info.mock.calls);
+    info.mockRestore();
+    expect(logged).toContain("WRITTENBYSERVER");
+    expect(logged).not.toContain("correct horse battery");
+    // The password as the request carried it, which is what a server can
+    // hand back.
+    expect(logged).not.toContain(
+      Buffer.from("ada:correct horse battery").toString("base64"),
+    );
   });
 });
 

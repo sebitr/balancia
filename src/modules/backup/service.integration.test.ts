@@ -934,7 +934,7 @@ describe("a backup that fails", () => {
       { provider: "s3", credentials: S3 },
       seams(),
     );
-    cloud.failWith = new BackupError("quota", "storageQuotaExceeded");
+    cloud.failWith = new BackupError("quota", "HTTP 507");
     // `check` ran when it was created; now only writes fail.
     cloud.check = async () => {};
 
@@ -949,7 +949,7 @@ describe("a backup that fails", () => {
       latestRun: {
         status: "failed",
         errorCode: "quota",
-        errorDetail: "storageQuotaExceeded",
+        errorDetail: "HTTP 507",
       },
     });
     expect(view?.nextRunAt).toEqual(new Date("2026-10-09T04:30:00Z"));

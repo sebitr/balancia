@@ -48,6 +48,10 @@ import type { Principal } from "@/modules/agent-access/principal";
  *    second call is resolved again from scratch, and if what it resolves to is
  *    not what the person saw, they are asked again — the answer they gave was
  *    about something else.
+ *  - Where the change is taking something away — an entry, a receipt — the
+ *    digest holds the entry's version, and the state says which entry it was.
+ *    A yes that comes back after an edit is refused and said to be, rather
+ *    than turned into a new question (`PendingChange.entry`).
  *  - It lasts five minutes.
  *  - It works once. The specification says a TTL and a binding bound a replay
  *    window but do not make a state single-use, and that a server for which
@@ -139,6 +143,8 @@ const payloadSchema = z.object({
   t: z.string(),
   /** A digest of the resolved change. */
   d: z.string(),
+  /** A digest of which entry it is, apart from what it says. */
+  s: z.string().optional(),
   /** The nonce a write claims. */
   n: z.uuid(),
   /** Expiry, seconds since the epoch: how long the claim must be kept. */
@@ -179,11 +185,13 @@ export async function sealConfirmation(
   ctx: ServerContext,
   tool: string,
   digest: string,
+  subject?: string,
 ): Promise<string> {
   return codecFor(principal).mint(
     {
       t: tool,
       d: digest,
+      ...(subject === undefined ? {} : { s: subject }),
       n: randomUUID(),
       x: Math.floor(Date.now() / 1000) + CONFIRMATION_TTL_SECONDS,
     },
@@ -272,12 +280,21 @@ export interface PendingChange {
    * again, under its lock, when the change is written.
    */
   readonly beforeAsking?: () => Promise<void>;
+  /**
+   * For a change to something that exists and could be edited before the
+   * answer comes back. `subject` says which entry, without its version — the
+   * version belongs in `change` — and `changed` is what the tool answers when
+   * the yes turns out to be for an earlier version of it.
+   */
+  readonly entry?: { readonly subject: unknown; readonly changed: string };
 }
 
 /** What `consider` decided about a change the person was, or will be, asked about. */
 export type Verdict =
   | { readonly kind: "write" }
   | { readonly kind: "declined" }
+  /** A yes for an entry that has been edited since. */
+  | { readonly kind: "changed"; readonly message: string }
   /** Already used: the write happened, or is happening, under it. */
   | { readonly kind: "replayed" }
   | { readonly kind: "invalid" }
@@ -300,19 +317,22 @@ export async function consider(
   pending: PendingChange,
 ): Promise<Verdict> {
   const digest = digestOf(tool, pending.change);
+  const subject = pending.entry && digestOf(tool, pending.entry.subject);
   const state = ctx.mcpReq.requestState();
 
   if (typeof state === "string") {
     const opened = await openConfirmation(principal, ctx, state);
     if (opened.kind === "invalid") return { kind: "invalid" };
-    if (
-      opened.kind === "valid" &&
-      opened.payload.t === tool &&
-      opened.payload.d === digest
-    ) {
+    if (opened.kind === "valid" && opened.payload.t === tool) {
+      const same = opened.payload.d === digest;
       const answer = inputResponse(ctx.mcpReq.inputResponses, CONFIRM);
-      if (answer.kind === "elicit") {
+      const edited =
+        !same && subject !== undefined && opened.payload.s === subject;
+      if ((same || edited) && answer.kind === "elicit") {
         if (answer.action !== "accept") return { kind: "declined" };
+        if (edited) {
+          return { kind: "changed", message: pending.entry!.changed };
+        }
         return (await claimOnce(opened.payload))
           ? { kind: "write" }
           : { kind: "replayed" };
@@ -331,7 +351,13 @@ export async function consider(
           requestedSchema: NOTHING_TO_FILL,
         }),
       },
-      requestState: await sealConfirmation(principal, ctx, tool, digest),
+      requestState: await sealConfirmation(
+        principal,
+        ctx,
+        tool,
+        digest,
+        subject,
+      ),
     }),
   };
 }

@@ -377,7 +377,9 @@ async function clickBeside() {
   fireEvent.pointerDown(target);
   fireEvent.pointerUp(target);
   fireEvent.click(target);
-  // Radix decides on the next tick, and the sheet then takes its exit.
+  // Radix decides on the next tick, and the sheet then takes its exit. Long
+  // enough to catch a close that should not happen; one that should is waited
+  // for, since a busy machine can take longer than this over the exit.
   await new Promise((resolve) => setTimeout(resolve, 450));
 }
 
@@ -389,7 +391,7 @@ describe("a click beside the dialog", () => {
 
     await clickBeside();
 
-    expect(back).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
   });
 
   it("closes an entry opened and left as it was", async () => {
@@ -397,7 +399,7 @@ describe("a click beside the dialog", () => {
 
     await clickBeside();
 
-    expect(back).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
   });
 
   it("does not drop a change to an entry, which nothing keeps", async () => {
@@ -445,7 +447,7 @@ describe("a click beside the dialog", () => {
 
     await clickBeside();
 
-    expect(back).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
   });
 });
 

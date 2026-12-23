@@ -955,7 +955,7 @@
     "documentation": "Dokumentation",
     "reportProblem": "Problem melden",
     "sourceCode": "Quellcode",
-    "aboutNote": "Balancia ist selbst gehostet und Open Source. Diese Instanz gehört dir.",
+    "aboutNote": "Balancia ist selbst gehostet und Open Source.",
     "yourAccount": "Dein Konto",
     "signedInTo": "Angemeldet bei {instance} als {email}",
     "groupAccount": "Konto",
@@ -5039,7 +5039,7 @@
       "startFailed": "Das Backup konnte nicht gestartet werden.",
       "runningNow": "Läuft gerade",
       "detailTitle": "Was ist passiert?",
-      "providerWords": "Meldung des Anbieters"
+      "moreDetail": "Details"
     },
     "attention": {
       "revokedTitle": "{provider} erneut verbinden",

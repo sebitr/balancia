@@ -141,9 +141,11 @@ They behave like the seat requests in what a reader sees:
   and what moves — and leaves the row out of the list below. Unlike a seat
   request it shows money: both people asked are already in the group and can
   read its balances anyway.
-- **Gone when it is answered.** Merging, Keep both, or either place leaving
-  the group takes the row with it (`retireMergeRequestNotifications`). Keep
-  both carries an Undo, which asks the same question again.
+- **Gone when it is answered.** Merging or Keep both takes the row with it
+  (`retireMergeRequestNotifications`), and so does the reader leaving the
+  group (`retireMergeRequestsOf`): only somebody in the group is asked, and
+  only they can answer. Keep both carries an Undo, which asks the same question
+  again.
 - **No switch.** Both are the `invitations` category.
 - **Pushed at once.** The person asking has no Undo to wait for, so the push is
   handed to the queue when the request commits. A request put back by Keep
@@ -155,7 +157,8 @@ They behave like the seat requests in what a reader sees:
 A merge that finishes on one press writes no notification. A finished merge
 appears in the group's activity as `participant.merged`, and an undone one as
 `participant.merge_undone`; the line carries Undo for 30 days, for the two who
-agreed to it and nobody else.
+agreed to it and nobody else, and only while they are in the group, the person
+whose places they were is too, and the group is not archived.
 
 The native client's `/api/notifications` leaves both kinds out, list and
 unread count alike, as it once did the seat requests; the mobile API has no

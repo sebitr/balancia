@@ -50,6 +50,7 @@ import {
 } from "./emails/templates";
 import { sanitiseFavoriteCurrencies } from "@/modules/currencies/favorites";
 import { disconnectAll } from "@/modules/agent-access/grants";
+import { retireSeatLinks } from "@/modules/guests/seat-links";
 import {
   endBorrowedAccess,
   endPendingEmailChanges,
@@ -2058,6 +2059,20 @@ export async function deleteAccount(
           .set({ role: "owner" })
           .where(eq(groupMembers.id, survivors[0].id));
       }
+    }
+
+    /*
+     * The places it holds are about to be nobody's again. A link or session
+     * still standing on one would open it from that moment, so they go first.
+     */
+    const held = await tx
+      .select({ id: participants.id })
+      .from(participants)
+      .where(eq(participants.userId, userId))
+      .for("no key update");
+    const now = new Date();
+    for (const place of held) {
+      await retireSeatLinks(tx, place.id, now);
     }
 
     // The cascades do the rest; `participants.userId` goes null and keeps its

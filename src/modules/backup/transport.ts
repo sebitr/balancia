@@ -1,6 +1,10 @@
 import "server-only";
 import { getEnv } from "@/lib/env";
-import { assertEndpointAllowed } from "./endpoint-guard";
+import {
+  assertBucketEndpointAllowed,
+  assertEndpointAllowed,
+  type GuardOptions,
+} from "./endpoint-guard";
 import { BackupError } from "./errors";
 import { KIND_OF, oauthApp, refreshAccessToken, resolveApp } from "./oauth";
 import {
@@ -13,6 +17,7 @@ import * as rclone from "./rclone";
 import {
   buildRemote,
   inFolder,
+  mayAddressBucketByPath,
   type BackupSubfolder,
   type OAuthToken,
   type RcloneRemote,
@@ -37,11 +42,13 @@ export interface BackupTransport {
   remove(name: string, folder?: BackupSubfolder): Promise<void>;
   /**
    * One file, as it arrives: resolves when it has begun to, and errors the
-   * stream if it is cut short. See `rclone.streamObject`.
+   * stream if it is cut short. `signal` stops it, for a reader that has gone
+   * away. See `rclone.streamObject`.
    */
   read(
     name: string,
     folder?: BackupSubfolder,
+    signal?: AbortSignal,
   ): Promise<ReadableStream<Uint8Array>>;
 }
 
@@ -98,19 +105,28 @@ export function instanceApp(provider: BackupProvider): boolean {
   return oauthApp(KIND_OF[provider as keyof typeof KIND_OF]) !== undefined;
 }
 
-/** The address a credentials provider will connect to, if it has one that a person chose. */
-function endpointOf(
+/**
+ * Judges every host rclone will dial for this destination, where a person
+ * chose it. Without an endpoint an S3 address is Amazon's own, spelled out of
+ * a region held to letters, digits and hyphens.
+ */
+async function assertHostsAllowed(
   provider: BackupProvider,
   credentials: unknown,
-): string | null {
+  options: GuardOptions,
+): Promise<void> {
   if (provider === "s3") {
-    const { endpoint } = credentials as CredentialsOf<"s3">;
-    return endpoint === "" ? null : endpoint;
+    const c = credentials as CredentialsOf<"s3">;
+    if (c.endpoint === "") return;
+    await assertBucketEndpointAllowed(
+      c.endpoint,
+      { name: c.bucket, byPath: mayAddressBucketByPath(c) },
+      options,
+    );
+  } else if (provider === "webdav") {
+    const { url } = credentials as CredentialsOf<"webdav">;
+    await assertEndpointAllowed(url, options);
   }
-  if (provider === "webdav") {
-    return (credentials as CredentialsOf<"webdav">).url;
-  }
-  return null;
 }
 
 /**
@@ -147,12 +163,9 @@ export async function openTransport(
     );
   }
 
-  const endpoint = endpointOf(provider, parsed.data);
-  if (endpoint) {
-    await assertEndpointAllowed(endpoint, {
-      allowPrivate: env.BACKUP_ALLOW_PRIVATE_ENDPOINTS,
-    });
-  }
+  await assertHostsAllowed(provider, parsed.data, {
+    allowPrivate: env.BACKUP_ALLOW_PRIVATE_ENDPOINTS,
+  });
 
   const now = options.now ?? (() => new Date());
   let app: { clientId: string; clientSecret: string } | undefined;
@@ -231,7 +244,7 @@ export async function openTransport(
       rclone.listObjects(inFolder(await current(), folder)),
     remove: async (name, folder) =>
       rclone.deleteObject(inFolder(await current(), folder), name),
-    read: async (name, folder) =>
-      rclone.streamObject(inFolder(await current(), folder), name),
+    read: async (name, folder, signal) =>
+      rclone.streamObject(inFolder(await current(), folder), name, { signal }),
   };
 }

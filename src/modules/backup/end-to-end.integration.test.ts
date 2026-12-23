@@ -1,11 +1,15 @@
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { createServer as createHttpServer, request } from "node:http";
 import { connect, createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { resetEnvCache } from "@/lib/env";
+import { eq } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { backupRuns } from "@/lib/db/schema";
 import { createExpense } from "@/modules/expenses/service";
 import {
   addTestParticipant,
@@ -19,9 +23,11 @@ import {
   createDestination,
   listBackupFiles,
   listDestinations,
+  listRuns,
   readBackupFile,
   runBackup,
   saveBackupKey,
+  testDestination,
 } from "./service";
 
 /**
@@ -210,6 +216,156 @@ describe.skipIf(!HAVE_RCLONE)("a backup, end to end", () => {
     for (const file of files) {
       // The connection test's file was deleted; only backups remain.
       expect(file).toMatch(/balancia-backup-.*\.json\.gz\.age$/);
+    }
+  });
+});
+
+describe.skipIf(!HAVE_RCLONE)("a storage server that points elsewhere", () => {
+  it("cannot have another address's answer handed back as a backup", async () => {
+    const elsewhere = createHttpServer((_, response) => {
+      response.end("something only this machine should see");
+    });
+    let redirect = false;
+    // Passes everything on to the real WebDAV server, until told to answer a
+    // download with "look over there".
+    const front = createHttpServer((incoming, outgoing) => {
+      if (redirect && incoming.method === "GET") {
+        const { port: other } = elsewhere.address() as { port: number };
+        outgoing.writeHead(302, {
+          location: `http://127.0.0.1:${other}/status`,
+        });
+        outgoing.end();
+        return;
+      }
+      const onward = request(
+        {
+          host: "127.0.0.1",
+          port,
+          path: incoming.url,
+          method: incoming.method,
+          headers: incoming.headers,
+        },
+        (answer) => {
+          outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
+          answer.pipe(outgoing);
+        },
+      );
+      incoming.pipe(onward);
+    });
+    for (const one of [elsewhere, front]) {
+      await new Promise<void>((resolve) => one.listen(0, "127.0.0.1", resolve));
+    }
+
+    try {
+      const owner = await createTestUser();
+      const key = await createRecoveryKey();
+      await saveBackupKey(owner.userId, key.recipient);
+      await createTestGroup(owner);
+      const { port: frontPort } = front.address() as { port: number };
+      const { id } = await createDestination(owner.userId, {
+        provider: "webdav",
+        credentials: {
+          url: `http://127.0.0.1:${frontPort}`,
+          vendor: "other",
+          username: "ada",
+          password: "a-long-app-password",
+          folder: "redirected",
+        },
+      });
+      await runBackup(id, { trigger: "manual" });
+      const [file] = await listBackupFiles(owner.userId, id);
+
+      redirect = true;
+
+      await expect(
+        readBackupFile(owner.userId, id, file!.name),
+      ).rejects.toMatchObject({ code: "unknown" });
+    } finally {
+      for (const one of [elsewhere, front]) {
+        one.closeAllConnections();
+        one.close();
+      }
+    }
+  });
+});
+
+describe.skipIf(!HAVE_RCLONE)("a storage server's own words", () => {
+  it("reach neither the connection test, the run history nor the database", async () => {
+    let refusing = false;
+    const front = createHttpServer((incoming, outgoing) => {
+      if (refusing) {
+        incoming.resume();
+        outgoing.writeHead(403, { "content-type": "text/plain" });
+        outgoing.end("WRITTENBYSERVER");
+        return;
+      }
+      const onward = request(
+        {
+          host: "127.0.0.1",
+          port,
+          path: incoming.url,
+          method: incoming.method,
+          headers: incoming.headers,
+        },
+        (answer) => {
+          outgoing.writeHead(answer.statusCode ?? 502, answer.headers);
+          answer.pipe(outgoing);
+        },
+      );
+      incoming.pipe(onward);
+    });
+    await new Promise<void>((resolve) => front.listen(0, "127.0.0.1", resolve));
+
+    try {
+      const owner = await createTestUser();
+      const key = await createRecoveryKey();
+      await saveBackupKey(owner.userId, key.recipient);
+      await createTestGroup(owner);
+      const credentials = {
+        url: `http://127.0.0.1:${(front.address() as { port: number }).port}`,
+        vendor: "other",
+        username: "ada",
+        password: "a-long-app-password",
+        folder: "refused",
+      };
+      const { id } = await createDestination(owner.userId, {
+        provider: "webdav",
+        credentials,
+      });
+
+      refusing = true;
+      const refused = { code: "forbidden", detail: "HTTP 403" };
+
+      await expect(
+        testDestination("webdav", credentials),
+      ).rejects.toMatchObject(refused);
+      await expect(listBackupFiles(owner.userId, id)).rejects.toMatchObject(
+        refused,
+      );
+      await runBackup(id, { trigger: "manual" });
+      const [run] = await listRuns(owner.userId, id);
+      expect(run).toMatchObject({
+        errorCode: "forbidden",
+        errorDetail: "HTTP 403",
+      });
+      const rows = await getDb()
+        .select()
+        .from(backupRuns)
+        .where(eq(backupRuns.destinationId, id));
+      expect(JSON.stringify(rows)).not.toContain("WRITTENBYSERVER");
+
+      // A row written before this rule holds whatever it was given.
+      await getDb()
+        .update(backupRuns)
+        .set({ errorDetail: "read metadata failed: WRITTENBYSERVER: 403" })
+        .where(eq(backupRuns.destinationId, id));
+      const [old] = await listRuns(owner.userId, id);
+      const [destination] = await listDestinations(owner.userId);
+      expect(old?.errorDetail).toBeNull();
+      expect(destination?.latestRun?.errorDetail).toBeNull();
+    } finally {
+      front.closeAllConnections();
+      front.close();
     }
   });
 });

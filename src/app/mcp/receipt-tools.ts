@@ -11,6 +11,7 @@ import {
   removeExpenseReceipt,
   UploadRejectedError,
 } from "@/modules/attachments/service";
+import { EditConflictError } from "@/modules/expenses/edit-conflict";
 import { getExpense } from "@/modules/expenses/service";
 import { QUOTED_TEXT_NOTE, quoted } from "./confirm";
 import { ATTACH_RECEIPT_OUTPUT, REMOVE_RECEIPT_OUTPUT } from "./outputs";
@@ -231,8 +232,14 @@ export function registerReceiptTools(server: McpServer, principal: Principal) {
             );
           }
 
+          // The question describes the expense as well as the file, and the
+          // file is deleted for good: the yes is for this version of it.
+          const subject = { groupId: access.groupId, expenseId, receiptId };
+          const changed =
+            "That expense changed since it was shown for confirmation. Nothing was removed. Call the tool again, so that the person is shown it as it is now and confirms it.";
           await confirm({
-            change: { groupId: access.groupId, expenseId, receiptId },
+            change: { ...subject, version: expense.version },
+            entry: { subject, changed },
             message: () =>
               lines(
                 `Remove a receipt from this expense in ${quoted(access.group.name)}? The file is deleted and cannot be put back.`,
@@ -243,8 +250,13 @@ export function registerReceiptTools(server: McpServer, principal: Principal) {
           });
 
           try {
-            await removeExpenseReceipt(access, expenseId, receiptId);
+            await removeExpenseReceipt(access, expenseId, receiptId, {
+              expectedVersion: expense.version,
+            });
           } catch (error) {
+            if (error instanceof EditConflictError) {
+              throw new ToolFailure(changed);
+            }
             throw refusal(error) ?? error;
           }
           return {

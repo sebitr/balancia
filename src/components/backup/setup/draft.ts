@@ -71,7 +71,7 @@ export type TestState =
       readonly status: "failed";
       /** A `BackupErrorCode` or `BackupInputCode`, or null for a genuine fault. */
       readonly code: string | null;
-      /** The provider's own words, as received. */
+      /** An HTTP status, or this server's own sentence; see `BackupError`. */
       readonly detail: string;
       /** The server's sentence for a fault that has no code. */
       readonly message: string | null;

@@ -179,17 +179,17 @@ export async function undoDeclineMergeAction(
   return result;
 }
 
-/** F4's toast and F5's activity line: Undo, for the two who agreed. */
-export async function undoMergeAction(
-  groupId: string,
-  mergeId: string,
-): Promise<ActionResult> {
-  const group = id.safeParse(groupId);
+/**
+ * F4's toast and F5's activity line: Undo, for the two who agreed.
+ *
+ * The merge is all it takes. Which group that is in is read from the merge,
+ * for the check that the reader is in it and for the pages drawn again.
+ */
+export async function undoMergeAction(mergeId: string): Promise<ActionResult> {
   const merge = id.safeParse(mergeId);
-  if (!group.success || !merge.success) return malformed();
-  const result = await runAction("merge.undo", async () => {
-    await undoMerge(await signedIn(), merge.data);
+  if (!merge.success) return malformed();
+  return runAction("merge.undo", async () => {
+    const { groupId } = await undoMerge(await signedIn(), merge.data);
+    revalidateGroup(groupId);
   });
-  if (result.ok) revalidateGroup(group.data);
-  return result;
 }

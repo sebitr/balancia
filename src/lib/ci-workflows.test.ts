@@ -304,4 +304,13 @@ describe("the image CI builds", () => {
     expect(docker).toContain("/api/health/ready");
     expect(docker).toMatch(/balancia:ci node dist\/worker\.js/);
   });
+
+  /**
+   * v3.1.1 passed every check and then could not be built: only a tag passed
+   * a number, and writing it is what stopped `pnpm build`.
+   */
+  it("is built with a number, as a release is, and says so", () => {
+    expect(docker).toMatch(/build-args: \|\n\s+APP_VERSION=v0\.0\.0-ci\n/);
+    expect(docker).toContain('"softwareVersion":"0.0.0-ci"');
+  });
 });

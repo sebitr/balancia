@@ -13,11 +13,11 @@ import {
 import {
   resolveGuestSession,
   resolveGuestSessions,
-  revokeSessionsForInvitation,
   type GuestSessionContext,
 } from "@/lib/security/guest-session";
 import { recordActivity } from "@/modules/activity/service";
 import { logger } from "@/lib/logger";
+import { retireSeatLinks } from "./seat-links";
 
 /**
  * Turning a guest into a member.
@@ -108,11 +108,10 @@ export async function claimGuestSessions(
       continue;
     }
     const outcome = await claimSeat(userId, session.context, options);
-    outcomes.push(
-      outcome.status === "claimed"
-        ? { status: "claimed", groupId }
-        : { status: "conflict", groupId },
-    );
+    outcomes.push({
+      status: outcome.status === "none" ? "gone" : outcome.status,
+      groupId,
+    });
   }
   return outcomes;
 }
@@ -121,10 +120,10 @@ async function claimSeat(
   userId: string,
   session: GuestSessionContext,
   options: { db?: Database; now?: Date },
-): Promise<Exclude<ClaimOutcome, { status: "none" }>> {
+): Promise<ClaimOutcome> {
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
-  const { groupId, participantId, invitationId, displayName } = session;
+  const { groupId, participantId, displayName, sessionId } = session;
 
   return db.transaction(async (tx) => {
     const [existing] = await tx
@@ -137,6 +136,48 @@ async function claimSeat(
 
     if (existing) {
       return { status: "conflict", groupId } as const;
+    }
+
+    /*
+     * The session was read before this transaction, and the seat may have
+     * been removed or the link revoked since. Both are read again under
+     * locks held to the commit: the seat's, then the link's and the
+     * session's, so that whoever takes either away has either done it, and is
+     * seen here, or waits for the claim.
+     */
+    const [seat] = await tx
+      .select({
+        userId: participants.userId,
+        removedAt: participants.removedAt,
+      })
+      .from(participants)
+      .where(eq(participants.id, participantId))
+      .limit(1)
+      .for("no key update");
+    if (seat?.userId) return { status: "conflict", groupId } as const;
+
+    const [way] = await tx
+      .select({
+        linkRevokedAt: guestInvitations.revokedAt,
+        sessionRevokedAt: guestSessions.revokedAt,
+      })
+      .from(guestSessions)
+      .innerJoin(
+        guestInvitations,
+        eq(guestInvitations.id, guestSessions.invitationId),
+      )
+      .where(eq(guestSessions.id, sessionId))
+      .limit(1)
+      .for("no key update", { of: [guestSessions, guestInvitations] });
+
+    if (
+      !seat ||
+      seat.removedAt !== null ||
+      !way ||
+      way.linkRevokedAt !== null ||
+      way.sessionRevokedAt !== null
+    ) {
+      return { status: "none" } as const;
     }
 
     // `userId IS NULL` in the predicate rather than in a prior read: two
@@ -198,19 +239,9 @@ async function claimSeat(
     }
 
     // The link stood in for an account. Now that the account exists, it is
-    // retired — with every session derived from it, which is what makes the
-    // old URL stop opening the group. A claim through the join link retires
-    // the seat's links the same way, in `claimMember`.
-    await tx
-      .update(guestInvitations)
-      .set({ revokedAt: now })
-      .where(
-        and(
-          eq(guestInvitations.id, invitationId),
-          isNull(guestInvitations.revokedAt),
-        ),
-      );
-    await revokeSessionsForInvitation(invitationId, { db: tx, now });
+    // retired — and every other way into the seat with it, not only the one
+    // this claim came through.
+    await retireSeatLinks(tx, participantId, now);
 
     await recordActivity(tx, {
       groupId,

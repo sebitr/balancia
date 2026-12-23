@@ -26,6 +26,16 @@ vi.mock("./rclone", async (importOriginal) => ({
  * is stood in for, and what these tests look at is who it was asked as.
  */
 
+/** What names resolve to, so that nothing here asks a real DNS server. */
+const names = vi.hoisted(() => new Map<string, string>());
+vi.mock("node:dns/promises", () => ({
+  lookup: vi.fn(async (host: string) => {
+    const address = names.get(host);
+    if (!address) throw new Error("ENOTFOUND");
+    return [{ address, family: 4 }];
+  }),
+}));
+
 const OWN = { clientId: "mine.apps.example", clientSecret: "my-secret-9" };
 
 beforeEach(() => {
@@ -271,5 +281,99 @@ describe("what a server offers", () => {
 
   it("still keeps Proton Drive switched off until the operator turns it on", () => {
     expect(providerAvailability("proton_drive")).toBe("experimental_off");
+  });
+});
+
+describe("the hosts a bucket is reached through", () => {
+  const PUBLIC = "93.184.216.34";
+  const s3 = (overrides: Record<string, unknown> = {}) => ({
+    endpoint: "https://s3.example.com",
+    region: "",
+    flavour: "Other",
+    bucket: "family",
+    prefix: "",
+    accessKeyId: "AKIAEXAMPLE",
+    secretAccessKey: "s3cr3t-s3cr3t-s3cr3t",
+    pathStyle: false,
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    listed.length = 0;
+    names.clear();
+    names.set("s3.example.com", PUBLIC);
+  });
+
+  it("include the bucket's own name, which must not lead inside", async () => {
+    names.set("family.s3.example.com", "10.0.0.5");
+
+    await expect(openTransport("s3", s3())).rejects.toMatchObject({
+      code: "endpoint_blocked",
+    });
+  });
+
+  it.each(["AWS", "Wasabi"])(
+    "include it for %s even with path style ticked, which rclone overrides",
+    async (flavour) => {
+      names.set("family.s3.example.com", "10.0.0.5");
+
+      await expect(
+        openTransport("s3", s3({ flavour, pathStyle: true })),
+      ).rejects.toMatchObject({ code: "endpoint_blocked" });
+    },
+  );
+
+  it("refuse a bucket whose own name has no address, when it is the one dialled", async () => {
+    await expect(openTransport("s3", s3())).rejects.toMatchObject({
+      code: "unreachable",
+    });
+  });
+
+  it.each([
+    ["path style", { pathStyle: true }],
+    ["MinIO", { flavour: "Minio" }],
+    ["a bucket with a dot in it", { bucket: "family.backups" }],
+  ])(
+    "do not require the bucket's name to resolve with %s",
+    async (_, overrides) => {
+      await expect(openTransport("s3", s3(overrides))).resolves.toBeDefined();
+    },
+  );
+
+  it("are only the address itself when that is a number", async () => {
+    await expect(
+      openTransport("s3", s3({ endpoint: `https://${PUBLIC}` })),
+    ).resolves.toBeDefined();
+  });
+
+  it("accept a virtual-hosted bucket whose name leads outside", async () => {
+    names.set("family.s3.example.com", PUBLIC);
+
+    await expect(openTransport("s3", s3())).resolves.toBeDefined();
+  });
+
+  it.each(["a/b", "a@b", "a#b", "a:80", "a%2eb", "a\\b", "a\u0000b", "Family"])(
+    "never include a bucket spelled %j",
+    async (bucket) => {
+      await expect(openTransport("s3", s3({ bucket }))).rejects.toMatchObject({
+        code: "reconnect",
+      });
+    },
+  );
+
+  it("are read from the very address rclone is handed", async () => {
+    // Spellings rclone reads differently from the check: handed an upper-case
+    // scheme as typed, it dials a host called "HTTP".
+    names.set("family.s3.example.com", PUBLIC);
+
+    const transport = await openTransport(
+      "s3",
+      s3({ endpoint: "HTTPS://S3.Example.COM" }),
+    );
+    await transport.list();
+
+    expect(listed[0]?.env.RCLONE_CONFIG_BACKUP_ENDPOINT).toBe(
+      "https://s3.example.com",
+    );
   });
 });

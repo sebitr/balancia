@@ -2,8 +2,28 @@ import { and, count, eq, isNull, like } from "drizzle-orm";
 import { IntlMessageFormat } from "intl-messageformat";
 import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
-import { expenses, rateLimits, settlements } from "@/lib/db/schema";
+import {
+  attachments,
+  expenses,
+  rateLimits,
+  settlements,
+} from "@/lib/db/schema";
+import { authorizeGroup } from "@/lib/security/authorization";
 import { createApiToken } from "@/modules/api-tokens/service";
+import {
+  attachReceiptToExpense,
+  removeExpenseReceipt,
+} from "@/modules/attachments/service";
+import {
+  EditConflictError,
+  nextVersion,
+} from "@/modules/expenses/edit-conflict";
+import { deleteExpense, getExpense } from "@/modules/expenses/service";
+import {
+  deleteSettlement,
+  getSettlement,
+  updateSettlement,
+} from "@/modules/settlements/service";
 import {
   addTestParticipant,
   createTestGroup,
@@ -60,6 +80,12 @@ const mcp = await import("@/app/mcp/route");
 const { DECLINED } = await import("@/app/mcp/confirm");
 
 const ORIGIN = "http://localhost:3000";
+
+/** A one-pixel PNG: the smallest thing the upload check accepts. */
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 /* ------------------------------ helpers ------------------------------ */
 
@@ -513,6 +539,307 @@ describe("a client that can ask the person", () => {
     expect(gone.result?.resultType).not.toBe("input_required");
     expect(gone.result?.isError).toBe(true);
     expect(textOf(gone)).toMatch(/^Not found\./);
+  });
+});
+
+/* --------------------------- the version ------------------------------ */
+
+/** Writes the dinner without a question, as a client that cannot ask does. */
+async function addDinner(w: Awaited<ReturnType<typeof world>>) {
+  const added = await call(
+    w.token,
+    "balancia_add_expense",
+    dinner(w.lisbon.groupId),
+    { client: "cannot ask" },
+  );
+  return (added.result?.structuredContent?.created as { id: string }).id;
+}
+
+/** Changes the dinner's amount, as somebody else in the group would. */
+async function reprice(
+  w: Awaited<ReturnType<typeof world>>,
+  id: string,
+  amount: string,
+) {
+  const changed = await call(
+    w.token,
+    "balancia_update_expense",
+    { group: w.lisbon.groupId, expenseId: id, amount },
+    { client: "cannot ask" },
+  );
+  expect(changed.result?.isError, textOf(changed)).toBeFalsy();
+}
+
+async function addRepayment(w: Awaited<ReturnType<typeof world>>) {
+  const added = await call(
+    w.token,
+    "balancia_record_repayment",
+    {
+      group: w.lisbon.groupId,
+      from: "Marta",
+      to: "me",
+      amount: "20",
+      currency: "EUR",
+      date: "2026-12-02",
+    },
+    { client: "cannot ask" },
+  );
+  return (added.result?.structuredContent?.created as { id: string }).id;
+}
+
+const accessOf = (w: Awaited<ReturnType<typeof world>>) =>
+  authorizeGroup(
+    {
+      kind: "user",
+      userId: w.ada.userId,
+      email: w.ada.email,
+      name: w.ada.name,
+    },
+    w.lisbon.groupId,
+  );
+
+async function expenseRow(id: string) {
+  const [row] = await getDb()
+    .select()
+    .from(expenses)
+    .where(eq(expenses.id, id));
+  return row!;
+}
+
+async function settlementRow(id: string) {
+  const [row] = await getDb()
+    .select()
+    .from(settlements)
+    .where(eq(settlements.id, id));
+  return row!;
+}
+
+const deletion = (groupId: string, kind: "expense" | "repayment", id: string) =>
+  ({ group: groupId, kind, id }) as const;
+
+describe("a yes to a deletion is for the entry as it was shown", () => {
+  it("deletes an expense that has not changed", async () => {
+    const w = await world();
+    const id = await addDinner(w);
+    const args = deletion(w.lisbon.groupId, "expense", id);
+    const { state } = questionOf(
+      await call(w.token, "balancia_delete_entry", args),
+    );
+
+    const yes = await call(w.token, "balancia_delete_entry", args, {
+      requestState: state,
+      inputResponses: accept,
+    });
+
+    expect(yes.result?.isError, textOf(yes)).toBeFalsy();
+    expect((await expenseRow(id)).deletedAt).not.toBeNull();
+  });
+
+  it("deletes nothing when the expense changed after the question", async () => {
+    const w = await world();
+    const id = await addDinner(w);
+    const args = deletion(w.lisbon.groupId, "expense", id);
+    const { state } = questionOf(
+      await call(w.token, "balancia_delete_entry", args),
+    );
+    await reprice(w, id, "99");
+    const before = await expenseRow(id);
+    const spentBefore = await spent(w.credentialId);
+
+    const yes = await call(w.token, "balancia_delete_entry", args, {
+      requestState: state,
+      inputResponses: accept,
+    });
+
+    expect(yes.result?.isError, textOf(yes)).toBe(true);
+    expect(textOf(yes)).toContain("changed since it was shown");
+    expect(textOf(yes)).toContain("Nothing was deleted");
+    expect(await expenseRow(id)).toEqual(before);
+    expect(await spent(w.credentialId)).toBe(spentBefore);
+
+    // Called again from the start, the person is shown it as it now is.
+    const again = questionOf(
+      await call(w.token, "balancia_delete_entry", args),
+    );
+    expect(again.text).toContain("99.00 EUR");
+  });
+
+  it("deletes a repayment that has not changed, and not one that has", async () => {
+    const w = await world();
+    const kept = await addRepayment(w);
+    const args = deletion(w.lisbon.groupId, "repayment", kept);
+    const first = questionOf(
+      await call(w.token, "balancia_delete_entry", args),
+    );
+    const stored = await settlementRow(kept);
+    await updateSettlement(await accessOf(w), kept, {
+      fromParticipantId: stored.fromParticipantId,
+      toParticipantId: stored.toParticipantId,
+      amount: "5000",
+      currency: "EUR",
+      exchangeRate: "",
+      settledOn: stored.settledOn,
+      paymentMethod: "",
+      notes: "",
+    });
+    const before = await settlementRow(kept);
+
+    const stale = await call(w.token, "balancia_delete_entry", args, {
+      requestState: first.state,
+      inputResponses: accept,
+    });
+
+    expect(textOf(stale)).toContain("changed since it was shown");
+    expect(await settlementRow(kept)).toEqual(before);
+
+    const second = questionOf(
+      await call(w.token, "balancia_delete_entry", args),
+    );
+    expect(second.text).toContain("50.00 EUR");
+    const yes = await call(w.token, "balancia_delete_entry", args, {
+      requestState: second.state,
+      inputResponses: accept,
+    });
+    expect(yes.result?.isError, textOf(yes)).toBeFalsy();
+    expect((await settlementRow(kept)).deletedAt).not.toBeNull();
+  });
+
+  it("cannot be spent on another entry", async () => {
+    const w = await world();
+    const shownId = await addDinner(w);
+    const otherId = await addRepayment(w);
+    const { state } = questionOf(
+      await call(
+        w.token,
+        "balancia_delete_entry",
+        deletion(w.lisbon.groupId, "expense", shownId),
+      ),
+    );
+
+    const elsewhere = await call(
+      w.token,
+      "balancia_delete_entry",
+      deletion(w.lisbon.groupId, "repayment", otherId),
+      { requestState: state, inputResponses: accept },
+    );
+
+    expect(questionOf(elsewhere).text).toContain("Delete this repayment");
+    expect((await expenseRow(shownId)).deletedAt).toBeNull();
+    expect((await settlementRow(otherId)).deletedAt).toBeNull();
+  });
+
+  it("gets today's answer for an entry deleted in the meantime", async () => {
+    const w = await world();
+    const id = await addDinner(w);
+    const args = deletion(w.lisbon.groupId, "expense", id);
+    const { state } = questionOf(
+      await call(w.token, "balancia_delete_entry", args),
+    );
+    await deleteExpense(await accessOf(w), id);
+
+    const yes = await call(w.token, "balancia_delete_entry", args, {
+      requestState: state,
+      inputResponses: accept,
+    });
+
+    expect(textOf(yes)).toMatch(/^Not found\./);
+  });
+
+  it.each(["expense", "repayment"] as const)(
+    "compares the version under the lock the %s is deleted with",
+    async (kind) => {
+      const w = await world();
+      const id =
+        kind === "expense" ? await addDinner(w) : await addRepayment(w);
+      const access = await accessOf(w);
+      const table = kind === "expense" ? expenses : settlements;
+      const shownVersion = (
+        kind === "expense"
+          ? await getExpense(w.lisbon.groupId, id)
+          : await getSettlement(w.lisbon.groupId, id)
+      )!.version;
+
+      // An edit that holds the row and has not committed when the deletion
+      // arrives: the deletion waits for it, then reads what it left.
+      let deleting!: Promise<unknown>;
+      await getDb().transaction(async (tx) => {
+        await tx
+          .update(table)
+          .set({ updatedAt: nextVersion(table.updatedAt) })
+          .where(eq(table.id, id));
+        deleting = (
+          kind === "expense"
+            ? deleteExpense(access, id, { expectedVersion: shownVersion })
+            : deleteSettlement(access, id, { expectedVersion: shownVersion })
+        ).catch((error: unknown) => error);
+        await new Promise((resolve) => setTimeout(resolve, 200));
+      });
+
+      expect(await deleting).toBeInstanceOf(EditConflictError);
+      const row =
+        kind === "expense" ? await expenseRow(id) : await settlementRow(id);
+      expect(row.deletedAt).toBeNull();
+    },
+  );
+
+  it("compares the version under the lock a receipt is removed with", async () => {
+    const w = await world();
+    const id = await addDinner(w);
+    const access = await accessOf(w);
+    const receipt = await attachReceiptToExpense(access, id, {
+      name: "bill.png",
+      bytes: PNG,
+    });
+    const { version } = (await getExpense(w.lisbon.groupId, id))!;
+
+    let removing!: Promise<unknown>;
+    await getDb().transaction(async (tx) => {
+      await tx
+        .update(expenses)
+        .set({ updatedAt: nextVersion(expenses.updatedAt) })
+        .where(eq(expenses.id, id));
+      removing = removeExpenseReceipt(access, id, receipt.id, {
+        expectedVersion: version,
+      }).catch((error: unknown) => error);
+      await new Promise((resolve) => setTimeout(resolve, 200));
+    });
+
+    expect(await removing).toBeInstanceOf(EditConflictError);
+    const [file] = await getDb()
+      .select({ deletedAt: attachments.deletedAt })
+      .from(attachments)
+      .where(eq(attachments.id, receipt.id));
+    expect(file?.deletedAt).toBeNull();
+  });
+
+  it("is held to the same for a receipt on an expense that changed", async () => {
+    const w = await world();
+    const id = await addDinner(w);
+    const receipt = await attachReceiptToExpense(await accessOf(w), id, {
+      name: "bill.png",
+      bytes: PNG,
+    });
+    const args = {
+      group: w.lisbon.groupId,
+      expenseId: id,
+      receiptId: receipt.id,
+    };
+    const { state } = questionOf(
+      await call(w.token, "balancia_remove_receipt", args),
+    );
+    await reprice(w, id, "99");
+
+    const yes = await call(w.token, "balancia_remove_receipt", args, {
+      requestState: state,
+      inputResponses: accept,
+    });
+
+    expect(textOf(yes)).toContain("changed since it was shown");
+    const [file] = await getDb()
+      .select({ deletedAt: attachments.deletedAt })
+      .from(attachments)
+      .where(eq(attachments.id, receipt.id));
+    expect(file?.deletedAt).toBeNull();
   });
 });
 

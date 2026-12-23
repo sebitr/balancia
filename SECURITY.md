@@ -294,9 +294,17 @@ How somebody wants to be paid back belongs to their account, not to a group.
   session derived from it immediately.
 - **Claiming a seat with an account retires its links**, however the claim
   happens — from the guest's own browser, from the app with the personal
-  link, or by picking the name from the group-wide link. A seat with an
-  account on it never opens as a guest again: redemption and every session
-  check refuse it, whatever the link row says.
+  link, by picking the name from the group-wide link, by the account's
+  verified address, or by accepting a request. Everything standing on the
+  seat goes in the claim's own transaction: the personal link, a request
+  asking somebody to take the seat, and every guest session. A refused claim
+  retires nothing, and links to other seats and the group-wide link are not
+  touched. A claim is refused if the seat was removed or the link revoked
+  while it was under way. A seat with an account on it never opens as a
+  guest: redemption and every session check refuse it, whatever the link row
+  says. Closing the account retires whatever still stands on its seats before
+  they become nobody's again. The group-wide link does not let a guest take a
+  name that already has a personal link.
 - **A group started without an account belongs to its creator's seat.** It
   has no owner until somebody claims a seat, and only a claim of the seat it
   was started from makes an owner; anybody else joins as a member. The
@@ -416,8 +424,10 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   minutes long, and holds a digest of the resolved change; it is claimed in the
   database as the write proceeds, so it works once. It authorizes nothing: the
   second call is resolved and permission-checked again, and a change that no
-  longer matches is asked about afresh. Which clients show such a question
-  varies. A client that cannot be asked — every 2025-era client, since the server
+  longer matches is asked about afresh. For a deleted entry or a removed
+  receipt the digest includes the entry's version: a yes given before an edit
+  is refused, and the version is compared again under the lock the change is
+  written with. Which clients show such a question varies. A client that cannot be asked — every 2025-era client, since the server
   keeps no session to send a request on — writes as it did before, relying on the
   client's own approval prompt. Decided on 2026-12-14 to leave that unchanged
   for now, because no shipping client is yet confirmed to send form elicitation
@@ -491,7 +501,9 @@ The long form, and what it does not protect against, is
   command and no Balancia.
 - **A provider's credentials are sealed** with AES-256-GCM under a key derived
   from `AUTH_SECRET`, never returned to a browser, and scrubbed from every error
-  and log line. Google, Dropbox and OneDrive are asked for the narrowest access
+  and log line. What a storage server answers is not passed on either: an owner
+  sees a code and at most an HTTP status, and the server's own words, scrubbed,
+  go to the operator's log. Google, Dropbox and OneDrive are asked for the narrowest access
   each offers (only the files Balancia creates, or its own app folder). Rotating
   `AUTH_SECRET` makes them unreadable, which reads as "reconnect". Those three
   need an app (a client ID and secret), and an owner may bring their own: it is

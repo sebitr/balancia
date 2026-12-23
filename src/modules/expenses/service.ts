@@ -824,7 +824,7 @@ export async function removeExpense(
   tx: Database,
   access: GroupAccess,
   expenseId: string,
-  options: { replacedBy?: string } = {},
+  options: { replacedBy?: string; expectedVersion?: string } = {},
 ): Promise<string[]> {
   const deleted = await tx
     .update(expenses)
@@ -834,6 +834,11 @@ export async function removeExpense(
         eq(expenses.id, expenseId),
         eq(expenses.groupId, access.groupId),
         isNull(expenses.deletedAt),
+        // Part of the update itself: an edit holding the row is waited for,
+        // and the version is then compared with what it left.
+        options.expectedVersion === undefined
+          ? undefined
+          : versionIs(expenses.updatedAt, options.expectedVersion),
       ),
     )
     .returning({
@@ -846,6 +851,21 @@ export async function removeExpense(
 
   const [deletedExpense] = deleted;
   if (!deletedExpense) {
+    // Still there, so it was the version that did not match.
+    if (options.expectedVersion !== undefined) {
+      const [live] = await tx
+        .select({ id: expenses.id })
+        .from(expenses)
+        .where(
+          and(
+            eq(expenses.id, expenseId),
+            eq(expenses.groupId, access.groupId),
+            isNull(expenses.deletedAt),
+          ),
+        )
+        .limit(1);
+      if (live) throw new EditConflictError();
+    }
     throw new AuthorizationError(
       "That expense is not part of this group.",
       "notInGroup",
@@ -885,6 +905,11 @@ export async function deleteExpense(
   options: {
     db?: Database;
     /**
+     * The version the deletion was decided on. Refused with an
+     * `EditConflictError`, and nothing deleted, if the entry has moved since.
+     */
+    expectedVersion?: string;
+    /**
      * The repayment written in this expense's place, when the deletion is
      * half of a change of type. Recorded on the event so the Activity screen
      * does not offer to put back something that was replaced rather than lost.
@@ -896,7 +921,10 @@ export async function deleteExpense(
   const db = options.db ?? getDb();
 
   const notificationIds = await db.transaction((tx) =>
-    removeExpense(tx, access, expenseId, { replacedBy: options.replacedBy }),
+    removeExpense(tx, access, expenseId, {
+      replacedBy: options.replacedBy,
+      expectedVersion: options.expectedVersion,
+    }),
   );
 
   await dispatchNotifications(notificationIds);

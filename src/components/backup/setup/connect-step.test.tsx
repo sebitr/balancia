@@ -670,13 +670,8 @@ describe("ConnectStep", () => {
     });
 
     describe("when the test fails", () => {
-      it("gives Balancia's sentence, what to do, and the provider's own words", async () => {
-        testAction.mockResolvedValue(
-          fail(
-            "forbidden",
-            "403 AccessDenied: the key cannot write to this bucket",
-          ),
-        );
+      it("gives Balancia's sentence, what to do, and the status", async () => {
+        testAction.mockResolvedValue(fail("forbidden", "HTTP 403"));
         const { user } = renderAt(URL);
         await fillS3(user);
 
@@ -693,9 +688,7 @@ describe("ConnectStep", () => {
             "Check that this key may write to the bucket, then test again.",
           ),
         ).toBeInTheDocument();
-        const words = screen.getByText(
-          "403 AccessDenied: the key cannot write to this bucket",
-        );
+        const words = screen.getByText("HTTP 403");
         expect(words.tagName).toBe("CODE");
         expect(words).toHaveClass("font-mono");
       });

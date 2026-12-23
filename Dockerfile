@@ -78,6 +78,12 @@ ENV NEXT_TELEMETRY_DISABLED=1 \
 # version from there. release.yml passes the tag. Empty, as it is for a build
 # from source, leaves the file as the repository has it. It was never passed
 # until December 2026, and every release up to 3.0.1 called itself 0.1.0.
+#
+# pnpm compares package.json with the install before it runs a script, takes
+# the new number for a stale install, and stops, having no terminal to ask in.
+# The modules come from the stage above, installed from the lockfile, so that
+# check has nothing to say here and is off.
+ENV pnpm_config_verify_deps_before_run=false
 ARG APP_VERSION=""
 RUN if [ -n "$APP_VERSION" ]; then npm pkg set version="${APP_VERSION#v}"; fi
 

@@ -28,7 +28,7 @@ export async function GET(
 }
 
 async function handleGet(
-  _request: Request,
+  request: Request,
   context: RouteContext<"/api/backup/destinations/[id]/files/[name]">,
 ) {
   const t = await getTranslations("serverErrors");
@@ -60,7 +60,9 @@ async function handleGet(
     // copies of it. No length is promised, since none is known until the end;
     // a file cut short errors the response rather than ending it, so the
     // browser sees a failed download and never a short one.
-    const body = await readBackupFile(user.userId, id, name);
+    const body = await readBackupFile(user.userId, id, name, {
+      signal: request.signal,
+    });
     return new NextResponse(body, {
       headers: {
         "Content-Type": "application/octet-stream",

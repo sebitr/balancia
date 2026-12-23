@@ -254,6 +254,10 @@ jobs:
           push: false
           load: true
           tags: balancia:ci
+          # A number, as a release has one: without it the step that writes it
+          # is skipped, and what that step breaks is found on the tag.
+          build-args: |
+            APP_VERSION=v0.0.0-ci
           cache-from: type=gha
           cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
 
@@ -334,6 +338,19 @@ jobs:
           echo "::error::/api/health/ready did not answer 200 within two minutes"
           docker logs balancia-web
           exit 1
+
+      # The homepage states the version for search engines, read from the same
+      # place as the help screen.
+      - name: Confirm the app reports the version it was built with
+        run: |
+          page=$(curl -fsS http://127.0.0.1:3000/)
+          case "$page" in
+            *'"softwareVersion":"0.0.0-ci"'*) echo "the app says 0.0.0-ci" ;;
+            *)
+              echo "::error::the app does not report the version passed to the build"
+              exit 1
+              ;;
+          esac
 
       # The same image in its other role, the one compose's `worker` profile
       # starts. It has no port to ask, so it is judged on what it says and on
