@@ -6,6 +6,10 @@ import { getDb, type Database } from "@/lib/db/client";
 import { attachments, expenses, groups } from "@/lib/db/schema";
 import { getEnv } from "@/lib/env";
 import { getStorage, type StoredObject } from "@/lib/storage";
+import {
+  EditConflictError,
+  entryVersion,
+} from "@/modules/expenses/edit-conflict";
 import { logger } from "@/lib/logger";
 import { telemetry } from "@/lib/telemetry";
 import { activityActorFrom, recordActivity } from "@/modules/activity/service";
@@ -545,7 +549,11 @@ export async function removeExpenseReceipt(
   access: GroupAccess,
   expenseId: string,
   attachmentId: string,
-  options: { db?: Database } = {},
+  options: {
+    db?: Database;
+    /** The expense's version the removal was decided on; see `deleteExpense`. */
+    expectedVersion?: string;
+  } = {},
 ): Promise<void> {
   requirePermission(access, "editAnyExpense");
   requirePermission(access, "uploadReceipt");
@@ -558,6 +566,7 @@ export async function removeExpenseReceipt(
         amount: expenses.amount,
         currency: expenses.currency,
         direction: expenses.direction,
+        version: entryVersion(expenses.updatedAt),
       })
       .from(expenses)
       .where(
@@ -567,7 +576,18 @@ export async function removeExpenseReceipt(
           isNull(expenses.deletedAt),
         ),
       )
-      .limit(1);
+      .limit(1)
+      // Held until the receipt is off it, so that no edit lands between the
+      // version being compared and the file being removed.
+      .for("update");
+
+    if (
+      expense &&
+      options.expectedVersion !== undefined &&
+      expense.version !== options.expectedVersion
+    ) {
+      throw new EditConflictError();
+    }
 
     const removed = expense
       ? await tx

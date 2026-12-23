@@ -18,6 +18,7 @@ import { loadMappings } from "@/modules/categorization/service";
 import { lookupRate } from "@/modules/currencies/rates";
 import { parseMajorAmount } from "@/modules/currencies/money";
 import { AllocationError } from "@/modules/expenses/allocation";
+import { EditConflictError } from "@/modules/expenses/edit-conflict";
 import {
   currencyCodeSchema,
   expenseInputSchema,
@@ -37,6 +38,7 @@ import { todayIn } from "@/modules/recurring/schedule";
 import {
   createSettlement,
   deleteSettlement,
+  getSettlement,
   restoreSettlement,
 } from "@/modules/settlements/service";
 import { ENTRY_VIEW_URI, viewLink } from "./apps/register";
@@ -619,7 +621,7 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
     {
       title: "Delete an expense or repayment",
       description:
-        "Deletes an expense or a repayment from a group. Balances change as if it never existed. Members are notified. It is a soft delete: balancia_restore_entry puts it back exactly as it was. Get the id from balancia_list_transactions, and confirm with the person which entry they mean before deleting.",
+        "Deletes an expense or a repayment from a group. Balances change as if it never existed. Members are notified. It is a soft delete: balancia_restore_entry puts it back exactly as it was. If the entry is changed before the deletion is written, this refuses and nothing is deleted. Get the id from balancia_list_transactions, and confirm with the person which entry they mean before deleting.",
       inputSchema: z.object({
         group: GROUP,
         kind: z.enum(["expense", "repayment"]),
@@ -642,12 +644,26 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
           const access = await resolveGroup(actor, group, {
             requireActive: true,
           });
+          // Read once: what the person is shown and the version the deletion
+          // is held to are the same reading of the entry.
+          const entry = await entryToDelete(access, kind, id);
+          const subject = { groupId: access.groupId, kind, id };
+          const changed = `That ${kind} changed since it was shown for confirmation. Nothing was deleted. Call the tool again, so that the person is shown it as it is now and confirms it.`;
           await confirm({
-            change: { groupId: access.groupId, kind, id },
-            message: () => deletionQuestion(access, kind, id),
+            change: { ...subject, version: entry.version },
+            entry: { subject, changed },
+            message: entry.question,
           });
-          if (kind === "expense") await deleteExpense(access, id);
-          else await deleteSettlement(access, id);
+          const options = { expectedVersion: entry.version };
+          try {
+            if (kind === "expense") await deleteExpense(access, id, options);
+            else await deleteSettlement(access, id, options);
+          } catch (error) {
+            if (error instanceof EditConflictError) {
+              throw new ToolFailure(changed);
+            }
+            throw error;
+          }
           return {
             group: groupRef(access),
             deleted: { kind, id },
@@ -1189,16 +1205,17 @@ function expenseQuestion(
 }
 
 /**
- * What a deletion takes away, read from the entry itself.
+ * What a deletion takes away, read from the entry itself: the version it was
+ * read at, and the question that describes it.
  *
  * An entry that is not in the group — or is already deleted — is refused the way
  * the service would refuse it, without asking anybody about it.
  */
-async function deletionQuestion(
+async function entryToDelete(
   access: GroupAccess,
   kind: "expense" | "repayment",
   id: string,
-): Promise<string> {
+): Promise<{ version: string; question: () => Promise<string> | string }> {
   const missing = () =>
     new AuthorizationError(
       `That ${kind} is not part of this group.`,
@@ -1216,42 +1233,37 @@ async function deletionQuestion(
         name: payer.displayName,
       })),
     );
-    return lines(
-      heading,
-      `${quoted(expense.description)}: ${amountText(expense.amount, expense.currency)} on ${expense.expenseDate}`,
-      `Paid by: ${expense.payers.map((payer) => who(payer.participantId)).join(", ")}`,
-      QUOTED_TEXT_NOTE,
-    );
+    return {
+      version: expense.version,
+      question: () =>
+        lines(
+          heading,
+          `${quoted(expense.description)}: ${amountText(expense.amount, expense.currency)} on ${expense.expenseDate}`,
+          `Paid by: ${expense.payers.map((payer) => who(payer.participantId)).join(", ")}`,
+          QUOTED_TEXT_NOTE,
+        ),
+    };
   }
 
-  const [settlement] = await getDb()
-    .select({
-      from: settlements.fromParticipantId,
-      to: settlements.toParticipantId,
-      amount: settlements.amount,
-      currency: settlements.currency,
-      settledOn: settlements.settledOn,
-    })
-    .from(settlements)
-    .where(
-      and(
-        eq(settlements.id, id),
-        eq(settlements.groupId, access.groupId),
-        isNull(settlements.deletedAt),
-      ),
-    )
-    .limit(1);
+  const settlement = await getSettlement(access.groupId, id);
   if (!settlement) throw missing();
-  const who = named(access, await everyonePeople(access.groupId));
-  return lines(
-    heading,
-    // Between two places since merged into one, payer and receiver are one
-    // person, and "Ben paid Ben" would read as a mistake.
-    settlement.from === settlement.to
-      ? `Between ${who(settlement.from)}'s own places: ${amountText(settlement.amount, settlement.currency)} on ${settlement.settledOn}`
-      : `${who(settlement.from)} paid ${who(settlement.to)} ${amountText(settlement.amount, settlement.currency)} on ${settlement.settledOn}`,
-    QUOTED_TEXT_NOTE,
-  );
+  return {
+    version: settlement.version,
+    question: async () => {
+      const who = named(access, await everyonePeople(access.groupId));
+      const { fromParticipantId: from, toParticipantId: to } = settlement;
+      const paid = `${amountText(settlement.amount, settlement.currency)} on ${settlement.settledOn}`;
+      return lines(
+        heading,
+        // Between two places since merged into one, payer and receiver are one
+        // person, and "Ben paid Ben" would read as a mistake.
+        from === to
+          ? `Between ${who(from)}'s own places: ${paid}`
+          : `${who(from)} paid ${who(to)} ${paid}`,
+        QUOTED_TEXT_NOTE,
+      );
+    },
+  };
 }
 
 /** The expense as it now stands, in the shape the read tools use. */

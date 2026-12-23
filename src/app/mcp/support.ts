@@ -423,6 +423,8 @@ export async function runWriteTool(
           throw new AskThePerson(verdict.result);
         case "declined":
           throw new ToolFailure(DECLINED);
+        case "changed":
+          throw new ToolFailure(verdict.message);
         case "replayed":
           throw new ToolFailure(
             "That confirmation was already used, and nothing more was changed. Look in balancia_list_transactions for what was written.",

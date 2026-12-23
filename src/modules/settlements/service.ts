@@ -555,7 +555,7 @@ export async function removeSettlement(
   tx: Database,
   access: GroupAccess,
   settlementId: string,
-  options: { replacedBy?: string } = {},
+  options: { replacedBy?: string; expectedVersion?: string } = {},
 ): Promise<string[]> {
   const deleted = await tx
     .update(settlements)
@@ -565,6 +565,11 @@ export async function removeSettlement(
         eq(settlements.id, settlementId),
         eq(settlements.groupId, access.groupId),
         isNull(settlements.deletedAt),
+        // Part of the update itself: an edit holding the row is waited for,
+        // and the version is then compared with what it left.
+        options.expectedVersion === undefined
+          ? undefined
+          : versionIs(settlements.updatedAt, options.expectedVersion),
       ),
     )
     .returning({
@@ -577,6 +582,21 @@ export async function removeSettlement(
 
   const [deletedSettlement] = deleted;
   if (!deletedSettlement) {
+    // Still there, so it was the version that did not match.
+    if (options.expectedVersion !== undefined) {
+      const [live] = await tx
+        .select({ id: settlements.id })
+        .from(settlements)
+        .where(
+          and(
+            eq(settlements.id, settlementId),
+            eq(settlements.groupId, access.groupId),
+            isNull(settlements.deletedAt),
+          ),
+        )
+        .limit(1);
+      if (live) throw new EditConflictError();
+    }
     throw new AuthorizationError(
       "That settlement is not part of this group.",
       "notInGroup",
@@ -613,6 +633,11 @@ export async function deleteSettlement(
   settlementId: string,
   options: {
     db?: Database;
+    /**
+     * The version the deletion was decided on. Refused with an
+     * `EditConflictError`, and nothing deleted, if the entry has moved since.
+     */
+    expectedVersion?: string;
     /** The expense written in its place; see `deleteExpense`. */
     replacedBy?: string;
   } = {},
@@ -623,6 +648,7 @@ export async function deleteSettlement(
   const notificationIds = await db.transaction((tx) =>
     removeSettlement(tx, access, settlementId, {
       replacedBy: options.replacedBy,
+      expectedVersion: options.expectedVersion,
     }),
   );
 
