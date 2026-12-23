@@ -16,6 +16,7 @@ import {
   users,
 } from "@/lib/db/schema";
 import { redeemInvitation } from "@/lib/security/guest-session";
+import { todayInZone } from "@/lib/timezones";
 import { confirmMerge, startMergeFromDevice } from "@/modules/groups/merge";
 import { findSeatsByAddress } from "@/modules/guests/found-by-address";
 import { createMember } from "@/modules/join/service";
@@ -453,7 +454,12 @@ describe.each(["separate", "converted"] as const)(
             name: "Ski trip",
             restoredFrom: {
               name: "Ski trip",
-              asOf: before.balancia.exportedAt.slice(0, 10),
+              // The group's own day, not UTC's: for the last hour or two of
+              // a UTC day it is already tomorrow in Zurich.
+              asOf: todayInZone(
+                "Europe/Zurich",
+                new Date(before.balancia.exportedAt),
+              ),
             },
           }),
         },
