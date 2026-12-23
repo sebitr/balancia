@@ -1013,7 +1013,7 @@
     "newLabel": "Neue Adresse",
     "placeholder": "du@beispiel.de",
     "resubmit": "An eine andere Adresse senden",
-    "sentBody": "Ein Bestätigungslink ist unterwegs an <email></email>. Deine Adresse wird geändert, sobald du den Link öffnest – bis dahin verwendest du weiterhin deine aktuelle Adresse. An deine aktuelle Adresse wurde eine Nachricht gesendet, dass dies angefordert wurde.",
+    "sentBody": "Ein Bestätigungslink ist unterwegs an <email></email>. Deine Adresse wird geändert, sobald du sie über den Link bestätigst – bis dahin verwendest du weiterhin deine aktuelle Adresse. An deine aktuelle Adresse wurde eine Nachricht gesendet, dass dies angefordert wurde.",
     "confirmedNotice": "Deine E-Mail-Adresse wurde geändert. Melde dich ab jetzt mit der neuen Adresse an.",
     "takenNotice": "Jemand anderes hat diese Adresse registriert, bevor du sie bestätigen konntest. Es wurde nichts geändert.",
     "invalidNotice": "Dieser Bestätigungslink ist nicht mehr gültig. Fordere unten einen neuen an."
@@ -2013,6 +2013,21 @@
     "backToSignIn": "Zurück zur Anmeldung",
     "unavailableTitle": "Passwort-Wiederherstellung nicht verfügbar",
     "unavailableBody": "Für diese Instanz ist kein E-Mail-Server eingerichtet. Deshalb kann kein Link zum Zurücksetzen des Passworts gesendet werden. Bitte den Administrator, ein neues Passwort für dich festzulegen."
+  },
+  "confirmAddress": {
+    "metaTitle": "E-Mail-Adresse bestätigen",
+    "title": "Diese Adresse bestätigen?",
+    "newAccountLead": "Jemand hat mit deiner E-Mail-Adresse ein Balancia-Konto erstellt.",
+    "newAccountEffect": "Wenn du das warst, gib das Passwort ein, das du bei der Registrierung gewählt hast. Damit bestätigst du diese Adresse und meldest dich an.",
+    "password": "Passwort",
+    "forgotPassword": "Passwort vergessen?",
+    "wrongPassword": "Das ist nicht das aktuelle Passwort dieses Kontos, es wurde nichts bestätigt. Wenn du dir sicher bist, lege über „Passwort vergessen?“ ein neues fest.",
+    "tooMany": "Zu viele Versuche. Versuche es später erneut oder lege über „Passwort vergessen?“ ein neues Passwort fest.",
+    "newAccountSubmit": "Bestätigen und anmelden",
+    "moveLead": "Jemand möchte sein Balancia-Konto auf deine E-Mail-Adresse umstellen.",
+    "moveEffect": "Wenn du bestätigst, gehört diese Adresse zu diesem Konto, und wer das Konto besitzt, meldet sich künftig damit an.",
+    "moveSubmit": "Adresse bestätigen",
+    "notYou": "Wenn du das nicht angefordert hast, schließe diese Seite. Es ändert sich nichts."
   },
   "resetPassword": {
     "metaTitle": "Neues Passwort festlegen",

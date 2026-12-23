@@ -383,9 +383,11 @@ describe("recovering an address somebody else signed up with a passkey", () => {
     });
     const planted = await plantCredentials(registered.user.userId);
 
-    expect(await verifyEmail(lastLinkTo(email))).toEqual({
-      userId: registered.user.userId,
-    });
+    expect(await verifyEmail(lastLinkTo(email), registered.credential)).toEqual(
+      {
+        userId: registered.user.userId,
+      },
+    );
 
     expect((await credentialRows(registered.user.userId)).appleLinks).toEqual(
       [],

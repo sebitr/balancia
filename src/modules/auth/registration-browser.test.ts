@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { resetEnvCache } from "@/lib/env";
 import { seal } from "@/lib/security/secret-box";
+import { passwordCredential } from "./passwords";
 import {
   REGISTRATION_COOKIE_TTL_SECONDS,
   encodeRegistration,
@@ -11,13 +12,14 @@ import {
  * The cookie that lets a confirmation link sign in the browser that asked
  * for it, and only that browser.
  *
- * Everything it is worth is in what it refuses: another account's value, a
+ * Everything it is worth is in what it refuses: another registration's value, a
  * value past its day, a value somebody wrote themselves. The route that reads
  * it is tested against a real database in `verify-email.test.ts`.
  */
 
-const ADA = "0b6d8c52-3f2e-4a8e-9a3c-4f5b2d1e7c90";
-const GRACE = "7f1e2d3c-4b5a-4968-8776-a5b4c3d2e1f0";
+// Which password each registration set, as `registerUser` names it.
+const ADA = passwordCredential("scrypt$the-hash-stored-for-ada");
+const GRACE = passwordCredential("scrypt$the-hash-stored-for-grace");
 
 beforeEach(() => {
   process.env.AUTH_SECRET = "test-secret-0123456789abcdef0123456789abcdef";
@@ -27,11 +29,11 @@ beforeEach(() => {
 });
 
 describe("registeredHere", () => {
-  it("recognises the account this browser registered", () => {
+  it("recognises the password this browser registered with", () => {
     expect(registeredHere(encodeRegistration(ADA), ADA)).toBe(true);
   });
 
-  it("says nothing for another account", () => {
+  it("says nothing for the password of another registration", () => {
     expect(registeredHere(encodeRegistration(GRACE), ADA)).toBe(false);
   });
 
@@ -54,11 +56,11 @@ describe("registeredHere", () => {
     // payload is right, and it opens under no key this module uses.
     const planted = seal(
       "join-link",
-      JSON.stringify({ userId: ADA, expiresAt: Date.now() + 60_000 }),
+      JSON.stringify({ credential: ADA, expiresAt: Date.now() + 60_000 }),
     );
 
     expect(registeredHere(planted, ADA)).toBe(false);
-    expect(registeredHere(`{"userId":"${ADA}"}`, ADA)).toBe(false);
+    expect(registeredHere(`{"credential":"${ADA}"}`, ADA)).toBe(false);
     expect(registeredHere(undefined, ADA)).toBe(false);
   });
 });

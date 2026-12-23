@@ -164,8 +164,8 @@ bucket. With SMTP configured the instance mails a confirmation and issues no
 session; without it the session cookie is set right away, like the web form.
 The confirmation link signs in only a browser holding the registration cookie
 this call sets, which a link opened from the mail app normally is not — so it
-confirms the address and lands on the web's sign-in page, and the client then
-signs in with the password it already has.
+opens a web page that asks for the password, confirms the address and signs in
+there. The client then signs in with the password it already has.
 Registration refusals (email taken, registration closed, password policy) are
 422, not the 401 a failed sign-in maps to.
 

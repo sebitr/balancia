@@ -68,8 +68,8 @@ export async function proveAddress(
      * chose it — a code spent against an account somebody registered with a
      * password is the same squat as a passkey, and the rule
      * `reclaimUnclaimedAccount` already keeps applies. `keep` for the
-     * confirmation link, which went to the person who registered with that
-     * password, and for a reset, which replaces it in the same transaction.
+     * confirmation link, which is only spent for somebody who has shown that
+     * password to be theirs (`verifyEmail`), and for a reset, which replaces it in the same transaction.
      */
     password: "keep" | "drop";
     now?: Date;

@@ -104,14 +104,24 @@ Implemented in this repository — there is no third-party auth service.
   `Secure` whenever the public URL is HTTPS. **Only the SHA-256 hash is
   stored**, so a database leak yields no usable sessions. There is no
   signed-payload cookie whose secret could be stolen to mint arbitrary sessions.
-- **An email confirmation link confirms the address wherever it is opened,
-  and signs in only the browser that registered.** Registration leaves a
+- **Opening an email confirmation link changes nothing, except in the browser
+  that registered, and signs in only that browser.** Registration leaves a
   short-lived `HttpOnly` cookie, sealed under a key derived from
-  `AUTH_SECRET` and scoped to `/verify-email`, naming the account; the link
-  starts a session only where that cookie names the same account. Anywhere
-  else it lands on the sign-in page. A link is only a URL: without this, one
-  forwarded unopened to a guest signed the guest's browser into the sender's
-  account, and took the guest's seat with it.
+  `AUTH_SECRET` and scoped to `/verify-email`, naming the password it set; the
+  link confirms the address and starts a session at once only where that is
+  still the account's password. Anywhere else it leads to a page that asks for
+  that password, under the sign-in form's rate limits. A wrong one changes
+  nothing and leaves the link usable. So proving an address never leaves in
+  place a password the person proving it did not choose: an address nobody has
+  proved can be registered again by anybody who types it, and the inbox alone
+  does not say which attempt was its owner's. Somebody without the password
+  uses a reset, which proves the address and replaces it.
+- **A change of email address is asked about too**, with a button, except in a
+  browser signed in to the account that wants to move. Both pages show the
+  address and nothing the account's creator wrote, load nothing from any other
+  host, and never have the token in their own address. A link is only a URL and
+  an address only something somebody typed, and mail scanners open every link
+  they are sent.
 - **Passkeys (WebAuthn)** use `@simplewebauthn/server` for the protocol —
   CBOR/COSE parsing and signature verification are not things to hand-roll.
   Balancia owns the state machine around it: challenges are server-issued,

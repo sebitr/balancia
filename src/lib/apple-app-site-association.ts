@@ -128,9 +128,21 @@ export const APPLE_APP_SITE_ASSOCIATION: AppleAppSiteAssociation = {
             comment: "Mailed verification link. Sets a cookie and redirects.",
           },
           {
+            "/": "/verify-email/*",
+            exclude: true,
+            comment:
+              "The page that asks before an address is confirmed. Reads the cookie the browser was just given.",
+          },
+          {
             "/": "/confirm-email",
             exclude: true,
             comment: "Mailed confirmation link. Sets a cookie and redirects.",
+          },
+          {
+            "/": "/confirm-email/*",
+            exclude: true,
+            comment:
+              "The page that asks before an account moves to an address. Reads the cookie the browser was just given.",
           },
 
           // ── Claims: the two shapes Balancia actually mints ──────────────

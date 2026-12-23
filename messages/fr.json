@@ -942,7 +942,7 @@
     "newLabel": "Nouvelle adresse",
     "placeholder": "toi@exemple.com",
     "resubmit": "Envoyer à une autre adresse",
-    "sentBody": "Un lien de confirmation est en route vers <email></email>. Ton adresse changera quand tu l’ouvriras ; d’ici là, continue d’utiliser l’actuelle. Ton adresse actuelle a été prévenue de cette demande.",
+    "sentBody": "Un lien de confirmation est en route vers <email></email>. Ton adresse changera une fois que tu l’auras confirmée depuis ce lien ; d’ici là, continue d’utiliser l’actuelle. Ton adresse actuelle a été prévenue de cette demande.",
     "confirmedNotice": "Ton adresse e-mail a été modifiée. Utilise la nouvelle pour te connecter désormais.",
     "takenNotice": "Quelqu’un d’autre a enregistré cette adresse avant que tu la confirmes : rien n’a changé.",
     "invalidNotice": "Ce lien de confirmation n’est plus valide. Demandes-en un nouveau ci-dessous."
@@ -2194,6 +2194,21 @@
     "backToSignIn": "Retour à la connexion",
     "unavailableTitle": "La récupération de mot de passe est indisponible",
     "unavailableBody": "Cette instance n’a pas de serveur mail configuré : elle ne peut pas envoyer de lien de réinitialisation. Demande à l’administrateur de définir un nouveau mot de passe pour toi."
+  },
+  "confirmAddress": {
+    "metaTitle": "Confirmer ton adresse e-mail",
+    "title": "Confirmer cette adresse ?",
+    "newAccountLead": "Quelqu’un a créé un compte Balancia avec ton adresse e-mail.",
+    "newAccountEffect": "Si c’était toi, saisis le mot de passe choisi à l’inscription. Il confirme cette adresse et te connecte.",
+    "password": "Mot de passe",
+    "forgotPassword": "Mot de passe oublié ?",
+    "wrongPassword": "Ce n’est pas le mot de passe actuel de ce compte : rien n’a été confirmé. Si tu ne doutes pas du tien, choisis-en un nouveau avec « Mot de passe oublié ? ».",
+    "tooMany": "Trop de tentatives. Réessaie plus tard, ou choisis un nouveau mot de passe avec « Mot de passe oublié ? ».",
+    "newAccountSubmit": "Confirmer et se connecter",
+    "moveLead": "Quelqu’un a demandé à déplacer son compte Balancia vers ton adresse e-mail.",
+    "moveEffect": "Si tu confirmes, cette adresse appartiendra à ce compte, et la personne qui le détient s’en servira pour se connecter.",
+    "moveSubmit": "Confirmer cette adresse",
+    "notYou": "Si tu n’as rien demandé, ferme cette page. Rien ne changera."
   },
   "resetPassword": {
     "metaTitle": "Choisir un nouveau mot de passe",

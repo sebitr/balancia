@@ -74,7 +74,7 @@ async function handlePost(request: Request) {
       // The same proof the web form leaves. The link usually opens in a
       // browser that is not this client's cookie jar, and then it confirms
       // the address and the app signs in with the password it already has.
-      await setRegistrationCookie(result.user.userId);
+      await setRegistrationCookie(result.credential);
     }
 
     return noStore(

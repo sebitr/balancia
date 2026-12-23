@@ -19,6 +19,17 @@ describe("isSignedOutPage", () => {
     }
   });
 
+  it("covers the links that confirm an address, and the pages that ask", () => {
+    for (const path of [
+      "/verify-email",
+      "/verify-email/confirm",
+      "/confirm-email",
+      "/confirm-email/confirm",
+    ]) {
+      expect(isSignedOutPage(path), path).toBe(true);
+    }
+  });
+
   it("leaves the signed-in screens to the page cache", () => {
     for (const path of ["/dashboard", "/groups/abc", "/settings", "/offline"]) {
       expect(isSignedOutPage(path), path).toBe(false);

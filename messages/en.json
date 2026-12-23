@@ -942,7 +942,7 @@
     "newLabel": "New address",
     "placeholder": "you@example.com",
     "resubmit": "Send to a different address",
-    "sentBody": "A confirmation link is on its way to <email></email>. Your address changes when you open it — until then, keep using the current one. Your current address has been told this was asked for.",
+    "sentBody": "A confirmation link is on its way to <email></email>. Your address changes once you confirm it there — until then, keep using the current one. Your current address has been told this was asked for.",
     "confirmedNotice": "Your email address has been changed. Sign in with the new one from now on.",
     "takenNotice": "Someone else registered that address before you confirmed it, so nothing changed.",
     "invalidNotice": "That confirmation link is no longer valid. Ask for a new one below."
@@ -2194,6 +2194,21 @@
     "backToSignIn": "Back to sign in",
     "unavailableTitle": "Password recovery is unavailable",
     "unavailableBody": "This instance has no mail server configured, so it cannot send a reset link. Ask the administrator to set a new password for you."
+  },
+  "confirmAddress": {
+    "metaTitle": "Confirm your email address",
+    "title": "Confirm this address?",
+    "newAccountLead": "Somebody set up a Balancia account with your email address.",
+    "newAccountEffect": "If it was you, enter the password you chose when you signed up. That confirms this address and signs you in.",
+    "password": "Password",
+    "forgotPassword": "Forgot password?",
+    "wrongPassword": "That is not the password this account has now, so nothing was confirmed. If you are sure of yours, set a new one with “Forgot password?”.",
+    "tooMany": "Too many attempts. Try again later, or set a new password with “Forgot password?”.",
+    "newAccountSubmit": "Confirm and sign in",
+    "moveLead": "Somebody asked to move their Balancia account to your email address.",
+    "moveEffect": "If you confirm, this address will belong to that account, and whoever has the account signs in with it from then on.",
+    "moveSubmit": "Confirm this address",
+    "notYou": "If you did not ask for this, close this page. Nothing changes."
   },
   "resetPassword": {
     "metaTitle": "Set a new password",

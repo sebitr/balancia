@@ -75,6 +75,16 @@ describe("robots.txt", () => {
     }
   });
 
+  it("keeps the mailed links out, and the pages they ask on", () => {
+    const { disallow } = rules();
+    for (const address of ["/verify-email/confirm", "/confirm-email/confirm"]) {
+      expect(
+        disallow.some((prefix) => address.startsWith(prefix)),
+        address,
+      ).toBe(true);
+    }
+  });
+
   it("says where the sitemap is", () => {
     expect(robots().sitemap).toBe("https://balancia.app/sitemap.xml");
   });

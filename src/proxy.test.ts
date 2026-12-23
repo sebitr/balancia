@@ -162,3 +162,28 @@ describe("the language a public page is addressed in", () => {
     expect(languageFor(response)).toBe("fr");
   });
 });
+
+/**
+ * The forms on the pages a mailed link opens on are plain posts to the link's
+ * own address, so this is the check that stands in front of them.
+ */
+describe("a form posted to a mailed link's address", () => {
+  const post = (pathname: string, origin: string) =>
+    proxy(
+      new NextRequest(new URL(pathname, "https://balancia.example"), {
+        method: "POST",
+        headers: { origin, host: "balancia.example" },
+      }),
+    ).status;
+
+  it.each(["/verify-email", "/confirm-email"])(
+    "is taken at %s from this site and refused from any other",
+    (pathname) => {
+      expect(post(pathname, "https://balancia.example")).toBe(200);
+      expect(post(pathname, "https://elsewhere.example")).toBe(403);
+      // What a page that sends no referrer at all posts with, which is why
+      // those two pages ask for `same-origin` instead.
+      expect(post(pathname, "null")).toBe(403);
+    },
+  );
+});
