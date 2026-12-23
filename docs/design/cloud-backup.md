@@ -113,7 +113,7 @@ Reuses `Input`, `PasswordInput` (the eye toggle), `Alert`, `Button`. Four shapes
 - **S3-compatible** (D4 to D8). A Service list first (Amazon S3, Backblaze B2, Wasabi, Cloudflare R2, Infomaniak Swiss Backup, MinIO, Other: it sets the address hint), then server address, region, bucket, access key, secret key. "More options" folds away the folder inside the bucket and path-style addressing (D8).
 - **WebDAV** (D13). Server address, folder, username, password; "More options" holds the server type (Nextcloud, ownCloud, other).
 - **Experimental** (D9, D10, D11). Proton Drive: username, password, an optional mailbox password and an optional authenticator secret. iCloud Drive: Apple ID, password and the verification code Apple sent. Both start with one plain sentence that Balancia keeps the password on this server. D11 is the same form, in dark and without the step strip, for "Sign in again": it is where the iCloud banner's action (G3) leads.
-- **Test connection** writes a small encrypted file and answers under its button: a pass (D6), or Balancia's sentence for the failure code, the provider's own words in monospace, and what to do (D7, D13). Continue unlocks only after a pass.
+- **Test connection** writes a small encrypted file and answers under its button: a pass (D6), or Balancia's sentence for the failure code, the HTTP status in monospace where there is one, and what to do (D7, D13). The boards drew the provider's own words there; they are no longer shown (docs/cloud-backup.md). Continue unlocks only after a pass.
 
 | Frame | Width · theme   | What it shows                                                                                   |
 | ----- | --------------- | ----------------------------------------------------------------------------------------------- |
@@ -157,7 +157,7 @@ Route `/settings/backup`. Reuses `SettingsScreen`, `SettingsControlRow` with `Sw
 - **Paused**: the switch off, a "Paused" pill by the name, Next backup reads "Paused".
 - **Receipts**: with receipts on, a fourth fact says how many are up and how many to go ("88 uploaded · 140 to go"), with one line that they go up a few at a time; "All uploaded" when done (F6, F10). The backend uploads a budget per run, so a big first backup takes several.
 - **Manage** (closed by default): Daily/Weekly, Backups to keep, the group tick list (four shown), the receipts switch, the key line ("Locked with key 9f3a 07c2", the eight-digit fingerprint), then three rows: Where to back up (Change), Create a new recovery key, and "Stop backing up…" in the destructive ink. Every control inside saves as it is pressed.
-- **History**: the last ten runs. Each row is a time, a one-line detail and a status (icon plus word). A failed row ends in a chevron and opens to Balancia's sentence for the failure code, what to do, and the provider's own words in monospace. On a phone six rows show and "Show 4 more" opens the rest.
+- **History**: the last ten runs. Each row is a time, a one-line detail and a status (icon plus word). A failed row ends in a chevron and opens to Balancia's sentence for the failure code, what to do, and the HTTP status in monospace where there is one. On a phone six rows show and "Show 4 more" opens the rest.
 - **Restore from a backup** is a row below History.
 
 | Frame | Width · theme   | What it shows                                                              |
@@ -639,7 +639,7 @@ Read from `docs/cloud-backup.md` and `src/modules/backup` in the working tree. T
 - **Folder.** Backups go in “Balancia Backups” (D2).
 - **Retention.** The newest N data backups are kept, 1 to 100, default 10, and only files with Balancia's own name are ever deleted. Receipts are never deleted. Drawn in the “Backups to keep” help text.
 - **Unchanged nights.** A scheduled run that finds nothing new writes nothing and is recorded “No changes”; Back up now always writes; a fresh copy is still written at least weekly. Drawn in History.
-- **Failure.** A revoked connection stops retrying until reconnected; other failures back off 1h, 2h, 4h up to a day (“Trying again in about 4 hours”, G2). Ten error codes become the ten sentences in the deck under `cloudBackup.error`, with the provider's own words in monospace beneath.
+- **Failure.** A revoked connection stops retrying until reconnected; other failures back off 1h, 2h, 4h up to a day (“Trying again in about 4 hours”, G2). Ten error codes become the ten sentences in the deck under `cloudBackup.error`, with the HTTP status in monospace beneath where there is one.
 - **Receipts.** A run uploads up to a budget and the next one carries on, so the card says how many remain (F6) and when they are all up (F10).
 - **Providers.** OneDrive is personal Microsoft accounts only (C2). Proton Drive and iCloud Drive are switched on together by one environment variable. The credential forms follow `credentialSchemas`: S3 has a service, region and optional folder and path-style; WebDAV a server type; Proton an optional mailbox password and authenticator secret; iCloud a code (D4 to D11).
 - **Restore.** Four failure kinds: wrong key, unreadable file, not a backup, made by a newer Balancia (H6, H7). A group shows people, expenses and repayments; the backup says when it was made and on which instance (H8).

@@ -13,7 +13,13 @@ import { logger } from "@/lib/logger";
 import { open, seal } from "@/lib/security/secret-box";
 import { encryptTo, keyFingerprint, parseRecipient } from "./age";
 import { buildBundle, serialiseBundle } from "./bundle";
-import { BackupError, scrub, type BackupErrorCode } from "./errors";
+import { onlyAgeFiles } from "./ciphertext";
+import {
+  BackupError,
+  scrub,
+  shownDetail,
+  type BackupErrorCode,
+} from "./errors";
 import {
   bundleName,
   destinationTag,
@@ -307,7 +313,7 @@ function toRunView(row: {
     receiptsWritten: row.receiptsWritten,
     receiptsPending: row.receiptsPending,
     errorCode: row.errorCode as BackupErrorCode | null,
-    errorDetail: row.errorDetail,
+    errorDetail: shownDetail(row.errorDetail),
   };
 }
 
@@ -845,13 +851,14 @@ export async function listBackupFiles(
 /**
  * One backup, still encrypted, for the restore screen to decrypt in the browser.
  * The server reads ciphertext and passes ciphertext on, as it arrives, without
- * holding the file.
+ * holding the file. Only ciphertext: what does not open as an age file is
+ * refused here, before there is a stream to answer with.
  */
 export async function readBackupFile(
   userId: string,
   destinationId: string,
   name: string,
-  seams: Seams = {},
+  seams: Seams & { readonly signal?: AbortSignal } = {},
 ): Promise<ReadableStream<Uint8Array>> {
   if (parseBundleName(name) === null) throw new BackupInputError("notFound");
   const db = seams.db ?? getDb();
@@ -860,7 +867,7 @@ export async function readBackupFile(
     throw new BackupInputError("notFound");
   }
   const transport = await transportFor(db, dest, seams);
-  return transport.read(name);
+  return onlyAgeFiles(await transport.read(name, undefined, seams.signal));
 }
 
 /**

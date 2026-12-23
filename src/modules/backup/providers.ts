@@ -182,6 +182,22 @@ const httpUrl = z
   }, "no credentials in the address");
 
 /**
+ * An address as it is handed to rclone: the reading the endpoint guard judged,
+ * written out again.
+ *
+ * The guard reads an address as a browser does; rclone has a reader of its
+ * own, and the two part company over some spellings (handed `HTTPS://…`,
+ * rclone's S3 backend dials a host called "HTTPS"). Passing on what was judged
+ * leaves it one host to find. A bare origin goes without the slash `URL` adds.
+ */
+export function canonicalAddress(address: string): string {
+  const url = new URL(address);
+  return url.pathname === "/" && !url.search && !url.hash
+    ? url.origin
+    : url.href;
+}
+
+/**
  * An app the owner registered with the provider, as they paste it.
  *
  * Values go to the provider's token endpoint and into rclone's environment, so

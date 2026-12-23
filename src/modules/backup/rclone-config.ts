@@ -1,5 +1,6 @@
 import {
   BACKUP_FOLDER,
+  canonicalAddress,
   type BackupProvider,
   type CredentialsOf,
 } from "./providers";
@@ -62,7 +63,7 @@ export interface RcloneRemote {
    * Every secret this remote holds, by value, for `scrub` to take out of
    * anything rclone says: passwords and keys as typed and as obscured, client
    * secrets, and tokens whole and in part. Only those. A host name, a region,
-   * a user name or a scope is what the person needs to read in an error to
+   * a user name or a scope is what the operator needs to read in the log to
    * see what went wrong, and blanking them as if they were passwords left
    * "dial tcp ••• : no such host" where the address should have been.
    */
@@ -90,6 +91,26 @@ export function inFolder(
 }
 
 const PREFIX = `RCLONE_CONFIG_${REMOTE}_`;
+
+/** Path style as the person, or the flavour, asks rclone for it. */
+function forcesPathStyle(c: CredentialsOf<"s3">): boolean {
+  return c.pathStyle || c.flavour === "Minio";
+}
+
+/**
+ * Whether rclone may reach this bucket as a folder of the endpoint rather than
+ * as `<bucket>.<endpoint host>`.
+ *
+ * Asking is not the same as getting: rclone's own rules for AWS and Wasabi set
+ * path style aside, and a bucket with a dot in its name is addressed by path
+ * whatever was asked. This is for the endpoint guard, which checks the
+ * bucket's host either way and needs to know only whether rclone can do
+ * without it.
+ */
+export function mayAddressBucketByPath(c: CredentialsOf<"s3">): boolean {
+  if (c.bucket.includes(".")) return true;
+  return forcesPathStyle(c) && c.flavour !== "AWS" && c.flavour !== "Wasabi";
+}
 
 function join(...segments: readonly string[]): string {
   return segments
@@ -162,13 +183,10 @@ export async function buildRemote(
       // the secret half.
       setSecret("access_key_id", c.accessKeyId);
       setSecret("secret_access_key", c.secretAccessKey);
-      set("endpoint", c.endpoint);
+      set("endpoint", c.endpoint && canonicalAddress(c.endpoint));
       set("region", c.region);
       set("env_auth", "false");
-      set(
-        "force_path_style",
-        c.pathStyle || c.flavour === "Minio" ? "true" : "false",
-      );
+      set("force_path_style", forcesPathStyle(c) ? "true" : "false");
       // The bucket is the person's to have made. Creating one would need a
       // permission a write-only key rightly lacks, and a typo would quietly
       // make a new bucket in the wrong place rather than fail.
@@ -179,10 +197,14 @@ export async function buildRemote(
     case "webdav": {
       const c = credentials as CredentialsOf<"webdav">;
       set("type", "webdav");
-      set("url", c.url);
+      set("url", canonicalAddress(c.url));
       set("vendor", c.vendor);
       set("user", c.username);
       await obscured("pass", c.password);
+      // As the request carries the two, which is how a server could quote them.
+      secrets.push(
+        Buffer.from(`${c.username}:${c.password}`).toString("base64"),
+      );
       directory = join(c.folder, BACKUP_FOLDER);
       break;
     }

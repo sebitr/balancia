@@ -409,7 +409,15 @@ file, if it came through this server, was ciphertext on the way — passed on as
 arrived from the cloud, never held whole. A file larger than 64 MiB is not passed
 on at all (a backup is a few megabytes after years of use; one that size would
 have been several hundred megabytes of JSON to write): download it from your
-cloud and open it here or with `age` as below. You get the
+cloud and open it here or with `age` as below.
+
+What this server reads from the cloud is passed on only if it begins as an age
+file (`age-encryption.org/v1`, the binary form, which is the only one Balancia
+writes). The first line is read before the response starts; anything else is
+refused with an ordinary error and none of it is sent. If the person leaves the
+page while the file is still coming, rclone is stopped.
+
+You get the
 groups found in the backup, each with two buttons.
 
 **Restore as a new group** makes a new group from it, beside whatever is on the
@@ -481,7 +489,8 @@ with:
   in the environment;
 - a scratch directory made for the call and removed after it;
 - a deadline, after which it is killed;
-- output scrubbed of every secret it was given before anything is stored or shown.
+- output kept on the server: an owner is told a code and at most an HTTP status,
+  and rclone's own words go to the log, scrubbed of every secret it was given.
 
 A native install without Docker needs `rclone` on `PATH` (or `BACKUP_RCLONE_PATH`).
 Without it the feature says it is unavailable rather than failing at night.
@@ -538,8 +547,24 @@ addresses allowed the metadata address is still refused. Outside that setting
 both prefixes and the deprecated site-local `fec0::/10` count as private. An S3 region is letters, digits and hyphens only,
 since with no endpoint rclone builds the host name out of it.
 
+An S3 bucket in virtual-hosted style is reached at `<bucket>.<endpoint host>`, a
+name of its own, so that name is judged like the endpoint, on the same
+occasions: connecting, replacing the details, testing and every run. rclone
+chooses that style for AWS and Wasabi whatever the path-style box says, and for
+the other services when the box is off (MinIO is always by path). A bucket with a
+dot in its name, or an endpoint written as a number, is addressed by path. Where
+the bucket may be addressed by path, a `<bucket>.<host>` that does not resolve is
+accepted; where it may not, the destination is reported unreachable, which rclone
+would have reported too. The check does not rewrite the path-style setting: some
+services accept one style only.
+
+An address is handed to rclone as the check read it (lower-case scheme and host,
+an international name in its `xn--` form), not as it was typed, so that the two
+cannot read one spelling as two different hosts.
+
 Two things this check cannot do, both because it judges the address once and
-rclone then makes its own connections:
+rclone then makes its own connections. rclone has no option to keep its
+connections to the addresses checked:
 
 - **DNS rebinding.** A name that answers differently between the check and
   rclone's own lookup a moment later is not caught, because rclone cannot be
@@ -559,22 +584,36 @@ rclone then makes its own connections:
   the metadata service reachable, blind and without credentials, by anyone who
   could create a destination), and `rclone-version.test.ts` fails the build if
   either Dockerfile goes back below it. A redirect from one plain-HTTP address
-  to another is still followed. Closing both for good needs
+  to another is still followed. A restore download is held to age files (see
+  [Restoring](#restoring)), so what a redirect leads to is not handed back
+  through it unless it is one. Closing both for good needs
   rclone's connections to pass through something that checks every address it
-  actually dials, such as a filtering proxy of Balancia's own on loopback.
+  actually dials, such as a filtering proxy of Balancia's own on loopback
+  (rclone's `--http-proxy` would point it there).
 
 Keep `BACKUP_ALLOW_PRIVATE_ENDPOINTS` off unless the people with accounts are
 people you would give a shell.
 
 ### When something goes wrong
 
-Each failed run records a code and the provider's own words, scrubbed and cut to
-a few hundred characters, in the card's history. Scrubbed means every password,
-key, token and client secret the connection holds is taken out by value, as typed
-and as rclone was handed it, and then anything shaped like one; the address,
-region, user name and folder stay, because they are what tells you which setting
-is wrong. The worker logs the code and the destination, never a credential. The
-codes:
+Each failed run records a code, which the card's history words in the owner's
+language, and at most an HTTP status (`HTTP 403`), read only for WebDAV and S3
+and only from where rclone itself writes it. What the storage server said is not
+shown and not stored: the address is the owner's to type, and whatever answers
+there, or wherever it redirects, is not theirs to read through this server. The
+same holds for the connection test, the file list and a restore download. A
+detail stored by an earlier version is no longer displayed.
+
+For the operator, the log has rclone's own words for each failure ("rclone
+failed", at `info`), cut to a few lines. Every password, key, token and client
+secret the connection holds is taken out by value, as typed and as rclone was
+handed it, and then anything shaped like one; the address, region, user name and
+folder stay, because they are what tells you which setting is wrong. The text is
+still another server's, so treat it as such.
+
+The code is worked out from rclone's words, so a storage server can choose which
+code its own destination reports, including one that stops retries
+(`reconnect`, `app`) or makes a folder read as empty (`not_found`). The codes:
 
 | Code               | Meaning                                                                                         | What happens next                                |
 | ------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------ |

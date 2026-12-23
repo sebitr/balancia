@@ -5024,7 +5024,7 @@
       "startFailed": "Das Backup konnte nicht gestartet werden.",
       "runningNow": "Läuft gerade",
       "detailTitle": "Was ist passiert?",
-      "providerWords": "Meldung des Anbieters"
+      "moreDetail": "Details"
     },
     "attention": {
       "revokedTitle": "{provider} erneut verbinden",

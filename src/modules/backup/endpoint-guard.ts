@@ -1,4 +1,5 @@
 import "server-only";
+import { isIP } from "node:net";
 import {
   checkHost,
   isMetadataAddress,
@@ -30,7 +31,8 @@ import { BackupError } from "./errors";
  *    follows a redirect to any address and has no option not to, so a public
  *    server can send the worker on to one this check would refuse. The
  *    credentials stay behind (rclone drops them when a redirect leaves the
- *    host, and `auth_redirect` is never set); the request does not. See
+ *    host, and `auth_redirect` is never set); the request does not. A restore
+ *    passes on only what opens as an age file (`ciphertext.ts`). See
  *    `docs/cloud-backup.md` § Local-network destinations;
  *  - the operator can **allow the local network** (`BACKUP_ALLOW_PRIVATE_ENDPOINTS`),
  *    because backing up to a NAS is the commonest reason to self-host in the
@@ -64,7 +66,47 @@ export async function assertEndpointAllowed(
     );
   }
 
-  const check = await checkHost(url.hostname, options);
+  await assertHostAllowed(url.hostname, url.protocol, options);
+}
+
+/**
+ * The same judgment for an S3 endpoint, and for the second name a bucket there
+ * is reached by.
+ *
+ * In virtual-hosted style rclone connects to `<bucket>.<endpoint host>`, a
+ * name of its own with addresses of its own, so it is judged like the first.
+ * It is judged whenever there could be one. Where rclone may address the
+ * bucket by path instead (`byPath`), a name that does not resolve is let be:
+ * there is nothing there to dial, and plenty of servers have no such name.
+ */
+export async function assertBucketEndpointAllowed(
+  endpoint: string,
+  bucket: { readonly name: string; readonly byPath: boolean },
+  options: GuardOptions,
+): Promise<void> {
+  await assertEndpointAllowed(endpoint, options);
+
+  const url = new URL(endpoint);
+  // Nothing goes in front of an address written as a number.
+  if (isIP(url.hostname.replace(/^\[|\]$/g, "")) !== 0) return;
+  try {
+    await assertHostAllowed(
+      `${bucket.name}.${url.hostname}`,
+      url.protocol,
+      options,
+    );
+  } catch (error) {
+    const absent = error instanceof BackupError && error.code === "unreachable";
+    if (!(absent && bucket.byPath)) throw error;
+  }
+}
+
+async function assertHostAllowed(
+  hostname: string,
+  protocol: string,
+  options: GuardOptions,
+): Promise<void> {
+  const check = await checkHost(hostname, options);
   if (!check.ok && check.reason === "unresolvable") {
     throw new BackupError("unreachable", "That address does not resolve.");
   }
@@ -84,7 +126,7 @@ export async function assertEndpointAllowed(
   const internal = check.internal;
 
   // Credentials over plain HTTP are only forgivable inside the house.
-  if (url.protocol === "http:" && !internal) {
+  if (protocol === "http:" && !internal) {
     throw new BackupError(
       "endpoint_blocked",
       "Use https:// — credentials would otherwise cross the internet unencrypted.",

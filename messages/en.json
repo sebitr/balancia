@@ -4684,7 +4684,7 @@
       "startFailed": "The backup could not be started.",
       "runningNow": "Running now",
       "detailTitle": "What happened",
-      "providerWords": "The provider said"
+      "moreDetail": "Details"
     },
     "attention": {
       "revokedTitle": "Reconnect {provider}",

@@ -4683,7 +4683,7 @@
       "startFailed": "La sauvegarde n’a pas pu être lancée.",
       "runningNow": "En cours",
       "detailTitle": "Ce qui s’est passé",
-      "providerWords": "Le fournisseur a répondu",
+      "moreDetail": "Détail",
       "receiptsPending": "Encore {pending, plural, one {# reçu} other {# reçus}} à envoyer"
     },
     "attention": {
