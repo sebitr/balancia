@@ -1,6 +1,6 @@
 # Ask before a mailed link confirms an address
 
-Branch: `harden/confirm-address-by-hand`
+Merged: 2026-12-23 in #601
 
 The links mailed for a new account and for a change of address now open on a
 page that says which address will belong to an account somebody set up. A new
