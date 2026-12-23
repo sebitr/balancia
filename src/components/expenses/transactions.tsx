@@ -781,7 +781,11 @@ export function Transactions({
                   )}
                 >
                   <BandGlyph category={band.categories[0]} />
-                  <span className="line-clamp-2 text-2xs leading-[1.15] font-semibold tracking-[-0.01em]">
+                  {/* A single long word ("Hébergement") is wider than the
+                      narrowest band, and the clamp cut it with no ellipsis:
+                      so a word may break, with a hyphen where the browser
+                      knows the language. */}
+                  <span className="line-clamp-2 text-2xs leading-[1.15] font-semibold tracking-[-0.01em] [overflow-wrap:anywhere] hyphens-auto">
                     {labelOf(band)}
                   </span>
                   <span className="mt-px text-2xs leading-none font-semibold tabular-nums opacity-70">

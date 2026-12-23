@@ -936,7 +936,7 @@
     "documentation": "Documentation",
     "reportProblem": "Report a problem",
     "sourceCode": "Source code",
-    "aboutNote": "Balancia is self-hosted and open source. This instance is yours."
+    "aboutNote": "Balancia is self-hosted and open source."
   },
   "emailChange": {
     "newLabel": "New address",
