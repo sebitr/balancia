@@ -936,7 +936,7 @@
     "documentation": "Documentation",
     "reportProblem": "Signaler un problème",
     "sourceCode": "Code source",
-    "aboutNote": "Balancia est auto-hébergé et open source. Cette instance est la tienne."
+    "aboutNote": "Balancia est auto-hébergé et open source."
   },
   "emailChange": {
     "newLabel": "Nouvelle adresse",

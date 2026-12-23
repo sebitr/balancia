@@ -929,7 +929,7 @@
     "documentation": "Dokumentation",
     "reportProblem": "Rapportera ett problem",
     "sourceCode": "Källkod",
-    "aboutNote": "Balancia kan köras på en egen server och har öppen källkod. Den här instansen är din."
+    "aboutNote": "Balancia kan köras på en egen server och har öppen källkod."
   },
   "emailChange": {
     "newLabel": "Ny adress",

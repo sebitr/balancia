@@ -955,7 +955,7 @@
     "documentation": "Dokumentation",
     "reportProblem": "Problem melden",
     "sourceCode": "Quellcode",
-    "aboutNote": "Balancia ist selbst gehostet und Open Source. Diese Instanz gehört dir.",
+    "aboutNote": "Balancia ist selbst gehostet und Open Source.",
     "yourAccount": "Dein Konto",
     "signedInTo": "Angemeldet bei {instance} als {email}",
     "groupAccount": "Konto",
