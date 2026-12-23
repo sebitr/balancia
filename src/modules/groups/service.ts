@@ -1312,7 +1312,10 @@ export async function createInvitation(
           isNull(participants.removedAt),
         ),
       )
-      .limit(1);
+      .limit(1)
+      // Held until the link is written, so a claim of this place either sees
+      // the link and retires it, or is seen here.
+      .for("no key update");
 
     if (!participant) {
       throw new AuthorizationError(
