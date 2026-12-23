@@ -395,8 +395,10 @@ and the sign-in is built to the current MCP and OAuth security guidance.
   minutes long, and holds a digest of the resolved change; it is claimed in the
   database as the write proceeds, so it works once. It authorizes nothing: the
   second call is resolved and permission-checked again, and a change that no
-  longer matches is asked about afresh. Which clients show such a question
-  varies. A client that cannot be asked — every 2025-era client, since the server
+  longer matches is asked about afresh. For a deleted entry or a removed
+  receipt the digest includes the entry's version: a yes given before an edit
+  is refused, and the version is compared again under the lock the change is
+  written with. Which clients show such a question varies. A client that cannot be asked — every 2025-era client, since the server
   keeps no session to send a request on — writes as it did before, relying on the
   client's own approval prompt. Decided on 2026-12-14 to leave that unchanged
   for now, because no shipping client is yet confirmed to send form elicitation

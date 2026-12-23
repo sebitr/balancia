@@ -217,7 +217,10 @@ each change: before an expense is added or changed, a repayment recorded or an
 entry deleted, the assistant's app shows a short message that Balancia wrote
 from what it is about to do — the group, the amount and currency, who paid, who
 shares it and the date, or for a deletion what goes — and nothing is written
-until you accept. Declining, or closing it, changes nothing. Putting back
+until you accept. Declining, or closing it, changes nothing. If somebody edits
+an entry while you are being asked about deleting it, or about removing one of
+its receipts, your yes is not used: nothing is deleted, and you are asked again
+about the entry as it now stands. Putting back
 something deleted is not asked about: that is the way out of a change.
 
 It cannot be given more than it asked for. It is listed in **Settings → AI
@@ -600,7 +603,11 @@ What the sign-in guarantees, and where each is enforced:
   credential and the account, names the tool, holds a digest of the exact change
   resolved the first time, and lasts five minutes. The second call is resolved
   and permission-checked from scratch, and a change that no longer matches the
-  digest is asked about again. A state is single-use, claimed in `rate_limits`
+  digest is asked about again. The exception is `balancia_delete_entry` and
+  `balancia_remove_receipt`, whose digest includes the entry's version
+  (`updated_at`, as an edit is held to): a yes for the same entry at an earlier
+  version is refused with a sentence saying it changed, and the write compares
+  the version again under its row lock. A state is single-use, claimed in `rate_limits`
   as the write goes ahead, because a signature alone would let a retry write
   twice. An edited state, or another connection's, is refused and nobody is
   asked. The allowance of a hundred changes an hour is spent when the change is
