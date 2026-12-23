@@ -19,7 +19,7 @@ import {
   guestInvitations,
   participants,
 } from "@/lib/db/schema";
-import { revokeSessionsForInvitation } from "@/lib/security/guest-session";
+import { retireSeatLinks } from "@/modules/guests/seat-links";
 import { generateToken } from "@/lib/security/tokens";
 import { loadGroupBalances } from "@/modules/balances/service";
 import { recordActivity } from "@/modules/activity/service";
@@ -301,8 +301,8 @@ export type JoinOutcome =
  * updated is the loser, and it is a normal outcome rather than an error. The
  * seat an ownerless group keeps for its creator loses the same way.
  *
- * Whatever personal link the seat had is retired with the claim, exactly as
- * the guest-cookie claim retires it (`claimGuestSession`).
+ * Whatever links the seat had are retired with the claim, exactly as the
+ * guest-cookie claim retires them (`retireSeatLinks`).
  *
  * `via` is only what the activity line says about it: a name taken on the
  * group link (the default), or a place an account took without one — found
@@ -368,19 +368,7 @@ export async function claimMember(
      * with an account as an account, not as a link. So it goes, with every
      * session spent from it, in the transaction that linked the seat.
      */
-    const retired = await tx
-      .update(guestInvitations)
-      .set({ revokedAt: now })
-      .where(
-        and(
-          eq(guestInvitations.participantId, participantId),
-          isNull(guestInvitations.revokedAt),
-        ),
-      )
-      .returning({ id: guestInvitations.id });
-    for (const invitation of retired) {
-      await revokeSessionsForInvitation(invitation.id, { db: tx, now });
-    }
+    await retireSeatLinks(tx, participantId, now);
 
     await recordActivity(tx, {
       groupId,
@@ -469,7 +457,10 @@ export type GuestJoinOutcome =
       /** The invitation this join minted, to be spent into a session at once. */
       readonly invitationToken: string;
     }
-  /** The listed name was linked to an account, or removed, in the meantime. */
+  /**
+   * The listed name was linked to an account, removed, or has a personal link
+   * of its own.
+   */
   | { readonly status: "taken" };
 
 /**
@@ -521,10 +512,27 @@ export async function joinAsGuest(
             not(reservedForCreator()),
           ),
         )
-        .limit(1);
+        .limit(1)
+        // Held until the link is written, so a claim of the same place
+        // either sees the link and retires it, or is seen here.
+        .for("no key update");
       if (!listed || listed.userId !== null || listed.removedAt !== null) {
         return { status: "taken" } as const;
       }
+      // A place has one personal link at most. Somebody already holds this
+      // one's, and joining from the shared link does not take it from them.
+      const [held] = await tx
+        .select({ id: guestInvitations.id })
+        .from(guestInvitations)
+        .where(
+          and(
+            eq(guestInvitations.participantId, listed.id),
+            isNull(guestInvitations.revokedAt),
+            isNull(guestInvitations.invitedUserId),
+          ),
+        )
+        .limit(1);
+      if (held) return { status: "taken" } as const;
       participantId = listed.id;
       label = listed.displayName;
     } else {

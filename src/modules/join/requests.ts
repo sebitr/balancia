@@ -355,7 +355,9 @@ export async function undoDeclineSeatRequest(
         ),
       )
       .limit(1)
-      .for("update", { of: guestInvitations });
+      // The seat as well as the request: a claim under way holds it, and
+      // bringing a request back must wait to see that there is an account.
+      .for("update", { of: [guestInvitations, participants] });
     if (!row) throw gone();
 
     /*

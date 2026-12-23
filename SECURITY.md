@@ -273,9 +273,17 @@ How somebody wants to be paid back belongs to their account, not to a group.
   session derived from it immediately.
 - **Claiming a seat with an account retires its links**, however the claim
   happens — from the guest's own browser, from the app with the personal
-  link, or by picking the name from the group-wide link. A seat with an
-  account on it never opens as a guest again: redemption and every session
-  check refuse it, whatever the link row says.
+  link, by picking the name from the group-wide link, by the account's
+  verified address, or by accepting a request. Everything standing on the
+  seat goes in the claim's own transaction: the personal link, a request
+  asking somebody to take the seat, and every guest session. A refused claim
+  retires nothing, and links to other seats and the group-wide link are not
+  touched. A claim is refused if the seat was removed or the link revoked
+  while it was under way. A seat with an account on it never opens as a
+  guest: redemption and every session check refuse it, whatever the link row
+  says. Closing the account retires whatever still stands on its seats before
+  they become nobody's again. The group-wide link does not let a guest take a
+  name that already has a personal link.
 - **A group started without an account belongs to its creator's seat.** It
   has no owner until somebody claims a seat, and only a claim of the seat it
   was started from makes an owner; anybody else joins as a member. The
