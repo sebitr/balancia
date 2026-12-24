@@ -11,6 +11,7 @@ import {
   rovingChoice,
   type RovingChoiceProps,
 } from "@/components/ui/roving-choice";
+import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 import { scheduleSentence } from "@/components/recurring/schedule-sentence";
 import { PinnedActions, PinnedBody } from "./entry-sheet";
@@ -360,7 +361,8 @@ export function RecurrenceSheet({
 
         {showCustom && (
           <div className="space-y-3 rounded-2xl bg-card p-4 shadow-hairline">
-            <div
+            <SlidingTray
+              highlightClassName="rounded-[9px] bg-accent"
               role="radiogroup"
               aria-label={t("title")}
               className="flex gap-1 rounded-xl bg-muted p-1"
@@ -371,6 +373,7 @@ export function RecurrenceSheet({
                   type="button"
                   role="radio"
                   aria-checked={frequency === state.frequency}
+                  data-chosen={frequency === state.frequency || undefined}
                   {...frequencyKeys(frequency)}
                   onClick={() =>
                     set({
@@ -390,7 +393,7 @@ export function RecurrenceSheet({
                   {t(`frequency.${frequency}`)}
                 </button>
               ))}
-            </div>
+            </SlidingTray>
 
             {/* The sentence above the chips, so the number has a meaning
                 before it is chosen rather than after. */}

@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getDateFormatter } from "@/i18n/preferences";
-import { Plus, RefreshCw } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -160,7 +160,7 @@ export default async function RecurringPage({
 
       {!listed ? (
         <EmptyState
-          icon={RefreshCw}
+          art="waiting"
           title={t("emptyTitle")}
           description={t("emptyDescription")}
           action={addButton}

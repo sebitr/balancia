@@ -1,18 +1,19 @@
-import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { EmptyArt, type EmptyArtName } from "@/components/ui/empty-art";
 import { cn } from "@/lib/utils";
 
 /**
  * Empty state: an explanation and a way forward, never a bare "no data".
  */
 export function EmptyState({
-  icon: Icon,
+  art,
   title,
   description,
   action,
   className,
 }: {
-  icon?: LucideIcon;
+  /** Which drawing says what is missing; see `empty-art.tsx`. */
+  art: EmptyArtName;
   title: string;
   description?: string;
   action?: ReactNode;
@@ -25,11 +26,7 @@ export function EmptyState({
         className,
       )}
     >
-      {Icon && (
-        <span className="flex size-11 items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Icon aria-hidden="true" className="size-5" />
-        </span>
-      )}
+      <EmptyArt name={art} />
       <h2 className="font-medium">{title}</h2>
       {description && (
         <p className="max-w-sm text-sm text-pretty text-muted-foreground">

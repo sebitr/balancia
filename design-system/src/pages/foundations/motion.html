@@ -1,4 +1,4 @@
-<!-- @dsCard group="Foundations" name="Motion" subtitle="150ms, one press affordance, and a hard reduced-motion stop" -->
+<!-- @dsCard group="Foundations" name="Motion" subtitle="One movement per surface, a spring on small controls, nothing from the keyboard, and a hard reduced-motion stop" -->
 <div class="page">
   <header class="page-head">
     <div class="page-eyebrow">Foundations</div>
@@ -15,17 +15,31 @@
     <div class="spec">
       <dl class="dl">
         <dt>150ms</dt>
+        <dd>Colour, border and shadow, on every interactive element.</dd>
+        <dt>160 / 110ms</dt>
         <dd>
-          The default. Colour, border, and shadow transitions on every
-          interactive element.
+          <code>motion-popup</code>: a menu, a select or a popover, grown from
+          the edge that touches its trigger. In, then out.
         </dd>
-        <dt>instant</dt>
+        <dt>120 / 80ms</dt>
         <dd>
-          The 1px press translate — it must feel mechanical, not animated.
+          <code>motion-tooltip</code>. Once one is showing, its neighbours come
+          at once.
         </dd>
-        <dt>200ms</dt>
+        <dt>200 / 140ms</dt>
         <dd>
-          Dialog, sheet, and popover enter/exit (fade + small scale or slide).
+          <code>motion-dialog</code>, from its own middle, over
+          <code>motion-backdrop</code> at 220 / 160ms.
+        </dd>
+        <dt>380 / 260ms</dt>
+        <dd>
+          <code>motion-sheet</code>: all the way in from the edge it is anchored
+          to, on the curve a page travels on.
+        </dd>
+        <dt>260ms</dt>
+        <dd>
+          The highlight in a segmented tray, sliding to the choice.
+          <code>sliding-tray.tsx</code>.
         </dd>
         <dt>2s</dt>
         <dd>
@@ -37,12 +51,65 @@
   </section>
 
   <section>
+    <h2>Curves</h2>
+    <div class="spec">
+      <dl class="dl">
+        <dt><code>--ease-enter</code></dt>
+        <dd>
+          Arrives almost at once and then settles, so a surface can be read
+          before it has stopped.
+        </dd>
+        <dt><code>--ease-exit</code></dt>
+        <dd>
+          Leaves, always in less time than it came. Nobody is waiting to watch a
+          menu go.
+        </dd>
+        <dt><code>--ease-spring</code></dt>
+        <dd>
+          Goes a hair past and comes back. Small controls only: a switch, a
+          tick, a button let go. Never a surface, and never a figure.
+        </dd>
+      </dl>
+    </div>
+  </section>
+
+  <section>
+    <h2>Keyboard</h2>
+    <div class="spec">
+      <p>
+        Nothing the keyboard does is animated. A shortcut or an arrow key is
+        pressed far more often than it is looked at, and a menu that eases open
+        under one is only slower than the hands.
+        <code>input-modality.ts</code> keeps <code>data-input</code> on
+        <code>&lt;html&gt;</code>, and every <code>motion-*</code> class obeys
+        it.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Just saved</h2>
+    <div class="spec">
+      <ul class="list">
+        <li class="list-row" data-saved>Dinner at Trattoria Il Ponte</li>
+        <li class="list-row">Train to Milan</li>
+      </ul>
+      <p class="note" style="margin-top: 0.75rem">
+        The entry somebody just saved has a line in the accent beside it, drawn
+        in 240ms and gone within two seconds. The line moves and the row does
+        not, because there is an amount in it.
+      </p>
+    </div>
+  </section>
+
+  <section>
     <h2>Press</h2>
     <div class="spec">
       <p>
-        Buttons translate down 1px while active. Menu triggers
-        (<code>aria-haspopup</code>) are excluded — the surface they open is the
-        feedback, and double motion reads as a glitch.
+        A button goes down 1px and in by 2% at once, as a key does, and springs
+        back over 250ms when let go. Menu triggers (<code>aria-haspopup</code>)
+        are excluded — the surface they open is the feedback, and double motion
+        reads as a glitch.
       </p>
       <div class="row">
         <button class="btn btn--default">Press me</button>
@@ -91,10 +158,10 @@
     <h2>Reduced motion</h2>
     <div class="spec">
       <p>
-        <code>prefers-reduced-motion: reduce</code> collapses every duration to
-        0.01ms and stops looping animations after one iteration. This is a
-        blanket rule, not a per-component opt-in — new components inherit it for
-        free.
+        <code>prefers-reduced-motion: reduce</code> collapses every duration and
+        stops looping animations after one iteration. The line beside a saved
+        row is there and then it is not. This is a blanket rule, not a
+        per-component opt-in — new components inherit it for free.
       </p>
     </div>
     <div class="do-dont" style="margin-top: 1rem">

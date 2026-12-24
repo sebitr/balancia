@@ -3,7 +3,8 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Fingerprint, Loader2 } from "lucide-react";
+import { Fingerprint } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { startRegistration } from "@simplewebauthn/browser";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -425,10 +426,7 @@ export function IdentityScreen({
               disabled={busy || code.length < CODE_LENGTH}
               onClick={() => void submitCode(code)}
             >
-              {busy && (
-                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-              )}
-              {t("verify")}
+              <BusyLabel busy={busy}>{t("verify")}</BusyLabel>
             </Button>
             <OpenMailButton />
             <Button
@@ -459,15 +457,14 @@ export function IdentityScreen({
                     disabled={busy || (!signingIn && !ready)}
                     onClick={() => void withPasskey()}
                   >
-                    {busy && !codeFirst ? (
-                      <Loader2
-                        aria-hidden="true"
-                        className="size-4 animate-spin"
-                      />
-                    ) : (
-                      <Fingerprint aria-hidden="true" className="size-4" />
-                    )}
-                    {signingIn ? t("signInWithPasskey") : t("withPasskey")}
+                    <BusyLabel
+                      busy={busy && !codeFirst}
+                      icon={
+                        <Fingerprint aria-hidden="true" className="size-4" />
+                      }
+                    >
+                      {signingIn ? t("signInWithPasskey") : t("withPasskey")}
+                    </BusyLabel>
                   </Button>
                   {/* The word "passkey" explains nothing on its own; the
                       benefit is what people recognise. */}
@@ -485,13 +482,9 @@ export function IdentityScreen({
                   disabled={busy || !ready}
                   onClick={() => void askForCode()}
                 >
-                  {busy && (codeFirst || !passkeys) && (
-                    <Loader2
-                      aria-hidden="true"
-                      className="size-4 animate-spin"
-                    />
-                  )}
-                  {passkeyFirst ? t("orCode") : t("emailMeACode")}
+                  <BusyLabel busy={busy && (codeFirst || !passkeys)}>
+                    {passkeyFirst ? t("orCode") : t("emailMeACode")}
+                  </BusyLabel>
                 </Button>
               );
               return codeFirst

@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useDateFormatter } from "@/i18n/format-context";
 import { KeyRound, Loader2, Plus, Shield, Trash2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -226,12 +227,9 @@ export function PasskeysCard({
           disabled={!canRegister || registering}
           className="h-10 w-full rounded-xl text-sm"
         >
-          {registering ? (
-            <Loader2 aria-hidden="true" className="animate-spin" />
-          ) : (
-            <Plus aria-hidden="true" />
-          )}
-          {t("addThisDevice")}
+          <BusyLabel busy={registering} icon={<Plus aria-hidden="true" />}>
+            {t("addThisDevice")}
+          </BusyLabel>
         </Button>
         <p className="text-xs text-muted-foreground">
           {tPasskeys.rich("registeredFor", {

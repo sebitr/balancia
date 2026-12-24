@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -263,10 +263,7 @@ export function PasswordSignup({
 
       <div className="flex flex-col gap-2.5">
         <Button type="submit" size="lg" className={PRIMARY} disabled={!ready}>
-          {busy && (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-          )}
-          {t("createAccount")}
+          <BusyLabel busy={busy}>{t("createAccount")}</BusyLabel>
         </Button>
         {onUsePasskey && (
           <Button

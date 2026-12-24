@@ -6,7 +6,6 @@ import {
   ArrowDownLeft,
   ArrowLeftRight,
   ArrowUpRight,
-  CalendarOff,
   ChevronDown,
 } from "lucide-react";
 import { Amount } from "@/components/money/amount";
@@ -19,6 +18,7 @@ import {
 import { hasGlyph } from "@/components/expenses/category-icon";
 import { useDateFormatter, useFormatPreferences } from "@/i18n/format-context";
 import { parsePlainDate } from "@/i18n/format";
+import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 import { shortMonthWithYear } from "./month-label";
 import { TONE, toneFor } from "@/components/money/balance-tone";
@@ -227,7 +227,10 @@ export function GroupStatistics({ stats }: { stats: GroupStatsView }) {
       aria-labelledby="group-statistics"
       className="flex flex-col gap-3.5 lg:gap-5"
     >
-      <div className="flex items-center justify-between gap-3">
+      <SlidingTray
+        highlightClassName="rounded-full bg-card shadow-[0_1px_2px_color-mix(in_oklch,var(--foreground)_12%,transparent)]"
+        className="flex items-center justify-between gap-3"
+      >
         <h2
           id="group-statistics"
           className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
@@ -235,7 +238,8 @@ export function GroupStatistics({ stats }: { stats: GroupStatsView }) {
           {t("spending")}
         </h2>
 
-        <div
+        <SlidingTray
+          highlightClassName="rounded-full bg-card shadow-[0_1px_2px_color-mix(in_oklch,var(--foreground)_12%,transparent)]"
           role="tablist"
           aria-label={t("rangeLabel")}
           className="flex gap-0.5 rounded-full bg-wash-2 p-[3px]"
@@ -253,8 +257,8 @@ export function GroupStatistics({ stats }: { stats: GroupStatsView }) {
               {t(`ranges.${candidate}`)}
             </Pill>
           ))}
-        </div>
-      </div>
+        </SlidingTray>
+      </SlidingTray>
 
       {/* What the range tabs switch: everything measured over the window,
           and nothing that is not — the records below are all-time. Laid out
@@ -267,7 +271,7 @@ export function GroupStatistics({ stats }: { stats: GroupStatsView }) {
       >
         {!selected || selected.currencies.length === 0 ? (
           <EmptyState
-            icon={CalendarOff}
+            art="chart"
             title={t("emptyTitle")}
             description={t("emptyDescription")}
           />
@@ -326,7 +330,7 @@ function CurrencyBlock({
       <div className="flex flex-col gap-3.5">
         {showCurrency && <CurrencyHeading currency={entry.currency} />}
         <EmptyState
-          icon={CalendarOff}
+          art="chart"
           title={t("emptyTitle")}
           description={t("emptyRange")}
         />
@@ -396,6 +400,7 @@ function Pill({
       aria-selected={role === "tab" ? active : undefined}
       aria-pressed={role === "tab" ? undefined : active}
       aria-controls={controls}
+      data-chosen={active || undefined}
       {...keys}
       onClick={onClick}
       className={cn(

@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   UserMinus,
 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { ChoicePill } from "@/components/entries/pills";
 import { Row, RowCard } from "@/components/entries/row-card";
@@ -689,12 +690,12 @@ export function PersonPanel({
                   onClick={() => void onCreateLink()}
                   disabled={pending}
                 >
-                  {pending ? (
-                    <Loader2 aria-hidden="true" className="animate-spin" />
-                  ) : (
-                    <RefreshCw aria-hidden="true" />
-                  )}
-                  {t("replaceLink")}
+                  <BusyLabel
+                    busy={pending}
+                    icon={<RefreshCw aria-hidden="true" />}
+                  >
+                    {t("replaceLink")}
+                  </BusyLabel>
                 </Button>
                 <Button
                   variant="destructive"
@@ -769,12 +770,12 @@ export function PersonPanel({
                     onClick={() => void onCreateLink()}
                     disabled={pending}
                   >
-                    {pending ? (
-                      <Loader2 aria-hidden="true" className="animate-spin" />
-                    ) : (
-                      <Link2 aria-hidden="true" />
-                    )}
-                    {t("createLink")}
+                    <BusyLabel
+                      busy={pending}
+                      icon={<Link2 aria-hidden="true" />}
+                    >
+                      {t("createLink")}
+                    </BusyLabel>
                   </Button>
                 </div>
               )}

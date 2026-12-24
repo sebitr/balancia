@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import type { RestoredBackup } from "@/modules/backup/restore";
 import { CloudRequestError, downloadCloudBackup } from "./cloud";
@@ -244,8 +244,9 @@ export function RestoreScreen({
             disabled={!canOpen}
             className="w-full rounded-xl font-semibold lg:w-auto lg:px-5"
           >
-            {opening && <Loader2 aria-hidden="true" className="animate-spin" />}
-            {opening ? t("restore.opening") : t("restore.open")}
+            <BusyLabel busy={opening}>
+              {opening ? t("restore.opening") : t("restore.open")}
+            </BusyLabel>
           </Button>
         </div>
 

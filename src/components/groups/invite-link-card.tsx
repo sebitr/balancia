@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Ban, Loader2 } from "lucide-react";
+import { Ban } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -182,8 +183,7 @@ export function InviteLinkCard({
             onClick={() => void onCreate()}
             disabled={pending}
           >
-            {pending && <Loader2 aria-hidden="true" className="animate-spin" />}
-            {t("createNew")}
+            <BusyLabel busy={pending}>{t("createNew")}</BusyLabel>
           </Button>
         )}
 
@@ -239,10 +239,7 @@ export function InviteLinkCard({
                     disabled={pending}
                     onClick={() => void onRevoke()}
                   >
-                    {pending && (
-                      <Loader2 aria-hidden="true" className="animate-spin" />
-                    )}
-                    {t("revoke")}
+                    <BusyLabel busy={pending}>{t("revoke")}</BusyLabel>
                   </Button>
                 </AlertDialogFooter>
               </AlertDialogContent>

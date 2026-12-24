@@ -21,7 +21,10 @@ function Checkbox({
     >
       <CheckboxPrimitive.Indicator
         data-slot="checkbox-indicator"
-        className="grid place-content-center text-current transition-none [&>svg]:size-3.5"
+        // Kept mounted, so that a tick arriving is a change of state and a box
+        // that was ticked when the page opened is not one.
+        forceMount
+        className="grid place-content-center text-current motion-settle data-unchecked:scale-75 data-unchecked:opacity-0 [&>svg]:size-3.5"
       >
         <CheckIcon />
       </CheckboxPrimitive.Indicator>

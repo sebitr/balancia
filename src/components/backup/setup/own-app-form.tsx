@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Check, Copy, ExternalLink, Loader2 } from "lucide-react";
+import { Check, Copy, ExternalLink } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { REPOSITORY } from "@/lib/public-pages";
@@ -199,11 +200,10 @@ export function OwnAppForm({
           disabled={!complete}
           className="h-auto min-h-11 w-full py-2 text-center whitespace-normal md:h-auto md:min-h-8 lg:w-auto"
         >
-          {busy ? (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-          ) : null}
-          {t("connect.ownAppContinue", { provider: name })}
-          {!busy && <ExternalLink aria-hidden="true" className="size-4" />}
+          <BusyLabel busy={busy}>
+            {t("connect.ownAppContinue", { provider: name })}
+            {!busy && <ExternalLink aria-hidden="true" className="size-4" />}
+          </BusyLabel>
         </Button>
       </fieldset>
 

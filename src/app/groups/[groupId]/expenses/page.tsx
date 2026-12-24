@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Plus, Receipt } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { requireGroupAccess } from "@/lib/actions";
@@ -103,7 +103,7 @@ export default async function ExpensesPage({
           <RepeatingLink groupId={groupId} running={repeating.running} />
         )}
         <EmptyState
-          icon={Receipt}
+          art="waiting"
           title={t("emptyTitle")}
           description={t("emptyDescription")}
           action={

@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Loader2, Plus, UserPlus, X } from "lucide-react";
+import { Plus, UserPlus, X } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -270,12 +271,9 @@ export function AddPersonRow({
           onClick={() => void onSubmit()}
           disabled={pending || name.trim() === ""}
         >
-          {pending ? (
-            <Loader2 aria-hidden="true" className="animate-spin" />
-          ) : (
-            <UserPlus aria-hidden="true" />
-          )}
-          {t("addPerson")}
+          <BusyLabel busy={pending} icon={<UserPlus aria-hidden="true" />}>
+            {t("addPerson")}
+          </BusyLabel>
         </Button>
       )}
     </div>

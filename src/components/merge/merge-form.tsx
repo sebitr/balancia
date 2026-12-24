@@ -3,7 +3,7 @@
 import { useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Loader2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { toastUndoable } from "@/components/ui/sonner";
@@ -184,10 +184,7 @@ export function MergeForm({
             className="h-11 font-semibold"
             disabled={busy !== null}
           >
-            {busy === "primary" && (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            )}
-            {words.primary}
+            <BusyLabel busy={busy === "primary"}>{words.primary}</BusyLabel>
           </Button>
           {secondaryHref ? (
             <Button asChild variant="outline" className="h-11 font-semibold">
@@ -201,10 +198,9 @@ export function MergeForm({
               disabled={busy !== null}
               onClick={() => void onKeepBoth()}
             >
-              {busy === "secondary" && (
-                <Loader2 aria-hidden="true" className="animate-spin" />
-              )}
-              {words.secondary}
+              <BusyLabel busy={busy === "secondary"}>
+                {words.secondary}
+              </BusyLabel>
             </Button>
           )}
         </div>

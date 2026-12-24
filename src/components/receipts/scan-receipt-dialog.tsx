@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Camera, Loader2, ScanLine } from "lucide-react";
+import { Camera, ScanLine } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -585,10 +586,7 @@ export function ScanReceiptDialog({
                   onClick={() => void apply()}
                   disabled={applying}
                 >
-                  {applying && (
-                    <Loader2 aria-hidden="true" className="animate-spin" />
-                  )}
-                  {t("useReceipt")}
+                  <BusyLabel busy={applying}>{t("useReceipt")}</BusyLabel>
                 </Button>
               </>
             )}

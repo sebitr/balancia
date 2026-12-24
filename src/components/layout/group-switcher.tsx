@@ -280,7 +280,8 @@ function Scrim({ open }: { open: boolean }) {
   return createPortal(
     <div
       aria-hidden="true"
-      className="fixed inset-0 z-30 animate-in bg-foreground/20 duration-150 fade-in-0 motion-reduce:animate-none"
+      className="fixed inset-0 z-30 motion-backdrop bg-foreground/20"
+      data-state="open"
     />,
     document.body,
   );

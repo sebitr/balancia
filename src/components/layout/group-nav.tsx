@@ -19,6 +19,7 @@ import {
 } from "@/components/motion/transitions";
 import { useOfflineEntry } from "@/components/offline/offline-entry";
 import { useOnline } from "@/components/offline/use-online";
+import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 
 /**
@@ -329,13 +330,18 @@ export function GroupTabs({ groupId }: { groupId: string }) {
       aria-label={name}
       className="hidden lg:block"
     >
-      <ul className="flex w-fit items-center gap-0.5 rounded-xl bg-muted p-[3px]">
+      <SlidingTray
+        as="ul"
+        highlightClassName="rounded-[9px] bg-card shadow-card ring-1 ring-border"
+        className="flex w-fit items-center gap-0.5 rounded-xl bg-muted p-[3px]"
+      >
         {places.map(
           ({ item, href, label, isActive, transitionTypes, onClick }) => (
             <li key={item.labelKey}>
               <Link
                 href={href}
                 aria-current={isActive ? "page" : undefined}
+                data-chosen={isActive || undefined}
                 transitionTypes={transitionTypes}
                 onClick={onClick}
                 className={cn(
@@ -350,7 +356,7 @@ export function GroupTabs({ groupId }: { groupId: string }) {
             </li>
           ),
         )}
-      </ul>
+      </SlidingTray>
     </nav>
   );
 }

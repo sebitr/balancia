@@ -14,22 +14,31 @@
     <h2>Empty state</h2>
     <div class="spec">
       <div class="empty">
-        <span class="empty-icon">
-          <svg
-            viewBox="0 0 24 24"
+        <svg
+          class="empty-art"
+          viewBox="0 0 64 64"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <circle
+            cx="32"
+            cy="14"
+            r="8"
+            fill="none"
+            style="stroke: var(--primary)"
+            stroke-width="2.5"
+            stroke-dasharray="4 3.2"
+          />
+          <rect x="4" y="29" width="56" height="7" rx="3.5" />
+          <path
+            d="M20 45a12 12 0 0 0 24 0Z"
             fill="none"
             stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
+            stroke-width="2.5"
             stroke-linejoin="round"
-          >
-            <path
-              d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"
-            />
-            <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
-            <path d="M12 17.5v-11" />
-          </svg>
-        </span>
+            stroke-dasharray="4 3.2"
+          />
+        </svg>
         <h4>No expenses yet</h4>
         <p>
           Add the first expense and Balancia will start working out who owes
@@ -57,6 +66,201 @@
       button that fixes it. A bare "No data" is never acceptable — the dashed
       border is a placeholder for content, so it has to suggest what would fill
       it.
+    </p>
+    <h3>The drawings</h3>
+    <div class="spec">
+      <div class="row" style="gap: 1.5rem; align-items: flex-start">
+        <div
+          class="stack"
+          style="align-items: center; width: 7rem; text-align: center"
+        >
+          <svg
+            class="empty-art"
+            viewBox="0 0 64 64"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <circle
+              cx="32"
+              cy="14"
+              r="8"
+              fill="none"
+              style="stroke: var(--primary)"
+              stroke-width="2.5"
+              stroke-dasharray="4 3.2"
+            />
+            <rect x="4" y="29" width="56" height="7" rx="3.5" />
+            <path
+              d="M20 45a12 12 0 0 0 24 0Z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-linejoin="round"
+              stroke-dasharray="4 3.2"
+            /></svg
+          ><strong><code>waiting</code></strong
+          ><span class="note" style="margin: 0">Nothing has come yet</span>
+        </div>
+        <div
+          class="stack"
+          style="align-items: center; width: 7rem; text-align: center"
+        >
+          <svg
+            class="empty-art"
+            viewBox="0 0 64 64"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <rect x="4" y="12" width="56" height="7" rx="3.5" />
+            <circle cx="32" cy="33" r="8" style="fill: var(--primary)" />
+            <path d="M16 43a16 16 0 0 0 32 0Z" /></svg
+          ><strong><code>settled</code></strong
+          ><span class="note" style="margin: 0">Nothing is left to do</span>
+        </div>
+        <div
+          class="stack"
+          style="align-items: center; width: 7rem; text-align: center"
+        >
+          <svg
+            class="empty-art"
+            viewBox="0 0 64 64"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <circle cx="32" cy="14" r="8" style="fill: var(--primary)" />
+            <circle
+              cx="11"
+              cy="16"
+              r="6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-dasharray="3.6 2.7"
+            />
+            <circle
+              cx="53"
+              cy="16"
+              r="6"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-dasharray="3.6 2.7"
+            />
+            <rect x="4" y="29" width="56" height="7" rx="3.5" />
+            <path d="M20 45a12 12 0 0 0 24 0Z" /></svg
+          ><strong><code>people</code></strong
+          ><span class="note" style="margin: 0">Nobody to share it with</span>
+        </div>
+        <div
+          class="stack"
+          style="align-items: center; width: 7rem; text-align: center"
+        >
+          <svg
+            class="empty-art"
+            viewBox="0 0 64 64"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <circle cx="49" cy="14" r="6" style="fill: var(--primary)" />
+            <rect
+              x="11"
+              y="34"
+              width="10"
+              height="12"
+              rx="2.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-dasharray="4 3.2"
+            />
+            <rect
+              x="27.5"
+              y="27"
+              width="10"
+              height="19"
+              rx="2.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-dasharray="4 3.2"
+            />
+            <rect
+              x="44"
+              y="38"
+              width="10"
+              height="8"
+              rx="2.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-dasharray="4 3.2"
+            />
+            <rect x="4" y="50" width="56" height="7" rx="3.5" /></svg
+          ><strong><code>chart</code></strong
+          ><span class="note" style="margin: 0">Nothing to add up</span>
+        </div>
+        <div
+          class="stack"
+          style="align-items: center; width: 7rem; text-align: center"
+        >
+          <svg
+            class="empty-art"
+            viewBox="0 0 64 64"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <circle
+              cx="32"
+              cy="16"
+              r="12.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="4"
+            />
+            <path
+              d="m44.2 28.2 4.6 4.6"
+              stroke="currentColor"
+              stroke-width="5"
+              stroke-linecap="round"
+            />
+            <circle cx="32" cy="16" r="5" style="fill: var(--primary)" />
+            <rect x="4" y="38" width="56" height="7" rx="3.5" />
+            <path d="M22 51a10 10 0 0 0 20 0Z" /></svg
+          ><strong><code>search</code></strong
+          ><span class="note" style="margin: 0">Nothing matches</span>
+        </div>
+        <div
+          class="stack"
+          style="align-items: center; width: 7rem; text-align: center"
+        >
+          <svg
+            class="empty-art"
+            viewBox="0 0 64 64"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <circle
+              cx="32"
+              cy="14"
+              r="8"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.5"
+              stroke-dasharray="4 3.2"
+            />
+            <rect x="4" y="29" width="48" height="7" rx="3.5" />
+            <circle cx="54" cy="52" r="7" style="fill: var(--primary)" />
+            <path d="M16 45a12 12 0 0 0 24 0Z" /></svg
+          ><strong><code>gone</code></strong
+          ><span class="note" style="margin: 0">It is not here any more</span>
+        </div>
+      </div>
+    </div>
+    <p class="note" style="margin-top: 0.75rem">
+      The mark, caught at different moments. What the dot, the rule and the pan
+      are doing says what is missing, so no screen needs an icon in a circle.
+      The dot is the accent and the rest is muted text; the words beside it
+      carry the meaning. <code>src/components/ui/empty-art.tsx</code>.
     </p>
   </section>
 

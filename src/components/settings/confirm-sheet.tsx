@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
-import { Loader2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -78,18 +78,14 @@ export function ConfirmSheet({
       <AlertDialogPrimitive.Portal>
         <AlertDialogPrimitive.Overlay
           className={cn(
-            "fixed inset-0 z-50 bg-scrim duration-150",
-            "data-open:animate-in data-open:fade-in-0",
-            "data-closed:animate-out data-closed:fade-out-0",
+            "fixed inset-0 z-50 motion-backdrop bg-scrim data-closed:pointer-events-none!",
           )}
         />
         <AlertDialogPrimitive.Content
           className={cn(
             "fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-md flex-col gap-4",
             "rounded-t-[22px] bg-card p-4.5 text-card-foreground ring-1 ring-foreground/10",
-            "pb-[calc(1.125rem+env(safe-area-inset-bottom))] duration-150 outline-none",
-            "data-open:animate-in data-open:slide-in-from-bottom-full",
-            "data-closed:animate-out data-closed:slide-out-to-bottom-full",
+            "motion-sheet pb-[calc(1.125rem+env(safe-area-inset-bottom))] outline-none",
           )}
         >
           <div className="space-y-1.5">
@@ -119,8 +115,7 @@ export function ConfirmSheet({
               onClick={() => void confirm()}
               className="h-11 rounded-[14px] text-sm font-semibold"
             >
-              {busy && <Loader2 aria-hidden="true" className="animate-spin" />}
-              {confirmLabel}
+              <BusyLabel busy={busy}>{confirmLabel}</BusyLabel>
             </Button>
           </div>
         </AlertDialogPrimitive.Content>

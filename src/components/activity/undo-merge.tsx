@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { undoMergeAction } from "@/modules/merge/actions";
@@ -72,12 +73,9 @@ export function UndoMerge({
       onClick={() => void onUndo()}
       className="shrink-0 self-center aria-disabled:opacity-50"
     >
-      {pending ? (
-        <Loader2 aria-hidden="true" className="animate-spin" />
-      ) : (
-        <RotateCcw aria-hidden="true" />
-      )}
-      {words.undo}
+      <BusyLabel busy={pending} icon={<RotateCcw aria-hidden="true" />}>
+        {words.undo}
+      </BusyLabel>
     </Button>
   );
 }

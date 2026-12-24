@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Receipt } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { POP } from "@/components/motion/transitions";
@@ -30,7 +29,7 @@ export function GoneEntry() {
 
   return (
     <EmptyState
-      icon={Receipt}
+      art="gone"
       title={t("title")}
       description={t("body")}
       action={

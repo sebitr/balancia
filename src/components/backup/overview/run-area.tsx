@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Check, Loader2 } from "lucide-react";
+import { Check } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -197,14 +198,9 @@ export function RunArea({ destination }: { destination: DestinationView }) {
         aria-busy={busy}
         className="w-full md:w-auto"
       >
-        {busy ? (
-          <>
-            <Loader2 aria-hidden="true" className="motion-safe:animate-spin" />
-            {t("overview.running")}
-          </>
-        ) : (
-          t("overview.now")
-        )}
+        <BusyLabel busy={busy} busyLabel={t("overview.running")}>
+          {t("overview.now")}
+        </BusyLabel>
       </Button>
     </div>
   );

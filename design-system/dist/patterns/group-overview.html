@@ -437,14 +437,22 @@ code {
   font-weight: 500;
   height: 2rem;
   padding: 0 0.625rem;
-  transition: all 150ms ease;
+  transition:
+    translate 250ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    scale 250ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease;
   outline: none;
   user-select: none;
   color: inherit;
   background: transparent;
 }
-.btn:active {
-  transform: translateY(1px);
+.btn:active:not([aria-haspopup]) {
+  translate: 0 1px;
+  scale: 0.98;
+  transition-duration: 0ms, 0ms, 150ms, 150ms, 150ms, 150ms;
 }
 .btn:focus-visible {
   border-color: var(--ring);
@@ -933,7 +941,7 @@ code {
   border-radius: 9999px;
   background: var(--background);
   box-shadow: var(--shadow-card);
-  transition: transform 150ms ease;
+  transition: transform 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
   transform: translateX(2px);
 }
 .switch[data-checked] .switch-thumb {
@@ -1330,6 +1338,20 @@ a.tx-row:hover {
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+/* A row that was just saved: `[data-saved]` in `globals.css`. */
+.list-row[data-saved] {
+  position: relative;
+}
+.list-row[data-saved]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0.625rem;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
+}
+
 /* ── feedback ── */
 .empty {
   display: flex;
@@ -1341,19 +1363,11 @@ a.tx-row:hover {
   padding: 3rem 1.5rem;
   text-align: center;
 }
-.empty-icon {
-  display: flex;
-  width: 2.75rem;
-  height: 2.75rem;
-  align-items: center;
-  justify-content: center;
-  border-radius: 9999px;
-  background: var(--accent);
-  color: var(--accent-foreground);
-}
-.empty-icon svg {
-  width: 1.25rem;
-  height: 1.25rem;
+.empty-art {
+  width: 4rem;
+  height: 4rem;
+  flex-shrink: 0;
+  color: color-mix(in oklab, var(--muted-foreground) 45%, transparent);
 }
 .empty h4 {
   font-weight: 500;
@@ -3759,21 +3773,31 @@ a[aria-current="page"] .nav-icon--primary {
       <div class="spec">
         <div class="spec-label">Empty — no expenses recorded</div>
         <div class="empty">
-          <span class="empty-icon"
-            ><svg
-              viewBox="0 0 24 24"
+          <svg
+            class="empty-art"
+            viewBox="0 0 64 64"
+            fill="currentColor"
+            aria-hidden="true"
+          >
+            <circle
+              cx="32"
+              cy="14"
+              r="8"
+              fill="none"
+              style="stroke: var(--primary)"
+              stroke-width="2.5"
+              stroke-dasharray="4 3.2"
+            />
+            <rect x="4" y="29" width="56" height="7" rx="3.5" />
+            <path
+              d="M20 45a12 12 0 0 0 24 0Z"
               fill="none"
               stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
+              stroke-width="2.5"
               stroke-linejoin="round"
-            >
-              <path
-                d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z"
-              />
-              <path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8" />
-              <path d="M12 17.5v-11" /></svg
-          ></span>
+              stroke-dasharray="4 3.2"
+            />
+          </svg>
           <h4>No expenses yet</h4>
           <p>
             Add the first expense and Balancia will start working out who owes

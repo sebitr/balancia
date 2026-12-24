@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
+import { markSaved } from "@/components/entries/just-saved";
 import {
   fitBandsToHeight,
   groupByDay,
@@ -284,6 +285,17 @@ describe("Transactions", () => {
     // answer, and a figure over it was only ever a second telling.
     expect(screen.queryByText("spent")).not.toBeInTheDocument();
     expect(screen.queryByText(/7 categories/)).not.toBeInTheDocument();
+  });
+
+  it("marks the entry that was just saved, and no other", () => {
+    markSaved(ROWS[1]!.id);
+    renderList();
+
+    const marked = screen
+      .getAllByRole("listitem")
+      .filter((item) => item.hasAttribute("data-saved"));
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toHaveTextContent(ROWS[1]!.title);
   });
 
   it("narrows to one category when its band is tapped", async () => {

@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CircleAlert, Users } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { formatBytes } from "@/components/backup/format";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { SettingsControlRow } from "@/components/settings/settings-row";
@@ -128,7 +128,7 @@ export function WhatStep({
 
       {noOwned ? (
         <EmptyState
-          icon={Users}
+          art="people"
           title={t("what.noOwnedTitle")}
           description={t("empty.noOwned")}
         />

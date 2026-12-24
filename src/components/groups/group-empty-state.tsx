@@ -4,7 +4,6 @@ import {
   Download,
   Link2,
   Plus,
-  ReceiptText,
   UserPlus,
   Users,
 } from "lucide-react";
@@ -15,6 +14,7 @@ import { GuestLinkRow } from "@/components/groups/guest-link-row";
 import { RemainingLabel } from "@/components/groups/invite-link-controls";
 import { initialsOf } from "@/components/join/types";
 import { PUSH } from "@/components/motion/transitions";
+import { EmptyArt } from "@/components/ui/empty-art";
 import { cn } from "@/lib/utils";
 
 /** Somebody who shares this group's costs, as this screen needs them. */
@@ -78,9 +78,7 @@ export function GroupEmptyState({
   return (
     <div className="flex flex-col gap-[26px]">
       <section className="flex flex-col items-center rounded-[22px] border border-dashed border-border px-5 pt-7 pb-[22px] text-center">
-        <span className="flex size-[46px] items-center justify-center rounded-full bg-accent text-primary-ink">
-          <ReceiptText aria-hidden="true" className="size-5" />
-        </span>
+        <EmptyArt name="waiting" />
         <h1 className="mt-3.5 text-lg font-semibold tracking-[-0.015em]">
           {t("noExpensesTitle")}
         </h1>

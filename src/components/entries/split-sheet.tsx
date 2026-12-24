@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { SheetTitle } from "@/components/ui/sheet";
 import { Switch } from "@/components/ui/switch";
 import { rovingChoice } from "@/components/ui/roving-choice";
+import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 import type { SplitMethod } from "@/modules/expenses/split";
 import type { SplitPreview } from "@/components/expenses/expense-form-logic";
@@ -269,7 +270,8 @@ export function SplitSheet({
   });
 
   const methodTabs = (
-    <div
+    <SlidingTray
+      highlightClassName="rounded-[calc(var(--radius-xl)_-_--spacing(1))] bg-accent"
       className={cn(
         "flex gap-1 rounded-xl bg-muted p-1",
         inline && "inline-flex shrink-0",
@@ -281,6 +283,7 @@ export function SplitSheet({
           type="button"
           onClick={() => chooseMethod(candidate)}
           aria-pressed={candidate === method}
+          data-chosen={candidate === method || undefined}
           aria-label={t(`methods.${candidate}`)}
           className={cn(
             "tap-target h-9 flex-1 rounded-[calc(var(--radius-xl)_-_--spacing(1))] text-xs whitespace-nowrap transition-colors",
@@ -295,7 +298,7 @@ export function SplitSheet({
           {inline ? t(`methods.${candidate}`) : t(`methodTabs.${candidate}`)}
         </button>
       ))}
-    </div>
+    </SlidingTray>
   );
   const methodHint = (
     <p

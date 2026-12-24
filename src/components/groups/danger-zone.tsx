@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Archive, ArchiveRestore, Loader2, Trash2 } from "lucide-react";
+import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { toastUndoable } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
@@ -132,14 +133,18 @@ export function DangerZone({
             onClick={() => void onToggleArchive()}
             disabled={pending}
           >
-            {pending ? (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            ) : archived ? (
-              <ArchiveRestore aria-hidden="true" />
-            ) : (
-              <Archive aria-hidden="true" />
-            )}
-            {archived ? t("restore") : t("archive")}
+            <BusyLabel
+              busy={pending}
+              icon={
+                archived ? (
+                  <ArchiveRestore aria-hidden="true" />
+                ) : (
+                  <Archive aria-hidden="true" />
+                )
+              }
+            >
+              {archived ? t("restore") : t("archive")}
+            </BusyLabel>
           </Button>
         </div>
 
@@ -195,12 +200,11 @@ export function DangerZone({
                   disabled={confirmName.trim() !== groupName.trim() || pending}
                   onClick={() => void onDelete()}
                 >
-                  {pending && (
-                    <Loader2 aria-hidden="true" className="animate-spin" />
-                  )}
-                  {recoverable
-                    ? t("deleteRecoverable")
-                    : t("deletePermanently")}
+                  <BusyLabel busy={pending}>
+                    {recoverable
+                      ? t("deleteRecoverable")
+                      : t("deletePermanently")}
+                  </BusyLabel>
                 </Button>
               </AlertDialogFooter>
             </AlertDialogContent>

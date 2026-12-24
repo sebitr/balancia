@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Loader2, Trash2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -101,8 +102,7 @@ export function RemoveReceiptButton({
             }}
             disabled={pending}
           >
-            {pending && <Loader2 aria-hidden="true" className="animate-spin" />}
-            {t("confirm")}
+            <BusyLabel busy={pending}>{t("confirm")}</BusyLabel>
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

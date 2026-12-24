@@ -323,7 +323,7 @@ Soft, tactile and certain. A control is rounded, answers a press at once, and is
 - **Shape:** gently rounded (0.75rem), 1px transparent border so focus can swap it for the ring.
 - **Primary (`default`):** Plum Accent fill with Aubergine Ink label, `text-sm` medium, 44px high on a phone and 32px from `md` (48 and 36 at `lg`). Hover mixes the fill to 80%. The label is the ink on the fill, so it never needs the `-ink` token.
 - **Secondary:** Lilac Secondary with its ink; **Outline:** Cream Paper (or the field fill in dark) with a hairline and a muted wash on hover; **Ghost:** no ground until hover; **Destructive:** a tinted wash of the destructive colour at 10% with red text, never a solid red fill; **Link:** `primary-ink` text, underline on hover.
-- **Press and focus:** a 1px downward translate on `:active` (mechanical, not animated; menu triggers with `aria-haspopup` are excluded); focus turns the border to `--ring` and adds a 3px ring at 50%. Disabled is 50% opacity with pointer events off.
+- **Press and focus:** 1px down and 2% in on `:active`, at once, and a small spring back over 250ms when let go (menu triggers with `aria-haspopup` are excluded); focus turns the border to `--ring` and adds a 3px ring at 50%. Disabled is 50% opacity with pointer events off.
 - **Small and icon sizes** keep a compact box (24 to 36px) and take their 44px from `tap-target`.
 
 ### Chips and Badges
@@ -349,8 +349,20 @@ Soft, tactile and certain. A control is rounded, answers a press at once, and is
 ### Navigation
 
 - **Phone:** a sticky 4rem header carrying the wordmark and an avatar link to the account, with a hairline beneath, and a bottom bar of a group's destinations (74px a tab, safe-area aware). There is no hamburger.
-- **Desk (`lg` up):** one sidebar with brand, search ("Search or jump to"), the Add action, Home, Notifications, and groups as tiles with a live position line ("you are owed €248.00", "you owe CHF 62.20"), then the account. A group's header carries its tile, name, meta and a row of tabs (Overview, Transactions, People, Settings), drawn as a segmented tray on `linen-muted` whose active segment lifts to a White Card with a hairline and the lightest shadow.
+- **Desk (`lg` up):** one sidebar with brand, search ("Search or jump to"), the Add action, Home, Notifications, and groups as tiles with a live position line ("you are owed €248.00", "you owe CHF 62.20"), then the account. A group's header carries its tile, name, meta and a row of tabs (Overview, Transactions, People, Settings), drawn as a segmented tray on `linen-muted` whose active segment lifts to a White Card with a hairline and the lightest shadow. The highlight slides from the old choice to the new one, here and in every other tray.
 - **Chrome does not travel:** the header, bar, sidebar and toaster are held still during a page transition.
+
+### Motion
+
+- **One class per surface:** `motion-popup`, `motion-tooltip`, `motion-dialog`, `motion-backdrop`, `motion-sheet`, all in `globals.css`. Quick in, quicker out. A surface never spells out its own animation.
+- **Springs are for small controls:** a switch, a tick, a button let go. Never a surface, never a figure.
+- **The keyboard animates nothing**, and neither does reduced motion.
+- **Just saved:** the entry somebody just saved has a 3px line in the accent beside its row for under two seconds. The row stays still. Digits never roll and nothing is celebrated.
+- **Busy:** a button swaps its label for the spinner and, where it has one, a better word ("Saving…"), through a touch of blur (`BusyLabel`).
+
+### Empty Screens
+
+Drawn from the mark (`EmptyArt`): what the dot, the rule and the pan are doing says what is missing. `waiting`, `settled`, `people`, `chart`, `search` and `gone`. The dot is the accent, the rest muted text, and the title, the sentence and the button carry the meaning. Never an icon in a circle.
 
 ### Dialogs, Sheets and Toasts
 

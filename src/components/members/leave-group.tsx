@@ -3,7 +3,8 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Loader2, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -134,10 +135,7 @@ export function LeaveGroup({
               }}
               disabled={pending}
             >
-              {pending && (
-                <Loader2 aria-hidden="true" className="animate-spin" />
-              )}
-              {t("leave")}
+              <BusyLabel busy={pending}>{t("leave")}</BusyLabel>
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

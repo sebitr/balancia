@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { rovingChoice } from "@/components/ui/roving-choice";
+import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 import type { EntryType } from "./entry-logic";
 
@@ -85,7 +86,13 @@ export function EntryTypeTabs({
   if (types.length < 2) return null;
 
   return (
-    <div
+    <SlidingTray
+      highlightClassName={cn(
+        "bg-accent",
+        compact
+          ? "rounded-[calc(var(--radius-xl)_-_--spacing(1))]"
+          : "rounded-[calc(var(--radius-2xl)_-_--spacing(1))]",
+      )}
       role="tablist"
       aria-label={t("label")}
       className={
@@ -103,6 +110,7 @@ export function EntryTypeTabs({
             role="tab"
             id={entryTypeTabId(panelId, type)}
             aria-selected={active}
+            data-chosen={active || undefined}
             aria-controls={panelId}
             {...keys(type)}
             onClick={() => onChange(type)}
@@ -119,6 +127,6 @@ export function EntryTypeTabs({
           </button>
         );
       })}
-    </div>
+    </SlidingTray>
   );
 }

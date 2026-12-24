@@ -1,7 +1,8 @@
 "use client";
 
 import { useId, type ComponentProps, type ReactNode } from "react";
-import { ChevronDown, CircleAlert, Loader2 } from "lucide-react";
+import { ChevronDown, CircleAlert } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -277,10 +278,7 @@ export function StepFooter({
           aria-describedby={hint ? `${id}-hint` : undefined}
           className="w-full lg:w-auto lg:min-w-40"
         >
-          {primary.pending && (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-          )}
-          {primary.label}
+          <BusyLabel busy={primary.pending ?? false}>{primary.label}</BusyLabel>
         </Button>
       </div>
       {hint && (

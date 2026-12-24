@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Cloud, FileLock, KeyRound, Lock, type LucideIcon } from "lucide-react";
+import { FileLock, KeyRound, Lock, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import {
@@ -64,7 +64,7 @@ export function BackupEmptyState({
   return (
     <>
       <EmptyState
-        icon={Cloud}
+        art="waiting"
         title={t("empty.title")}
         description={t("empty.body")}
       />

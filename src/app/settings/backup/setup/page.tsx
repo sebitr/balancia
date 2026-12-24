@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
-import { Cloud } from "lucide-react";
 import { SettingsScreen } from "@/components/settings/settings-screen";
 import { EmptyState } from "@/components/ui/empty-state";
 import { resolveSetup } from "@/components/backup/setup/resolve";
@@ -49,7 +48,7 @@ export default async function BackupSetupPage({
         back={{ href: OVERVIEW_PATH, label: t("setup.back") }}
       >
         <EmptyState
-          icon={Cloud}
+          art="waiting"
           title={t("overview.unavailable")}
           description={t("error.unavailable")}
         />
