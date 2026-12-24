@@ -31,6 +31,7 @@ import { dispatchNotifications } from "@/modules/notifications/service";
 import {
   participantsOfExpense,
   recordExpenseNotification,
+  retireDeletionNotices,
 } from "@/modules/notifications/events";
 import { recordCategoryChoice } from "@/modules/categorization/service";
 import { telemetry } from "@/lib/telemetry";
@@ -942,11 +943,9 @@ export async function deleteExpense(
  * press of Undo — or a request replayed by a flaky connection — changes
  * nothing and writes no second event.
  *
- * What it cannot take back is the notification the deletion already sent: a
- * push is gone the moment it leaves. Restoring deliberately does not send one
- * of its own either, because two contradictory alerts seconds apart tell the
- * reader less than one did. The activity log is where both are recorded, in
- * the order they happened.
+ * The deletion's notice leaves everybody's inbox with it, and nothing is sent
+ * in its place; see `retireDeletionNotices`. The activity log is where both
+ * are recorded, in the order they happened.
  */
 export async function restoreExpense(
   access: GroupAccess,
@@ -981,6 +980,12 @@ export async function restoreExpense(
         "notInGroup",
       );
     }
+
+    await retireDeletionNotices(tx, {
+      groupId: access.groupId,
+      type: "expense.deleted",
+      entityId: expenseId,
+    });
 
     await recordActivity(tx, {
       groupId: access.groupId,

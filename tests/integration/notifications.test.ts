@@ -7,15 +7,21 @@ import { authorizeGroup } from "@/lib/security/authorization";
 import {
   createExpense,
   deleteExpense,
+  restoreExpense,
   updateExpense,
 } from "@/modules/expenses/service";
-import { createSettlement } from "@/modules/settlements/service";
+import {
+  createSettlement,
+  deleteSettlement,
+  restoreSettlement,
+} from "@/modules/settlements/service";
 import {
   countUnread,
   listInbox,
   listMutedGroups,
   listNotifications,
   listQuietGroups,
+  markAllRead,
   markRead,
   savePreferences,
   setGroupMuted,
@@ -225,6 +231,177 @@ describe("settlement notifications", () => {
   });
 });
 
+describe("a deletion that was undone", () => {
+  const typesFor = async (userId: string) =>
+    (await listNotifications(userId)).map((entry) => entry.type);
+
+  it("takes back what it told people, and leaves the lines from before it", async () => {
+    const expenseId = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture),
+    );
+    await deleteExpense(fixture.group.access, expenseId);
+    await restoreExpense(fixture.group.access, expenseId);
+
+    expect(await typesFor(fixture.member.actor.userId)).toEqual([
+      "expense.created",
+    ]);
+  });
+
+  it("takes it back from somebody who had already read it too", async () => {
+    // Read or not, the line says an expense is gone that is in the list.
+    const expenseId = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture),
+    );
+    await deleteExpense(fixture.group.access, expenseId);
+    await markRead(fixture.member.actor.userId);
+    await restoreExpense(fixture.group.access, expenseId);
+
+    expect(await typesFor(fixture.member.actor.userId)).toEqual([
+      "expense.created",
+    ]);
+  });
+
+  it("touches no other entry's deletion", async () => {
+    const kept = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture),
+    );
+    const gone = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture),
+    );
+    await deleteExpense(fixture.group.access, kept);
+    await deleteExpense(fixture.group.access, gone);
+    await restoreExpense(fixture.group.access, kept);
+
+    const deletions = (
+      await listNotifications(fixture.member.actor.userId)
+    ).filter((entry) => entry.type === "expense.deleted");
+    expect(deletions.map((entry) => entry.entityId)).toEqual([gone]);
+  });
+
+  it("does the same for a repayment", async () => {
+    const settlementId = await createSettlement(fixture.group.access, {
+      fromParticipantId: fixture.group.ownerParticipantId,
+      toParticipantId: fixture.member.participantId,
+      amount: "2400",
+      currency: "EUR",
+      exchangeRate: "",
+      settledOn: isoToday(),
+      notes: "",
+    });
+    await deleteSettlement(fixture.group.access, settlementId);
+    await restoreSettlement(fixture.group.access, settlementId);
+
+    expect(await typesFor(fixture.member.actor.userId)).toEqual([
+      "settlement.created",
+    ]);
+  });
+});
+
+describe("one entry edited several times", () => {
+  const edit = (
+    access: Fixture["group"]["access"],
+    expenseId: string,
+    description: string,
+  ) => updateExpense(access, expenseId, expenseInput(fixture, { description }));
+
+  const editsFor = async (userId: string) =>
+    (await listNotifications(userId)).filter(
+      (entry) => entry.type === "expense.updated",
+    );
+
+  it("stays one unread line, about the latest", async () => {
+    const expenseId = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture),
+    );
+    await edit(fixture.group.access, expenseId, "Dinner at Ramiro");
+    await edit(fixture.group.access, expenseId, "Dinner at Ramiro, tip in");
+
+    const edits = await editsFor(fixture.member.actor.userId);
+    expect(edits.map((entry) => entry.payload)).toEqual([
+      expect.objectContaining({ description: "Dinner at Ramiro, tip in" }),
+    ]);
+    // The line that said it was added is still unread beside it.
+    expect(await countUnread(fixture.member.actor.userId)).toBe(2);
+  });
+
+  it("starts a new line once the last one was read", async () => {
+    const expenseId = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture),
+    );
+    await edit(fixture.group.access, expenseId, "Lunch");
+    await markRead(fixture.member.actor.userId);
+    await edit(fixture.group.access, expenseId, "Late lunch");
+
+    expect(await editsFor(fixture.member.actor.userId)).toHaveLength(2);
+    expect(await countUnread(fixture.member.actor.userId)).toBe(1);
+  });
+
+  it("is not marked read by somebody who only saw the version before", async () => {
+    const expenseId = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture),
+    );
+    await edit(fixture.group.access, expenseId, "Lunch");
+    const [seen] = await editsFor(fixture.member.actor.userId);
+    await edit(fixture.group.access, expenseId, "Late lunch");
+    await markRead(fixture.member.actor.userId, [seen!.id]);
+
+    const [latest] = await editsFor(fixture.member.actor.userId);
+    expect(latest!.readAt).toBeNull();
+  });
+
+  it("keeps a line for each person who edited, and each entry", async () => {
+    const third = await addTestMember(fixture.group.groupId, "Curie");
+    const thirdAccess = await authorizeGroup(
+      third.actor,
+      fixture.group.groupId,
+    );
+    const first = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture),
+    );
+    const second = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture),
+    );
+    await edit(fixture.group.access, first, "By Ada");
+    await edit(thirdAccess, first, "By Curie");
+    await edit(fixture.group.access, second, "Another one");
+
+    expect(await editsFor(fixture.member.actor.userId)).toHaveLength(3);
+  });
+
+  it("leaves everybody else's lines alone", async () => {
+    // Blaise is in the first edit and not in the second: his line stays.
+    const third = await addTestMember(fixture.group.groupId, "Curie");
+    const both = [
+      { participantId: fixture.member.participantId },
+      { participantId: third.participantId },
+    ];
+    const expenseId = await createExpense(
+      fixture.group.access,
+      expenseInput(fixture, { splitEntries: both }),
+    );
+    const withoutBlaise = expenseInput(fixture, {
+      splitEntries: [{ participantId: third.participantId }],
+    });
+    await updateExpense(fixture.group.access, expenseId, withoutBlaise);
+    await updateExpense(fixture.group.access, expenseId, {
+      ...withoutBlaise,
+      description: "Just Curie",
+    });
+
+    expect(await editsFor(fixture.member.actor.userId)).toHaveLength(1);
+    expect(await editsFor(third.actor.userId)).toHaveLength(1);
+  });
+});
+
 describe("preferences and mutes", () => {
   it("writes nothing for a category that is switched off", async () => {
     await savePreferences(fixture.member.actor.userId, {
@@ -316,6 +493,38 @@ describe("the inbox", () => {
 
     expect(marked).toBe(2);
     expect(await countUnread(fixture.member.actor.userId)).toBe(0);
+  });
+
+  it("marks all that was there when the list was read, and nothing since", async () => {
+    const reader = fixture.member.actor.userId;
+    await createExpense(fixture.group.access, expenseInput(fixture));
+    await createExpense(fixture.group.access, expenseInput(fixture));
+    const [shown, older] = await listNotifications(reader);
+    // Past the end of the page: counted by the badge, drawn nowhere.
+    await getDb()
+      .update(notifications)
+      .set({ createdAt: new Date(Date.now() - 60_000) })
+      .where(eq(notifications.id, older!.id));
+    const asOf = new Date(shown!.createdAt.getTime() - 1_000);
+    await createExpense(fixture.group.access, expenseInput(fixture));
+
+    // `shown` is after `asOf`, as it is when the database's clock runs ahead.
+    expect(await markAllRead(reader, { shownIds: [shown!.id], asOf })).toBe(2);
+    expect(await countUnread(reader)).toBe(1);
+    expect(await countUnread(fixture.owner.userId)).toBe(0);
+  });
+
+  it("marks all for one reader only", async () => {
+    await createExpense(fixture.group.access, expenseInput(fixture));
+    const [entry] = await listNotifications(fixture.member.actor.userId);
+
+    expect(
+      await markAllRead(fixture.owner.userId, {
+        shownIds: [entry!.id],
+        asOf: new Date(Date.now() + 60_000),
+      }),
+    ).toBe(0);
+    expect(await countUnread(fixture.member.actor.userId)).toBe(1);
   });
 
   it("will not let one reader mark another's notifications read", async () => {

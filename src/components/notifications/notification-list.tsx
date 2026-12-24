@@ -18,6 +18,7 @@ import { rememberOrigin } from "@/components/settings/settings-origin";
 import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 import {
+  markAllReadAction,
   markReadAction,
   setGroupMutedAction,
   setGroupSnoozedAction,
@@ -180,9 +181,11 @@ export function NotificationList({
 
   const markAll = () => {
     const previous = reads;
+    const shownIds = rows.filter((row) => !row.read).map((row) => row.id);
     setReads(Object.fromEntries(rows.map((row) => [row.id, true])));
     startTransition(async () => {
-      const result = await markReadAction();
+      // Which list this was, so what has arrived since stays unread.
+      const result = await markAllReadAction({ shownIds, asOf: now });
       if (!result.ok) {
         setReads(previous);
         toast.error(result.error ?? t("markAllReadFailed"));

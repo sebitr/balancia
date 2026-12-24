@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   authorizeGroup: vi.fn(),
   createApiToken: vi.fn(),
   receiptScanUsed: vi.fn(),
+  markAllRead: vi.fn(),
   markRead: vi.fn(),
   savePreferences: vi.fn(),
   setGroupMuted: vi.fn(),
@@ -74,6 +75,7 @@ vi.mock("@/lib/telemetry", () => ({
 }));
 vi.mock("@/modules/notifications/service", async (importOriginal) => ({
   ...(await importOriginal<object>()),
+  markAllRead: mocks.markAllRead,
   markRead: mocks.markRead,
   savePreferences: mocks.savePreferences,
   setGroupMuted: mocks.setGroupMuted,
@@ -101,8 +103,12 @@ vi.mock("@/modules/expenses/convert", () => ({
 
 const { createApiTokenAction } = await import("@/modules/api-tokens/actions");
 const { recordReceiptScanAction } = await import("@/modules/telemetry/actions");
-const { markReadAction, savePreferencesAction, setGroupMutedAction } =
-  await import("@/modules/notifications/actions");
+const {
+  markAllReadAction,
+  markReadAction,
+  savePreferencesAction,
+  setGroupMutedAction,
+} = await import("@/modules/notifications/actions");
 const { setGroupArchivedAction } = await import("@/modules/groups/actions");
 const { setRecurringPausedAction } =
   await import("@/modules/recurring/actions");
@@ -177,6 +183,8 @@ describe("markReadAction", () => {
   it.each([
     ["an id that is not a UUID", ["42"]],
     ["a string where a list belongs", GROUP_ID],
+    // It used to mean everything, arrived since or not. See markAllReadAction.
+    ["no list at all", undefined],
     [
       "more ids than the inbox holds",
       Array.from({ length: 101 }, () => randomUUID()),
@@ -186,12 +194,33 @@ describe("markReadAction", () => {
     expect(mocks.markRead).not.toHaveBeenCalled();
   });
 
-  it("marks the ids it was given, or everything", async () => {
+  it("marks the ids it was given", async () => {
     const id = randomUUID();
     expect((await markReadAction([id])).ok).toBe(true);
     expect(mocks.markRead).toHaveBeenLastCalledWith(USER.userId, [id]);
-    expect((await markReadAction()).ok).toBe(true);
-    expect(mocks.markRead).toHaveBeenLastCalledWith(USER.userId, undefined);
+  });
+});
+
+describe("markAllReadAction", () => {
+  const asOf = "2026-08-24T18:00:00.000Z";
+
+  it.each([
+    ["nothing", undefined],
+    ["no moment", { shownIds: [] }],
+    ["a moment that is not one", { shownIds: [], asOf: "yesterday" }],
+    ["an id that is not a UUID", { shownIds: ["42"], asOf }],
+  ])("refuses %s", async (_label, input) => {
+    expect(await markAllReadAction(sent(input))).toEqual(MALFORMED);
+    expect(mocks.markAllRead).not.toHaveBeenCalled();
+  });
+
+  it("passes on what was showing, and when", async () => {
+    const shownIds = [randomUUID()];
+    expect((await markAllReadAction({ shownIds, asOf })).ok).toBe(true);
+    expect(mocks.markAllRead).toHaveBeenLastCalledWith(USER.userId, {
+      shownIds,
+      asOf: new Date(asOf),
+    });
   });
 });
 
