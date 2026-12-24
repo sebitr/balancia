@@ -14,19 +14,27 @@ import { NotificationList, type InboxRow } from "./notification-list";
  * swipe has a way through for somebody who is not holding a phone.
  */
 
-const { push, refresh, markReadAction, setGroupSnoozedAction, toastUndoable } =
-  vi.hoisted(() => ({
-    push: vi.fn(),
-    refresh: vi.fn(),
-    markReadAction: vi.fn(),
-    setGroupSnoozedAction: vi.fn(),
-    toastUndoable: vi.fn(),
-  }));
+const {
+  push,
+  refresh,
+  markAllReadAction,
+  markReadAction,
+  setGroupSnoozedAction,
+  toastUndoable,
+} = vi.hoisted(() => ({
+  push: vi.fn(),
+  refresh: vi.fn(),
+  markAllReadAction: vi.fn(),
+  markReadAction: vi.fn(),
+  setGroupSnoozedAction: vi.fn(),
+  toastUndoable: vi.fn(),
+}));
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh }),
 }));
 vi.mock("@/modules/notifications/actions", () => ({
+  markAllReadAction,
   markReadAction,
   setGroupMutedAction: vi.fn().mockResolvedValue({ ok: true }),
   setGroupSnoozedAction,
@@ -66,6 +74,8 @@ function renderInbox(items: InboxRow[], archived: never[] = []) {
   refresh.mockReset();
   markReadAction.mockReset();
   markReadAction.mockResolvedValue({ ok: true });
+  markAllReadAction.mockReset();
+  markAllReadAction.mockResolvedValue({ ok: true });
   setGroupSnoozedAction.mockReset();
   setGroupSnoozedAction.mockResolvedValue({ ok: true });
   toastUndoable.mockReset();
@@ -295,6 +305,19 @@ describe("the unread line", () => {
     expect(
       screen.getByText("Nothing unread · what changed in your groups"),
     ).toBeInTheDocument();
+  });
+
+  /** What arrived since is not on screen, so it is not "all" yet. */
+  it("says which list was marked, so nothing newer goes with it", async () => {
+    const rows = [row(), row({ read: true })];
+    const { user } = renderInbox(rows);
+
+    await user.click(screen.getByRole("button", { name: "Mark all as read" }));
+
+    expect(markAllReadAction).toHaveBeenCalledWith({
+      shownIds: [rows[0]!.id],
+      asOf: NOW,
+    });
   });
 });
 

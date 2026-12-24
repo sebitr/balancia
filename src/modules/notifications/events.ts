@@ -100,6 +100,36 @@ export async function recordExpenseNotification(
   });
 }
 
+/**
+ * An entry that was put back takes the news of its deletion with it.
+ *
+ * Read or not: either way the line says something is gone that is in the list.
+ * Nothing is sent in its place, because two contradictory alerts seconds apart
+ * tell the reader less than one did, and Activity keeps both. A push that has
+ * already left cannot be called back; one that has not is never sent.
+ */
+export async function retireDeletionNotices(
+  tx: Database,
+  input: {
+    readonly groupId: string;
+    readonly type: Extract<
+      NotificationType,
+      "expense.deleted" | "settlement.deleted"
+    >;
+    readonly entityId: string;
+  },
+): Promise<void> {
+  await tx
+    .delete(notifications)
+    .where(
+      and(
+        eq(notifications.groupId, input.groupId),
+        eq(notifications.type, input.type),
+        eq(notifications.entityId, input.entityId),
+      ),
+    );
+}
+
 export interface SettlementNotificationInput {
   readonly type: Extract<
     NotificationType,

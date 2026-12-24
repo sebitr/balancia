@@ -180,6 +180,15 @@ merge endpoints yet ([mobile-api.md](mobile-api.md)).
 - **Bursts.** Consecutive rows about one entity _by one person_ fold into
   "{actor} made {n} changes to {description}". One person, because the sentence
   names one — two people editing the same expense stay two rows.
+- **Repeated edits stay one unread line.** An edit replaces the unread "edited"
+  line the same person already left about that entry, so four corrections to a
+  dinner are one thing to read, worded as the latest. Once a line has been read,
+  the next edit is a new one. "Added" and "deleted" are never replaced.
+- **Undoing a deletion takes its line back** from every inbox, read or not, and
+  sends nothing in its place. A push that has already left cannot be recalled.
+  Activity keeps both the deletion and the restoration.
+- **Mark all as read** covers what was there when the list was read, including
+  what the page had no room for. Something that arrived since stays unread.
 - **Imports** sink to the foot of their day; two or more in a day become one
   expandable count. They are receipts for something the reader started, not
   news.

@@ -7,6 +7,7 @@ import { actionError, runAction, type ActionResult } from "@/lib/actions";
 import { getCurrentActor, getCurrentUser } from "@/lib/security/actor";
 import { authorizeGroup } from "@/lib/security/authorization";
 import {
+  markAllRead,
   markRead,
   savePreferences,
   setGroupMuted,
@@ -35,7 +36,11 @@ const preferencesSchema = z.object({
 });
 
 /** The inbox shows fifty rows; the ceiling is the API's own. */
-const markReadSchema = z.array(z.uuid()).max(100).optional();
+const markReadSchema = z.array(z.uuid()).max(100);
+const markAllReadSchema = z.object({
+  shownIds: markReadSchema,
+  asOf: z.iso.datetime(),
+});
 
 /**
  * The mute switch and the group it names. The service branches on `if (muted)`,
@@ -124,7 +129,7 @@ function clampHours(hours: number): number {
 }
 
 export async function markReadAction(
-  notificationIds?: readonly string[],
+  notificationIds: readonly string[],
 ): Promise<ActionResult> {
   const t = await getTranslations("serverErrors");
   const user = await getCurrentUser();
@@ -135,6 +140,27 @@ export async function markReadAction(
 
   return runAction("markNotificationsRead", async () => {
     await markRead(user.userId, parsed.data);
+    revalidatePath("/notifications");
+  });
+}
+
+/** "Mark all as read" on the inbox: what it was showing, and what was older. */
+export async function markAllReadAction(input: {
+  readonly shownIds: readonly string[];
+  readonly asOf: string;
+}): Promise<ActionResult> {
+  const t = await getTranslations("serverErrors");
+  const user = await getCurrentUser();
+  if (!user) return actionError(t("signedInRequired"));
+
+  const parsed = markAllReadSchema.safeParse(input);
+  if (!parsed.success) return actionError(t("malformedRequest"));
+
+  return runAction("markAllNotificationsRead", async () => {
+    await markAllRead(user.userId, {
+      shownIds: parsed.data.shownIds,
+      asOf: new Date(parsed.data.asOf),
+    });
     revalidatePath("/notifications");
   });
 }

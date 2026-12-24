@@ -6,6 +6,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lte,
   notInArray,
   or,
   sql,
@@ -165,6 +166,55 @@ async function resolveRecipients(
 }
 
 /**
+ * The news that a later piece of the same news replaces.
+ *
+ * Somebody fixing a typo, then the amount, then who was there made three lines
+ * about one expense, two of them already out of date.
+ */
+const REPLACES_ITS_OWN: ReadonlySet<NotificationType> = new Set([
+  "expense.updated",
+  "settlement.updated",
+]);
+
+/**
+ * Takes away the unread edit notices the one about to be written replaces.
+ *
+ * Unread only: a line somebody has looked at is a record of what they saw, and
+ * the next edit is news to them again. The same person's only, since a line
+ * names who did it — and an assistant's edits stay apart from its owner's own,
+ * for the same reason. "Added" and "deleted" are never replaced.
+ *
+ * Deleted and written again rather than updated in place, so the new line has
+ * an id nobody has seen: a list still showing the old version cannot mark this
+ * one read. It is also what gets it a push of its own; one still waiting in
+ * the queue for the old id finds nothing and sends nothing.
+ */
+async function retireReplacedNotices(
+  tx: Database,
+  draft: NotificationDraft,
+  recipients: readonly string[],
+): Promise<void> {
+  if (!draft.entityId || !REPLACES_ITS_OWN.has(draft.type)) return;
+
+  const viaAssistant =
+    "viaAssistant" in draft.payload && draft.payload.viaAssistant === true;
+  await tx
+    .delete(notifications)
+    .where(
+      and(
+        inArray(notifications.userId, [...recipients]),
+        isNull(notifications.readAt),
+        eq(notifications.type, draft.type),
+        eq(notifications.entityId, draft.entityId),
+        draft.actorLabel
+          ? eq(notifications.actorLabel, draft.actorLabel)
+          : isNull(notifications.actorLabel),
+        sql`(${notifications.payload} ? 'viaAssistant') = ${viaAssistant}`,
+      ),
+    );
+}
+
+/**
  * Writes one notification per recipient. Always takes an explicit transaction
  * handle — pass the same one the change itself uses.
  *
@@ -177,6 +227,8 @@ export async function recordNotifications(
 ): Promise<string[]> {
   const recipients = await resolveRecipients(tx, draft);
   if (recipients.length === 0) return [];
+
+  await retireReplacedNotices(tx, draft, recipients);
 
   const rows = await tx
     .insert(notifications)
@@ -388,7 +440,9 @@ export async function countUnread(
 }
 
 /**
- * Marks notifications read. With no ids, marks everything the reader has.
+ * Marks notifications read. With no ids, marks everything the reader has —
+ * the mobile API's gesture; the inbox page says what it was showing, with
+ * `markAllRead`.
  * Scoped by `userId` in the same statement, so a guessed id changes nothing.
  */
 export async function markRead(
@@ -409,6 +463,46 @@ export async function markRead(
         ...(notificationIds
           ? [inArray(notifications.id, [...notificationIds])]
           : []),
+      ),
+    )
+    .returning({ id: notifications.id });
+
+  return rows.length;
+}
+
+/**
+ * "Mark all as read", as somebody looking at a list means it: everything that
+ * list stood for, and nothing that arrived while they were looking.
+ *
+ * By time, so it also clears what the page had no room to draw and the badge
+ * still counts. And by id, because the time is this server's clock and the
+ * rows are stamped by the database's: if that one runs ahead, the newest rows
+ * on screen would otherwise be the ones left unread.
+ */
+export async function markAllRead(
+  userId: string,
+  seen: {
+    /** What was on screen. */
+    readonly shownIds: readonly string[];
+    /** When the list was read. */
+    readonly asOf: Date;
+  },
+  options: { db?: Database; now?: Date } = {},
+): Promise<number> {
+  const db = options.db ?? getDb();
+  const rows = await db
+    .update(notifications)
+    .set({ readAt: options.now ?? new Date() })
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        isNull(notifications.readAt),
+        or(
+          lte(notifications.createdAt, seen.asOf),
+          seen.shownIds.length > 0
+            ? inArray(notifications.id, [...seen.shownIds])
+            : undefined,
+        ),
       ),
     )
     .returning({ id: notifications.id });

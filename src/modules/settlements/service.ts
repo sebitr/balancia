@@ -25,7 +25,10 @@ import { activityActorFrom, recordActivity } from "@/modules/activity/service";
 import { loadGroupBalances } from "@/modules/balances/service";
 import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { dispatchNotifications } from "@/modules/notifications/service";
-import { recordSettlementNotification } from "@/modules/notifications/events";
+import {
+  recordSettlementNotification,
+  retireDeletionNotices,
+} from "@/modules/notifications/events";
 import {
   resolveConversion,
   type ExchangeRateSource,
@@ -661,8 +664,7 @@ export async function deleteSettlement(
  * A settlement carries its whole self in one row, so unlike an expense there
  * is nothing alongside it to put back: clearing `deleted_at` restores both
  * ends of the payment at once. It is the counterpart of `restoreExpense`, and
- * carries the same guard and the same silence about notifications; the note
- * there explains why.
+ * carries the same guard and takes back the deletion's notice the same way.
  */
 export async function restoreSettlement(
   access: GroupAccess,
@@ -697,6 +699,12 @@ export async function restoreSettlement(
         "notInGroup",
       );
     }
+
+    await retireDeletionNotices(tx, {
+      groupId: access.groupId,
+      type: "settlement.deleted",
+      entityId: settlementId,
+    });
 
     await recordActivity(tx, {
       groupId: access.groupId,
