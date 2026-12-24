@@ -1,0 +1,10 @@
+Subject: Une clé d’accès a été ajoutée à ton compte Balancia
+
+Une clé d’accès vient d’être ajoutée à ton compte Balancia.
+
+Elle permet de se connecter sans ton mot de passe. Ton navigateur ou ton gestionnaire de mots de passe l’a peut-être ajoutée tout seul quand tu t’es connecté·e.
+
+Si ce n’était pas toi, supprime la clé d’accès dans « Connexion et sécurité », puis définis-y un nouveau mot de passe. Toutes les autres personnes seront déconnectées :
+https://balancia.app/settings/security
+
+Aucune action n’est nécessaire si c’était toi.

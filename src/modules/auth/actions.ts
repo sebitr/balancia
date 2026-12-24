@@ -228,8 +228,12 @@ export async function resetPasswordAction(
     return validationError(parsed.error.issues[0]?.message);
   }
 
+  const context = await requestContext();
   return runAction("auth.resetPassword", async () => {
-    const ok = await resetPassword(parsed.data.token, parsed.data.password);
+    const ok = await resetPassword(parsed.data.token, parsed.data.password, {
+      locale: context.locale,
+      deliver: afterResponse,
+    });
     if (!ok) {
       throw new AuthError(
         "That reset link is no longer valid. Ask for a new one.",
@@ -307,6 +311,7 @@ export async function changePasswordAction(
     return validationError(parsed.error.issues[0]?.message);
   }
 
+  const context = await requestContext();
   return runAction("auth.changePassword", async () => {
     const user = await getCurrentUser();
     if (!user) {
@@ -324,7 +329,11 @@ export async function changePasswordAction(
       user.userId,
       parsed.data.currentPassword,
       parsed.data.newPassword,
-      { currentSessionToken: await readSessionCookie() },
+      {
+        currentSessionToken: await readSessionCookie(),
+        locale: context.locale,
+        deliver: afterResponse,
+      },
     );
     revalidatePath("/settings/security");
   });
@@ -347,6 +356,7 @@ export async function setFirstPasswordAction(
     return validationError(parsed.error.issues[0]?.message);
   }
 
+  const context = await requestContext();
   return runAction("auth.setFirstPassword", async () => {
     const user = await getCurrentUser();
     if (!user) {
@@ -358,6 +368,8 @@ export async function setFirstPasswordAction(
     }
     await setFirstPassword(user.userId, parsed.data.newPassword, {
       currentSessionToken: await readSessionCookie(),
+      locale: context.locale,
+      deliver: afterResponse,
     });
     revalidatePath("/settings/security");
   });

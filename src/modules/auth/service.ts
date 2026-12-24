@@ -56,6 +56,10 @@ import {
   endPendingEmailChanges,
   proveAddress,
 } from "./address-proof";
+import {
+  sendSecurityNotice,
+  type SecurityNoticeOptions,
+} from "./security-notice";
 
 /**
  * Authentication service.
@@ -1522,7 +1526,7 @@ export async function requestPasswordReset(
 export async function resetPassword(
   rawToken: string,
   newPassword: string,
-  options: { db?: Database } = {},
+  options: { db?: Database } & SecurityNoticeOptions = {},
 ): Promise<boolean> {
   /*
    * Without the identity, deliberately.
@@ -1567,6 +1571,7 @@ export async function resetPassword(
     await endBorrowedAccess(userId, { db: tx });
   });
   logger.info({ userId }, "Password reset completed");
+  await sendSecurityNotice(userId, "passwordSet", { ...options, db });
   return true;
 }
 
@@ -1595,7 +1600,10 @@ export async function changePassword(
   userId: string,
   currentPassword: string,
   newPassword: string,
-  options: { db?: Database; currentSessionToken?: string } = {},
+  options: {
+    db?: Database;
+    currentSessionToken?: string;
+  } & SecurityNoticeOptions = {},
 ): Promise<void> {
   const db = options.db ?? getDb();
 
@@ -1649,6 +1657,7 @@ export async function changePassword(
     { userId, ended, disconnected },
     "Password changed; other sessions and assistant connections revoked",
   );
+  await sendSecurityNotice(userId, "passwordSet", { ...options, db });
 }
 
 /**
@@ -1674,7 +1683,10 @@ export async function changePassword(
 export async function setFirstPassword(
   userId: string,
   newPassword: string,
-  options: { db?: Database; currentSessionToken?: string } = {},
+  options: {
+    db?: Database;
+    currentSessionToken?: string;
+  } & SecurityNoticeOptions = {},
 ): Promise<void> {
   const db = options.db ?? getDb();
 
@@ -1723,6 +1735,7 @@ export async function setFirstPassword(
     { userId, ended, disconnected },
     "First password set; other sessions and assistant connections revoked",
   );
+  await sendSecurityNotice(userId, "passwordSet", { ...options, db });
 }
 
 /**

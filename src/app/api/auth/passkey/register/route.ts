@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 import type { RegistrationResponseJSON } from "@simplewebauthn/server";
 import { getCurrentUser } from "@/lib/security/actor";
 import { describeError } from "@/lib/server-errors";
+import { afterResponse } from "@/modules/auth/deliver";
 import { AuthError } from "@/modules/auth/service";
 import {
   finishPasskeyRegistration,
@@ -84,6 +85,7 @@ async function handlePost(request: Request) {
       user.userId,
       body.response,
       body.name,
+      { locale: await getLocale(), deliver: afterResponse },
     );
     return NextResponse.json({ id: created.id });
   } catch (error) {

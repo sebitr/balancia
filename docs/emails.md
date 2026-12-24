@@ -1,7 +1,7 @@
 # Transactional emails
 
-Balancia sends six emails, all of them about getting into an account or
-changing which address one belongs to. There is no marketing mail, no digest
+Balancia sends eight emails, all of them about getting into an account, or
+about a way into one having changed. There is no marketing mail, no digest
 and no list to unsubscribe from, which is why none of them carries a footer or
 a postal address.
 
@@ -13,6 +13,8 @@ a postal address.
 | Password reset            | Someone asks to recover an account             | The account's address           |
 | Change of address notice  | An email change is requested                   | The address the account **has** |
 | Confirm new address       | An email change is requested                   | The address it is moving **to** |
+| New password notice       | A password is changed, reset or first set      | The account's address           |
+| New passkey notice        | A passkey is added to an existing account      | The account's address           |
 
 The two code emails are the odd ones out: they contain six digits and no link
 at all, and that is deliberate. An email that asks for a code _and_ offers a
@@ -24,12 +26,31 @@ minutes, are single-use, and are
 checked only against the account they were issued for; see `docs/architecture.md`
 and `src/modules/auth/codes.ts`.
 
-The last two are a pair: one request sends both. The notice goes first, so a
-delivery failure stops the request before a confirmation link is out in the
-world. See `requestEmailChange` in `src/modules/auth/service.ts`.
+The two about a change of address are a pair: one request sends both. The
+notice goes first, so a delivery failure stops the request before a
+confirmation link is out in the world. See `requestEmailChange` in `src/modules/auth/service.ts`.
 
-None of them is sent on an instance with no SMTP configured, because none of
-the flows behind them is offered there.
+The last two tell an owner about something already done, so if it was not them
+they find out. `sendSecurityNotice` in `src/modules/auth/security-notice.ts`
+sends both, under three rules:
+
+- **It never fails the change.** The password is already stored; a mail server
+  that is down is logged, not reported to somebody as "your password was not
+  changed".
+- **Only to an address somebody has proved they read.** A signup takes an
+  address on trust, and otherwise a stranger could register yours and have you
+  mailed for every passkey they added.
+- **Each points at what undoes it.** A new password is undone by a reset. A new
+  passkey is not, because a reset leaves passkeys alone, so that one opens
+  **Sign-in & security**, where the passkey is removed and the password
+  replaced. A passkey a browser added by itself after a password sign-in is
+  announced too: it is a way in like any other, and the email says that it may
+  be that.
+
+The passkey an account is created with is not announced.
+
+None of the eight is sent on an instance with no SMTP configured. Changing a
+password and adding a passkey still work there, unannounced.
 
 ## The face the code is set in
 
@@ -85,7 +106,7 @@ email that is not the code.
 src/modules/auth/emails/
   tokens.ts      the palette and the font stacks, derived from the theme
   layout.ts      the shared skeleton: card, header bar, button, panels
-  templates.ts   the six emails, as arrangements of that skeleton
+  templates.ts   the eight emails, as arrangements of that skeleton
 src/lib/color/oklch.ts  OKLCH → sRGB, and the contrast maths
 messages/{en,fr}.json   every word, under `emails.*`
 public/email/mark.png   the header mark, written by `pnpm icons`

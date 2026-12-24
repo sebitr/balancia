@@ -1,0 +1,10 @@
+Subject: Deinem Balancia-Konto wurde ein Passkey hinzugefügt
+
+Deinem Balancia-Konto wurde gerade ein Passkey hinzugefügt.
+
+Damit ist eine Anmeldung ohne dein Passwort möglich. Vielleicht hat ihn dein Browser oder Passwortmanager bei der Anmeldung selbst hinzugefügt.
+
+Falls du das nicht warst, entferne den Passkey unter „Anmeldung & Sicherheit“ und lege dort danach ein neues Passwort fest. Dadurch werden alle anderen abgemeldet:
+https://balancia.app/settings/security
+
+Wenn du das warst, musst du nichts weiter tun.

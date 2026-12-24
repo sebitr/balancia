@@ -14,7 +14,7 @@ import {
 } from "./layout";
 
 /**
- * The six transactional emails, in HTML and in plain text.
+ * The eight transactional emails, in HTML and in plain text.
  *
  * Every one is sent in the recipient's language, so nothing here is a literal
  * string of copy: the catalogues under `emails.*` are the source, and the
@@ -353,13 +353,59 @@ export function renderEmailChangeEmail(input: {
 }
 
 /**
- * Sent to the address an account is being moved *away from*.
+ * The three emails that say something happened, rather than ask for something.
  *
- * The only email in the set with no primary button, because from this address
- * there is nothing to confirm. The single action is defensive, and it sits in
- * the tinted panel rather than competing with a button that would look like
- * the thing to do.
+ * None has a primary button, because there is nothing to confirm: whoever did
+ * the thing is done, and the only reader with something left to do is the one
+ * it was done *to*. That single action is defensive, and it sits in the tinted
+ * panel rather than competing with a button that would look like the thing to
+ * do.
  */
+function noticeEmail(options: {
+  locale: string | null | undefined;
+  origin: string;
+  subject: string;
+  title: string;
+  preheader: string;
+  /** Already markup: whatever it interpolates has been escaped. */
+  lead: string;
+  sub: string;
+  warning: { title: string; body: string; href: string; linkLabel: string };
+  closing: string;
+  text: string;
+}): RenderedEmail {
+  const rows = [
+    cell("36px 32px 0", paragraph(options.lead, type.lead)),
+    cell(
+      "18px 32px 0",
+      paragraph(escapeHtml(options.sub), { ...type.secondary, leading: 23 }),
+    ),
+    cell("24px 32px 0", warningPanel(options.warning)),
+    cell(
+      "24px 32px 32px",
+      paragraph(escapeHtml(options.closing), type.closing),
+      { last: true },
+    ),
+  ];
+
+  return {
+    subject: options.subject,
+    text: options.text,
+    html: emailDocument({
+      lang: resolveLocale(options.locale),
+      origin: options.origin,
+      title: options.title,
+      preheader: options.preheader,
+      // The whole email's accent, so the one link in it is not coral on a
+      // message that is otherwise about something having gone wrong.
+      linkColor: palette.destructive,
+      responsive: ["panel"],
+      rows,
+    }),
+  };
+}
+
+/** Sent to the address an account is being moved *away from*. */
 export function renderEmailChangeNoticeEmail(input: {
   locale: string | null | undefined;
   /** The instance's public origin, which the header mark is served from. */
@@ -369,61 +415,78 @@ export function renderEmailChangeNoticeEmail(input: {
   recoverUrl: string;
 }): RenderedEmail {
   const t = emailTranslator(input.locale);
-  const subject = t("emailChangeNotice.subject");
 
-  /*
-   * `markup` rather than a pre-wrapped parameter: the emphasis belongs to the
-   * sentence, and where it falls is a decision for whoever writes the sentence
-   * in each language. It does not escape what it interpolates, so the address
-   * is escaped here — a `z.email()` value cannot carry a bracket, but nothing
-   * about this function guarantees its caller validated one.
-   */
-  const lead = t.markup("emailChangeNotice.lead", {
-    email: escapeHtml(input.newEmail),
-    strong: (chunks) => `<strong style="font-weight:bold">${chunks}</strong>`,
-  });
-
-  const rows = [
-    cell("36px 32px 0", paragraph(lead, type.lead)),
-    cell(
-      "18px 32px 0",
-      paragraph(escapeHtml(t("emailChangeNotice.sub")), {
-        ...type.secondary,
-        leading: 23,
-      }),
-    ),
-    cell(
-      "24px 32px 0",
-      warningPanel({
-        title: t("emailChangeNotice.warningTitle"),
-        body: t("emailChangeNotice.warningBody"),
-        href: input.recoverUrl,
-        linkLabel: t("emailChangeNotice.warningLink"),
-      }),
-    ),
-    cell(
-      "24px 32px 32px",
-      paragraph(escapeHtml(t("emailChangeNotice.closing")), type.closing),
-      { last: true },
-    ),
-  ];
-
-  return {
-    subject,
+  return noticeEmail({
+    locale: input.locale,
+    origin: input.origin,
+    subject: t("emailChangeNotice.subject"),
+    title: t("emailChangeNotice.title"),
+    preheader: t("emailChangeNotice.preheader"),
+    /*
+     * `markup` rather than a pre-wrapped parameter: the emphasis belongs to
+     * the sentence, and where it falls is a decision for whoever writes the
+     * sentence in each language. It does not escape what it interpolates, so
+     * the address is escaped here — a `z.email()` value cannot carry a
+     * bracket, but nothing about this function guarantees its caller
+     * validated one.
+     */
+    lead: t.markup("emailChangeNotice.lead", {
+      email: escapeHtml(input.newEmail),
+      strong: (chunks) => `<strong style="font-weight:bold">${chunks}</strong>`,
+    }),
+    sub: t("emailChangeNotice.sub"),
+    warning: {
+      title: t("emailChangeNotice.warningTitle"),
+      body: t("emailChangeNotice.warningBody"),
+      href: input.recoverUrl,
+      linkLabel: t("emailChangeNotice.warningLink"),
+    },
+    closing: t("emailChangeNotice.closing"),
     text: t("emailChangeNotice.text", {
       email: input.newEmail,
       url: input.recoverUrl,
     }),
-    html: emailDocument({
-      lang: resolveLocale(input.locale),
-      origin: input.origin,
-      title: t("emailChangeNotice.title"),
-      preheader: t("emailChangeNotice.preheader"),
-      // The whole email's accent, so the one link in it is not coral on a
-      // message that is otherwise about something having gone wrong.
-      linkColor: palette.destructive,
-      responsive: ["panel"],
-      rows,
-    }),
-  };
+  });
+}
+
+/** What was done to an account that its owner is told about afterwards. */
+export type SecurityEvent = "passwordSet" | "passkeyAdded";
+
+/**
+ * Sent once a way into an account has changed, to the account's own address.
+ *
+ * The two point at different places on purpose. A password somebody else set
+ * is undone by resetting it. A passkey somebody else added is not: a reset
+ * leaves passkeys alone (`endBorrowedAccess`), so that one is sent to the
+ * screen where the passkey can be removed and the password replaced, in that
+ * order — the password is what then signs everybody else out.
+ */
+export function renderSecurityNoticeEmail(input: {
+  locale: string | null | undefined;
+  /** The instance's public origin, which the header mark is served from. */
+  origin: string;
+  event: SecurityEvent;
+  /** Where someone who did not do this should go. */
+  url: string;
+}): RenderedEmail {
+  const t = emailTranslator(input.locale);
+  const { event } = input;
+
+  return noticeEmail({
+    locale: input.locale,
+    origin: input.origin,
+    subject: t(`${event}.subject`),
+    title: t(`${event}.title`),
+    preheader: t(`${event}.preheader`),
+    lead: escapeHtml(t(`${event}.lead`)),
+    sub: t(`${event}.sub`),
+    warning: {
+      title: t(`${event}.warningTitle`),
+      body: t(`${event}.warningBody`),
+      href: input.url,
+      linkLabel: t(`${event}.warningLink`),
+    },
+    closing: t(`${event}.closing`),
+    text: t(`${event}.text`, { url: input.url }),
+  });
 }

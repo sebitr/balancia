@@ -3362,6 +3362,30 @@
       "closing": "No action needed if you asked for this change.",
       "text": "Someone asked to change your Balancia account email to {email}.\n\nNothing has changed yet. The new address has to be confirmed first, and this one stops working as soon as it is.\n\nIf it wasn't you, reset your password now — whoever asked for this has access to your account:\n{url}\n\nNo action needed if you asked for this change."
     },
+    "passwordSet": {
+      "subject": "A new password was set on your Balancia account",
+      "title": "A new password was set on your Balancia account",
+      "preheader": "If this was you, there is nothing to do.",
+      "lead": "A new password was just set on your Balancia account.",
+      "sub": "Your other devices were signed out.",
+      "warningTitle": "If it wasn't you",
+      "warningBody": "Reset your password now. That signs everybody out, including whoever set this one.",
+      "warningLink": "Reset your password",
+      "closing": "No action needed if it was you.",
+      "text": "A new password was just set on your Balancia account.\n\nYour other devices were signed out.\n\nIf it wasn't you, reset your password now. That signs everybody out, including whoever set this one:\n{url}\n\nNo action needed if it was you."
+    },
+    "passkeyAdded": {
+      "subject": "A passkey was added to your Balancia account",
+      "title": "A passkey was added to your Balancia account",
+      "preheader": "If this was you, there is nothing to do.",
+      "lead": "A passkey was just added to your Balancia account.",
+      "sub": "It can sign in without your password. Your browser or password manager may have added it by itself when you signed in.",
+      "warningTitle": "If it wasn't you",
+      "warningBody": "Remove the passkey under “Sign-in & security”, then set a new password there. That signs everybody else out.",
+      "warningLink": "Open “Sign-in & security”",
+      "closing": "No action needed if it was you.",
+      "text": "A passkey was just added to your Balancia account.\n\nIt can sign in without your password. Your browser or password manager may have added it by itself when you signed in.\n\nIf it wasn't you, remove the passkey under “Sign-in & security”, then set a new password there. That signs everybody else out:\n{url}\n\nNo action needed if it was you."
+    },
     "verifyCode": {
       "subject": "{code} is your Balancia code",
       "title": "Your Balancia code",

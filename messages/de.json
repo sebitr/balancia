@@ -2966,6 +2966,30 @@
       "closing": "Wenn du diese Änderung angefordert hast, musst du nichts weiter tun.",
       "text": "Jemand hat angefordert, die E-Mail-Adresse deines Balancia-Kontos in {email} zu ändern.\n\nEs wurde noch nichts geändert. Zunächst muss die neue Adresse bestätigt werden. Sobald das geschehen ist, funktioniert diese E-Mail-Adresse nicht mehr für dein Konto.\n\nFalls du diese Änderung nicht angefordert hast, setze jetzt dein Passwort zurück. Die Person, die diese Änderung angefordert hat, hat Zugriff auf dein Konto:\n{url}\n\nWenn du die Änderung selbst angefordert hast, musst du nichts weiter unternehmen."
     },
+    "passwordSet": {
+      "subject": "Für dein Balancia-Konto wurde ein neues Passwort festgelegt",
+      "title": "Für dein Balancia-Konto wurde ein neues Passwort festgelegt",
+      "preheader": "Wenn du das warst, musst du nichts tun.",
+      "lead": "Für dein Balancia-Konto wurde gerade ein neues Passwort festgelegt.",
+      "sub": "Deine anderen Geräte wurden abgemeldet.",
+      "warningTitle": "Falls du das nicht warst",
+      "warningBody": "Setze jetzt dein Passwort zurück. Dadurch werden alle abgemeldet, auch die Person, die dieses Passwort festgelegt hat.",
+      "warningLink": "Passwort zurücksetzen",
+      "closing": "Wenn du das warst, musst du nichts weiter tun.",
+      "text": "Für dein Balancia-Konto wurde gerade ein neues Passwort festgelegt.\n\nDeine anderen Geräte wurden abgemeldet.\n\nFalls du das nicht warst, setze jetzt dein Passwort zurück. Dadurch werden alle abgemeldet, auch die Person, die dieses Passwort festgelegt hat:\n{url}\n\nWenn du das warst, musst du nichts weiter tun."
+    },
+    "passkeyAdded": {
+      "subject": "Deinem Balancia-Konto wurde ein Passkey hinzugefügt",
+      "title": "Deinem Balancia-Konto wurde ein Passkey hinzugefügt",
+      "preheader": "Wenn du das warst, musst du nichts tun.",
+      "lead": "Deinem Balancia-Konto wurde gerade ein Passkey hinzugefügt.",
+      "sub": "Damit ist eine Anmeldung ohne dein Passwort möglich. Vielleicht hat ihn dein Browser oder Passwortmanager bei der Anmeldung selbst hinzugefügt.",
+      "warningTitle": "Falls du das nicht warst",
+      "warningBody": "Entferne den Passkey unter „Anmeldung & Sicherheit“ und lege dort danach ein neues Passwort fest. Dadurch werden alle anderen abgemeldet.",
+      "warningLink": "„Anmeldung & Sicherheit“ öffnen",
+      "closing": "Wenn du das warst, musst du nichts weiter tun.",
+      "text": "Deinem Balancia-Konto wurde gerade ein Passkey hinzugefügt.\n\nDamit ist eine Anmeldung ohne dein Passwort möglich. Vielleicht hat ihn dein Browser oder Passwortmanager bei der Anmeldung selbst hinzugefügt.\n\nFalls du das nicht warst, entferne den Passkey unter „Anmeldung & Sicherheit“ und lege dort danach ein neues Passwort fest. Dadurch werden alle anderen abgemeldet:\n{url}\n\nWenn du das warst, musst du nichts weiter tun."
+    },
     "codeLabel": "Dein Code – tippe oder klicke darauf, um ihn auszuwählen",
     "verifyCode": {
       "subject": "Dein Balancia-Code: {code}",

@@ -5,6 +5,7 @@ import { setFirstPassword } from "./service";
 const mocks = vi.hoisted(() => ({
   revokeOtherSessionsForUser: vi.fn(async () => 2),
   disconnectAll: vi.fn(async () => 1),
+  sendSecurityNotice: vi.fn(async () => undefined),
   hashPassword: vi.fn(async () => "hashed"),
 }));
 
@@ -16,6 +17,10 @@ vi.mock("./sessions", async (importOriginal) => ({
 vi.mock("./passwords", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./passwords")>()),
   hashPassword: mocks.hashPassword,
+}));
+
+vi.mock("./security-notice", () => ({
+  sendSecurityNotice: mocks.sendSecurityNotice,
 }));
 
 vi.mock("@/modules/agent-access/grants", () => ({
@@ -69,6 +74,7 @@ describe("setting a first password", () => {
   beforeEach(() => {
     mocks.revokeOtherSessionsForUser.mockClear();
     mocks.disconnectAll.mockClear();
+    mocks.sendSecurityNotice.mockClear();
     mocks.hashPassword.mockClear();
   });
 
@@ -89,6 +95,11 @@ describe("setting a first password", () => {
       { db },
     );
     expect(mocks.disconnectAll).toHaveBeenCalledWith("user-1", { db });
+    expect(mocks.sendSecurityNotice).toHaveBeenCalledWith(
+      "user-1",
+      "passwordSet",
+      expect.objectContaining({ db }),
+    );
   });
 
   it("refuses an account that already has a password, and changes nothing", async () => {
@@ -102,6 +113,7 @@ describe("setting a first password", () => {
     expect(set).not.toHaveBeenCalled();
     expect(mocks.revokeOtherSessionsForUser).not.toHaveBeenCalled();
     expect(mocks.disconnectAll).not.toHaveBeenCalled();
+    expect(mocks.sendSecurityNotice).not.toHaveBeenCalled();
   });
 
   it("refuses when another request set one in between, and ends nothing", async () => {
@@ -113,6 +125,7 @@ describe("setting a first password", () => {
 
     expect(mocks.revokeOtherSessionsForUser).not.toHaveBeenCalled();
     expect(mocks.disconnectAll).not.toHaveBeenCalled();
+    expect(mocks.sendSecurityNotice).not.toHaveBeenCalled();
   });
 
   it("holds a first password to the same policy as every other", async () => {
