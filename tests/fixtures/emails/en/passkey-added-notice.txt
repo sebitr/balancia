@@ -1,0 +1,10 @@
+Subject: A passkey was added to your Balancia account
+
+A passkey was just added to your Balancia account.
+
+It can sign in without your password. Your browser or password manager may have added it by itself when you signed in.
+
+If it wasn't you, remove the passkey under “Sign-in & security”, then set a new password there. That signs everybody else out:
+https://balancia.app/settings/security
+
+No action needed if it was you.

@@ -3362,6 +3362,30 @@
       "closing": "Aucune action n’est nécessaire si tu es à l’origine de ce changement.",
       "text": "Quelqu’un a demandé à remplacer l’adresse e-mail de ton compte Balancia par {email}.\n\nRien n’a encore changé. La nouvelle adresse doit d’abord être confirmée, et celle-ci cessera de fonctionner dès que ce sera fait.\n\nSi ce n’était pas toi, réinitialise ton mot de passe tout de suite — la personne à l’origine de cette demande a accès à ton compte :\n{url}\n\nAucune action n’est nécessaire si tu es à l’origine de ce changement."
     },
+    "passwordSet": {
+      "subject": "Un nouveau mot de passe a été défini pour ton compte Balancia",
+      "title": "Un nouveau mot de passe a été défini pour ton compte Balancia",
+      "preheader": "Si c’était toi, tu n’as rien à faire.",
+      "lead": "Un nouveau mot de passe vient d’être défini pour ton compte Balancia.",
+      "sub": "Tes autres appareils ont été déconnectés.",
+      "warningTitle": "Si ce n’était pas toi",
+      "warningBody": "Réinitialise ton mot de passe tout de suite. Tout le monde sera déconnecté, y compris la personne qui a défini celui-ci.",
+      "warningLink": "Réinitialiser ton mot de passe",
+      "closing": "Aucune action n’est nécessaire si c’était toi.",
+      "text": "Un nouveau mot de passe vient d’être défini pour ton compte Balancia.\n\nTes autres appareils ont été déconnectés.\n\nSi ce n’était pas toi, réinitialise ton mot de passe tout de suite. Tout le monde sera déconnecté, y compris la personne qui a défini celui-ci :\n{url}\n\nAucune action n’est nécessaire si c’était toi."
+    },
+    "passkeyAdded": {
+      "subject": "Une clé d’accès a été ajoutée à ton compte Balancia",
+      "title": "Une clé d’accès a été ajoutée à ton compte Balancia",
+      "preheader": "Si c’était toi, tu n’as rien à faire.",
+      "lead": "Une clé d’accès vient d’être ajoutée à ton compte Balancia.",
+      "sub": "Elle permet de se connecter sans ton mot de passe. Ton navigateur ou ton gestionnaire de mots de passe l’a peut-être ajoutée tout seul quand tu t’es connecté·e.",
+      "warningTitle": "Si ce n’était pas toi",
+      "warningBody": "Supprime la clé d’accès dans « Connexion et sécurité », puis définis-y un nouveau mot de passe. Toutes les autres personnes seront déconnectées.",
+      "warningLink": "Ouvrir « Connexion et sécurité »",
+      "closing": "Aucune action n’est nécessaire si c’était toi.",
+      "text": "Une clé d’accès vient d’être ajoutée à ton compte Balancia.\n\nElle permet de se connecter sans ton mot de passe. Ton navigateur ou ton gestionnaire de mots de passe l’a peut-être ajoutée tout seul quand tu t’es connecté·e.\n\nSi ce n’était pas toi, supprime la clé d’accès dans « Connexion et sécurité », puis définis-y un nouveau mot de passe. Toutes les autres personnes seront déconnectées :\n{url}\n\nAucune action n’est nécessaire si c’était toi."
+    },
     "verifyCode": {
       "subject": "{code} est ton code Balancia",
       "title": "Ton code Balancia",

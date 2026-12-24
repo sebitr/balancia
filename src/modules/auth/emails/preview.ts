@@ -2,6 +2,7 @@ import {
   renderEmailChangeEmail,
   renderEmailChangeNoticeEmail,
   renderPasswordResetEmail,
+  renderSecurityNoticeEmail,
   renderSignInCodeEmail,
   renderVerifyCodeEmail,
   renderVerifyEmail,
@@ -69,6 +70,18 @@ export function renderAll(locale: string): Record<string, RenderedEmail> {
       origin: ORIGIN,
       newEmail: SAMPLE.newEmail,
       recoverUrl: `${ORIGIN}/forgot-password`,
+    }),
+    "password-set-notice": renderSecurityNoticeEmail({
+      locale,
+      origin: ORIGIN,
+      event: "passwordSet",
+      url: `${ORIGIN}/forgot-password`,
+    }),
+    "passkey-added-notice": renderSecurityNoticeEmail({
+      locale,
+      origin: ORIGIN,
+      event: "passkeyAdded",
+      url: `${ORIGIN}/settings/security`,
     }),
   };
 }

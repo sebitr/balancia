@@ -5,6 +5,7 @@ import { changePassword } from "./service";
 const mocks = vi.hoisted(() => ({
   revokeOtherSessionsForUser: vi.fn(async () => 2),
   disconnectAll: vi.fn(async () => 1),
+  sendSecurityNotice: vi.fn(async () => undefined),
   verifyPassword: vi.fn(async () => true),
 }));
 
@@ -17,6 +18,10 @@ vi.mock("./passwords", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./passwords")>()),
   verifyPassword: mocks.verifyPassword,
   hashPassword: vi.fn(async () => "hashed"),
+}));
+
+vi.mock("./security-notice", () => ({
+  sendSecurityNotice: mocks.sendSecurityNotice,
 }));
 
 vi.mock("@/modules/agent-access/grants", () => ({
@@ -52,6 +57,7 @@ describe("changing a password", () => {
   beforeEach(() => {
     mocks.revokeOtherSessionsForUser.mockClear();
     mocks.disconnectAll.mockClear();
+    mocks.sendSecurityNotice.mockClear();
     mocks.verifyPassword.mockResolvedValue(true);
   });
 
@@ -68,6 +74,11 @@ describe("changing a password", () => {
       { db },
     );
     expect(mocks.disconnectAll).toHaveBeenCalledWith("user-1", { db });
+    expect(mocks.sendSecurityNotice).toHaveBeenCalledWith(
+      "user-1",
+      "passwordSet",
+      expect.objectContaining({ db }),
+    );
   });
 
   it("ends nothing when the current password is wrong", async () => {
@@ -80,5 +91,6 @@ describe("changing a password", () => {
 
     expect(mocks.revokeOtherSessionsForUser).not.toHaveBeenCalled();
     expect(mocks.disconnectAll).not.toHaveBeenCalled();
+    expect(mocks.sendSecurityNotice).not.toHaveBeenCalled();
   });
 });

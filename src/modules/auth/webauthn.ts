@@ -19,6 +19,10 @@ import { isUniqueViolation } from "@/lib/db/errors";
 import { provisionalNameFor } from "@/modules/profile/provisional-name";
 import { storableAaguid } from "./passkey-providers";
 import { mintWebauthnUserHandle } from "./user-handle";
+import {
+  sendSecurityNotice,
+  type SecurityNoticeOptions,
+} from "./security-notice";
 import { AuthError } from "./service";
 
 /**
@@ -217,7 +221,7 @@ export async function finishPasskeyRegistration(
   userId: string,
   response: RegistrationResponseJSON,
   name: string | undefined,
-  options: { db?: Database } = {},
+  options: { db?: Database } & SecurityNoticeOptions = {},
 ): Promise<{ id: string }> {
   const db = options.db ?? getDb();
 
@@ -251,10 +255,14 @@ export async function finishPasskeyRegistration(
   const verified = await verifyRegistration(response, clientChallenge, {
     requireUserVerification: false,
   });
-  return insertPasskey(userId, verified, name, {
+  const created = await insertPasskey(userId, verified, name, {
     db,
     userHandle: user.userHandle,
   });
+  // Here and not in `insertPasskey`, which a signup also uses: the passkey an
+  // account is made with is not news to the person making it.
+  await sendSecurityNotice(userId, "passkeyAdded", { ...options, db });
+  return created;
 }
 
 /** What an authenticator's answer amounts to, once it has been checked. */
