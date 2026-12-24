@@ -81,8 +81,9 @@ export function AddEntryDrawer({
 }) {
   const router = useRouter();
   /*
-   * What the link said, off the URL's fragment; null until the client has read
-   * it, which only a cold load of the standalone route makes it wait for.
+   * What the link said, off the URL's fragment; null for the first render,
+   * when the URL may still be the previous screen's. The form is not mounted
+   * until it is known, because it seeds itself once. See the hook.
    *
    * Among it are the filters of the list the reader came from, which the edit
    * drawer was opened carrying and which the screen it hands them on to must
