@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { CircleAlert, CloudOff } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SettingsScreen } from "@/components/settings/settings-screen";
@@ -95,7 +95,7 @@ export default async function BackupSettingsPage({
     return (
       <SettingsScreen title={t("title")} back={back}>
         <EmptyState
-          icon={CloudOff}
+          art="waiting"
           title={t("overview.unavailable")}
           description={t("error.unavailable")}
         />

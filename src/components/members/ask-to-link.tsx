@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { RowCard } from "@/components/entries/row-card";
 import { Button } from "@/components/ui/button";
@@ -126,10 +126,7 @@ export function AskToLink({
               disabled={pending}
               onClick={() => void onWithdraw()}
             >
-              {pending && (
-                <Loader2 aria-hidden="true" className="animate-spin" />
-              )}
-              {t("linkWithdraw")}
+              <BusyLabel busy={pending}>{t("linkWithdraw")}</BusyLabel>
             </Button>
           </div>
         ) : (
@@ -188,12 +185,11 @@ export function AskToLink({
                   disabled={pending || !chosen}
                   onClick={() => void ask()}
                 >
-                  {pending && (
-                    <Loader2 aria-hidden="true" className="animate-spin" />
-                  )}
-                  {chosen
-                    ? t("linkAsk", { name: chosen.name })
-                    : t("linkAsk", { name: person.name })}
+                  <BusyLabel busy={pending}>
+                    {chosen
+                      ? t("linkAsk", { name: chosen.name })
+                      : t("linkAsk", { name: person.name })}
+                  </BusyLabel>
                 </Button>
                 <p className="text-xs text-pretty text-muted-foreground">
                   {t("linkAskNote", { group: groupName })}

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Camera, ImageIcon, Loader2 } from "lucide-react";
+import { Camera, ImageIcon } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { cornerList, projectToCover, type Size } from "@/lib/doc-scan/geometry";
@@ -159,11 +160,10 @@ export function DocumentCamera({
           onClick={() => void shoot()}
           className="size-14 justify-self-center rounded-full"
         >
-          {capturing ? (
-            <Loader2 aria-hidden="true" className="animate-spin" />
-          ) : (
-            <Camera aria-hidden="true" className="size-6" />
-          )}
+          <BusyLabel
+            busy={capturing}
+            icon={<Camera aria-hidden="true" className="size-6" />}
+          />
         </Button>
         <Button
           type="button"

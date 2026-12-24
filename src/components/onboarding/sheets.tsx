@@ -3,7 +3,8 @@
 import { useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Camera, Check, Loader2 } from "lucide-react";
+import { Camera, Check } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -500,10 +501,7 @@ export function ProfileSheet({
           disabled={busy || trimmed.length === 0}
           onClick={() => void done()}
         >
-          {busy && (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-          )}
-          {t("done")}
+          <BusyLabel busy={busy}>{t("done")}</BusyLabel>
         </Button>
       }
     >

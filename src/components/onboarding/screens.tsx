@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Camera, Check, ChevronRight, Loader2, Lock } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import {
   Avatar,
   AvatarFallback,
@@ -547,10 +548,7 @@ export function KeepItScreen({
             disabled={!ready}
             onClick={onJoin}
           >
-            {busy && (
-              <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-            )}
-            {t("join", { group: groupName })}
+            <BusyLabel busy={busy}>{t("join", { group: groupName })}</BusyLabel>
           </Button>
         ) : (
           <>
@@ -792,12 +790,13 @@ export function ProfileScreen({
         disabled={trimmed.length === 0 || busy}
         onClick={() => void submit()}
       >
-        {busy && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
-        {guest
-          ? t("joinAsGuest")
-          : hasAccount
-            ? t("continue")
-            : t("createAccount")}
+        <BusyLabel busy={busy}>
+          {guest
+            ? t("joinAsGuest")
+            : hasAccount
+              ? t("continue")
+              : t("createAccount")}
+        </BusyLabel>
       </Button>
     </div>
   );
@@ -1018,8 +1017,7 @@ export function StartGroupScreen({
         disabled={!ready || busy}
         onClick={() => onSubmit(groupName.trim())}
       >
-        {busy && <Loader2 aria-hidden="true" className="size-4 animate-spin" />}
-        {t("create")}
+        <BusyLabel busy={busy}>{t("create")}</BusyLabel>
       </Button>
     </div>
   );

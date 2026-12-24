@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
+import { markSaved } from "@/components/entries/just-saved";
 import { Transactions, type EntryKind, type RowView } from "./transactions";
 
 /**
@@ -192,6 +193,15 @@ function bodyRows() {
 }
 
 describe("Transactions at width", () => {
+  it("marks the row of the entry that was just saved", () => {
+    markSaved("cleaning");
+    renderTable();
+
+    const marked = bodyRows().filter((item) => item.hasAttribute("data-saved"));
+    expect(marked).toHaveLength(1);
+    expect(marked[0]).toHaveTextContent("Apartment cleaning");
+  });
+
   it("draws the rows as a table rather than the phone's list", () => {
     renderTable();
 

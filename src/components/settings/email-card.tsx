@@ -5,7 +5,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
-import { Loader2, MailCheck } from "lucide-react";
+import { MailCheck } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -126,10 +127,9 @@ export function EmailCard({ currentEmail }: { currentEmail: string }) {
             disabled={form.formState.isSubmitting}
             className="h-10 w-full rounded-xl text-sm"
           >
-            {form.formState.isSubmitting && (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            )}
-            {pendingEmail ? tEmail("resubmit") : t("emailSend")}
+            <BusyLabel busy={form.formState.isSubmitting}>
+              {pendingEmail ? tEmail("resubmit") : t("emailSend")}
+            </BusyLabel>
           </Button>
           <p className="text-xs text-pretty text-muted-foreground">
             {t("emailHelp")}

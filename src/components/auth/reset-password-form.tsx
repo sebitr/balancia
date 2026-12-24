@@ -6,7 +6,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
-import { Loader2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -169,10 +169,9 @@ export function ResetPasswordForm({ token }: { token: string }) {
           className="w-full"
           disabled={form.formState.isSubmitting}
         >
-          {form.formState.isSubmitting && (
-            <Loader2 aria-hidden="true" className="animate-spin" />
-          )}
-          {t("submit")}
+          <BusyLabel busy={form.formState.isSubmitting}>
+            {t("submit")}
+          </BusyLabel>
         </Button>
       </form>
     </div>

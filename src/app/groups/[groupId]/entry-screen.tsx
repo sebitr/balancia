@@ -3,7 +3,6 @@ import { z } from "zod";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { getNumberLocale } from "@/i18n/preferences";
-import { Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AddEntryDrawer } from "@/components/entries/add-entry-drawer";
@@ -146,7 +145,7 @@ export async function EntryScreen({
   if (participants.length === 0) {
     return (
       <EmptyState
-        icon={Users}
+        art="people"
         title={t("noPeopleTitle")}
         description={t("noPeopleDescription")}
         action={

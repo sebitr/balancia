@@ -18,13 +18,13 @@ import { useDateFormatter, useNumberLocale } from "@/i18n/format-context";
 import {
   AlignLeft,
   CalendarDays,
-  Loader2,
   Repeat,
   RotateCcw,
   Sparkles,
   Trash2,
   X,
 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import {
@@ -135,6 +135,7 @@ import {
   EntryTypeTabs,
   entryTypeTabId,
 } from "./entry-type-tabs";
+import { markSaved } from "./just-saved";
 import { enqueueEntry } from "@/lib/offline/outbox";
 import { randomKey } from "@/lib/offline/idb";
 import { ownerFor } from "@/lib/offline/owner";
@@ -1959,6 +1960,10 @@ export function AddEntryForm({
           ? seriesSaved(series)
           : t(`saved.${confirmationKey(type, editing !== undefined)}`);
       const facts = describeSaved(createdExpenseId(result) ?? editing?.id);
+      // The list this closes onto marks the row, once it has it.
+      const savedId =
+        createdExpenseId(result) ?? recordedSettlementId ?? editing?.id;
+      if (savedId) markSaved(savedId);
       /*
        * A new repayment can be taken back from its confirmation.
        *
@@ -3470,15 +3475,16 @@ export function AddEntryForm({
         <Button
           type="button"
           size="lg"
-          className={desk ? "h-10 px-5" : "h-13 w-full"}
+          className={desk ? "h-10 min-w-36 px-5" : "h-13 w-full"}
           disabled={!canSave || pending}
           onClick={onSubmit}
           aria-keyshortcuts={desk ? "Meta+Enter Control+Enter" : undefined}
         >
-          {pending && <Loader2 aria-hidden="true" className="animate-spin" />}
-          {t(
-            `actions.${primaryActionKey(type, recurrence.enabled, editing !== undefined, rule !== undefined)}`,
-          )}
+          <BusyLabel busy={pending} busyLabel={tCommon("saving")}>
+            {t(
+              `actions.${primaryActionKey(type, recurrence.enabled, editing !== undefined, rule !== undefined)}`,
+            )}
+          </BusyLabel>
         </Button>
       </div>
 

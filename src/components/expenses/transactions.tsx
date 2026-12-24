@@ -52,6 +52,8 @@ import {
 import { FilterSheet } from "./filter-sheet";
 import { FilterRow } from "./filter-row";
 import { badgeOf, Position, usePayerLine } from "./row-parts";
+import { EmptyArt } from "@/components/ui/empty-art";
+import { useJustSaved } from "@/components/entries/just-saved";
 import { SwipeToDelete } from "./swipe-to-delete";
 import { TransactionsTable } from "./transactions-table";
 import { forgetPlace, readPlace, rememberPlace } from "./list-place";
@@ -617,6 +619,7 @@ export function Transactions({
   // Where each row stands in the whole list, for the stagger as it arrives —
   // counted across the days, so the second day does not start again at zero.
   const position = new Map(shown.map((row, index) => [row, index]));
+  const saved = useJustSaved(shown);
   const payerLine = usePayerLine(self);
   const dayLabel = (date: string): string =>
     date.slice(0, 4) === today.slice(0, 4)
@@ -882,6 +885,7 @@ export function Transactions({
               every filter that has to reach back a few pages. */}
           {!showList ? null : shown.length === 0 && unread === null ? (
             <div className="flex flex-col items-center gap-2 px-4 py-9 text-center lg:hidden">
+              <EmptyArt name="search" className="mb-1 size-14" />
               <p className="text-sm font-medium">{t("noMatchTitle")}</p>
               <p className="text-xs text-muted-foreground">
                 {t("noMatchHint")}
@@ -901,6 +905,7 @@ export function Transactions({
                     {rows.map((row, index) => (
                       <li
                         key={`${row.kind}-${row.id}-${signature}`}
+                        data-saved={row.id === saved || undefined}
                         // Capped, so the last row of a long list is not still
                         // arriving when the reader has started scrolling.
                         style={{
@@ -955,6 +960,7 @@ export function Transactions({
             <div className="hidden lg:block">
               <TransactionsTable
                 rows={shown}
+                saved={saved}
                 groupId={groupId}
                 query={filterQuery}
                 onOpen={remember}

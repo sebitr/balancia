@@ -13,7 +13,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
 import { z } from "zod";
-import { KeyRound, Loader2, Mail, PlayCircle } from "lucide-react";
+import { KeyRound, Mail, PlayCircle } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -475,12 +476,12 @@ export function SignInForm({
             onClick={() => void onDemo()}
             disabled={demoPending}
           >
-            {demoPending ? (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            ) : (
-              <PlayCircle aria-hidden="true" />
-            )}
-            {tDemo("enter")}
+            <BusyLabel
+              busy={demoPending}
+              icon={<PlayCircle aria-hidden="true" />}
+            >
+              {tDemo("enter")}
+            </BusyLabel>
           </Button>
         </div>
       )}
@@ -517,12 +518,12 @@ export function SignInForm({
             onClick={() => void onPasskey()}
             disabled={passkeyPending}
           >
-            {passkeyPending ? (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            ) : (
-              <KeyRound aria-hidden="true" />
-            )}
-            {t("withPasskey")}
+            <BusyLabel
+              busy={passkeyPending}
+              icon={<KeyRound aria-hidden="true" />}
+            >
+              {t("withPasskey")}
+            </BusyLabel>
           </Button>
           <OrRule />
         </div>
@@ -549,10 +550,7 @@ export function SignInForm({
             disabled={codePending || code.length < CODE_LENGTH}
             onClick={() => void submitCode(code)}
           >
-            {codePending && (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            )}
-            {t("submit")}
+            <BusyLabel busy={codePending}>{t("submit")}</BusyLabel>
           </Button>
           <div className="flex flex-col gap-1">
             <Button
@@ -639,10 +637,9 @@ export function SignInForm({
             className={cn("w-full", passkeyFirst && OUTLINE_FROM_LG)}
             disabled={form.formState.isSubmitting}
           >
-            {form.formState.isSubmitting && (
-              <Loader2 aria-hidden="true" className="animate-spin" />
-            )}
-            {t("submit")}
+            <BusyLabel busy={form.formState.isSubmitting}>
+              {t("submit")}
+            </BusyLabel>
           </Button>
         </form>
       )}
@@ -667,12 +664,12 @@ export function SignInForm({
                 onClick={() => void onPasskey()}
                 disabled={passkeyPending}
               >
-                {passkeyPending ? (
-                  <Loader2 aria-hidden="true" className="animate-spin" />
-                ) : (
-                  <KeyRound aria-hidden="true" />
-                )}
-                {t("withPasskey")}
+                <BusyLabel
+                  busy={passkeyPending}
+                  icon={<KeyRound aria-hidden="true" />}
+                >
+                  {t("withPasskey")}
+                </BusyLabel>
               </Button>
             )}
 
@@ -684,12 +681,12 @@ export function SignInForm({
                 onClick={() => void requestCode()}
                 disabled={codePending}
               >
-                {codePending ? (
-                  <Loader2 aria-hidden="true" className="animate-spin" />
-                ) : (
-                  <Mail aria-hidden="true" />
-                )}
-                {t("emailMeACode")}
+                <BusyLabel
+                  busy={codePending}
+                  icon={<Mail aria-hidden="true" />}
+                >
+                  {t("emailMeACode")}
+                </BusyLabel>
               </Button>
             )}
 

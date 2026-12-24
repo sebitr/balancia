@@ -13,6 +13,7 @@ import {
 } from "@/components/expenses/category-icon";
 import { PUSH } from "@/components/motion/transitions";
 import { findPaymentMethod } from "@/modules/settlements/payment-methods";
+import { EmptyArt } from "@/components/ui/empty-art";
 import { cn } from "@/lib/utils";
 import { withQuery } from "./list-query";
 import { kindOf, type RowView, type SortChoice } from "./list-filter";
@@ -72,6 +73,8 @@ import {
 export interface TransactionsTableProps {
   /** The rows to draw, already filtered and ordered. */
   rows: readonly RowView[];
+  /** The one that was just saved, which has a line beside it for a moment. */
+  saved: string | null;
   groupId: string;
   /** The list's filters, so the screen a row opens can hand them back. */
   query: string;
@@ -104,6 +107,7 @@ const WIDE = "hidden @min-[60rem]:table-cell";
 
 export function TransactionsTable({
   rows,
+  saved,
   groupId,
   query,
   onOpen,
@@ -134,6 +138,7 @@ export function TransactionsTable({
           className,
         )}
       >
+        <EmptyArt name="search" className="mb-1 size-14" />
         <p className="text-sm font-medium">{t("noMatchTitle")}</p>
         <p className="text-xs text-muted-foreground">{t("noMatchHint")}</p>
       </div>
@@ -225,6 +230,7 @@ export function TransactionsTable({
             <TableRow
               key={`${row.kind}-${row.id}`}
               row={row}
+              saved={row.id === saved}
               groupId={groupId}
               query={query}
               onOpen={onOpen}
@@ -285,6 +291,7 @@ function SortButton({
 
 function TableRow({
   row,
+  saved,
   groupId,
   query,
   onOpen,
@@ -296,6 +303,7 @@ function TableRow({
   payerLine,
 }: {
   row: RowView;
+  saved: boolean;
   groupId: string;
   query: string;
   onOpen: () => void;
@@ -361,7 +369,10 @@ function TableRow({
       ];
 
   return (
-    <tr className="relative border-b transition-colors last:border-b-0 hover:bg-wash-1 has-[a:focus-visible]:bg-wash-1 motion-reduce:transition-none">
+    <tr
+      data-saved={saved || undefined}
+      className="relative border-b transition-colors last:border-b-0 hover:bg-wash-1 has-[a:focus-visible]:bg-wash-1 motion-reduce:transition-none"
+    >
       <td className="h-13 py-2 pr-3 pl-4 align-middle whitespace-nowrap text-muted-foreground tabular-nums">
         {date}
       </td>

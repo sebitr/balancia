@@ -57,5 +57,5 @@ const DESK_WIDTH: Record<DialogSize, string> = {
  * stops: `SheetContent` does both when it is asked for this.
  */
 export function deskDialogClass(size: DialogSize): string {
-  return `${DESK_WIDTH[size]} lg:bottom-auto lg:data-[side=bottom]:bottom-auto lg:top-[max(2.5rem,6dvh)] lg:max-h-[calc(100dvh-5rem)] lg:rounded-[20px] lg:border lg:shadow-xl lg:duration-200 lg:data-open:slide-in-from-bottom-2 lg:data-closed:slide-out-to-bottom-2`;
+  return `${DESK_WIDTH[size]} lg:bottom-auto lg:data-[side=bottom]:bottom-auto lg:top-[max(2.5rem,6dvh)] lg:max-h-[calc(100dvh-5rem)] lg:rounded-[20px] lg:border lg:shadow-xl lg:motion-desk-dialog`;
 }

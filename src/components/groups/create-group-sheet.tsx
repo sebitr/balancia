@@ -3,7 +3,8 @@
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronRight, Loader2, Lock, Plus, X } from "lucide-react";
+import { ChevronRight, Lock, Plus, X } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
@@ -346,17 +347,16 @@ export function CreateGroupSheet({
                   ready ? "opacity-100" : "opacity-45",
                 )}
               >
-                {pending && (
-                  <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-                )}
                 {/*
                  * The currency, named on the last thing pressed. It is fixed
                  * from this tap on, so the tap says what it fixes. A group
                  * with a balance per currency has none to name.
                  */}
-                {mode === "converted"
-                  ? t("submitIn", { currency })
-                  : t("submit")}
+                <BusyLabel busy={pending} spinnerClassName="size-4">
+                  {mode === "converted"
+                    ? t("submitIn", { currency })
+                    : t("submit")}
+                </BusyLabel>
               </button>
             </footer>
           </form>

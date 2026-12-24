@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Plus, Users } from "lucide-react";
+import { Plus } from "lucide-react";
+import { EmptyArt } from "@/components/ui/empty-art";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CreateGroupLauncher } from "@/components/groups/create-group-launcher";
 import { Button } from "@/components/ui/button";
@@ -429,9 +430,7 @@ function FirstRun({
       </div>
 
       <div className="flex flex-col items-center gap-[11px] rounded-[17px] border border-dashed px-5 py-8 text-center lg:bg-card lg:py-14">
-        <span className="flex size-[46px] items-center justify-center rounded-full bg-accent text-accent-foreground">
-          <Users aria-hidden="true" className="size-[21px]" />
-        </span>
+        <EmptyArt name="people" />
         <h2 className="text-base font-medium">{t("emptyTitle")}</h2>
         <p className="max-w-[260px] text-sm leading-[1.55] text-pretty text-muted-foreground lg:max-w-sm">
           {t("emptyDescription")}

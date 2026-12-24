@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useDateFormatter } from "@/i18n/format-context";
-import { Check, Copy, KeyRound, Loader2, Plus, Trash2 } from "lucide-react";
+import { Check, Copy, KeyRound, Plus, Trash2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -247,12 +248,9 @@ export function ApiTokensCard({
           disabled={pending || name.trim().length === 0}
           className="h-10 w-full rounded-xl text-sm"
         >
-          {pending ? (
-            <Loader2 aria-hidden="true" className="animate-spin" />
-          ) : (
-            <Plus aria-hidden="true" />
-          )}
-          {t("create")}
+          <BusyLabel busy={pending} icon={<Plus aria-hidden="true" />}>
+            {t("create")}
+          </BusyLabel>
         </Button>
         <p className="text-xs text-muted-foreground">{t("cardHint")}</p>
       </div>

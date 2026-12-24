@@ -174,3 +174,46 @@ test("moving along the bottom bar still animates the screen", async ({
   expect(moved.remounted).toBe(true);
   expect(moved.animated).toBeGreaterThan(0);
 });
+
+/**
+ * The entry somebody just saved is marked beside its row, once.
+ *
+ * The form and the list never meet, so nothing short of the real app shows
+ * that the mark survives the drawer closing and the server's answer arriving.
+ */
+test("a saved expense is marked in the list, and then it is not", async ({
+  page,
+}) => {
+  await registerAndSignIn(page);
+  const groupId = await createGroup(page, { name: "Motion saved" });
+  await addParticipant(page, groupId, "Blaise");
+  await page.goto(`/groups/${groupId}/expenses`);
+  await openAddDrawer(page);
+  await page.getByLabel("Description").fill("Dinner");
+  await page.getByLabel("Amount").fill("30.00");
+  await page.getByRole("button", { name: "Add expense" }).click();
+
+  const marked = page.locator("[data-saved]");
+  await expect(marked).toContainText("Dinner");
+  await expect(marked).toHaveCount(0);
+  await expect(page.getByText("Dinner").first()).toBeVisible();
+});
+
+/**
+ * The keyboard animates nothing, and what it closes is really gone: Radix
+ * takes a closing surface away when its animation ends, so "no animation" that
+ * never ends would leave it there for good.
+ */
+test("Escape closes a dialog at once, and takes it away", async ({ page }) => {
+  await registerAndSignIn(page);
+  const groupId = await createGroup(page, { name: "Motion keyboard" });
+  await page.goto(`/groups/${groupId}/expenses`);
+  await openAddDrawer(page);
+  const drawer = page.getByRole("dialog", { name: "Add expense" });
+  await expect(drawer).toBeVisible();
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("html")).toHaveAttribute("data-input", "keyboard");
+  await expect(drawer).toHaveCount(0);
+  await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(0);
+});

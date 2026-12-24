@@ -6,10 +6,10 @@ import { useTranslations } from "next-intl";
 import {
   CheckCircle2,
   ChevronRight,
-  Loader2,
   TriangleAlert,
   Upload,
 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -267,10 +267,11 @@ export function ImportWizard({ groupId }: { groupId: string }) {
 
         <div className="flex gap-3">
           <Button onClick={() => void onCommit()} disabled={pending}>
-            {pending && <Loader2 aria-hidden="true" className="animate-spin" />}
-            {t("importRows", {
-              count: preview.rowsTotal - preview.duplicateCount,
-            })}
+            <BusyLabel busy={pending}>
+              {t("importRows", {
+                count: preview.rowsTotal - preview.duplicateCount,
+              })}
+            </BusyLabel>
           </Button>
           <Button
             variant="outline"
@@ -341,12 +342,9 @@ export function ImportWizard({ groupId }: { groupId: string }) {
         </div>
 
         <Button type="submit" disabled={pending}>
-          {pending ? (
-            <Loader2 aria-hidden="true" className="animate-spin" />
-          ) : (
-            <Upload aria-hidden="true" />
-          )}
-          {t("read")}
+          <BusyLabel busy={pending} icon={<Upload aria-hidden="true" />}>
+            {t("read")}
+          </BusyLabel>
         </Button>
       </form>
 

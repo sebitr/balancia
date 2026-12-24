@@ -34,14 +34,14 @@ import { useDeviceActor } from "@/components/offline/device-actor";
  */
 
 /**
- * How long the sheet takes to leave, matching `SheetContent`'s own exit.
+ * How long the sheet takes to leave: `motion-sheet`'s way out, in `globals.css`.
  *
  * A route change that still has somewhere to go back to waits for it. Popping
  * the route the moment the drawer is dismissed would unmount it mid-animation,
  * and the drawer would vanish rather than slide away. An entry that is gone is
  * the exception, and the reason is below.
  */
-const EXIT_MS = 380;
+const EXIT_MS = 260;
 
 /**
  * Why the drawer is leaving, and where that leaves the reader.

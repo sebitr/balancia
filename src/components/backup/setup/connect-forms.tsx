@@ -3,6 +3,7 @@
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { CircleAlert, CircleCheck, Loader2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { Disclosure } from "@/components/settings/disclosure";
 import { Button } from "@/components/ui/button";
@@ -132,10 +133,7 @@ export function TypedForm({
               disabled={!complete}
               className="w-full lg:w-auto"
             >
-              {testing && (
-                <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-              )}
-              {t("connect.test")}
+              <BusyLabel busy={testing}>{t("connect.test")}</BusyLabel>
             </Button>
             <TestResult test={test} provider={provider} />
           </div>

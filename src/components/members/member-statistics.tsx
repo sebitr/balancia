@@ -2,7 +2,6 @@
 
 import { useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarOff } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { rovingChoice } from "@/components/ui/roving-choice";
@@ -19,6 +18,7 @@ import {
   useNumberLocale,
 } from "@/i18n/format-context";
 import { parsePlainDate } from "@/i18n/format";
+import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 import type { Granularity, StatsRange } from "@/modules/groups/member-stats";
 
@@ -207,7 +207,8 @@ export function MemberStatistics({
           {t("statistics")}
         </h2>
 
-        <div
+        <SlidingTray
+          highlightClassName="rounded-full bg-card shadow-[0_1px_2px_color-mix(in_oklch,var(--foreground)_12%,transparent)]"
           role="tablist"
           aria-label={t("rangeLabel")}
           className="flex gap-0.5 rounded-full bg-wash-2 p-[3px]"
@@ -221,6 +222,7 @@ export function MemberStatistics({
                 role="tab"
                 id={`${rangePanel}-${candidate}`}
                 aria-selected={active}
+                data-chosen={active || undefined}
                 aria-controls={rangePanel}
                 {...rangeKeys(candidate)}
                 onClick={() => setRange(candidate)}
@@ -235,7 +237,7 @@ export function MemberStatistics({
               </button>
             );
           })}
-        </div>
+        </SlidingTray>
       </div>
 
       {/* What the range tabs switch, and nothing below it: the activity and
@@ -249,7 +251,7 @@ export function MemberStatistics({
       >
         {!selected || selected.currencies.length === 0 ? (
           <EmptyState
-            icon={CalendarOff}
+            art="chart"
             title={t("emptyTitle")}
             description={t(viewingSelf ? "emptyYou" : "emptyThem", { name })}
           />

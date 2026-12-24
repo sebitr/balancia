@@ -112,6 +112,16 @@
 @theme {
   --text-2xs: 0.6875rem;
   --text-2xs--line-height: 1rem;
+
+  /*
+   * The curves a surface moves on. `enter` is readable almost at once and then
+   * settles; `exit` is always the shorter of the two; `spring` goes a hair past
+   * and comes back, and is for small controls only: a switch, a tick, a button
+   * let go. What travels across the screen keeps `--ease-screen`, below.
+   */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
 /*
@@ -1252,6 +1262,237 @@
   }
 }
 
+/* ---- Overlays: one way in and one way out -------------------------------- *
+ *
+ *  One class per kind of surface, so a menu, a dialog and a sheet each say
+ *  `motion-*` and nothing else about how they move. Written by hand at each
+ *  one, they had drifted to six durations and three curves.
+ *
+ *  Radix puts `data-state` on the surface and unmounts a closing one when its
+ *  animation ends, which is why these are keyframes and not transitions, and
+ *  why "no motion" is 1ms and never `none` on the way out.
+ * -------------------------------------------------------------------------- */
+
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+/* `scale` and `translate` rather than `transform`: a dialog is centred with
+   one and a dragged sheet is moved with the other, and neither may be lost. */
+@keyframes motion-scale-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes motion-scale-out {
+  to {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes motion-travel-in {
+  from {
+    opacity: var(--motion-opacity, 1);
+    translate: var(--motion-from);
+  }
+}
+@keyframes motion-travel-out {
+  to {
+    opacity: var(--motion-opacity, 1);
+    translate: var(--motion-from);
+  }
+}
+@keyframes motion-swap-in {
+  from {
+    opacity: 0;
+    filter: blur(3px);
+  }
+}
+
+/* A menu, a popover, a select: grows from the edge that touches its trigger. */
+@utility motion-popup {
+  &[data-state="open"] {
+    animation: motion-scale-in 160ms var(--ease-enter);
+  }
+  &[data-state="closed"] {
+    animation: motion-scale-out 110ms var(--ease-exit) forwards;
+  }
+}
+
+/* A tooltip answers a hover. Once one is showing its neighbours come at once
+   (`instant-open`), because they are being read one after the other. */
+@utility motion-tooltip {
+  &[data-state="delayed-open"] {
+    animation: motion-scale-in 120ms var(--ease-enter);
+  }
+  &[data-state="closed"] {
+    animation: motion-fade-out 80ms var(--ease-exit) forwards;
+  }
+}
+
+/* What dims behind a dialog or a sheet. */
+@utility motion-backdrop {
+  &[data-state="open"] {
+    animation: motion-fade-in 220ms ease-out;
+  }
+  &[data-state="closed"] {
+    animation: motion-fade-out 160ms ease-in forwards;
+  }
+}
+
+/* A dialog, centred: the same gesture as a menu, from its own middle. */
+@utility motion-dialog {
+  &[data-state="open"] {
+    animation: motion-scale-in 200ms var(--ease-enter);
+  }
+  &[data-state="closed"] {
+    animation: motion-scale-out 140ms var(--ease-exit) forwards;
+  }
+}
+
+/* A sheet: all the way in from the edge it is anchored to. */
+@utility motion-sheet {
+  --motion-from: 0 100%;
+  &[data-side="top"] {
+    --motion-from: 0 -100%;
+  }
+  &[data-side="left"] {
+    --motion-from: -100% 0;
+  }
+  &[data-side="right"] {
+    --motion-from: 100% 0;
+  }
+  &[data-state="open"] {
+    animation: motion-travel-in 380ms var(--ease-screen);
+  }
+  &[data-state="closed"] {
+    animation: motion-travel-out 260ms var(--ease-screen) forwards;
+  }
+}
+
+/* A bottom sheet that is a dialog on a desk, where `deskDialogClass` asks for
+   this from `lg`. It is anchored to nothing there, so it comes in on a fade
+   and a few pixels. */
+@utility motion-desk-dialog {
+  --motion-from: 0 0.5rem;
+  --motion-opacity: 0;
+  &[data-state="open"] {
+    animation: motion-travel-in 200ms var(--ease-enter);
+  }
+  &[data-state="closed"] {
+    animation: motion-travel-out 140ms var(--ease-exit) forwards;
+  }
+}
+
+/* Content taking the place of other content in one button. The blur is what
+   makes it read as one thing changing rather than two trading places. */
+@utility motion-swap {
+  animation: motion-swap-in 200ms var(--ease-enter);
+}
+
+/* A button goes down at once, as a key does, and springs back when let go. */
+@utility motion-press {
+  transition:
+    translate 250ms var(--ease-spring),
+    scale 250ms var(--ease-spring),
+    color 150ms ease,
+    background-color 150ms ease,
+    border-color 150ms ease,
+    box-shadow 150ms ease,
+    opacity 150ms ease;
+  &:active {
+    transition-duration: 0ms, 0ms, 150ms, 150ms, 150ms, 150ms, 150ms;
+  }
+}
+
+/* A small control settling into its new state. */
+@utility motion-settle {
+  transition:
+    translate 300ms var(--ease-spring),
+    scale 300ms var(--ease-spring),
+    background-color 150ms ease,
+    opacity 120ms ease;
+}
+
+/* In a tray whose highlight slides (`sliding-tray.tsx`), the choice gives up
+   the ground it would have painted itself. Its focus ring stays. */
+[data-sliding] [data-chosen] {
+  background: none;
+}
+[data-sliding] [data-chosen]:not(:focus-visible) {
+  box-shadow: none;
+}
+
+/* ---- A row that was just saved ------------------------------------------- *
+ *
+ *  A line in the accent beside it, drawn from the top and gone again within
+ *  two seconds. The line moves and the row does not: there is an amount in
+ *  it, and a figure that slides while it is being read is worse than none. A
+ *  table row cannot hold the line, so its first cell does.
+ * -------------------------------------------------------------------------- */
+[data-saved]:not(tr),
+tr[data-saved] > :first-child {
+  position: relative;
+}
+[data-saved]:not(tr)::before,
+tr[data-saved] > :first-child::before {
+  content: "";
+  position: absolute;
+  /* Clear of the corner of the card, which cuts off what it passes. */
+  inset-block: 1rem;
+  left: 0;
+  z-index: 1;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--primary);
+  transform-origin: top;
+  pointer-events: none;
+  animation:
+    saved-draw 240ms var(--ease-enter),
+    motion-fade-out 300ms ease-out 1500ms forwards;
+}
+/* The table has a header above its first row, and no corner to clear. */
+tr[data-saved] > :first-child::before {
+  inset-block: 0.625rem;
+}
+@keyframes saved-draw {
+  from {
+    scale: 1 0;
+  }
+}
+
+/* ---- Nothing the keyboard does is animated ------------------------------- *
+ *
+ *  `data-input` is kept by `input-modality.ts`. Cut to 1ms and not removed:
+ *  Radix is waiting for these to end.
+ * -------------------------------------------------------------------------- */
+:root[data-input="keyboard"]
+  :is(
+    .motion-popup,
+    .motion-tooltip,
+    .motion-backdrop,
+    .motion-dialog,
+    .motion-sheet,
+    .motion-swap
+  ) {
+  animation-duration: 1ms !important;
+}
+:root[data-input="keyboard"] :is(.motion-press, .motion-settle) {
+  transition-duration: 0s !important;
+}
+/* The line beside a saved row is there and then it is not. */
+:root[data-input="keyboard"] [data-saved]:not(tr)::before,
+:root[data-input="keyboard"] tr[data-saved] > :first-child::before {
+  animation: none;
+}
+
 /* ---- A section: the same place, seen another way ------------------------ */
 
 /* Tabs on a bar are not a stack and not a filmstrip. Nothing is covered and
@@ -1569,9 +1810,22 @@
   ::view-transition-new(*),
   /* Cut rather than removed. Radix unmounts a closing surface on its
      animation ending, and an animation that never runs never ends. */
-  [data-slot="sheet-content"],
-  [data-slot="sheet-overlay"] {
+  .motion-popup,
+  .motion-tooltip,
+  .motion-backdrop,
+  .motion-dialog,
+  .motion-sheet,
+  .motion-swap {
     animation-duration: 1ms !important;
     animation-delay: 0s !important;
+  }
+  .motion-press,
+  .motion-settle {
+    transition-duration: 0s !important;
+  }
+  /* The line beside a saved row is there and then it is not. */
+  [data-saved]:not(tr)::before,
+  tr[data-saved] > :first-child::before {
+    animation: none;
   }
 }

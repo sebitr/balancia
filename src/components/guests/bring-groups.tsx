@@ -4,7 +4,8 @@ import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import Link from "next/link";
-import { Combine, Loader2, Lock } from "lucide-react";
+import { Combine, Lock } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { BalanceAmount } from "@/components/money/amount";
@@ -189,10 +190,9 @@ export function BringGroups({
           disabled={busy !== null || chosen.length === 0}
           onClick={() => void confirm()}
         >
-          {busy === "confirm" && (
-            <Loader2 aria-hidden="true" className="size-4 animate-spin" />
-          )}
-          {t("confirm", { count: chosen.length })}
+          <BusyLabel busy={busy === "confirm"}>
+            {t("confirm", { count: chosen.length })}
+          </BusyLabel>
         </Button>
         <Button
           size="lg"

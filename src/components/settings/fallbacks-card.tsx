@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Loader2 } from "lucide-react";
+import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -149,8 +149,9 @@ function PasswordForm({
         }
         className="h-10 w-full rounded-xl text-sm"
       >
-        {busy && <Loader2 aria-hidden="true" className="animate-spin" />}
-        {t(hasPassword ? "passwordSave" : "passwordSaveFirst")}
+        <BusyLabel busy={busy}>
+          {t(hasPassword ? "passwordSave" : "passwordSaveFirst")}
+        </BusyLabel>
       </Button>
       <p className="text-xs text-muted-foreground">{t("passwordPolicy")}</p>
     </form>

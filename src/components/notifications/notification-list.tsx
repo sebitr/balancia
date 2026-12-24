@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
   Archive,
-  Bell,
   CheckCheck,
   ChevronDown,
   SlidersHorizontal,
@@ -16,6 +15,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { toastUndoable } from "@/components/ui/sonner";
 import { PUSH } from "@/components/motion/transitions";
 import { rememberOrigin } from "@/components/settings/settings-origin";
+import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 import {
   markReadAction,
@@ -346,7 +346,8 @@ export function NotificationList({
 
       {requests}
 
-      <div
+      <SlidingTray
+        highlightClassName="rounded-[9px] bg-accent"
         role="group"
         aria-label={t("filterLabel")}
         className="flex gap-0.5 rounded-xl bg-wash-2 p-[3px] lg:w-fit"
@@ -357,6 +358,7 @@ export function NotificationList({
             type="button"
             onClick={() => setFilter(one)}
             aria-pressed={filter === one}
+            data-chosen={filter === one || undefined}
             className={cn(
               "tap-target h-7 flex-1 rounded-[9px] text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
               // As wide as the label from `lg`, not a third of the column.
@@ -369,7 +371,7 @@ export function NotificationList({
             {filterLabel(one)}
           </button>
         ))}
-      </div>
+      </SlidingTray>
 
       {quiet.map((group) => (
         <div
@@ -395,7 +397,7 @@ export function NotificationList({
       {empty ? (
         <EmptyState
           className="mt-6"
-          icon={Bell}
+          art="settled"
           title={t(EMPTY_COPY[filter].title)}
           description={t(EMPTY_COPY[filter].hint)}
         />
