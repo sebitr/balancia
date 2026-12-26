@@ -444,6 +444,71 @@ describe("Splitwise CSV adapter — resilience", () => {
     expect(result.rows[0].row.date).toBe("2024-12-31");
   });
 
+  // A spreadsheet that opens the export and saves it writes the dates its own
+  // way: `03/07/2026` in France, `7/3/2026` in the United States, and
+  // `03.07.2026` in Switzerland and Germany.
+  describe("dates a spreadsheet has rewritten", () => {
+    const read = (...dates: string[]) =>
+      splitwiseCsvAdapter.parse(
+        [
+          "Date,Description,Cost,Currency,Ada,Blaise",
+          ...dates.map((date) => `${date},Dinner,10.00,EUR,5.00,-5.00`),
+          "",
+        ].join("\n"),
+      );
+    const datesOf = (result: ReturnType<typeof read>) =>
+      result.rows.map((entry) => entry.row.date);
+
+    it("reads a date that fits either order the way the rest of the file does", () => {
+      expect(datesOf(read("03/07/2026", "14/07/2026"))).toEqual([
+        "2026-07-03",
+        "2026-07-14",
+      ]);
+      expect(datesOf(read("7/3/2026", "7/14/2026"))).toEqual([
+        "2026-07-03",
+        "2026-07-14",
+      ]);
+    });
+
+    it("leaves the date out, and says so, when nothing in the file settles it", () => {
+      const result = read("03/07/2026", "2026-07-14");
+      expect(datesOf(result)).toEqual(["2026-07-14"]);
+      expect(result.warnings).toEqual([
+        {
+          rowNumber: 2,
+          message: "Skipped a row whose date can be read two ways",
+          detail: "03/07/2026, write it as 2026-07-03 or 2026-03-07",
+        },
+      ]);
+    });
+
+    it("leaves it out when the file has dates of both orders", () => {
+      const result = read("03/07/2026", "14/07/2026", "7/14/2026");
+      expect(datesOf(result)).toEqual(["2026-07-14", "2026-07-14"]);
+      expect(result.warnings.map((warning) => warning.rowNumber)).toEqual([2]);
+    });
+
+    it("takes no hint from something that is not a date", () => {
+      const result = read("03/07/2026", "31/02/2026");
+      expect(datesOf(result)).toEqual([]);
+      expect(result.warnings.map((warning) => warning.message)).toEqual([
+        "Skipped a row whose date can be read two ways",
+        "Skipped a row with an unrecognised date",
+      ]);
+    });
+
+    it("needs no help where the day and the month are the same number", () => {
+      expect(datesOf(read("05/05/2026"))).toEqual(["2026-05-05"]);
+    });
+
+    it("reads dots day first, which is the only order anybody writes them in", () => {
+      expect(datesOf(read("03.07.2026", "14.7.2026"))).toEqual([
+        "2026-07-03",
+        "2026-07-14",
+      ]);
+    });
+  });
+
   it("keeps a real expense whose description starts like a summary row", () => {
     // Only a blank cost marks the trailing summary; "Total …" with a cost is a
     // genuine expense.
