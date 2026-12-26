@@ -189,6 +189,7 @@ async function handlePost(request: Request) {
     const result = await signInWithApple(identity, {
       userAgent: requestHeaders.get("user-agent"),
       ipAddress: ip,
+      locale: pending.locale ?? null,
       fullName: readFullName(fields.user),
     });
     await setSessionCookie(result.session.token, result.session.expiresAt);

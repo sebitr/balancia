@@ -13,7 +13,7 @@ import {
   setGroupMuted,
   setGroupSnoozed,
 } from "./service";
-import type { NotificationPreferences } from "./types";
+import type { NotificationPreferencesInput } from "./types";
 
 /**
  * Notification settings and the inbox's own writes.
@@ -33,6 +33,8 @@ const preferencesSchema = z.object({
   recurring: z.boolean(),
   imports: z.boolean(),
   reminders: z.boolean(),
+  // Absent from a tab opened before the switch existed, and then left alone.
+  email: z.boolean().optional(),
 });
 
 /** The inbox shows fifty rows; the ceiling is the API's own. */
@@ -52,7 +54,7 @@ const setGroupMutedSchema = z.object({
 });
 
 export async function savePreferencesAction(
-  preferences: NotificationPreferences,
+  preferences: NotificationPreferencesInput,
 ): Promise<ActionResult> {
   const t = await getTranslations("serverErrors");
   const user = await getCurrentUser();

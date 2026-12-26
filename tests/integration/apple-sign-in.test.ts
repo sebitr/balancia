@@ -47,6 +47,7 @@ describe("signing in with Apple for the first time", () => {
     const identity = appleIdentity();
 
     const result = await signInWithApple(identity, {
+      locale: null,
       fullName: "Ada Lovelace",
     });
 

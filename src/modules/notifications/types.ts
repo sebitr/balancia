@@ -48,6 +48,18 @@ export function isSwitchable(
   return category !== "invitations";
 }
 
+/**
+ * The kinds that are also emailed while they wait unread
+ * (`waiting-emails.ts`): the ones that ask something of the reader. An
+ * expense or a repayment is news, and news keeps until the app is opened.
+ */
+export const EMAILED_TYPES = [
+  "reminder.received",
+  "invitation.received",
+  "merge.requested",
+  "merge.confirm_requested",
+] as const satisfies readonly NotificationType[];
+
 interface BasePayload {
   /** Captured at write time, so the line still reads correctly after a rename. */
   readonly groupName: string;
@@ -125,6 +137,12 @@ export interface ReminderPayload extends BasePayload {
   }[];
   /** The person owed. The message addresses the debt, never the reader. */
   readonly creditorName: string;
+  /**
+   * The row in `reminders` this told them about, which knows whose place is
+   * owed even after that place was merged into another. Absent from rows
+   * written before reminders were emailed.
+   */
+  readonly reminderId?: string;
   readonly message: string;
 }
 
@@ -218,14 +236,29 @@ export interface NotificationEntry {
   readonly readAt: Date | null;
 }
 
-/** The per-category switches, as the profile page shows them. */
+/**
+ * The switches, as the profile page shows them: one for each category, which
+ * decide what is raised at all, and `email`, which decides only whether what
+ * waits unread is emailed as well.
+ */
 export interface NotificationPreferences {
   readonly expenses: boolean;
   readonly settlements: boolean;
   readonly recurring: boolean;
   readonly imports: boolean;
   readonly reminders: boolean;
+  readonly email: boolean;
 }
+
+/**
+ * What a client is offered and what it saves. `email` is absent from the first
+ * where this server sends none, and from the second when the client is older
+ * than the switch: left out, the stored value stays.
+ */
+export type NotificationPreferencesInput = Omit<
+  NotificationPreferences,
+  "email"
+> & { readonly email?: boolean };
 
 export const DEFAULT_PREFERENCES: NotificationPreferences = {
   expenses: true,
@@ -233,4 +266,5 @@ export const DEFAULT_PREFERENCES: NotificationPreferences = {
   recurring: true,
   imports: true,
   reminders: true,
+  email: true,
 };

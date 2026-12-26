@@ -6,8 +6,12 @@ import {
   renderSignInCodeEmail,
   renderVerifyCodeEmail,
   renderVerifyEmail,
+  renderWaitingEmail,
   type RenderedEmail,
 } from "./templates";
+import { waitingLine } from "@/modules/notifications/waiting-line";
+import type { NotificationEntry } from "@/modules/notifications/types";
+import { resolveLocale } from "@/i18n/emails";
 
 /**
  * One set of every email, from one set of sample values.
@@ -36,6 +40,53 @@ export const SAMPLE = {
   // reorders one is visible rather than plausible.
   code: "148293",
 } as const;
+
+/** One of each kind that is emailed, in the words `waitingLine` gives it. */
+function sampleLines(locale: string): string[] {
+  const about = (
+    type: NotificationEntry["type"],
+    actorLabel: string,
+    payload: NotificationEntry["payload"],
+  ) =>
+    waitingLine(
+      {
+        id: "",
+        groupId: "",
+        type,
+        category: "invitations",
+        entityType: "",
+        entityId: null,
+        actorLabel,
+        payload,
+        createdAt: new Date(0),
+        readAt: null,
+      },
+      resolveLocale(locale),
+    );
+  const merge = {
+    kind: "merge",
+    groupName: "Flat",
+    keptName: "Ben",
+    mergedName: "Benji",
+  } as const;
+
+  return [
+    about("reminder.received", "Ada", {
+      kind: "reminder",
+      groupName: "Flat",
+      debts: [{ amount: "4217", currency: "EUR" }],
+      creditorName: "Ada",
+      message: "Could you send me the money?",
+    }),
+    about("invitation.received", "Blaise", {
+      kind: "invitation",
+      groupName: "Ski trip",
+      seatName: "Ben",
+    }),
+    about("merge.requested", "Ada", merge),
+    about("merge.confirm_requested", "Ben", merge),
+  ];
+}
 
 /** Keyed by the fixture file names; the four link emails reuse the handoff's. */
 export function renderAll(locale: string): Record<string, RenderedEmail> {
@@ -82,6 +133,18 @@ export function renderAll(locale: string): Record<string, RenderedEmail> {
       origin: ORIGIN,
       event: "passkeyAdded",
       url: `${ORIGIN}/settings/security`,
+    }),
+    "waiting-notifications": renderWaitingEmail({
+      locale,
+      origin: ORIGIN,
+      url: `${ORIGIN}/notifications`,
+      lines: sampleLines(locale),
+    }),
+    "waiting-notification-single": renderWaitingEmail({
+      locale,
+      origin: ORIGIN,
+      url: `${ORIGIN}/notifications`,
+      lines: sampleLines(locale).slice(0, 1),
     }),
   };
 }

@@ -35,6 +35,7 @@ import {
   pruneNotifications,
   sweepPendingNotifications,
 } from "@/modules/notifications/delivery";
+import { sendWaitingEmails } from "@/modules/notifications/waiting-emails";
 import { generateDueOccurrences } from "@/modules/recurring/service";
 import { commitImportRun } from "@/modules/imports/service";
 import { prunePlaceMerges } from "@/modules/groups/merge";
@@ -189,6 +190,19 @@ export async function startWorker(): Promise<void> {
     const report = await sweepPendingNotifications();
     if (report.claimed > 0) {
       jobLogger.info(report, "Swept undelivered notifications");
+    }
+  });
+
+  // Its own queue, so a mail server that takes a minute to answer does not
+  // hold up the push sweep. `signal` ends the round between two people when
+  // the process is stopping; whoever is left is still due next time.
+  await boss.work(QUEUES.notificationsEmail, async ([job]) => {
+    const jobLogger = logger.child({ queue: QUEUES.notificationsEmail });
+    const report = await instrumented(QUEUES.notificationsEmail, () =>
+      sendWaitingEmails({ signal: job?.signal }),
+    );
+    if (report.sent > 0 || report.failed > 0) {
+      jobLogger.info(report, "Emailed people about what waits for them");
     }
   });
 
@@ -388,6 +402,9 @@ export async function startWorker(): Promise<void> {
   // Every five minutes: only ever finds something when the queue or the web
   // process failed between committing a change and enqueuing its delivery.
   await boss.schedule(QUEUES.notificationsSweep, "*/5 * * * *");
+  // As often, so somebody hears ten to fifteen minutes after what waits for
+  // them was written. When each is due is on its own row.
+  await boss.schedule(QUEUES.notificationsEmail, "*/5 * * * *");
   // Reference rates are published on weekday afternoons (around 15:00 UTC);
   // 15:45 picks them up the same day. A no-op when no provider is configured.
   await boss.schedule(QUEUES.ratesRefresh, "45 15 * * 1-5");

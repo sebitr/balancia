@@ -5,7 +5,11 @@ import { getDb, type Database } from "@/lib/db/client";
 import { groups, users } from "@/lib/db/schema";
 import { logger } from "@/lib/logger";
 import type { UserActor } from "@/lib/security/authorization";
-import { createSession, type CreatedSession } from "@/modules/auth/sessions";
+import {
+  createSession,
+  type CreatedSession,
+  type SessionContext,
+} from "@/modules/auth/sessions";
 import { insertUser } from "@/modules/auth/service";
 import { seedDemoWorkspace } from "./dataset";
 
@@ -85,7 +89,7 @@ export interface StartedDemo {
  * — must not disable the demo itself.
  */
 export async function startDemoSession(
-  context: { userAgent?: string | null; ipAddress?: string | null } = {},
+  context: SessionContext = { locale: null },
   options: { db?: Database; now?: Date } = {},
 ): Promise<StartedDemo> {
   const db = options.db ?? getDb();

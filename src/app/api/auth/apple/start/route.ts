@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveRequestLocale } from "@/i18n/request";
 import { getEnv } from "@/lib/env";
 import { buildAuthorizationUrl, getAppleConfig } from "@/modules/auth/apple";
 import { createPendingSignIn } from "@/modules/auth/apple-state";
@@ -21,7 +22,8 @@ import { trackRoute } from "@/lib/metrics/http";
  * where the session cookie is present. If someone is already signed in they
  * are linking Apple to that account rather than signing in, and their user ID
  * and session are recorded in the (signed) pending cookie now, because the
- * callback will have no way to ask.
+ * callback will have no way to ask. The language cookie sits the callback out
+ * too, so the language goes the same way.
  *
  * Deliberately unrate-limited: it touches no database beyond resolving the
  * session and does no crypto beyond two `randomBytes` calls, so counting
@@ -46,6 +48,7 @@ async function handleGet() {
     link: session
       ? { userId: session.userId, sessionId: session.sessionId }
       : undefined,
+    locale: await resolveRequestLocale(),
   });
   await setPendingAppleSignInCookie(pending);
 

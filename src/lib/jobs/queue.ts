@@ -23,6 +23,8 @@ export const QUEUES = {
   notificationsDeliver: "notifications.deliver",
   /** Catches notifications the fast path above never got to. */
   notificationsSweep: "notifications.sweep",
+  /** Emails people about what still waits for them unread. */
+  notificationsEmail: "notifications.email",
   /** Housekeeping: orphaned uploads, stale rate-limit windows, expired sessions. */
   maintenance: "maintenance.sweep",
   /**

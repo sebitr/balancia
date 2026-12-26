@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { resolveRequestLocale } from "@/i18n/request";
 import { getClientIp } from "@/lib/security/actor";
 import { guardSignUp } from "@/lib/security/signup-guard";
 import { AuthError, registerUser } from "@/modules/auth/service";
@@ -65,6 +66,7 @@ async function handlePost(request: Request) {
     const result = await registerUser(credentials, {
       userAgent: request.headers.get("user-agent"),
       ipAddress,
+      locale: await resolveRequestLocale(),
     });
 
     if (result.session) {

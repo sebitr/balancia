@@ -3404,6 +3404,16 @@
       "sub": "Il fonctionne une seule fois, sur l’écran que tu as laissé ouvert.",
       "closing": "Le code expire dix minutes après son envoi. Si tu n’as pas demandé à te connecter, ignore cet e-mail — personne ne peut utiliser le code sans accéder à ta boîte mail.",
       "text": "Ton code de connexion Balancia est {code}.\n\nSaisis-le dans Balancia pour te connecter. Il fonctionne une seule fois, sur l’écran que tu as laissé ouvert, et expire dix minutes après son envoi.\n\nSi tu n’as pas demandé à te connecter, ignore cet e-mail — personne ne peut utiliser le code sans accéder à ta boîte mail."
+    },
+    "waiting": {
+      "title": "{count, plural, one {Quelque chose t’attend dans Balancia} other {# choses t’attendent dans Balancia}}",
+      "preheader": "Pas encore lu dans l’app.",
+      "lead": "{count, plural, one {Quelque chose t’attend.} other {# choses t’attendent.}}",
+      "reminder": "{actor} t’a envoyé une relance dans {group}",
+      "mergeConfirm": "{actor} demande à fusionner {from} avec sa place dans {group}",
+      "button": "Ouvrir les notifications",
+      "closing": "Tu peux désactiver ces e-mails dans Balancia, sous Paramètres → Notifications.",
+      "text": "{count, plural, one {Quelque chose t’attend dans Balancia.} other {# choses t’attendent dans Balancia.}}\n\n{lines}\n\nOuvrir les notifications :\n{url}\n\nTu peux désactiver ces e-mails dans Balancia, sous Paramètres → Notifications."
     }
   },
   "serverErrors": {
@@ -3638,6 +3648,8 @@
     "importsHelp": "Un import que j’ai lancé est terminé.",
     "reminders": "Les relances",
     "remindersHelp": "Quelqu’un à qui je dois de l’argent me relance.",
+    "email": "Aussi par e-mail",
+    "emailHelp": "Une relance ou une demande que je n’ai pas lue au bout de dix minutes. Un e-mail par heure au plus.",
     "saveFailed": "Impossible d’enregistrer ces paramètres.",
     "pushDescription": "Te joint même quand Balancia est fermé. Tout ce qui précède reste visible dans l’app de toute façon.",
     "pushBlocked": "Ton navigateur bloque les notifications pour Balancia. Autorise-les dans les permissions du site, puis réessaie.",

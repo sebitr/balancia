@@ -163,7 +163,7 @@ describe("an Apple sign-in", () => {
         emailVerified: true,
         isPrivateEmail: false,
       },
-      { fullName: "Ada Lovelace" },
+      { locale: null, fullName: "Ada Lovelace" },
     );
 
     expect(await hasProvisionalName(result.user.userId)).toBe(false);

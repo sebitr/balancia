@@ -1,6 +1,6 @@
 import { z } from "zod";
 import {
-  getPreferences,
+  getOfferedPreferences,
   listMutedGroups,
   savePreferences,
 } from "@/modules/notifications/service";
@@ -15,7 +15,9 @@ import { trackRoute } from "@/lib/metrics/http";
 
 /**
  * Which categories reach this reader, and which groups they have silenced.
- * The switches are all-or-nothing per category, same as the web page.
+ * The switches are all-or-nothing per category, same as the web page. `email`
+ * is there only where this server can send one, so a client knows whether to
+ * draw its switch.
  */
 export async function GET(request: Request) {
   return trackRoute("/api/notifications/preferences", "GET", () =>
@@ -34,7 +36,7 @@ async function handleGet(request: Request) {
       return noStore({ error: "Sign in to continue." }, { status: 401 });
     }
     const [preferences, mutedGroupIds] = await Promise.all([
-      getPreferences(user.userId),
+      getOfferedPreferences(user.userId),
       listMutedGroups(user.userId),
     ]);
     return noStore({ preferences, mutedGroupIds });
@@ -49,6 +51,8 @@ const preferencesSchema = z.object({
   recurring: z.boolean(),
   imports: z.boolean(),
   reminders: z.boolean(),
+  // Clients from before it send the five above, and must not change it.
+  email: z.boolean().optional(),
 });
 
 export async function PUT(request: Request) {

@@ -115,7 +115,7 @@ describe("pruneUnclaimedAccounts", () => {
 
   it("spares an account that ever had a session", async () => {
     const arrived = await unclaimedAccount("arrived@corp.test", 2 * DAY);
-    await createSession(arrived, {});
+    await createSession(arrived);
 
     expect(await pruneUnclaimedAccounts()).toBe(0);
     expect(await stillThere(arrived)).toBe(true);
@@ -123,7 +123,7 @@ describe("pruneUnclaimedAccounts", () => {
 
   it("spares it after that session has run out and been cleared", async () => {
     const arrived = await unclaimedAccount("idle@corp.test", 2 * DAY);
-    await createSession(arrived, {});
+    await createSession(arrived);
     expect(await pruneSessions(new Date(Date.now() + 31 * DAY))).toBe(1);
 
     expect(await pruneUnclaimedAccounts()).toBe(0);

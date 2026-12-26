@@ -30,6 +30,20 @@ export function resolveLocale(locale: string | null | undefined): AppLocale {
   return isAppLocale(locale) ? locale : DEFAULT_LOCALE;
 }
 
+/**
+ * The language to write to somebody in when it was not them who caused it and
+ * nobody's request is at hand: what they chose, else what the app was last
+ * shown to them in, else the default.
+ */
+export function readerLocale(reader: {
+  readonly locale: string | null;
+  readonly lastShownLocale: string | null;
+}): AppLocale {
+  return isAppLocale(reader.locale)
+    ? reader.locale
+    : resolveLocale(reader.lastShownLocale);
+}
+
 export function emailTranslator(locale: string | null | undefined) {
   const resolved = resolveLocale(locale);
   return createTranslator({

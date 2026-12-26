@@ -14,7 +14,7 @@ import {
 } from "./layout";
 
 /**
- * The eight transactional emails, in HTML and in plain text.
+ * The nine emails, in HTML and in plain text.
  *
  * Every one is sent in the recipient's language, so nothing here is a literal
  * string of copy: the catalogues under `emails.*` are the source, and the
@@ -489,4 +489,63 @@ export function renderSecurityNoticeEmail(input: {
     closing: t(`${event}.closing`),
     text: t(`${event}.text`, { url: input.url }),
   });
+}
+
+/**
+ * What waits for somebody in the app, unread: the one email here that is not
+ * about getting into an account, and the one with a switch in the app.
+ *
+ * With one thing waiting the subject is that thing, which is what lets the
+ * reader decide from the list; with several it is how many. There is no link
+ * back to the page as text, as there is under a button that carries a token:
+ * it is one address, and the plain-text part has it.
+ */
+export function renderWaitingEmail(input: {
+  locale: string | null | undefined;
+  /** The instance's public origin, which the header mark is served from. */
+  origin: string;
+  /** The inbox, where all of it is answered. */
+  url: string;
+  /**
+   * One sentence for each, already in the reader's language and on one line
+   * (`waitingLine`). Not markup: the names in them were typed by people.
+   */
+  lines: readonly string[];
+}): RenderedEmail {
+  const t = emailTranslator(input.locale);
+  const count = input.lines.length;
+  const title = t("waiting.title", { count });
+
+  return {
+    subject: count === 1 ? input.lines[0]! : title,
+    text: t("waiting.text", {
+      count,
+      lines: input.lines.map((line) => `- ${line}`).join("\n"),
+      url: input.url,
+    }),
+    html: emailDocument({
+      lang: resolveLocale(input.locale),
+      origin: input.origin,
+      title,
+      preheader: t("waiting.preheader"),
+      linkColor: palette.link,
+      responsive: [],
+      rows: [
+        cell(
+          "36px 32px 8px",
+          paragraph(escapeHtml(t("waiting.lead", { count })), type.lead),
+        ),
+        ...input.lines.map((line) =>
+          cell("12px 32px 0", paragraph(escapeHtml(line), type.bodyLarge)),
+        ),
+        cell("24px 32px 0", button(input.url, t("waiting.button"))),
+        cell("24px 32px 0", divider()),
+        cell(
+          "20px 32px 32px",
+          paragraph(escapeHtml(t("waiting.closing")), type.closing),
+          { last: true },
+        ),
+      ],
+    }),
+  };
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
 import type { AuthenticationResponseJSON } from "@simplewebauthn/server";
+import { resolveRequestLocale } from "@/i18n/request";
 import { getClientIp } from "@/lib/security/actor";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import { describeError } from "@/lib/server-errors";
@@ -111,6 +112,7 @@ async function handlePost(request: Request) {
     const session = await createSession(verified.userId, {
       userAgent: requestHeaders.get("user-agent"),
       ipAddress: ip,
+      locale: await resolveRequestLocale(),
     });
     await setSessionCookie(session.token, session.expiresAt);
     // Guest seats on this device wait for the checklist Home opens on.

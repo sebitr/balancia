@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import type { RegistrationResponseJSON } from "@simplewebauthn/server";
+import { resolveRequestLocale } from "@/i18n/request";
 import { getClientIp, getCurrentUser } from "@/lib/security/actor";
 import { RateLimitedError } from "@/lib/security/rate-limit";
 import { ProofOfWorkError } from "@/lib/security/proof-of-work";
@@ -185,6 +186,7 @@ async function context(request: Request) {
   return {
     userAgent: request.headers.get("user-agent"),
     ipAddress: await getClientIp(),
+    locale: await resolveRequestLocale(),
   };
 }
 

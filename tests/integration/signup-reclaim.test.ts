@@ -171,7 +171,7 @@ describe("a second code signup at an unproved address", () => {
     const email = `taken-${Date.now()}@example.test`;
     const { userId } = await startCodeSignup({ email, name: "Owner" });
     // A session is what getting in looks like; the address is spoken for.
-    await createSession(userId, {});
+    await createSession(userId);
 
     await expect(
       startCodeSignup({ email, name: "Somebody else" }),
@@ -555,7 +555,7 @@ describe("the first account on an instance, before its address is proved", () =>
 
     // A first session written and not yet committed.
     const arrival = getDb().transaction(async (tx) => {
-      await createSession(userId, {}, { db: tx });
+      await createSession(userId, undefined, { db: tx });
       await stop.wait();
     });
     await stop.reached;
