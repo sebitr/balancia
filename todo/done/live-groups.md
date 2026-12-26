@@ -1,6 +1,6 @@
 # Say when somebody else changed the group you have open
 
-Branch: `claude/live-groups`
+Merged: 2026-12-26 in #617
 
 A button over the page, never a page that moves by itself. The idea is from the
 owner's `webapp-framework`; `docs/live-updates.md` has the reasoning.
