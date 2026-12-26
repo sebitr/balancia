@@ -11,8 +11,11 @@ import {
 import { signInWithPassword } from "@/modules/auth/service";
 import { signInWithCode } from "@/modules/auth/signup";
 import { normalizeCode } from "@/modules/auth/code-format";
-import { revokeSession } from "@/modules/auth/sessions";
+import { resolveSession, revokeSession } from "@/modules/auth/sessions";
+import { deleteSubscription } from "@/modules/notifications/subscriptions";
+import { logger } from "@/lib/logger";
 import {
+  clearGuestOffer,
   clearSessionCookie,
   readSessionCookie,
   setSessionCookie,
@@ -149,15 +152,22 @@ async function handleGet() {
   }
 }
 
-export async function DELETE() {
-  return trackRoute("/api/auth/session", "DELETE", handleDelete);
+const signOutSchema = z.object({
+  /** This device's push endpoint, to be forgotten along with the session. */
+  pushEndpoint: z.string().min(1).max(2048),
+});
+
+export async function DELETE(request: Request) {
+  return trackRoute("/api/auth/session", "DELETE", () => handleDelete(request));
 }
 
 /**
  * Sign-out, for a native client and for the web alike.
  *
- * The web's sign-out sheet calls this before its Server Action, because a
- * Server Action cannot set a response header and this answer carries one:
+ * The web's sign-out sheet calls this before anything else, and deletes
+ * nothing on the device until it has answered. It is a route rather than the
+ * Server Action that follows because an action cannot set a response header
+ * and this answer carries one:
  * `Clear-Site-Data: "cache"`, which asks the browser to drop what its HTTP
  * cache holds for this origin — pages and images the next person on the
  * device has no business being served.
@@ -165,27 +175,49 @@ export async function DELETE() {
  * `"cache"` and nothing more. `"storage"` would also unregister the service
  * worker, and with it the offline screen for whoever picks the device up
  * next. Everything it would take that belongs to the person signing out is
- * taken by the page itself, precisely, before this request: the worker's page
- * cache and the offline database (`src/lib/offline/forget.ts`), and this
- * browser's push subscription, which the page also removes from the server —
- * something a header could not do (`unsubscribeThisDevice`). A native client
- * ignores the header.
+ * taken by the page itself, precisely, after this answer: the worker's page
+ * cache and the offline database (`src/lib/offline/forget.ts`), and the
+ * browser's half of its push subscription. A native client ignores the
+ * header.
+ *
+ * The server's half of push, which a header could not do, is done here: a body
+ * of `{pushEndpoint}` removes that subscription from the account, once the
+ * session is revoked, so that a sign-out that failed leaves push on. Failing
+ * to remove it does not fail the sign-out: the endpoint dies when the browser
+ * unsubscribes, and the row is pruned at the next send.
  *
  * It answers the same with no session at all, so the web can also call it
  * after deleting an account, when the session has already gone with it.
  */
-async function handleDelete() {
+async function handleDelete(request: Request) {
   try {
+    const body = signOutSchema.safeParse(await readJsonBody(request));
     const token = await readSessionCookie();
     if (token) {
+      // Whose the subscription is, asked while the session can still say.
+      const session = body.success ? await resolveSession(token) : null;
       await revokeSession(token);
+      if (session && body.success) {
+        await forgetSubscription(session.userId, body.data.pushEndpoint);
+      }
     }
     await clearSessionCookie();
+    // An offer made to this account is not one to make to the next.
+    await clearGuestOffer();
     const response = noStore({ ok: true });
     response.headers.set("Clear-Site-Data", '"cache"');
     return response;
   } catch (error) {
     return mobileApiError(error, "/api/auth/session DELETE");
+  }
+}
+
+async function forgetSubscription(userId: string, endpoint: string) {
+  try {
+    await deleteSubscription(userId, endpoint);
+  } catch (error) {
+    // Never log the endpoint: it is a capability to send to someone's device.
+    logger.warn({ err: error }, "Could not forget a push subscription");
   }
 }
 

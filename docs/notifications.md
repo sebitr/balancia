@@ -269,10 +269,10 @@ using.
 So signing out on the web turns push off for that browser, in two steps and in
 this order:
 
-1. **The server forgets the subscription**, through
-   `DELETE /api/push/subscriptions` with this browser's endpoint — the same
-   request the push switch makes. It is done as the signed-in account, so it
-   runs before the session ends.
+1. **The server forgets the subscription.** The request that ends the session,
+   `DELETE /api/auth/session`, carries this browser's endpoint, so it is done
+   as the signed-in account and only if the session really ended. A sign-out
+   that fails leaves push on.
 2. **The browser unsubscribes**, which kills the endpoint at the push service.
    This is the step that actually stops the messages: if the first one failed,
    the next send to that endpoint is answered 404 or 410 and the row is

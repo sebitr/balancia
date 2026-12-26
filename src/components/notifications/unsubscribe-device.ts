@@ -8,11 +8,13 @@
  * nothing on the server can take it off: a subscription row records the
  * account and the endpoint, and no session, so the server cannot tell which of
  * an account's devices is the one signing out. Only this browser knows its own
- * endpoint. So the browser does it, in two steps, in this order:
+ * endpoint. So the browser does it, in two steps, in this order (signing out
+ * sends the endpoint along with the request that ends the session instead, so
+ * that neither step happens unless that one succeeds; see `sign-out.ts`):
  *
  *  1. **The server forgets it**, through the same `DELETE
  *     /api/push/subscriptions` the push switch uses, by endpoint. That needs
- *     the session, which is why sign-out does this before ending it.
+ *     the session.
  *  2. **The browser unsubscribes**, which kills the endpoint at the push
  *     service. This is the step that actually stops the notifications: if the
  *     first one failed, the server's next send to a dead endpoint is answered
@@ -49,14 +51,15 @@ export async function unsubscribeThisDevice(): Promise<void> {
 }
 
 /**
- * This browser's push subscription, if it has one.
+ * This browser's push subscription, if it has one. Sign-out reads it to tell
+ * the server which one to forget (`sign-out.ts`).
  *
  * `getRegistration()` rather than `serviceWorker.ready`: `ready` never settles
  * on a page no worker controls — a development server, plain HTTP, a browser
  * that refused to install it — and sign-out would hang on it. A subscription
  * belongs to a registration, so no registration means no subscription.
  */
-async function currentSubscription(): Promise<PushSubscription | null> {
+export async function currentSubscription(): Promise<PushSubscription | null> {
   try {
     if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) {
       return null;

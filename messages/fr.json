@@ -813,6 +813,7 @@
     "signOutBodyDemo": "Cette démo se termine quand tu te déconnectes. Crée un compte pour garder un groupe.",
     "signOutUnsent": "{count, plural, one {# transaction de cet appareil n’a pas encore été synchronisée, et la déconnexion la supprime. Sans te déconnecter, elle partira dès que tu retrouveras une connexion.} other {# transactions de cet appareil n’ont pas encore été synchronisées, et la déconnexion les supprime. Sans te déconnecter, elles partiront dès que tu retrouveras une connexion.}}",
     "signOutCancel": "Rester sur ce compte",
+    "signOutFailed": "Balancia est injoignable, tu es donc toujours connecté. Vérifie ta connexion et réessaie.",
     "photoAdd": "Ajouter une photo",
     "photoChange": "Changer de photo",
     "photoRemove": "Retirer",

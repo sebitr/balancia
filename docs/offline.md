@@ -184,30 +184,41 @@ A phone is often somebody else's next, and signing out takes this device's
 copy of the person off it — from every sign-out: the settings hub, the Account
 screen, and deleting the account.
 
-1. **The page cache is deleted.** The service worker keeps every screen it
+**Signing out only counts once the server has ended the session.** With no
+connection, or a server that answers with an error, nothing on the device is
+deleted, push stays on, and the sheet stays open and says that the person is
+still signed in. Deleting first would lose the outbox to a sign-out that never
+happened. When the request fails the page also asks who is signed in, in case
+the server ended the session and only its answer was lost. If that cannot be
+asked either, the sheet says "still signed in" and the next try settles it.
+
+1. **The session ends**, through `DELETE /api/auth/session`, whose answer
+   carries `Clear-Site-Data: "cache"` for what the browser holds outside the
+   app's reach, in its own HTTP cache. A Server Action cannot set a response
+   header, which is why this is a route. The request names this browser's push
+   endpoint, and the server forgets that subscription as it ends the session.
+2. **The page cache is deleted.** The service worker keeps every screen it
    serves in `balancia-pages` so that a dropped signal does not blank the one
    on show. Those are server-rendered pages — balances, names, amounts — and
    the next person could otherwise read them with the radio off, or after the
    five seconds the worker waits for a server.
-2. **The offline database is deleted.** Snapshots, the outbox, drafts and any
+3. **The offline database is deleted.** Snapshots, the outbox, drafts and any
    share waiting to be filed.
-3. **Push stops on this browser.** The server forgets its subscription and
-   the browser unsubscribes, so the account's notifications stop reaching a
-   device somebody else may now be holding. Before the session ends, because
-   the server's half needs it. [Notifications](notifications.md#a-device-that-changes-hands)
-   has the detail.
-4. **The session ends**, through `DELETE /api/auth/session`, whose answer
-   carries `Clear-Site-Data: "cache"` for what the browser holds outside the
-   app's reach, in its own HTTP cache. A Server Action cannot set a response
-   header, which is why that route is called first; the sign-out action then
-   runs as before and redirects. Browsers act on the header only over HTTPS,
-   and `"cache"` does not cover the worker's Cache Storage, which the
-   specification files under `"storage"` — which is why steps 1 and 2 are
-   done by the page rather than left to the header.
+4. **The browser unsubscribes** from push, so the account's notifications stop
+   reaching a device somebody else may now be holding.
+   [Notifications](notifications.md#a-device-that-changes-hands) has the
+   detail.
+5. **The sign-out action redirects.** If it cannot be reached, the page loads
+   `/` instead: the session is already over.
 
-None of the first four can hold a sign-out up: a missing service worker, a
-store the browser refuses, a request that fails — each costs what that step was
-for, and the person is still signed out.
+Once the session has ended, nothing later can leave the person signed in: a
+store the browser refuses or a subscription it will not let go of costs what
+that step was for. Browsers act on the header only over HTTPS, and `"cache"`
+does not cover the worker's Cache Storage, which the specification files under
+`"storage"` — which is why the page does steps 2 and 3 itself.
+
+Deleting an account runs steps 2 to 4 without waiting for anything: the
+session went with the account.
 
 Before anybody confirms, the sheet counts what is still in the outbox and says
 that signing out deletes it, while **Stay signed in** is still there to press. Those
@@ -216,11 +227,11 @@ entries exist nowhere else.
 The build output, icons and the optional model files stay: they are the same
 bytes for everybody, and the models are tens of megabytes to fetch again.
 
-**Not `Clear-Site-Data: "storage"`.** It would do steps 1 and 2 in one line,
+**Not `Clear-Site-Data: "storage"`.** It would do steps 2 and 3 in one line,
 and it would also unregister the service worker — taking the offline screen
 with it, for whoever picks the device up next, until the app is next opened
 with a network. It would end the push subscription too, but without telling
-the server, which step 3 does. Deleting what actually holds the person is
+the server, which step 1 does. Deleting what actually holds the person is
 exact; the directive is not.
 
 ## Sharing into Balancia
