@@ -1,5 +1,5 @@
 # Comments on an expense
 
-Branch: `claude/expense-comments`
+Merged: 2026-12-26 in #623
 
 What they are and what was left out: `docs/comments.md`.
