@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { GroupStatistics } from "@/components/groups/group-statistics";
+import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import { resolveFormatPreferences } from "@/i18n/preferences";
 import { loadGroupStats } from "@/modules/groups/group-stats-service";
 import { listParticipants } from "@/modules/groups/service";
+import { readGroupMark } from "@/modules/live/mark";
 
 /**
  * A group, read as statistics.
@@ -34,6 +36,8 @@ export default async function GroupStatsPage({
 }: PageProps<"/groups/[groupId]/stats">) {
   const { groupId } = await params;
   const access = await requireGroupAccess(groupId);
+  // Before anything it is about to show; see `readGroupMark`.
+  const mark = await readGroupMark(access, "money");
 
   const [stats, people, t, tCommon, preferences] = await Promise.all([
     loadGroupStats(access),
@@ -61,6 +65,7 @@ export default async function GroupStatsPage({
 
   return (
     <div className="flex flex-col gap-3.5">
+      <LiveChanges groupId={groupId} mark={mark} />
       <PageHeader
         title={t("metaTitle")}
         back={{

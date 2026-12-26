@@ -427,6 +427,27 @@ terminates the connection before your proxy does, say so with
 [`TRUSTED_PROXY_HOPS`](environment.md#trusted_proxy_hops); otherwise every
 visitor arrives wearing the CDN's address.
 
+### The live connection
+
+While a group is on somebody's screen, the page holds one request open to hear
+that somebody else changed it: `/api/groups/<id>/live`, server-sent events, with
+something sent every 25 seconds and an end after fifteen minutes. The
+configurations below pass it on as they are. Two things in a proxy can stop it:
+
+- **Holding responses back.** The answer says `X-Accel-Buffering: no`, which
+  nginx obeys, and `Cache-Control: no-transform`, which asks for no
+  compression. A proxy told to ignore those, or one with a buffer of its own,
+  has to be told to pass this path on at once.
+- **A limit on idle connections under 25 seconds.** Most are a minute.
+
+Serve HTTP/2 to browsers, as all three below do: over HTTP/1.1 a browser opens
+only six connections to a site, and this is one of them.
+
+Without it everything works as it otherwise would, and nobody sees an error; the
+page catches up on a reload or on returning to it. Behind PgBouncer in
+transaction mode, `LISTEN` reaches nobody, and a change is offered within 25
+seconds and not at once. See [Live groups](live-updates.md).
+
 ### Caddy
 
 Caddy gets certificates automatically and sets the forwarded headers by default:

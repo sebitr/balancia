@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
+import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import { listSpreadEntries } from "@/modules/expenses/service";
 import { listParticipants } from "@/modules/groups/service";
@@ -32,6 +33,7 @@ import {
   type BandView,
   type EntryKind,
 } from "@/components/expenses/transactions";
+import { readGroupMark } from "@/modules/live/mark";
 
 /**
  * Everything the group has recorded, and where the money went.
@@ -76,6 +78,8 @@ export default async function ExpensesPage({
 }: PageProps<"/groups/[groupId]/expenses">) {
   const { groupId } = await params;
   const access = await requireGroupAccess(groupId);
+  // Before anything it is about to show; see `readGroupMark`.
+  const mark = await readGroupMark(access, "money");
 
   const [page, spending, repaid, people, firstDate, rules] = await Promise.all([
     loadTransactionPage(access),
@@ -98,6 +102,7 @@ export default async function ExpensesPage({
   if (page.rows.length === 0) {
     return (
       <div className="space-y-4">
+        <LiveChanges groupId={groupId} mark={mark} />
         <PageTitle label={t("eyebrow")} />
         {repeating && (
           <RepeatingLink groupId={groupId} running={repeating.running} />
@@ -218,28 +223,31 @@ export default async function ExpensesPage({
     repaid.reduce((sum, entry) => sum + entry.count, 0);
 
   return (
-    <Transactions
-      groupId={groupId}
-      eyebrow={<PageTitle label={t("eyebrow")} />}
-      bands={bands}
-      kinds={kinds}
-      rows={page.rows}
-      cursor={page.cursor}
-      members={people.map((person) => ({
-        id: person.id,
-        displayName: person.displayName,
-      }))}
-      used={used}
-      counts={counts}
-      byAmount={byAmount}
-      firstDate={firstDate}
-      // The group's own calendar day, not the server's: `This month` has to
-      // mean the month the expense dates were written against.
-      today={todayIn(access.group.timezone)}
-      self={access.participantId}
-      total={total}
-      repeating={repeating}
-    />
+    <>
+      <LiveChanges groupId={groupId} mark={mark} />
+      <Transactions
+        groupId={groupId}
+        eyebrow={<PageTitle label={t("eyebrow")} />}
+        bands={bands}
+        kinds={kinds}
+        rows={page.rows}
+        cursor={page.cursor}
+        members={people.map((person) => ({
+          id: person.id,
+          displayName: person.displayName,
+        }))}
+        used={used}
+        counts={counts}
+        byAmount={byAmount}
+        firstDate={firstDate}
+        // The group's own calendar day, not the server's: `This month` has to
+        // mean the month the expense dates were written against.
+        today={todayIn(access.group.timezone)}
+        self={access.participantId}
+        total={total}
+        repeating={repeating}
+      />
+    </>
   );
 }
 

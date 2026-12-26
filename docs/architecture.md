@@ -65,6 +65,9 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
   token hashing, headers.
 - `src/lib/offline` — the offline outbox: queued writes, replay, and the
   IndexedDB snapshot the PWA reads when there is no network.
+- `src/modules/live`, `src/lib/live` — telling an open page that somebody else
+  changed the group: the count and the streams on the server, the listening in
+  the browser. Its own page is [live-updates.md](live-updates.md).
 - `src/lib/ocr`, `src/lib/doc-scan`, `src/lib/semantic` — on-device receipt
   reading: text extraction, page detection and dewarping, and the model behind
   semantic categorisation.
@@ -133,6 +136,7 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
 | 31  | One WebAuthn user handle per account, and never a partial answer to the Signal API             | The handle is what a password manager groups its list by, and Balancia was minting two: a random one for a passkey signup, thrown away with the challenge row, and the account id for anything added from settings — so one login could appear as two entries. It is now a column, minted with the account and adopted from the ceremony that promised it. The rule that follows matters more: `signalAllAcceptedCredentials` **deletes** every credential under a handle that the list it is given omits, so an account holding a credential whose handle is unknown is not described at all rather than described partially. Those rows are repaired from the assertion's own `userHandle` at their next sign-in, which is the only surviving copy — a backfill would have to guess, and a wrong guess throws away somebody's passkey. |
 | 32  | A passkey is created silently after a password sign-in, but never for somebody who removed one | Conditional creation is the only thing that moves passkey adoption without a screen asking people to consider their authentication strategy on the way to splitting a dinner bill, and the password manager announces the save in its own words, so nothing here does. The exception is the whole design: firing on every sign-in meant somebody who went to settings and removed a passkey got another minted seconds after their next password, invisibly. Removing one stamps the account and the unasked-for ceremony stops for good — no expiry, because "no" said once is said. The button still works; pressing it is a fresh decision.                                                                                                                                                                                           |
 | 33  | Earlier versions are kept on the server, readable by it, and called nothing like a backup      | The cloud backup protects a group from the server; most mistakes are a person's, and the server is where the group already is. A version is the export with addresses removed, written only when its hash moves, on the group's own night, and pruned to 30 days and 12 months — no yearly tier, because a readable copy of every group kept for good is not a default anyone can defend. A copy is the cloud restore's restorer, never a second one, and asks the members still in the group rather than linking them: the version keeps no account ids, and a person says yes for themselves.                                                                                                                                                                                                                                          |
+| 34  | Open pages hear of changes over `LISTEN`/`NOTIFY` and server-sent events, and are offered them | The notice is sent by the statement that writes the activity row, so it leaves on commit or not at all, and PostgreSQL is already there: no Redis, no socket server. What travels is a count, never a name or an amount, and the page moves only when its reader says so. See [live-updates.md](live-updates.md).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ## Domain model (overview)
 
@@ -295,7 +299,9 @@ without the sidebar's list and the group header's counts, which it never shows
   queries are scoped by the authorized group ID. The group layout and the page
   under it both authorize, through `requireGroupAccess`, which answers the same
   group and the same archived-group flag once per render — the same lifetime
-  as the balance memo above. `authorizeGroup` itself remembers nothing.
+  as the balance memo above. `authorizeGroup` itself remembers nothing. The live
+  stream asks it again each time it says something, because it outlives the
+  request that opened it.
 - Authentication: scrypt password hashing (N=2¹⁷, r=8, p=1) from Node's
   standard library; sign-in is constant-time with respect to account existence
   and returns one message for every credential failure. Session and invitation

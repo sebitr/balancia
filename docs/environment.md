@@ -237,7 +237,8 @@ PostgreSQL's `max_connections` in that shape. When an AI assistant is
 connected, the app also opens up to four connections of its own to hold the
 lock that stops two identical changes being written at once; they are kept
 apart from the main pool so that a burst of changes can never take every
-connection the changes themselves need.
+connection the changes themselves need. While somebody has a group open, one
+more listens for changes to it ([Live groups](live-updates.md)).
 
 Every connection in the app's pool is opened with two limits, which are not
 environment variables: PostgreSQL cancels a statement that runs for more than

@@ -6,6 +6,7 @@ import { EntriesWithRow } from "@/components/members/entries-with-row";
 import { MemberPosition } from "@/components/members/member-position";
 import { MemberStatistics } from "@/components/members/member-statistics";
 import { SettleActions } from "@/components/settlements/settle-actions";
+import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import { getDateFormatter } from "@/i18n/preferences";
 import { loadGroupBalances } from "@/modules/balances/service";
@@ -18,6 +19,7 @@ import {
   groupTransfers,
   type SettleUpTransfer,
 } from "@/modules/settlements/settle-up";
+import { readGroupMark } from "@/modules/live/mark";
 
 /**
  * One person, and what is between you.
@@ -65,6 +67,8 @@ export default async function MemberStatsPage({
 }: PageProps<"/groups/[groupId]/members/[participantId]">) {
   const { groupId, participantId } = await params;
   const access = await requireGroupAccess(groupId);
+  // Before anything it is about to show; see `readGroupMark`.
+  const mark = await readGroupMark(access, "money");
 
   // Removed people included: they keep the entries they were on, and a row on
   // the overview that still shows their balance has to lead somewhere.
@@ -212,6 +216,7 @@ export default async function MemberStatsPage({
 
   return (
     <div data-layout="wide" className="flex flex-col gap-3.5">
+      <LiveChanges groupId={groupId} mark={mark} />
       {/* The screen is the person, so the person is its title — named beside
           the arrow like every other pushed screen, and named rather than
           addressed: the reader's own screen used to be headed "You" while the

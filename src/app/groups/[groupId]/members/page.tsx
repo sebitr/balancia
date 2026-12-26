@@ -4,6 +4,7 @@ import { InviteLinkCard } from "@/components/groups/invite-link-card";
 import { PeopleCard, type PersonView } from "@/components/members/people-card";
 import { peopleLedger } from "@/components/members/people-ledger";
 import { inReadingOrder } from "@/components/members/reading-order";
+import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import { describeJoinLink } from "@/lib/security/join-link";
 import { cn } from "@/lib/utils";
@@ -13,6 +14,7 @@ import {
   type ParticipantSummary,
 } from "@/modules/groups/service";
 import { listRemindRecipients } from "@/modules/reminders/service";
+import { readGroupMark } from "@/modules/live/mark";
 
 /**
  * Who shares the expenses in this group.
@@ -59,6 +61,8 @@ export default async function MembersPage({
 }: PageProps<"/groups/[groupId]/members">) {
   const { groupId } = await params;
   const access = await requireGroupAccess(groupId);
+  // Before anything it is about to show; see `readGroupMark`.
+  const mark = await readGroupMark(access, "all");
 
   // The link is read only for the readers who could do anything with it; the
   // rest of the group pays nothing for a card they are not shown.
@@ -181,6 +185,7 @@ export default async function MembersPage({
 
   return (
     <div data-layout="wide" className="lg:@container">
+      <LiveChanges groupId={groupId} mark={mark} />
       <div
         className={cn(
           "flex flex-col gap-[18px]",

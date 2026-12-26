@@ -69,6 +69,20 @@ describe("the shutdown handler", () => {
     expect(seen).toBe("stopping");
   });
 
+  it("lets go of the open pages first, and does not wait for it", async () => {
+    // A connection to a database that is itself going away may never close.
+    const letGo = vi.fn(() => new Promise<void>(() => {}));
+    const stop = vi.fn(async () => {});
+    const exit = vi.fn();
+
+    await createShutdown({ letGo, stop, exit })("SIGTERM");
+
+    expect(letGo.mock.invocationCallOrder[0]).toBeLessThan(
+      stop.mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(exit).toHaveBeenCalledExactlyOnceWith(143);
+  });
+
   it("still exits when the queue refuses to stop cleanly", async () => {
     const exit = vi.fn();
 

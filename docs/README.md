@@ -39,6 +39,7 @@ useful guide.
 | [Receipt scanning](receipt-scanning.md)           | Local OCR, model files, parsing and privacy                                        |
 | [Automatic categorization](categorization.md)     | Local rules, confidence and learned overrides                                      |
 | [Offline expense entry](offline.md)               | Recording with no network, the send queue and writing an expense exactly once      |
+| [Live groups](live-updates.md)                    | Offering what somebody else changed while a page is open, and what may be heard    |
 | [Settling up](settling-up.md)                     | Payment codes and links, which schemes are supported, and why the rest are not     |
 | [Appearance](appearance.md)                       | Theme, surfaces, contrast and the accent, and why the money colours never move     |
 | [Being found](seo.md)                             | The public pages, their addresses per language, and what crawlers are told         |

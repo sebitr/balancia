@@ -23,6 +23,7 @@ import {
   isoToday,
   type TestGroup,
 } from "../helpers/factories";
+import { SettleUpScreen } from "@/components/settlements/settle-up-screen";
 
 /**
  * What a guest link and an API key are shown, against what a person is.
@@ -352,11 +353,22 @@ describe("a guest settling up", () => {
 
     const page = (await SettleUpPage(context(world.group.groupId))) as {
       props: {
-        payoutHints: { participantId: string; methods: { detail: string }[] }[];
+        children: {
+          type: unknown;
+          props: {
+            payoutHints: {
+              participantId: string;
+              methods: { detail: string }[];
+            }[];
+          };
+        }[];
       };
     };
+    const settling = page.props.children.find(
+      (child) => child.type === SettleUpScreen,
+    );
 
-    expect(page.props.payoutHints).toEqual([
+    expect(settling!.props.payoutHints).toEqual([
       expect.objectContaining({
         participantId: world.group.ownerParticipantId,
         methods: [expect.objectContaining({ detail: ADA_IBAN })],

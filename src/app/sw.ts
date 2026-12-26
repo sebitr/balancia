@@ -4,6 +4,7 @@ import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { applicationServerKey } from "@/lib/push/application-server-key";
 import { PAGES_CACHE } from "@/lib/offline/forget";
 import { saveSharedPayload } from "@/lib/offline/shared";
+import { isLivePath } from "@/lib/live/live-path";
 import { isSignedOutPage } from "@/lib/pwa/signed-out-pages";
 
 /**
@@ -128,8 +129,10 @@ const serwist = new Serwist({
     },
     {
       // Every other API call, and all mutations, go straight to the network.
+      // Save one, which nothing here may answer: see `live-path.ts`.
       matcher: ({ url, request }) =>
-        url.pathname.startsWith("/api/") || request.method !== "GET",
+        (url.pathname.startsWith("/api/") && !isLivePath(url.pathname)) ||
+        request.method !== "GET",
       handler: new NetworkOnly(),
     },
     {

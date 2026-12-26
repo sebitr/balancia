@@ -18,6 +18,7 @@ import {
   recurringExpenses,
   settlements,
 } from "@/lib/db/schema";
+import { encodeNotice, LIVE_CHANNEL } from "@/modules/live/notice";
 import { foldConversions, type ReplacedEntry } from "./fold";
 import type {
   GroupAccess,
@@ -93,13 +94,23 @@ export interface RecordActivityInput {
 /**
  * Writes one activity event. `tx` is required — pass the same transaction the
  * financial write uses.
+ *
+ * It also tells the pages that have the group open, in the same statement, so
+ * it costs no round trip: PostgreSQL holds the notice until the transaction
+ * commits and drops it if that never happens. The notice says who and which
+ * group and is of a fixed size, so there is nothing in it that could be
+ * refused and take the write down with it. See `docs/live-updates.md`.
  */
 export async function recordActivity(
   tx: Database,
   input: RecordActivityInput,
 ): Promise<void> {
   assertSafeMetadata(input.metadata);
-  await tx.insert(activityEvents).values({
+  const notice = encodeNotice({
+    groupId: input.groupId,
+    actorId: input.actorUserId ?? input.actorParticipantId ?? null,
+  });
+  const insert = tx.insert(activityEvents).values({
     groupId: input.groupId,
     action: input.action,
     entityType: input.entityType,
@@ -119,6 +130,9 @@ export async function recordActivity(
      * statement, so a transaction's events keep the order they were written in.
      */
     createdAt: sql`clock_timestamp()`,
+  });
+  await insert.returning({
+    told: sql`pg_notify(${LIVE_CHANNEL}, ${notice})`,
   });
 }
 

@@ -28,6 +28,7 @@
 import { logger } from "@/lib/logger";
 import { SHUTDOWN_DRAIN_MS, stopBoss } from "@/lib/jobs/queue";
 import { setWorkerState } from "@/lib/jobs/worker-status";
+import { closeLiveStreams } from "@/modules/live/state";
 
 /** 128 plus the signal's number, as Next's own handler exits. */
 const EXIT_CODES = { SIGINT: 130, SIGTERM: 143 } as const;
@@ -43,9 +44,11 @@ export type ShutdownSignal = keyof typeof EXIT_CODES;
  * while the first is still letting a job finish.
  */
 export function createShutdown({
+  letGo = () => closeLiveStreams({ forGood: true }),
   stop = stopBoss,
   exit = (code: number) => process.exit(code),
 }: {
+  readonly letGo?: () => Promise<void>;
   readonly stop?: (drainMs: number) => Promise<void>;
   readonly exit?: (code: number) => void;
 } = {}): (signal: ShutdownSignal) => Promise<void> {
@@ -60,6 +63,10 @@ export function createShutdown({
       { signal, drainSeconds: SHUTDOWN_DRAIN_MS / 1000 },
       "Shutting down; letting background jobs in hand finish",
     );
+
+    // The pages held open go now, so that they ask whatever answers next. Not
+    // waited for: nothing is lost with them.
+    void letGo().catch(() => undefined);
 
     try {
       await stop(SHUTDOWN_DRAIN_MS);

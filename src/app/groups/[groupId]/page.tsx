@@ -21,6 +21,7 @@ import {
 import { SinceLastOpened } from "@/components/activity/since-last-opened";
 import { GuestAccountWidget } from "@/components/guests/guest-account-widget";
 import { OverviewColumns } from "@/components/groups/overview-columns";
+import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import { describeJoinLink } from "@/lib/security/join-link";
 import type { GroupAccess } from "@/lib/security/authorization";
@@ -38,6 +39,7 @@ import { listRemindRecipients } from "@/modules/reminders/service";
 import { describeCopyOrigin } from "@/modules/snapshots/copy";
 import { cn } from "@/lib/utils";
 import { titleAccess } from "./title-access";
+import { readGroupMark } from "@/modules/live/mark";
 
 /**
  * Group overview — where I stand, what this group is, who owes whom, and what
@@ -139,6 +141,8 @@ export default async function GroupOverviewPage({
 }: PageProps<"/groups/[groupId]">) {
   const { groupId } = await params;
   const access = await requireGroupAccess(groupId);
+  // Before anything it is about to show; see `readGroupMark`.
+  const mark = await readGroupMark(access, "all");
 
   const isGuest = access.role === "guest";
   const now = new Date();
@@ -226,6 +230,7 @@ export default async function GroupOverviewPage({
 
   return (
     <div className={cn("flex flex-col", gap)}>
+      <LiveChanges groupId={groupId} mark={mark} />
       {/* No visible title and no meta line: the switcher in the top bar
           already names the group, and counting people, expenses and days told
           the reader nothing they could act on. The heading stays for anyone
