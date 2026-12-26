@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ActivityFeed } from "@/components/activity/activity-feed";
 import { PageHeader } from "@/components/ui/page-header";
+import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import {
   findOpenableEntries,
@@ -10,6 +11,7 @@ import {
   namesInActivity,
 } from "@/modules/activity/service";
 import { undoableUntil } from "@/modules/groups/merge";
+import { readGroupMark } from "@/modules/live/mark";
 
 /**
  * The group's full history.
@@ -37,6 +39,8 @@ export default async function GroupActivityPage({
 }: PageProps<"/groups/[groupId]/activity">) {
   const { groupId } = await params;
   const access = await requireGroupAccess(groupId);
+  // Before anything it is about to show; see `readGroupMark`.
+  const mark = await readGroupMark(access, "all");
   const [entries, t, tCommon] = await Promise.all([
     listGroupActivity(access.groupId, { limit: LIMIT }),
     getTranslations("group"),
@@ -53,6 +57,11 @@ export default async function GroupActivityPage({
 
   return (
     <div className="flex flex-col gap-4">
+      <LiveChanges
+        groupId={groupId}
+        mark={mark}
+        path={`/groups/${groupId}/activity`}
+      />
       <PageHeader
         title={t("activityTitle")}
         back={{ href: `/groups/${groupId}`, label: tCommon("backToGroup") }}

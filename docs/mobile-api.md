@@ -1114,6 +1114,7 @@ directory and fails the build while the table and the filesystem disagree.
 | `/api/seat-requests/*`           | A request to take a seat, answered on the account's own press.      |
 | `DELETE /api/groups/:id`         | Taking the group and everybody's history with it.                   |
 | `GET /api/groups/:id/export`     | The whole financial history in one request — see below.             |
+| `GET /api/groups/:id/live`       | A connection an open page holds. Read `/activity` instead.          |
 
 The first seven are the account and the door: a key is a narrower thing than the
 account that minted it, so it must not be able to reach back and change who can

@@ -53,6 +53,7 @@ a limitation here stops being true.
 | 32  | Offline expense entry with a send queue                                          | ✅     |
 | 33  | Encrypted cloud backup of the groups an owner owns (opt-in)                      | ✅     |
 | 34  | AI assistant access: a remote MCP server with its own OAuth sign-in              | ✅     |
+| 35  | Live groups: an open page offers what somebody else changed                      | ✅     |
 
 ## Verification
 

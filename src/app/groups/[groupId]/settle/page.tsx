@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { SettleUpScreen } from "@/components/settlements/settle-up-screen";
+import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import { listRemindRecipients } from "@/modules/reminders/service";
 import { loadSettleUp } from "@/modules/settlements/settle-up";
 import { buildPayoutHints } from "@/modules/payouts/hints";
+import { readGroupMark } from "@/modules/live/mark";
 
 /**
  * Settle up.
@@ -29,6 +31,8 @@ export default async function SettleUpPage({
 }: PageProps<"/groups/[groupId]/settle">) {
   const { groupId } = await params;
   const access = await requireGroupAccess(groupId);
+  // Before anything it is about to show; see `readGroupMark`.
+  const mark = await readGroupMark(access, "money");
 
   const [view, recipients] = await Promise.all([
     loadSettleUp(access),
@@ -52,32 +56,39 @@ export default async function SettleUpPage({
       : access.actor.name;
 
   return (
-    <SettleUpScreen
-      currencies={view.currencies.map((entry) => ({
-        currency: entry.currency,
-        yours: entry.yours.map(toView),
-        others: entry.others.map(toView),
-      }))}
-      transferCount={view.transferCount}
-      payoutHints={payoutHints}
-      now={new Date().toISOString()}
-      lastSettled={view.lastSettled.map((repayment) => ({
-        id: repayment.id,
-        fromName: repayment.fromName,
-        toName: repayment.toName,
-        side: repayment.side,
-        currency: repayment.currency,
-        minorUnits: repayment.amount.toString(),
-        settledOn: repayment.settledOn,
-        paymentMethod: repayment.paymentMethod,
-      }))}
-      groupId={groupId}
-      groupName={access.group.name}
-      senderName={senderName}
-      recipients={recipients}
-      currencyMode={access.group.currencyMode}
-      baseCurrency={access.group.baseCurrency}
-    />
+    <>
+      <LiveChanges
+        groupId={groupId}
+        mark={mark}
+        path={`/groups/${groupId}/settle`}
+      />
+      <SettleUpScreen
+        currencies={view.currencies.map((entry) => ({
+          currency: entry.currency,
+          yours: entry.yours.map(toView),
+          others: entry.others.map(toView),
+        }))}
+        transferCount={view.transferCount}
+        payoutHints={payoutHints}
+        now={new Date().toISOString()}
+        lastSettled={view.lastSettled.map((repayment) => ({
+          id: repayment.id,
+          fromName: repayment.fromName,
+          toName: repayment.toName,
+          side: repayment.side,
+          currency: repayment.currency,
+          minorUnits: repayment.amount.toString(),
+          settledOn: repayment.settledOn,
+          paymentMethod: repayment.paymentMethod,
+        }))}
+        groupId={groupId}
+        groupName={access.group.name}
+        senderName={senderName}
+        recipients={recipients}
+        currencyMode={access.group.currencyMode}
+        baseCurrency={access.group.baseCurrency}
+      />
+    </>
   );
 }
 

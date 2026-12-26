@@ -46,34 +46,70 @@ export const getDeviceGuestSessions = cache(
 export const getCurrentActor = cache(
   async (groupId?: string): Promise<Actor | null> => {
     const cookieStore = await cookies();
-
-    const sessionToken = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    const session = await resolveSession(sessionToken);
-    if (session) {
-      return {
-        kind: "user",
-        userId: session.userId,
-        email: session.email,
-        name: session.name,
-      };
-    }
-
-    const held = await getDeviceGuestSessions();
-    const guest = chooseGuestSession(held, groupId)?.context;
-    if (guest) {
-      touchGuestSession(guest.sessionId);
-      return {
-        kind: "guest",
-        groupId: guest.groupId,
-        participantId: guest.participantId,
-        displayName: guest.displayName,
-        sessionId: guest.sessionId,
-      };
-    }
-
-    return null;
+    const actor = await actorOf(
+      cookieStore.get(SESSION_COOKIE_NAME)?.value,
+      getDeviceGuestSessions,
+      groupId,
+    );
+    if (actor?.kind === "guest") touchGuestSession(actor.sessionId);
+    return actor;
   },
 );
+
+/** The two cookies somebody can be here on, as the browser sent them. */
+export interface HeldCookies {
+  readonly session?: string | undefined;
+  readonly guest?: string | undefined;
+}
+
+/**
+ * The same answer as `getCurrentActor`, for cookies kept from a request that
+ * is long answered.
+ *
+ * For the live stream alone, which goes on for minutes after its request and
+ * has to ask more than once whether the session behind it still stands. So
+ * nothing is remembered between two calls, and asking does not count as the
+ * guest being here: a page left open is not a visit.
+ */
+export async function resolveHeldActor(
+  held: HeldCookies,
+  groupId: string,
+): Promise<Actor | null> {
+  return actorOf(
+    held.session,
+    () => resolveGuestSessions(parseGuestCookie(held.guest)),
+    groupId,
+  );
+}
+
+async function actorOf(
+  sessionToken: string | undefined,
+  guestSessions: () => Promise<HeldGuestSessionContext[]>,
+  groupId: string | undefined,
+): Promise<Actor | null> {
+  const session = await resolveSession(sessionToken);
+  if (session) {
+    return {
+      kind: "user",
+      userId: session.userId,
+      email: session.email,
+      name: session.name,
+    };
+  }
+
+  const guest = chooseGuestSession(await guestSessions(), groupId)?.context;
+  if (guest) {
+    return {
+      kind: "guest",
+      groupId: guest.groupId,
+      participantId: guest.participantId,
+      displayName: guest.displayName,
+      sessionId: guest.sessionId,
+    };
+  }
+
+  return null;
+}
 
 /** The signed-in user, or null. Guests are not users. */
 export const getCurrentUser = cache(async (): Promise<UserActor | null> => {

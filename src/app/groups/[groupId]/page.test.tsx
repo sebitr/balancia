@@ -79,6 +79,8 @@ vi.mock("@/modules/groups/service", () => ({
 vi.mock("@/modules/guests/service", () => ({
   countContributions: async () => 0,
 }));
+// Nothing to listen to; the button has a suite of its own.
+vi.mock("@/modules/live/mark", () => ({ readGroupMark: async () => null }));
 vi.mock("@/modules/reminders/service", () => ({
   listRemindRecipients: async () => [],
 }));

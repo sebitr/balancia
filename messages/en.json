@@ -563,6 +563,11 @@
     "recentAll": "All notifications"
   },
   "group": {
+    "live": {
+      "show": "{count, plural, one {# change. Show it} other {# changes. Show them}}",
+      "announce": "The group has changed since this page was loaded. A button shows the changes.",
+      "upToDate": "The page is up to date."
+    },
     "archived": "Archived",
     "guest": "Guest",
     "noExpensesTitle": "No expenses yet",

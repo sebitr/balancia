@@ -46,6 +46,8 @@ vi.mock("@/i18n/preferences", () => ({
   getDateFormatter: async () => ({ at: () => "2 Feb 2026" }),
 }));
 vi.mock("@/modules/balances/service", () => ({ loadGroupBalances }));
+// Nothing to listen to; the button has a suite of its own.
+vi.mock("@/modules/live/mark", () => ({ readGroupMark: async () => null }));
 vi.mock("@/modules/reminders/service", () => ({ listRemindRecipients }));
 vi.mock("@/modules/payouts/hints", () => ({ buildPayoutHints }));
 vi.mock("@/modules/groups/member-stats-service", () => ({

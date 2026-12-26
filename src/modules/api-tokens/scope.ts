@@ -33,7 +33,7 @@ export type TokenScope = (typeof TOKEN_SCOPES)[number];
 /**
  * Why a token is refused a route it will never be allowed on.
  *
- * Four reasons, and each is a sentence somebody can act on rather than a
+ * Five reasons, and each is a sentence somebody can act on rather than a
  * number. They are the message the API answers with, so they are written for
  * whoever is holding the token and wondering why their script stopped.
  */
@@ -44,6 +44,8 @@ export type TokenRefusal =
   | "door"
   /** Whole-history download. See the note on `bulk` below. */
   | "bulk"
+  /** A connection an open page holds, and no use to a script. */
+  | "page"
   /** A route that authenticates nobody — health, metrics, telemetry. */
   | "anonymous"
   /** Not in the table, or a method the table does not name. */
@@ -99,6 +101,11 @@ type RouteEntry = RouteRule | Readonly<Record<string, RouteRule>>;
  * time. That is the same sentence `GUEST_PERMISSIONS` in
  * `security/authorization.ts` is written under, and for the same reason: an
  * invitation link and an API key are both things somebody can be talked out of.
+ *
+ * **`page`** — the live stream. It answers how many changes the page it was
+ * opened from has not shown, which is a question only a page can ask, and it
+ * holds a connection for as long as somebody looks at the screen. A script
+ * that wants to know what changed reads `/activity`.
  *
  * **`anonymous`** — health, metrics, telemetry and the onboarding counter
  * resolve no actor at all. They are here so the table is provably complete,
@@ -176,6 +183,7 @@ export const API_ROUTES = {
   "/api/groups/[groupId]/expenses/[expenseId]": "open",
   "/api/groups/[groupId]/expenses/[expenseId]/attachments": "open",
   "/api/groups/[groupId]/expenses/[expenseId]/restore": "open",
+  "/api/groups/[groupId]/live": "page",
   "/api/groups/[groupId]/mute": "open",
   "/api/groups/[groupId]/receipt-scan": "open",
   "/api/groups/[groupId]/recurring": "open",
@@ -310,6 +318,8 @@ export function refusalMessage(reason: TokenRefusal): string {
       return "API keys cannot change who is in a group or who can get in.";
     case "bulk":
       return "API keys cannot export a group. Read the entries a page at a time.";
+    case "page":
+      return "API keys cannot hold a page's connection open. Read the group's activity instead.";
     case "anonymous":
     case "unknown":
       return "API keys cannot reach this endpoint.";

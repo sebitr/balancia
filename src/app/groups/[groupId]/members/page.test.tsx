@@ -49,6 +49,8 @@ vi.mock("@/lib/actions", () => ({ requireGroupAccess }));
 vi.mock("@/modules/groups/service", () => ({ listParticipants }));
 vi.mock("@/modules/balances/service", () => ({ loadGroupBalances }));
 vi.mock("@/lib/security/join-link", () => ({ describeJoinLink }));
+// Nothing to listen to; the button has a suite of its own.
+vi.mock("@/modules/live/mark", () => ({ readGroupMark: async () => null }));
 vi.mock("@/modules/reminders/service", () => ({ listRemindRecipients }));
 
 const { default: MembersPage } = await import("./page");
