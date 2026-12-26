@@ -20,15 +20,18 @@ import {
   notifications,
   participants,
 } from "@/lib/db/schema";
+import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { publish, QUEUES } from "@/lib/jobs/queue";
 import {
   CATEGORY_BY_TYPE,
   DEFAULT_PREFERENCES,
+  EMAILED_TYPES,
   isSwitchable,
   type NotificationEntry,
   type NotificationPayload,
   type NotificationPreferences,
+  type NotificationPreferencesInput,
   type NotificationType,
 } from "./types";
 
@@ -83,6 +86,19 @@ export function silences(
   now: Date,
 ): boolean {
   return row.snoozedUntil === null || row.snoozedUntil > now;
+}
+
+function preferencesOf(
+  row: typeof notificationPreferences.$inferSelect,
+): NotificationPreferences {
+  return {
+    expenses: row.expensesEnabled,
+    settlements: row.settlementsEnabled,
+    recurring: row.recurringEnabled,
+    imports: row.importsEnabled,
+    reminders: row.remindersEnabled,
+    email: row.emailEnabled,
+  };
 }
 
 /**
@@ -144,16 +160,7 @@ async function resolveRecipients(
     quiet.filter((row) => silences(row, now)).map((row) => row.userId),
   );
   const preferenceByUser = new Map(
-    preferences.map((row) => [
-      row.userId,
-      {
-        expenses: row.expensesEnabled,
-        settlements: row.settlementsEnabled,
-        recurring: row.recurringEnabled,
-        imports: row.importsEnabled,
-        reminders: row.remindersEnabled,
-      } satisfies NotificationPreferences,
-    ]),
+    preferences.map((row) => [row.userId, preferencesOf(row)]),
   );
 
   return userIds.filter((userId) => {
@@ -215,6 +222,25 @@ async function retireReplacedNotices(
 }
 
 /**
+ * How long something waits unread before it is worth an email. Long enough
+ * that nobody using the app is written to about what is on their screen, or
+ * about a gesture its author has already undone.
+ */
+const EMAIL_AFTER = sql`now() + interval '10 minutes'`;
+
+const isEmailed = (type: NotificationType) =>
+  (EMAILED_TYPES as readonly NotificationType[]).includes(type);
+
+/**
+ * Whether this server emails anybody about what waits for them, and so whether
+ * there is a switch for it to show. A demo's accounts are nobody's.
+ */
+export function emailsWaitingNotifications(): boolean {
+  const env = getEnv();
+  return env.smtpEnabled && !env.DEMO_MODE;
+}
+
+/**
  * Writes one notification per recipient. Always takes an explicit transaction
  * handle — pass the same one the change itself uses.
  *
@@ -242,6 +268,7 @@ export async function recordNotifications(
         entityId: draft.entityId ?? null,
         actorLabel: draft.actorLabel ?? null,
         payload: draft.payload,
+        emailDueAt: isEmailed(draft.type) ? EMAIL_AFTER : null,
       })),
     )
     .returning({ id: notifications.id });
@@ -522,19 +549,25 @@ export async function getPreferences(
     .where(eq(notificationPreferences.userId, userId))
     .limit(1);
 
-  if (!row) return DEFAULT_PREFERENCES;
-  return {
-    expenses: row.expensesEnabled,
-    settlements: row.settlementsEnabled,
-    recurring: row.recurringEnabled,
-    imports: row.importsEnabled,
-    reminders: row.remindersEnabled,
-  };
+  return row ? preferencesOf(row) : DEFAULT_PREFERENCES;
+}
+
+/**
+ * The switches this server has a use for, for whoever draws them. `email` is
+ * left out where no email can be sent, and a client that saves what it was
+ * given then leaves the stored one alone.
+ */
+export async function getOfferedPreferences(
+  userId: string,
+  options: { db?: Database } = {},
+): Promise<NotificationPreferencesInput> {
+  const { email, ...categories } = await getPreferences(userId, options);
+  return emailsWaitingNotifications() ? { ...categories, email } : categories;
 }
 
 export async function savePreferences(
   userId: string,
-  preferences: NotificationPreferences,
+  preferences: NotificationPreferencesInput,
   options: { db?: Database } = {},
 ): Promise<void> {
   const db = options.db ?? getDb();
@@ -544,6 +577,8 @@ export async function savePreferences(
     recurringEnabled: preferences.recurring,
     importsEnabled: preferences.imports,
     remindersEnabled: preferences.reminders,
+    // Drizzle leaves an undefined column out of both halves of the upsert.
+    emailEnabled: preferences.email,
     updatedAt: new Date(),
   };
   await db

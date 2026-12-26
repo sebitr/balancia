@@ -31,7 +31,8 @@ structure stays diffable against those files.
 
 ## What is here
 
-Three languages, eight emails, two parts each:
+Three languages, nine emails, two parts each. The last is there twice, with
+several things waiting and with one, because the two have different subjects:
 
 ```
 en/  fr/  de/
@@ -43,9 +44,12 @@ en/  fr/  de/
   email-change-notice.html   .txt
   password-set-notice.html   .txt
   passkey-added-notice.html  .txt
+  waiting-notifications.html .txt
+  waiting-notification-single.html .txt
 ```
 
-The two code emails and the last two notices have no handoff behind them, so
+The two code emails, the password and passkey notices and the one about what is
+waiting have no handoff behind them, so
 there is nothing to diff them against — they are rendered because an email nothing renders is an email
 whose markup changes unreviewed. The code emails are also the two that link
 nowhere, which the tests assert rather than merely observe.

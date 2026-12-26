@@ -1,12 +1,14 @@
 # Notifications
 
 Balancia tells people when something happens to money they are part of. There
-are two surfaces, and only one of them needs configuring:
+are three surfaces, and the first needs no configuring:
 
 - **In the app** — a bell in the header with an unread count, and
   `/notifications`. Works out of the box, always.
 - **Push** — the same message on a phone or laptop with Balancia closed.
   Needs a VAPID key pair; see [environment.md](environment.md#push-notifications-optional).
+- **Email** — only for what asks something of the reader, and only while it
+  stays unread. Needs SMTP; see [Emailed while it waits](#emailed-while-it-waits).
 
 ## What raises one
 
@@ -46,8 +48,8 @@ alone: it notifies the rest of the split straight away, whatever the hour, and
 leaves the person saving it out, as rule 1 says. See `setUpRecurringExpense`
 in `src/modules/recurring/service.ts`.
 
-Each person has four switches (expenses, repayments, recurring, imports) and can
-quieten a group — either **muted**, which lasts until it is undone, or
+Each person has five switches (expenses, repayments, reminders, recurring,
+imports) and can quieten a group — either **muted**, which lasts until it is undone, or
 **snoozed for 24 hours**, which wears off on its own. Both are the same row in
 `notification_group_mutes`, and `snoozed_until` is the whole of the difference:
 null is a mute, a timestamp is a snooze, and a timestamp that has passed
@@ -242,6 +244,55 @@ unless an operator moved them into a worker container. Either way it works; the
 one state where nothing is pushed is `RUN_WORKER_IN_WEB=false` with no worker
 service, which [environment.md](environment.md#background-jobs) describes.
 
+## Emailed while it waits
+
+Somebody without push only finds out that they were asked something by opening
+the app. So what asks something of its reader is also emailed, if they have not
+read it: a reminder, a request to take a seat, and the two merge requests
+(`EMAILED_TYPES` in `types.ts`). An expense, a repayment, a recurring entry, an
+import or a "Not me" is news, and news keeps.
+
+- **After ten minutes, unread.** Somebody using the app is not written to about
+  what is on their screen, nor about a gesture its author has undone. Looking
+  at the inbox is not reading: a request left unanswered there is still unread,
+  as its badge says, and is emailed once.
+- **Still true.** A request is checked against the lists the inbox draws its
+  cards from (`listSeatRequests`, `listWaitingMerges`), so one that was
+  answered, withdrawn or has run out is left out. A reminder is left out once
+  its reader has left the group or owes nothing in it, or the group is archived.
+  So is anything from a group since muted or snoozed, and a reminder once
+  reminders are switched off.
+- **One email for everything that waits, and one an hour at most.** What comes
+  within the hour is sent when it is up, if it is still unread then. Each
+  notification is emailed once.
+- **Only to an address somebody has proved they read**, never to a disabled
+  account, and never from a demo.
+- **One switch**, "Also by email" on the notifications screen, on until it is
+  turned off. It covers all four kinds and changes nothing about the inbox or
+  push. It is not shown where the server has no SMTP. What was held back while
+  it was off is not sent when it is turned on again.
+
+`notifications.email` runs every five minutes, so an email leaves ten to fifteen
+minutes after the notification was written. `email_due_at` on the row is when
+that is, and null is "nothing to send": sent, dropped, or from before this
+existed. A run takes one person at a time, claims everything due for them under
+a lock on their account, moves `users.notification_emails_after` an hour on, and
+only then sends, so two processes cannot write to one person twice. A process
+that dies in the middle of a send loses that email, and the inbox still has the
+notification.
+
+A send that fails is tried again after as long as the notification has already
+waited, so the gaps double, from ten minutes up to two hours; when it is a day
+old it is given up on. A mail server that takes a message and is too slow to
+say so looks like one that failed, and then a second copy can arrive.
+
+A reminder reaches the inbox at all only when its reader has a device
+subscribed to push: to everybody else the sender hands it over themselves, from
+their phone's share sheet (`listRemindRecipients`). So the email is a second
+chance for a reminder whose push was missed, and never the only way one arrives.
+
+What the email says is in [emails.md](emails.md#what-waits-for-somebody).
+
 ## Privacy
 
 A push message cannot be delivered by your own server. Browsers only accept
@@ -315,7 +366,8 @@ subscription is keyed on its endpoint.
   what the caller does next (sent / expired / retry / failed).
 - `src/modules/notifications/` — audience rules (`events.ts`), writes and
   reads (`service.ts`), the shared renderer (`render.ts`), day bucketing
-  (`day.ts`) and delivery (`delivery.ts`).
+  (`day.ts`), push delivery (`delivery.ts`) and the emails about what waits
+  (`waiting-emails.ts`, with their sentences in `waiting-line.ts`).
 - `src/components/notifications/` — the inbox. `grouping.ts` holds the
   sectioning, chip dedupe, burst folding and import digesting as pure
   functions over the rows the server rendered, which is why all of it is

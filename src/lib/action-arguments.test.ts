@@ -237,9 +237,16 @@ describe("savePreferencesAction", () => {
     ["the word false", { ...preferences, recurring: "false" }],
     ["a missing switch", { ...preferences, reminders: undefined }],
     ["a number", { ...preferences, expenses: 0 }],
+    ["the word false for email", { ...preferences, email: "false" }],
   ])("refuses %s", async (_label, input) => {
     expect(await savePreferencesAction(sent(input))).toEqual(MALFORMED);
     expect(mocks.savePreferences).not.toHaveBeenCalled();
+  });
+
+  it("saves the email switch beside the five", async () => {
+    const input = { ...preferences, email: false };
+    expect((await savePreferencesAction(input)).ok).toBe(true);
+    expect(mocks.savePreferences).toHaveBeenCalledWith(USER.userId, input);
   });
 
   it("saves five real switches", async () => {

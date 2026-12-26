@@ -25,7 +25,7 @@ useful guide.
 | [Docker Hub image](docker-hub.md)           | Tags, architectures and running the published image directly          |
 | [Splitwise migration](data-migration.md)    | Importing a CSV export or JSON backup safely                          |
 | [Notifications](notifications.md)           | In-app notifications, Web Push and delivery behavior                  |
-| [Email](emails.md)                          | SMTP, verification, password recovery and message previews            |
+| [Email](emails.md)                          | Verification, password recovery, what waits for you, and previews     |
 | [Running a demo](demo.md)                   | A public try-before-you-sign-up instance that stores nothing          |
 
 ## Understanding and trusting Balancia

@@ -250,7 +250,9 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
 
 - **Notifications**: `notifications` is one row per person told about one
   event — the in-app inbox, and the outbox push delivery claims through
-  `pushed_at`. `push_subscriptions` holds the browsers that agreed to receive
+  `pushed_at`. `email_due_at` is when the few kinds that ask something of the
+  reader are emailed if still unread, and `users.notification_emails_after`
+  keeps that to one an hour. `push_subscriptions` holds the browsers that agreed to receive
   push; `notification_preferences` and `notification_group_mutes` are the two
   switches, and both suppress the row rather than hiding it after the fact.
   Only registered users are reachable: a guest is a link holder with no

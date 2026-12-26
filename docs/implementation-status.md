@@ -41,7 +41,7 @@ a limitation here stops being true.
 | 20  | Exchange-rate provider (opt-in)                                                  | ✅     |
 | 21  | Group export (JSON, CSV, XLSX)                                                   | ✅     |
 | 22  | Automatic expense categorization (EN/FR)                                         | ✅     |
-| 23  | Notifications: in-app inbox and Web Push (opt-in)                                | ✅     |
+| 23  | Notifications: in-app inbox, Web Push (opt-in), email while a request waits      | ✅     |
 | 24  | On-device receipt scanning (opt-in)                                              | ✅     |
 | 25  | Privacy-preserving telemetry (off by default, opt-in)                            | ✅     |
 | 26  | Local operational metrics (Prometheus, off by default)                           | ✅     |

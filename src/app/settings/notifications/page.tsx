@@ -9,7 +9,7 @@ import { NotificationPreferencesForm } from "@/components/notifications/notifica
 import { getCurrentUser } from "@/lib/security/actor";
 import { listGroupsForUser } from "@/modules/groups/service";
 import {
-  getPreferences,
+  getOfferedPreferences,
   listMutedGroups,
 } from "@/modules/notifications/service";
 import { listSubscriptions } from "@/modules/notifications/subscriptions";
@@ -28,7 +28,7 @@ export default async function NotificationSettingsPage() {
   const dates = await getDateFormatter();
 
   const [preferences, mutedGroupIds, groups, devices] = await Promise.all([
-    getPreferences(user.userId),
+    getOfferedPreferences(user.userId),
     listMutedGroups(user.userId),
     listGroupsForUser(user.userId),
     listSubscriptions(user.userId),

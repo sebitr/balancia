@@ -6,7 +6,7 @@ import { toast } from "sonner";
 import { Switch } from "@/components/ui/switch";
 import { SettingsControlRow } from "@/components/settings/settings-row";
 import { savePreferencesAction } from "@/modules/notifications/actions";
-import type { NotificationPreferences } from "@/modules/notifications/types";
+import type { NotificationPreferencesInput } from "@/modules/notifications/types";
 
 /**
  * The switches that decide what raises a notification at all.
@@ -14,7 +14,14 @@ import type { NotificationPreferences } from "@/modules/notifications/types";
  * They govern the inbox as well as push: turning one off means Balancia does
  * not tell you about that kind of event, rather than telling you quietly.
  *
- * All five are on screen at once, with no "advanced" disclosure hiding the
+ * The last one, below the rule, is different in kind: what is raised stays as
+ * it is, and it says whether what waits unread is emailed as well. It is one
+ * switch and not one per category, because only what asks something of the
+ * reader is ever emailed. Where the server cannot send email it is not given
+ * (`getOfferedPreferences`) and not drawn: a switch that does nothing would be
+ * a promise. Onboarding's sheet does not offer it either.
+ *
+ * The five categories are on screen at once, with no "advanced" disclosure hiding the
  * last two. There are five of them; a disclosure would cost a tap to reveal
  * what a single glance can already take in, and the ones people actually want
  * to turn off — reminders, repeating expenses — are exactly the ones that
@@ -43,13 +50,13 @@ const CATEGORIES = [
 export function NotificationPreferencesForm({
   defaultValue,
 }: {
-  defaultValue: NotificationPreferences;
+  defaultValue: NotificationPreferencesInput;
 }) {
   const t = useTranslations("notificationSettings");
   const [preferences, setPreferences] = useState(defaultValue);
   const [isPending, startTransition] = useTransition();
 
-  const toggle = (key: keyof NotificationPreferences, value: boolean) => {
+  const toggle = (key: keyof NotificationPreferencesInput, value: boolean) => {
     const next = { ...preferences, [key]: value };
     // Optimistic: the switch should move under the finger, and a failure puts
     // it back rather than leaving it lying about the saved state.
@@ -82,6 +89,23 @@ export function NotificationPreferencesForm({
           }
         />
       ))}
+      {preferences.email !== undefined && (
+        <SettingsControlRow
+          className="border-t border-border pt-3.5"
+          htmlFor="notify-email"
+          label={t("email")}
+          description={t("emailHelp")}
+          control={
+            <Switch
+              id="notify-email"
+              size="lg"
+              checked={preferences.email}
+              disabled={isPending}
+              onCheckedChange={(checked) => toggle("email", checked)}
+            />
+          }
+        />
+      )}
     </div>
   );
 }

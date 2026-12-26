@@ -319,7 +319,10 @@ authorized route, so a leaked bucket URL is not a leaked receipt.
 
 Balancia works fully without SMTP. What you lose is email verification and
 password recovery — both simply are not offered, rather than half-working —
-and the notice an owner is sent when their password or passkeys change.
+the notice an owner is sent when their password or passkeys change, and the
+email somebody gets when a reminder or a request has waited unread for them
+([notifications.md](notifications.md#emailed-while-it-waits)). That one goes
+only to addresses somebody has confirmed, and each person can turn it off.
 
 | Variable                      | Notes                                                      |
 | ----------------------------- | ---------------------------------------------------------- |

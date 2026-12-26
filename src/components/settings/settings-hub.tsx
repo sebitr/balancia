@@ -140,7 +140,12 @@ export const loadSettingsHub = cache(async (userId: string) => {
     loadBackupFact(userId),
   ]);
 
-  const categories = Object.values(preferences);
+  // What Balancia tells the reader about, as the row has always counted it.
+  // Email is a way of telling, like push, and a server without one has no
+  // switch for it to count.
+  const categories = Object.entries(preferences)
+    .filter(([key]) => key !== "email")
+    .map(([, on]) => on);
 
   return {
     admin,

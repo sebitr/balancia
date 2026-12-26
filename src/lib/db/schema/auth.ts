@@ -227,6 +227,14 @@ export const users = pgTable(
      */
     passkeyRemovedAt: timestamp("passkey_removed_at", { withTimezone: true }),
     disabledAt: timestamp("disabled_at", { withTimezone: true }),
+    /**
+     * No email about waiting notifications before this: the last one is less
+     * than an hour old, or failed. Here and not worked out from the
+     * notifications, because answering a request deletes its row.
+     */
+    notificationEmailsAfter: timestamp("notification_emails_after", {
+      withTimezone: true,
+    }),
   },
   (table) => [
     // Case-insensitive uniqueness: nobody gets a second account by capitalising.

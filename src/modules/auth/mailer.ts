@@ -45,16 +45,16 @@ export interface MailMessage {
   readonly text: string;
   /** The HTML body, sent as the alternative part. */
   readonly html?: string;
+  /** What the log calls it, for a subject with somebody's name in it. */
+  readonly logAs?: string;
 }
 
 export async function sendMail(message: MailMessage): Promise<void> {
   const env = getEnv();
   const transport = getTransporter();
+  const subject = message.logAs ?? message.subject;
   if (!transport || !env.SMTP_FROM) {
-    logger.warn(
-      { subject: message.subject },
-      "SMTP is not configured; skipping outgoing email",
-    );
+    logger.warn({ subject }, "SMTP is not configured; skipping outgoing email");
     return;
   }
 
@@ -69,12 +69,12 @@ export async function sendMail(message: MailMessage): Promise<void> {
       text: message.text,
       ...(message.html ? { html: message.html } : {}),
     });
-    logger.info({ subject: message.subject }, "Sent email");
+    logger.info({ subject }, "Sent email");
   } catch (error) {
     // Never include the body: it may carry a reset link.
     logger.error(
       {
-        subject: message.subject,
+        subject,
         err: error,
       },
       "Failed to send email",

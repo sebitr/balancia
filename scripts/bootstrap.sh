@@ -1510,8 +1510,8 @@ and copy the three lines into .env, or re-run this script later.'
     question 'Outgoing email'
     prose <<'TEXT'
 Without SMTP, Balancia works fully but cannot verify an email address
-or send a password-recovery link. Passkeys and passwords both work
-without it.
+or send a password-recovery link, and emails nobody about a request
+that waits for them. Passkeys and passwords both work without it.
 
 TEXT
     if ask_yes_no 'Configure outgoing email?' n; then

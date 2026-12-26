@@ -1,9 +1,10 @@
-# Transactional emails
+# Emails
 
-Balancia sends eight emails, all of them about getting into an account, or
-about a way into one having changed. There is no marketing mail, no digest
-and no list to unsubscribe from, which is why none of them carries a footer or
-a postal address.
+Balancia sends nine emails. Eight are about getting into an account, or about a
+way into one having changed; nobody can turn those off, and none of them
+carries a footer. The ninth tells somebody that a person in one of their groups
+is waiting for them, and it can be turned off: its last line says where. There
+is no marketing mail and no newsletter.
 
 | Email                     | Sent when                                      | To                              |
 | ------------------------- | ---------------------------------------------- | ------------------------------- |
@@ -15,6 +16,7 @@ a postal address.
 | Confirm new address       | An email change is requested                   | The address it is moving **to** |
 | New password notice       | A password is changed, reset or first set      | The account's address           |
 | New passkey notice        | A passkey is added to an existing account      | The account's address           |
+| Waiting for you           | A reminder or a request stays unread           | The account's address           |
 
 The two code emails are the odd ones out: they contain six digits and no link
 at all, and that is deliberate. An email that asks for a code _and_ offers a
@@ -30,8 +32,8 @@ The two about a change of address are a pair: one request sends both. The
 notice goes first, so a delivery failure stops the request before a
 confirmation link is out in the world. See `requestEmailChange` in `src/modules/auth/service.ts`.
 
-The last two tell an owner about something already done, so if it was not them
-they find out. `sendSecurityNotice` in `src/modules/auth/security-notice.ts`
+The two notices tell an owner about something already done, so if it was not
+them they find out. `sendSecurityNotice` in `src/modules/auth/security-notice.ts`
 sends both, under three rules:
 
 - **It never fails the change.** The password is already stored; a mail server
@@ -49,8 +51,32 @@ sends both, under three rules:
 
 The passkey an account is created with is not announced.
 
-None of the eight is sent on an instance with no SMTP configured. Changing a
-password and adding a passkey still work there, unannounced.
+None of the nine is sent on an instance with no SMTP configured. Changing a
+password and adding a passkey still work there, unannounced, and what waits for
+somebody waits in the app.
+
+## What waits for somebody
+
+The one email that is not about the account. It goes to somebody a reminder or
+a request is waiting for, once it has been unread for ten minutes. When it is
+sent, and when it is not, is in
+[notifications.md](notifications.md#emailed-while-it-waits); this is what it
+says.
+
+- **Who asks, and in which group**, one line for each, and one button, to
+  `/notifications`. With one thing waiting the subject is that line; with
+  several it is how many.
+- **Never what a reminder says, nor any amount.** The words were typed by
+  somebody else, and this would be Balancia sending them. An amount does not
+  belong in an inbox that is kept for years and may be open on somebody else's
+  screen.
+- **Names are typed by people too**, so each is put on one line, stripped of
+  the characters that reverse the text around them and cut at sixty characters
+  (`waitingLine` in `src/modules/notifications/waiting-line.ts`). The template
+  escapes the whole line. The log says "What waits for somebody" where it names
+  the other emails by their subject.
+- **The last line says where to turn it off:** Settings → Notifications → Also
+  by email.
 
 ## The face the code is set in
 
@@ -106,9 +132,9 @@ email that is not the code.
 src/modules/auth/emails/
   tokens.ts      the palette and the font stacks, derived from the theme
   layout.ts      the shared skeleton: card, header bar, button, panels
-  templates.ts   the eight emails, as arrangements of that skeleton
+  templates.ts   the nine emails, as arrangements of that skeleton
 src/lib/color/oklch.ts  OKLCH → sRGB, and the contrast maths
-messages/{en,fr}.json   every word, under `emails.*`
+messages/{en,fr,de}.json  every word, under `emails.*`
 public/email/mark.png   the header mark, written by `pnpm icons`
 tests/fixtures/emails/  the rendered output, checked in
 ```
@@ -123,7 +149,7 @@ paragraph goes where is the middle file.
 pnpm email:render
 ```
 
-That rewrites `tests/fixtures/emails` for both languages and prints where it
+That rewrites `tests/fixtures/emails` for every language and prints where it
 put them. The template tests assert the rendered output equals those files, so
 the workflow is: edit, render, read the diff, commit it. A change you did not
 intend shows up as a fixture diff rather than as a differently-shaped email

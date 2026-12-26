@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
+import type { NotificationPreferencesInput } from "@/modules/notifications/types";
 import { NotificationPreferencesForm } from "./notification-preferences-form";
 
 /**
@@ -35,19 +36,21 @@ const ALL_ON = {
   imports: true,
   reminders: true,
 };
+const WITH_EMAIL = { ...ALL_ON, email: true };
 
-function renderForm() {
+function renderForm(defaultValue: NotificationPreferencesInput = ALL_ON) {
   savePreferencesAction.mockReset();
   savePreferencesAction.mockResolvedValue({ ok: true });
   toastSuccess.mockReset();
   toastError.mockReset();
   const view = renderWithIntl(
-    <NotificationPreferencesForm defaultValue={ALL_ON} />,
+    <NotificationPreferencesForm defaultValue={defaultValue} />,
   );
   return { ...view, user: userEvent.setup() };
 }
 
 const expenses = () => screen.getByRole("switch", { name: "Expenses I am in" });
+const email = () => screen.queryByRole("switch", { name: "Also by email" });
 
 describe("NotificationPreferencesForm", () => {
   it("writes a switch as it is flicked, and says nothing about it", async () => {
@@ -88,6 +91,36 @@ describe("NotificationPreferencesForm", () => {
     await waitFor(() => expect(expenses()).toBeChecked());
     expect(toastError).toHaveBeenCalledWith(
       "Those settings could not be saved.",
+    );
+  });
+
+  it("turns the emails off with one switch, in the same silence", async () => {
+    const { user } = renderForm(WITH_EMAIL);
+    expect(email()).toBeChecked();
+
+    await user.click(email()!);
+
+    await waitFor(() =>
+      expect(savePreferencesAction).toHaveBeenCalledWith({
+        ...ALL_ON,
+        email: false,
+      }),
+    );
+    expect(email()).not.toBeChecked();
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("draws no email switch where the server sends no email", async () => {
+    const { user } = renderForm();
+    expect(email()).not.toBeInTheDocument();
+
+    // And saving another one says nothing about it, so what is stored stays.
+    await user.click(expenses());
+    await waitFor(() =>
+      expect(savePreferencesAction).toHaveBeenCalledWith({
+        ...ALL_ON,
+        expenses: false,
+      }),
     );
   });
 });

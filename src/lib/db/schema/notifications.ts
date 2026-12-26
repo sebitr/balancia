@@ -144,6 +144,13 @@ export const notifications = pgTable(
      * both pushing the same notification.
      */
     pushedAt: timestamp("pushed_at", { withTimezone: true }),
+    /**
+     * When to email this if it is still unread. Set only on the kinds that ask
+     * something of the reader, and moved later when a send fails. Null means
+     * there is nothing left to email: sent, dropped, given up on, or never
+     * meant to be — which is what every row from before the column says.
+     */
+    emailDueAt: timestamp("email_due_at", { withTimezone: true }),
   },
   (table) => [
     index("notifications_user_created_idx").on(
@@ -158,6 +165,10 @@ export const notifications = pgTable(
     index("notifications_pending_push_idx")
       .on(table.createdAt)
       .where(sql`${table.pushedAt} IS NULL`),
+    // The email sweep's, which looks for the few rows still to be sent.
+    index("notifications_email_due_idx")
+      .on(table.emailDueAt)
+      .where(sql`${table.emailDueAt} IS NOT NULL`),
     index("notifications_group_idx").on(table.groupId),
   ],
 );
@@ -175,6 +186,8 @@ export const notificationPreferences = pgTable("notification_preferences", {
   recurringEnabled: boolean("recurring_enabled").notNull().default(true),
   importsEnabled: boolean("imports_enabled").notNull().default(true),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
+  /** Emails about what waits unread, whatever its kind (`waiting-emails.ts`). */
+  emailEnabled: boolean("email_enabled").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true })
     .notNull()
     .defaultNow(),

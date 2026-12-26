@@ -3008,6 +3008,16 @@
       "sub": "Er ist einmalig auf dem noch geöffneten Bildschirm gültig.",
       "closing": "Der Code läuft zehn Minuten nach dem Versand ab. Wenn du keine Anmeldung angefordert hast, ignoriere diese E-Mail – niemand kann den Code ohne Zugriff auf dein E-Mail-Postfach verwenden.",
       "text": "Dein Balancia-Anmeldecode lautet {code}.\n\nGib ihn in Balancia ein, um dich anzumelden. Der Code kann nur einmal verwendet werden, und nur in dem Tab, über den der Code angefordert wurde. Er läuft zehn Minuten nach dem Versand ab.\n\nFalls du keine Anmeldung angefordert hast, kannst du diese E-Mail ignorieren. Ohne Zugriff auf dein E-Mail-Postfach kann niemand den Code verwenden."
+    },
+    "waiting": {
+      "title": "{count, plural, one {In Balancia wartet etwas auf dich} other {In Balancia warten # Dinge auf dich}}",
+      "preheader": "In der App noch nicht gelesen.",
+      "lead": "{count, plural, one {Etwas wartet auf dich.} other {# Dinge warten auf dich.}}",
+      "reminder": "{actor} hat dir in {group} eine Erinnerung geschickt",
+      "mergeConfirm": "{actor} möchte {from} in {group} mit dem eigenen Platz zusammenführen",
+      "button": "Benachrichtigungen öffnen",
+      "closing": "Du kannst diese E-Mails in Balancia unter Einstellungen → Benachrichtigungen ausschalten.",
+      "text": "{count, plural, one {In Balancia wartet etwas auf dich.} other {In Balancia warten # Dinge auf dich.}}\n\n{lines}\n\nBenachrichtigungen öffnen:\n{url}\n\nDu kannst diese E-Mails in Balancia unter Einstellungen → Benachrichtigungen ausschalten."
     }
   },
   "serverErrors": {
@@ -3248,6 +3258,8 @@
     "importsHelp": "Ein von mir gestarteter Import ist abgeschlossen.",
     "reminders": "Erinnerungen",
     "remindersHelp": "Jemand, dem ich Geld schulde, erinnert mich daran.",
+    "email": "Auch per E-Mail",
+    "emailHelp": "Eine Erinnerung oder Anfrage, die ich nach zehn Minuten noch nicht gelesen habe. Höchstens eine E-Mail pro Stunde.",
     "saveFailed": "Diese Einstellungen konnten nicht gespeichert werden.",
     "pushDescription": "Du erhältst sie, wenn Balancia geschlossen ist. Alles oben wird unabhängig davon weiterhin in der App angezeigt.",
     "pushBlocked": "Dein Browser blockiert Benachrichtigungen für Balancia. Erlaube sie in den Website-Einstellungen und versuche es dann erneut.",
