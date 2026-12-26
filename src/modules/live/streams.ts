@@ -3,7 +3,12 @@ import { logger } from "@/lib/logger";
 import { resolveHeldActor, type HeldCookies } from "@/lib/security/actor";
 import { authorizeGroup, type GroupAccess } from "@/lib/security/authorization";
 import { NoticeListener } from "./listener";
-import { countChangesSince, parseGroupMark, type GroupMark } from "./mark";
+import {
+  countChangesSince,
+  parseGroupMark,
+  readerTag,
+  type GroupMark,
+} from "./mark";
 import { readerIdOf, type GroupNotice } from "./notice";
 import type { LiveState, LiveStream } from "./state";
 
@@ -98,7 +103,8 @@ export async function openLiveStream(input: {
   const readerId = readerIdOf(access.actor);
   // The page was somebody else's. It says nothing more until it is rendered
   // for whoever is here now, which a reload or the next screen does.
-  if (mark.readerId !== readerId) return { ok: false, reason: "badMark" };
+  if (mark.reader !== readerTag(access))
+    return { ok: false, reason: "badMark" };
 
   const state = live();
   if (

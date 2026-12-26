@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import { and, eq, inArray, sql, type SQL } from "drizzle-orm";
 import { getDb, type Database } from "@/lib/db/client";
 import { activityEvents } from "@/lib/db/schema";
@@ -82,18 +83,30 @@ export interface GroupMark {
   readonly seen: number;
   readonly scope: MarkScope;
   /**
-   * Whose page it is; see `readerIdOf`. The count leaves out the reader's own
+   * Whose page it is; see `readerTag`. The count leaves out the reader's own
    * changes, so it means nothing to anybody else, and the cookies a page is
    * read with are not always the ones its stream is opened with: a guest can
    * take their seat into an account in the next tab.
    */
-  readonly readerId: string;
+  readonly reader: string;
+}
+
+/**
+ * Enough of a reader to tell them from another, and not who they are: the mark
+ * is part of the stream's address, and addresses are what proxies log. The
+ * group is in it so that one person's tags do not match across their groups.
+ */
+export function readerTag(access: GroupAccess): string {
+  return createHash("sha256")
+    .update(`${access.groupId} ${readerIdOf(access.actor)}`)
+    .digest("hex")
+    .slice(0, 16);
 }
 
 /** Null for anything `readGroupMark` did not write. */
 export function parseGroupMark(raw: string | null): GroupMark | null {
   const match =
-    /^(\d{1,12})\.(\d{1,9})\.(all|transactions|money)\.([0-9a-f-]{36})$/.exec(
+    /^(\d{1,12})\.(\d{1,9})\.(all|transactions|money)\.([0-9a-f]{16})$/.exec(
       raw ?? "",
     );
   if (!match) return null;
@@ -101,7 +114,7 @@ export function parseGroupMark(raw: string | null): GroupMark | null {
     since: Number(match[1]),
     seen: Number(match[2]),
     scope: match[3] as MarkScope,
-    readerId: match[4]!,
+    reader: match[4]!,
   };
 }
 
@@ -154,9 +167,7 @@ export async function readGroupMark(
     from base
   `);
   const row = rows[0];
-  return row
-    ? `${row.since}.${row.seen}.${scope}.${readerIdOf(access.actor)}`
-    : null;
+  return row ? `${row.since}.${row.seen}.${scope}.${readerTag(access)}` : null;
 }
 
 /** How many changes by others there are that a page with this mark lacks. */

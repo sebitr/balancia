@@ -495,19 +495,26 @@ describe("who may listen", () => {
   });
 
   it("refuses a mark it did not write", async () => {
-    const { userId } = owner.actor;
+    const reader = (await markOf(owner.access)).split(".").at(-1)!;
     for (const mark of [
       "",
       "yesterday",
       "1.2",
       "1.2.all",
-      `1.-2.all.${userId}`,
-      `1.2.everything.${userId}`,
+      `1.-2.all.${reader}`,
+      `1.2.everything.${reader}`,
     ]) {
       expect(
         (await request(owner.held, mark, group.groupId).response).status,
       ).toBe(400);
     }
+  });
+
+  it("does not say in the address whose page it is", async () => {
+    // The mark is part of the stream's address, which every proxy logs.
+    const grace = await guest(group, "Grace");
+    expect(await markOf(owner.access)).not.toContain(owner.actor.userId);
+    expect(await markOf(grace.access)).not.toContain(grace.participantId);
   });
 
   it("refuses a mark made for somebody else", async () => {

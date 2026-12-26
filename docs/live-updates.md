@@ -53,10 +53,12 @@ restarted. The first message after any of them has the right number.
 - A mark belongs to a render. Whatever renders the page again, the button or
   the reader's own next change, brings a new mark, and the count for the old
   one goes in the same paint.
-- A mark names its reader, and is refused from anybody else. A guest can take
-  their seat into an account in another tab, and what they did as a guest would
-  then be offered to them as somebody else's. The page left open says nothing
-  more until it is rendered for whoever is there now.
+- A mark carries a short hash of its reader, and is refused from anybody else.
+  A hash and not the account's id, because the mark is in the stream's address
+  and proxies log addresses. A guest can take their seat into an account in
+  another tab, and what they did as a guest would then be offered to them as
+  somebody else's. The page left open says nothing more until it is rendered
+  for whoever is there now.
 
 The entry drawer covers the page and the button waits behind it. An entry's own
 page has none: saving over somebody else's change is already refused there.
