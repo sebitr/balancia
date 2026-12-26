@@ -90,6 +90,15 @@ export function waitingLine(
       group: payload.groupName,
     });
   }
+  // The push names the entry, whose description somebody typed.
+  if (payload.kind === "comment") {
+    return tEmail(
+      entry.type === "comment.replied"
+        ? "waiting.commentReplied"
+        : "waiting.commentMentioned",
+      { actor, group: payload.groupName },
+    );
+  }
   // The rest name the group already, and carry no amount: the push's words.
   return renderNotification(
     { ...entry, actorLabel, payload },

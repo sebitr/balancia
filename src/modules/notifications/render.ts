@@ -164,6 +164,13 @@ function urlFor(entry: NotificationEntry): string {
     // The seat that stays a plain name, on the screen that lists it.
     case "invitation.declined":
       return `${group}/members`;
+    // The comments themselves, below the figures they are about.
+    case "comment.created":
+    case "comment.mentioned":
+    case "comment.replied":
+      return entry.payload.kind === "comment"
+        ? `${group}/expenses/${entry.payload.expenseId}#comments`
+        : `${group}/expenses`;
     // A merge is answered on the inbox too, on its own card.
     case "merge.requested":
     case "merge.confirm_requested":
@@ -419,6 +426,23 @@ export function renderNotification(
           name: payload.seatName,
           group: payload.groupName,
         }),
+        amount: null,
+        url,
+        tag,
+      });
+
+    // Who and on what, and never the words: see `CommentPayload`.
+    case "comment":
+      return line({
+        title,
+        sentence: t(
+          entry.type === "comment.mentioned"
+            ? "commentMentioned"
+            : entry.type === "comment.replied"
+              ? "commentReplied"
+              : "commentCreated",
+          { actor, description: payload.description },
+        ),
         amount: null,
         url,
         tag,

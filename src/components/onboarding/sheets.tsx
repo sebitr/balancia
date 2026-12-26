@@ -274,6 +274,7 @@ export function NotificationsSheet({
             recurring: true,
             imports: true,
             reminders: true,
+            comments: true,
           }}
         />
 

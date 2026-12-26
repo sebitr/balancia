@@ -102,6 +102,7 @@ function preferencesOf(
     recurring: row.recurringEnabled,
     imports: row.importsEnabled,
     reminders: row.remindersEnabled,
+    comments: row.commentsEnabled,
     email: row.emailEnabled,
   };
 }
@@ -584,6 +585,7 @@ export async function savePreferences(
     importsEnabled: preferences.imports,
     remindersEnabled: preferences.reminders,
     // Drizzle leaves an undefined column out of both halves of the upsert.
+    commentsEnabled: preferences.comments,
     emailEnabled: preferences.email,
     updatedAt: new Date(),
   };

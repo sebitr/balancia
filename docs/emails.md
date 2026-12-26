@@ -6,17 +6,17 @@ carries a footer. The ninth tells somebody that a person in one of their groups
 is waiting for them, and it can be turned off: its last line says where. There
 is no marketing mail and no newsletter.
 
-| Email                     | Sent when                                      | To                              |
-| ------------------------- | ---------------------------------------------- | ------------------------------- |
-| Welcome / confirm address | An account is registered with a password       | The new account's address       |
-| Verification code         | An account is created from the onboarding flow | The new account's address       |
-| Sign-in code              | Someone with no password asks to sign in       | The account's address           |
-| Password reset            | Someone asks to recover an account             | The account's address           |
-| Change of address notice  | An email change is requested                   | The address the account **has** |
-| Confirm new address       | An email change is requested                   | The address it is moving **to** |
-| New password notice       | A password is changed, reset or first set      | The account's address           |
-| New passkey notice        | A passkey is added to an existing account      | The account's address           |
-| Waiting for you           | A reminder or a request stays unread           | The account's address           |
+| Email                     | Sent when                                       | To                              |
+| ------------------------- | ----------------------------------------------- | ------------------------------- |
+| Welcome / confirm address | An account is registered with a password        | The new account's address       |
+| Verification code         | An account is created from the onboarding flow  | The new account's address       |
+| Sign-in code              | Someone with no password asks to sign in        | The account's address           |
+| Password reset            | Someone asks to recover an account              | The account's address           |
+| Change of address notice  | An email change is requested                    | The address the account **has** |
+| Confirm new address       | An email change is requested                    | The address it is moving **to** |
+| New password notice       | A password is changed, reset or first set       | The account's address           |
+| New passkey notice        | A passkey is added to an existing account       | The account's address           |
+| Waiting for you           | A reminder, request, mention or reply is unread | The account's address           |
 
 The two code emails are the odd ones out: they contain six digits and no link
 at all, and that is deliberate. An email that asks for a code _and_ offers a
@@ -62,8 +62,8 @@ somebody waits in the app.
 
 ## What waits for somebody
 
-The one email that is not about the account. It goes to somebody a reminder or
-a request is waiting for, once it has been unread for ten minutes. When it is
+The one email that is not about the account. It goes to somebody a reminder,
+a request, or a comment that names or answers them is waiting for, once it has been unread for ten minutes. When it is
 sent, and when it is not, is in
 [notifications.md](notifications.md#emailed-while-it-waits); this is what it
 says.
@@ -71,7 +71,8 @@ says.
 - **Who asks, and in which group**, one line for each, and one button, to
   `/notifications`. With one thing waiting the subject is that line; with
   several it is how many.
-- **Never what a reminder says, nor any amount.** The words were typed by
+- **Never what a reminder or a comment says, nor what an entry is called, nor
+  any amount.** The words were typed by
   somebody else, and this would be Balancia sending them. An amount does not
   belong in an inbox that is kept for years and may be open on somebody else's
   screen.

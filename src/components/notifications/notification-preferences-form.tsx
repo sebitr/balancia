@@ -21,8 +21,8 @@ import type { NotificationPreferencesInput } from "@/modules/notifications/types
  * (`getOfferedPreferences`) and not drawn: a switch that does nothing would be
  * a promise. Onboarding's sheet does not offer it either.
  *
- * The five categories are on screen at once, with no "advanced" disclosure hiding the
- * last two. There are five of them; a disclosure would cost a tap to reveal
+ * The six categories are on screen at once, with no "advanced" disclosure hiding the
+ * last two. There are six of them; a disclosure would cost a tap to reveal
  * what a single glance can already take in, and the ones people actually want
  * to turn off — reminders, repeating expenses — are exactly the ones that
  * would end up behind it.
@@ -42,6 +42,7 @@ import type { NotificationPreferencesInput } from "@/modules/notifications/types
 const CATEGORIES = [
   { key: "expenses", label: "expenses", help: "expensesHelp" },
   { key: "settlements", label: "settlements", help: "settlementsHelp" },
+  { key: "comments", label: "comments", help: "commentsHelp" },
   { key: "reminders", label: "reminders", help: "remindersHelp" },
   { key: "recurring", label: "recurring", help: "recurringHelp" },
   { key: "imports", label: "imports", help: "importsHelp" },

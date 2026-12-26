@@ -34,6 +34,7 @@ const preferencesSchema = z.object({
   imports: z.boolean(),
   reminders: z.boolean(),
   // Absent from a tab opened before the switch existed, and then left alone.
+  comments: z.boolean().optional(),
   email: z.boolean().optional(),
 });
 

@@ -51,7 +51,9 @@ const preferencesSchema = z.object({
   recurring: z.boolean(),
   imports: z.boolean(),
   reminders: z.boolean(),
-  // Clients from before it send the five above, and must not change it.
+  // Clients from before these two send the five above, and must not change
+  // them.
+  comments: z.boolean().optional(),
   email: z.boolean().optional(),
 });
 

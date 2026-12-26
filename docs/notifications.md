@@ -12,17 +12,19 @@ are three surfaces, and the first needs no configuring:
 
 ## What raises one
 
-| Event                                       | Who is told                                     |
-| ------------------------------------------- | ----------------------------------------------- |
-| An expense is added, edited or deleted      | Everyone who paid for it or owes a share of it  |
-| A repayment is recorded, changed or deleted | The two people it is between                    |
-| A recurring expense is generated            | Everyone in the generated split                 |
-| An import finishes                          | The person who started it                       |
-| Somebody picks you from a group you share   | You: a request to take a seat, Accept/Not me    |
-| You answer such a request with Not me       | Whoever sent it, if they are still in the group |
-| An owner makes a copy of an earlier version | Each member of the group still in it: a request |
+| Event                                       | Who is told                                        |
+| ------------------------------------------- | -------------------------------------------------- |
+| An expense is added, edited or deleted      | Everyone who paid for it or owes a share of it     |
+| A repayment is recorded, changed or deleted | The two people it is between                       |
+| A recurring expense is generated            | Everyone in the generated split                    |
+| An import finishes                          | The person who started it                          |
+| Somebody comments on an expense or income   | Everyone in it, and whoever is named or replied to |
+| Somebody picks you from a group you share   | You: a request to take a seat, Accept/Not me       |
+| You answer such a request with Not me       | Whoever sent it, if they are still in the group    |
+| An owner makes a copy of an earlier version | Each member of the group still in it: a request    |
 
-Three rules apply to all of them:
+Three rules apply to all of them, with one exception to the second: a comment
+also tells whoever it names or answers ([comments.md](comments.md#who-is-told)).
 
 1. **Nobody is told about their own action.** The actor is removed from the
    audience before anything is written.
@@ -48,8 +50,8 @@ alone: it notifies the rest of the split straight away, whatever the hour, and
 leaves the person saving it out, as rule 1 says. See `setUpRecurringExpense`
 in `src/modules/recurring/service.ts`.
 
-Each person has five switches (expenses, repayments, reminders, recurring,
-imports) and can quieten a group — either **muted**, which lasts until it is undone, or
+Each person has six switches (expenses, repayments, reminders, recurring,
+imports, comments) and can quieten a group — either **muted**, which lasts until it is undone, or
 **snoozed for 24 hours**, which wears off on its own. Both are the same row in
 `notification_group_mutes`, and `snoozed_until` is the whole of the difference:
 null is a mute, a timestamp is a snooze, and a timestamp that has passed
@@ -248,9 +250,10 @@ service, which [environment.md](environment.md#background-jobs) describes.
 
 Somebody without push only finds out that they were asked something by opening
 the app. So what asks something of its reader is also emailed, if they have not
-read it: a reminder, a request to take a seat, and the two merge requests
-(`EMAILED_TYPES` in `types.ts`). An expense, a repayment, a recurring entry, an
-import or a "Not me" is news, and news keeps.
+read it: a reminder, a request to take a seat, the two merge requests, and a
+comment that names them or answers theirs (`EMAILED_TYPES` in `types.ts`). An
+expense, a repayment, a recurring entry, an import, any other comment or a "Not
+me" is news, and news keeps.
 
 - **After ten minutes, unread.** Somebody using the app is not written to about
   what is on their screen, nor about a gesture its author has undone. Looking
@@ -260,9 +263,10 @@ import or a "Not me" is news, and news keeps.
   cards from (`listSeatRequests`, `listWaitingMerges`), so one that was
   answered, withdrawn or has run out is left out. A reminder is left out once
   its reader has left the group or no longer owes the person who sent it, even
-  if they owe somebody else there, or the group is archived.
-  So is anything from a group since muted or snoozed, and a reminder once
-  reminders are switched off.
+  if they owe somebody else there, or the group is archived. A comment is left
+  out once it or its entry was deleted.
+  So is anything from a group since muted or snoozed, and a reminder
+  or a comment once its own switch is off.
 - **One email for everything that waits, and one an hour at most.** What comes
   within the hour is sent when it is up, if it is still unread then. Each
   notification is emailed once. A merge request put back by the Undo on "Keep
@@ -271,7 +275,7 @@ import or a "Not me" is news, and news keeps.
 - **Only to an address somebody has proved they read**, never to a disabled
   account, and never from a demo.
 - **One switch**, "Also by email" on the notifications screen, on until it is
-  turned off. It covers all four kinds and changes nothing about the inbox or
+  turned off. It covers every kind above and changes nothing about the inbox or
   push. It is not shown where the server has no SMTP. What was held back while
   it was off is not sent when it is turned on again.
 

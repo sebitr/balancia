@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import { inspect } from "node:util";
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import {
   expensePayers,
+  expenses,
   groupMembers,
   groups,
   guestInvitations,
@@ -18,7 +20,8 @@ import { logger } from "@/lib/logger";
 import type { UserActor } from "@/lib/security/authorization";
 import { redeemInvitation } from "@/lib/security/guest-session";
 import { createSession } from "@/modules/auth/sessions";
-import { createExpense } from "@/modules/expenses/service";
+import { addComment } from "@/modules/comments/service";
+import { createExpense, deleteExpense } from "@/modules/expenses/service";
 import { expenseInputSchema } from "@/modules/expenses/schemas";
 import {
   addKnownPerson,
@@ -195,6 +198,15 @@ async function nudge(f: Awaited<ReturnType<typeof flat>>) {
   });
 }
 
+/** Ada writes about the one entry of the flat. */
+async function say(f: Awaited<ReturnType<typeof flat>>, body: string) {
+  const [expense] = await getDb()
+    .select({ id: expenses.id })
+    .from(expenses)
+    .where(eq(expenses.groupId, f.group.groupId));
+  await addComment(f.group.access, expense!.id, { id: randomUUID(), body });
+}
+
 async function settle(f: Awaited<ReturnType<typeof flat>>) {
   await createSettlement(f.group.access, {
     fromParticipantId: f.seatId,
@@ -252,6 +264,48 @@ describe("what is emailed", () => {
       expect(part).not.toContain("goat");
       expect(part).not.toMatch(/42[.,]17|€|EUR/);
     }
+  });
+
+  it("is a mention or a reply in a comment, and no other comment", async () => {
+    const f = await flat();
+    await owe(f);
+    await say(f, "The secret word");
+    await sweep(11);
+    expect(mail.sent).toEqual([]);
+
+    await say(f, `<@${f.seatId}> the secret word`);
+    await sweep(11);
+    expect(mail.sent).toHaveLength(1);
+    const { subject, text, html } = mail.sent[0]!;
+    expect(subject).toBe("Ada mentioned you in a comment in Flat");
+    for (const part of [text, html!]) {
+      expect(part).not.toMatch(/secret|Groceries/);
+    }
+  });
+
+  it("leaves out a comment whose entry was deleted", async () => {
+    const f = await flat();
+    await owe(f);
+    const [{ id: expenseId }] = await getDb()
+      .select({ id: expenses.id })
+      .from(expenses)
+      .where(eq(expenses.groupId, f.group.groupId));
+    await say(f, `<@${f.seatId}> hello`);
+    await deleteExpense(f.group.access, expenseId!);
+    await sweep(11);
+    expect(mail.sent).toEqual([]);
+  });
+
+  it("leaves out comments for somebody who switched them off since", async () => {
+    const f = await flat();
+    await owe(f);
+    await say(f, `<@${f.seatId}> hello`);
+    await savePreferences(f.blaise.userId, {
+      ...(await getPreferences(f.blaise.userId)),
+      comments: false,
+    });
+    await sweep(11);
+    expect(mail.sent).toEqual([]);
   });
 
   it("is a merge waiting for the account holder or for an owner", async () => {
@@ -807,16 +861,21 @@ describe("/api/notifications/preferences", () => {
     return (await response.json()) as { preferences: unknown };
   };
 
-  it("takes the five switches an older app sends, and leaves email alone", async () => {
+  it("takes the five switches an older app sends, and leaves the later two alone", async () => {
     const user = await createTestUser();
     cookieActor.value = user;
 
     expect((await put(FIVE)).status).toBe(200);
-    expect(await getPreferences(user.userId)).toEqual({ ...FIVE, email: true });
+    expect(await getPreferences(user.userId)).toEqual({
+      ...FIVE,
+      comments: true,
+      email: true,
+    });
 
-    expect((await put({ ...FIVE, email: false })).status).toBe(200);
+    const off = { comments: false, email: false };
+    expect((await put({ ...FIVE, ...off })).status).toBe(200);
     expect((await put(FIVE)).status).toBe(200);
-    expect((await get()).preferences).toEqual({ ...FIVE, email: false });
+    expect((await get()).preferences).toEqual({ ...FIVE, ...off });
 
     expect((await put({ ...FIVE, email: "false" })).status).toBe(422);
     const [row] = await getDb()

@@ -38,6 +38,7 @@ import {
 import { sendWaitingEmails } from "@/modules/notifications/waiting-emails";
 import { generateDueOccurrences } from "@/modules/recurring/service";
 import { commitImportRun } from "@/modules/imports/service";
+import { pruneDeletedComments } from "@/modules/comments/service";
 import { prunePlaceMerges } from "@/modules/groups/merge";
 import { sweepOrphanedAttachments } from "@/modules/attachments/service";
 import { pruneRateLimits } from "@/lib/security/rate-limit";
@@ -335,6 +336,7 @@ export async function startWorker(): Promise<void> {
       backupRunRows,
       placeMergeRows,
       deletedGroupRows,
+      deletedCommentRows,
     ] = await Promise.all([
       sweepOrphanedAttachments(
         new Date(now.getTime() - ORPHAN_UPLOAD_GRACE_MS),
@@ -367,6 +369,9 @@ export async function startWorker(): Promise<void> {
       // restored as a new group; then it goes, with every version it held
       // (`modules/snapshots/deleted.ts`). Never rejects.
       pruneDeletedGroups(now),
+      // Thirty days after somebody deleted them, like everything else held for
+      // an Undo (`modules/comments/service.ts`).
+      pruneDeletedComments(now),
     ]);
     maintenanceLastSuccess().set(Math.floor(Date.now() / 1000));
     jobLogger.info(
@@ -387,6 +392,7 @@ export async function startWorker(): Promise<void> {
         backupRunRows,
         placeMergeRows,
         deletedGroupRows,
+        deletedCommentRows,
       },
       "Maintenance sweep complete",
     );

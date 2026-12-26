@@ -137,6 +137,7 @@ export const AREA_NAMESPACES = {
     "remind",
     "settleUp",
     "timezoneSelect",
+    "transactionDetail.comments",
     "transactionDetail.delete",
     "transactionDetail.gone",
     "transactionDetail.removeFile",

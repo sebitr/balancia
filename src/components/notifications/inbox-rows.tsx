@@ -4,16 +4,19 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight,
+  AtSign,
   Bell,
   ChevronDown,
   Download,
   Pencil,
   Plus,
   Repeat,
+  Reply,
   Trash2,
   UserPlus,
   UserX,
   type LucideIcon,
+  MessageCircle,
   Combine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -68,6 +71,9 @@ const EVENT_ICONS: Record<NotificationType, LucideIcon> = {
   "reminder.received": Bell,
   "invitation.received": UserPlus,
   "invitation.declined": UserX,
+  "comment.created": MessageCircle,
+  "comment.mentioned": AtSign,
+  "comment.replied": Reply,
   // Drawn as cards, never as rows; here so the map stays total.
   "merge.requested": Combine,
   "merge.confirm_requested": Combine,

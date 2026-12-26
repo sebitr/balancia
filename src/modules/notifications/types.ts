@@ -33,6 +33,9 @@ export const CATEGORY_BY_TYPE: Record<NotificationType, NotificationCategory> =
     "invitation.declined": "invitations",
     "merge.requested": "invitations",
     "merge.confirm_requested": "invitations",
+    "comment.created": "comments",
+    "comment.mentioned": "comments",
+    "comment.replied": "comments",
   };
 
 /**
@@ -58,6 +61,8 @@ export const EMAILED_TYPES = [
   "invitation.received",
   "merge.requested",
   "merge.confirm_requested",
+  "comment.mentioned",
+  "comment.replied",
 ] as const satisfies readonly NotificationType[];
 
 interface BasePayload {
@@ -212,6 +217,20 @@ export interface MergeRequestPayload extends BasePayload {
   readonly mergedName: string;
 }
 
+/**
+ * Something was said about an entry. Its type says what that is to the reader:
+ * they are part of the entry, they are named, or they are answered.
+ *
+ * Never the words themselves: a comment can be edited or taken back, and a
+ * copy on a lock screen cannot.
+ */
+export interface CommentPayload extends BasePayload {
+  readonly kind: "comment";
+  readonly expenseId: string;
+  /** The entry's description. */
+  readonly description: string;
+}
+
 export type NotificationPayload =
   | ExpensePayload
   | SettlementPayload
@@ -220,7 +239,8 @@ export type NotificationPayload =
   | ReminderPayload
   | InvitationPayload
   | InvitationDeclinedPayload
-  | MergeRequestPayload;
+  | MergeRequestPayload
+  | CommentPayload;
 
 /** One notification as the inbox and the renderer see it. */
 export interface NotificationEntry {
@@ -247,18 +267,20 @@ export interface NotificationPreferences {
   readonly recurring: boolean;
   readonly imports: boolean;
   readonly reminders: boolean;
+  readonly comments: boolean;
   readonly email: boolean;
 }
 
 /**
  * What a client is offered and what it saves. `email` is absent from the first
- * where this server sends none, and from the second when the client is older
- * than the switch: left out, the stored value stays.
+ * where this server sends none. Both it and `comments` are absent from the
+ * second when the client is older than the switch: left out, the stored value
+ * stays.
  */
 export type NotificationPreferencesInput = Omit<
   NotificationPreferences,
-  "email"
-> & { readonly email?: boolean };
+  "comments" | "email"
+> & { readonly comments?: boolean; readonly email?: boolean };
 
 export const DEFAULT_PREFERENCES: NotificationPreferences = {
   expenses: true,
@@ -266,5 +288,6 @@ export const DEFAULT_PREFERENCES: NotificationPreferences = {
   recurring: true,
   imports: true,
   reminders: true,
+  comments: true,
   email: true,
 };

@@ -30,6 +30,10 @@ const NOT_FOR_NATIVE = [
   // inbox only, for now. See docs/mobile-api.md.
   "merge.requested",
   "merge.confirm_requested",
+  // Comments are on the web's entry screen only, for now.
+  "comment.created",
+  "comment.mentioned",
+  "comment.replied",
 ] as const satisfies readonly NotificationType[];
 
 export async function GET(request: Request) {
