@@ -3408,6 +3408,7 @@
   },
   "serverErrors": {
     "generic": "Une erreur est survenue sur le serveur. Rien n’a été modifié.",
+    "unsavableText": "Ce texte contient un caractère qui ne peut pas être enregistré. Supprime-le et réessaie.",
     "rateLimited": "Trop de tentatives. Réessaie plus tard.",
     "rateLimitedFor": "Trop de tentatives. Réessaie dans {minutes, plural, one {# minute} other {# minutes}}.",
     "registrationClosed": "Les inscriptions sont fermées sur cette instance.",

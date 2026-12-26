@@ -9,6 +9,7 @@ import {
 } from "@/lib/security/authorization";
 import { getCurrentActor } from "@/lib/security/actor";
 import { logger } from "@/lib/logger";
+import { isUnsavableText } from "@/lib/db/errors";
 import { AllocationError } from "@/modules/expenses/allocation";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
 import { AuthError } from "@/modules/auth/service";
@@ -181,6 +182,14 @@ export async function runAction<T>(
       // that went wrong" should not fire on somebody mistyping a percentage.
       observe(name, "rejected", startedAt);
       return actionError(await describeError(error), reasonCode(error));
+    }
+
+    // PostgreSQL's refusal rather than one of ours, and still the reader's to
+    // fix: see `isUnsavableText`.
+    if (isUnsavableText(error)) {
+      observe(name, "rejected", startedAt);
+      const t = await getTranslations("serverErrors");
+      return actionError(t("unsavableText"));
     }
 
     observe(name, "failed", startedAt);

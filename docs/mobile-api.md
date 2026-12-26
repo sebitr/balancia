@@ -40,6 +40,8 @@ lands here first:
   `{"error": "..."}`. An edit refused because somebody else changed the entry
   first is 409 with `code: "editConflict"` — see _Editing without overwriting
   somebody else_.
+- Text holding a NUL character, which the database cannot store, is 400 with
+  `code: "unsavableText"` on any field.
 - Every response is `Cache-Control: private, no-store`.
 - **Refusing somebody in the group is not a 404.** It says what stopped them,
   with a `code` beside the sentence — see

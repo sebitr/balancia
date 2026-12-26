@@ -9,6 +9,7 @@ import { ProofOfWorkError } from "@/lib/security/proof-of-work";
 import { guardSignUp } from "@/lib/security/signup-guard";
 import { describeError } from "@/lib/server-errors";
 import { logger } from "@/lib/logger";
+import { isUnsavableText } from "@/lib/db/errors";
 import { trackRoute } from "@/lib/metrics/http";
 import { AuthError } from "@/modules/auth/service";
 import { finishPasskeySignup, startPasskeySignup } from "@/modules/auth/signup";
@@ -201,6 +202,10 @@ async function failure(
       { error: await describeError(error) },
       { status: 400 },
     );
+  }
+  if (isUnsavableText(error)) {
+    const t = await getTranslations("serverErrors");
+    return NextResponse.json({ error: t("unsavableText") }, { status: 400 });
   }
   logger.error({ err: error }, "Passkey signup failed");
   const t = await getTranslations("serverErrors");

@@ -3013,6 +3013,7 @@
   },
   "serverErrors": {
     "generic": "Auf dem Server ist etwas schiefgelaufen. Es wurde nichts geändert.",
+    "unsavableText": "Dieser Text enthält ein Zeichen, das nicht gespeichert werden kann. Entferne es und versuch es erneut.",
     "rateLimited": "Zu viele Versuche. Bitte versuch es später noch einmal.",
     "registrationClosed": "Die Registrierung ist auf dieser Instanz geschlossen.",
     "nameRequired": "Gib deinen Namen ein.",

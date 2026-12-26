@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import messages from "../../messages/en.json";
 import { runAction } from "./actions";
+import { logger } from "./logger";
 import { AllocationError } from "@/modules/expenses/allocation";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
 import { AuthError } from "@/modules/auth/service";
@@ -45,6 +46,18 @@ describe("runAction", () => {
       ok: true,
       data: 42,
     });
+  });
+
+  it("says which text cannot be saved, without calling it a fault", async () => {
+    vi.mocked(logger.error).mockClear();
+    const result = await runAction("test", async () => {
+      throw new Error("Failed query", { cause: { code: "22021" } });
+    });
+    expect(result).toEqual({
+      ok: false,
+      error: messages.serverErrors.unsavableText,
+    });
+    expect(logger.error).not.toHaveBeenCalled();
   });
 
   it.each([

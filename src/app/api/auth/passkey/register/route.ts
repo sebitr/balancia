@@ -10,6 +10,7 @@ import {
   startPasskeyRegistration,
 } from "@/modules/auth/webauthn";
 import { logger } from "@/lib/logger";
+import { isUnsavableText } from "@/lib/db/errors";
 import { trackRoute } from "@/lib/metrics/http";
 
 /**
@@ -94,6 +95,9 @@ async function handlePost(request: Request) {
         { error: await describeError(error) },
         { status: 400 },
       );
+    }
+    if (isUnsavableText(error)) {
+      return NextResponse.json({ error: t("unsavableText") }, { status: 400 });
     }
     logger.error({ err: error }, "Passkey registration failed");
     return NextResponse.json(

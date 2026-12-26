@@ -3408,6 +3408,7 @@
   },
   "serverErrors": {
     "generic": "Something went wrong on the server. Nothing was changed.",
+    "unsavableText": "This text contains a character that cannot be saved. Remove it and try again.",
     "rateLimited": "Too many attempts. Please try again later.",
     "rateLimitedFor": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
     "registrationClosed": "Registration is closed on this instance.",
