@@ -7,6 +7,13 @@ import {
 } from "@/components/notifications/unsubscribe-device";
 import { signOutAction } from "@/modules/auth/actions";
 
+const REQUEST_TIMEOUT_MS = 15_000;
+
+/** Absent on browsers too old to have it, which then wait as long as they do. */
+function deadline(): AbortSignal | null {
+  return AbortSignal.timeout?.(REQUEST_TIMEOUT_MS) ?? null;
+}
+
 /**
  * What signing out does on this side of the network, in the order it happens.
  *
@@ -33,6 +40,10 @@ import { signOutAction } from "@/modules/auth/actions";
  *    a full load of `/` stands in: the person is signed out by then, and the
  *    page must not stay up as if they were not.
  *
+ * Each wait, the action included, ends after `REQUEST_TIMEOUT_MS`, since the sheet cannot be
+ * closed while this runs. A request that timed out may still have been acted
+ * on, which the question about who is signed in settles like any lost answer.
+ *
  * `false` means the server could not end the session and nothing was touched.
  * It never throws.
  */
@@ -56,7 +67,7 @@ export async function signOut(): Promise<boolean> {
   }
 
   try {
-    await signOutAction();
+    await beforeDeadline(signOutAction());
   } catch (error) {
     // A full load, not a router push: it drops everything the page holds.
     // eslint-disable-next-line @next/next/no-location-assign-relative-destination
@@ -93,6 +104,7 @@ async function endSession(pushEndpoint?: string): Promise<boolean> {
     const response = await fetch("/api/auth/session", {
       method: "DELETE",
       credentials: "same-origin",
+      signal: deadline(),
       ...(pushEndpoint && {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ pushEndpoint }),
@@ -106,20 +118,40 @@ async function endSession(pushEndpoint?: string): Promise<boolean> {
   }
 }
 
-/** Whether the server says nobody's account is signed in here. */
+/**
+ * Whether Balancia says nobody's account is signed in here.
+ *
+ * The status alone is not its word: a login proxy in front of an instance
+ * answers 401 itself, to this and to the DELETE, while the session behind it is
+ * as live as before. So the route's 401 is told by its `code`.
+ */
 async function isSignedOut(): Promise<boolean> {
   try {
     const response = await fetch("/api/auth/session", {
       credentials: "same-origin",
+      signal: deadline(),
     });
-    if (response.status === 401) return true;
-    if (!response.ok) return false;
+    const answer = (await response.json()) as {
+      user?: unknown;
+      code?: unknown;
+    };
+    if (response.status === 401) return answer.code === "signedOut";
     // A guest cookie answers 200 with no user.
-    const answer = (await response.json()) as { user?: unknown };
-    return answer.user === null;
+    return response.ok && answer.user === null;
   } catch {
     return false;
   }
+}
+
+/** Gives up on an action that neither answers nor fails. */
+function beforeDeadline<T>(work: Promise<T>): Promise<T> {
+  const signal = deadline();
+  return Promise.race([
+    work,
+    new Promise<never>((_, reject) => {
+      signal?.addEventListener("abort", () => reject(signal.reason));
+    }),
+  ]);
 }
 
 /** A `redirect()` in an action reaches its caller as a thrown error. */

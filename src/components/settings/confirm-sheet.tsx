@@ -41,6 +41,7 @@ export function ConfirmSheet({
   onConfirm,
   destructive = false,
   confirmDisabled = false,
+  holdWhileBusy = false,
   children,
 }: {
   open?: boolean;
@@ -59,10 +60,19 @@ export function ConfirmSheet({
    * that has not been given. The way out stays open.
    */
   confirmDisabled?: boolean;
+  /**
+   * Keeps the sheet up, with no way out, until `onConfirm` settles. For an
+   * action that goes on whether or not the sheet is there to see it, where
+   * "no" would otherwise look like an answer and not be one. Its caller must
+   * make sure it does settle.
+   */
+  holdWhileBusy?: boolean;
   /** Extra content between the body and the buttons — a confirmation field. */
   children?: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
+
+  const held = holdWhileBusy && busy;
 
   const confirm = async () => {
     setBusy(true);
@@ -74,7 +84,13 @@ export function ConfirmSheet({
   };
 
   return (
-    <AlertDialogPrimitive.Root open={open} onOpenChange={onOpenChange}>
+    <AlertDialogPrimitive.Root
+      open={open}
+      // Every way out the dialog offers comes through here, Escape included.
+      onOpenChange={(next) => {
+        if (!held) onOpenChange?.(next);
+      }}
+    >
       <AlertDialogPrimitive.Portal>
         <AlertDialogPrimitive.Overlay
           className={cn(
@@ -105,7 +121,11 @@ export function ConfirmSheet({
               is usually the other one. */}
           <div className="flex flex-col-reverse gap-2">
             <AlertDialogPrimitive.Cancel asChild>
-              <Button variant="outline" className="h-11 rounded-[14px] text-sm">
+              <Button
+                variant="outline"
+                disabled={held}
+                className="h-11 rounded-[14px] text-sm"
+              >
                 {cancelLabel}
               </Button>
             </AlertDialogPrimitive.Cancel>

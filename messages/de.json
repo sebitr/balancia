@@ -970,7 +970,7 @@
     "payouts": "Rückzahlungen erhalten",
     "signOutUnsent": "{count, plural, one {# Eintrag auf diesem Gerät wurde noch nicht synchronisiert und wird beim Abmelden gelöscht. Bleib angemeldet, dann wird er synchronisiert, sobald du wieder online bist.} other {# Einträge auf diesem Gerät wurden noch nicht synchronisiert und werden beim Abmelden gelöscht. Bleib angemeldet, dann werden sie synchronisiert, sobald du wieder online bist.}}",
     "signOutCancel": "Angemeldet bleiben",
-    "signOutFailed": "Balancia ist nicht erreichbar, du bist also noch angemeldet. Prüfe deine Verbindung und versuch es erneut.",
+    "signOutFailed": "Die Abmeldung hat nicht geklappt, du bist also noch angemeldet. Versuch es gleich noch einmal.",
     "deletePermanently": "Mein Konto dauerhaft löschen",
     "deleteCancel": "Konto behalten",
     "surfaceDark": "Dunkle Oberfläche",

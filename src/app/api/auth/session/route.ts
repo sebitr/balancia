@@ -131,7 +131,12 @@ async function handleGet() {
   try {
     const actor = await getCurrentActor();
     if (!actor) {
-      return noStore({ error: "Sign in to continue." }, { status: 401 });
+      // The code is how the web tells this from a 401 that something in front
+      // of the instance answered: see `isSignedOut` in `sign-out.ts`.
+      return noStore(
+        { error: "Sign in to continue.", code: "signedOut" },
+        { status: 401 },
+      );
     }
     if (actor.kind === "guest") {
       return noStore({

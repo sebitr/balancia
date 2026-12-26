@@ -191,6 +191,11 @@ still signed in. Deleting first would lose the outbox to a sign-out that never
 happened. When the request fails the page also asks who is signed in, in case
 the server ended the session and only its answer was lost. If that cannot be
 asked either, the sheet says "still signed in" and the next try settles it.
+A 401 counts only with the route's own `code: "signedOut"`: a login proxy in
+front of the instance answers 401 while the session behind it is still live.
+
+While this runs the sheet cannot be closed, because closing it would not stop
+it. Each request, and the action, is given fifteen seconds, so the wait ends.
 
 1. **The session ends**, through `DELETE /api/auth/session`, whose answer
    carries `Clear-Site-Data: "cache"` for what the browser holds outside the
@@ -217,8 +222,9 @@ that step was for. Browsers act on the header only over HTTPS, and `"cache"`
 does not cover the worker's Cache Storage, which the specification files under
 `"storage"` — which is why the page does steps 2 and 3 itself.
 
-Deleting an account runs steps 2 to 4 without waiting for anything: the
-session went with the account.
+Deleting an account runs steps 2 to 4 without asking first, since the session
+went with the account, and then sends the same `DELETE /api/auth/session` for
+its cache header.
 
 Before anybody confirms, the sheet counts what is still in the outbox and says
 that signing out deletes it, while **Stay signed in** is still there to press. Those

@@ -14,12 +14,16 @@ const idbGetAll = vi.fn<(store: string) => Promise<unknown[]>>();
 vi.mock("./idb", () => ({
   OUTBOX_STORE: "outbox",
   idbGetAll: (store: string) => idbGetAll(store),
-  idbPut: vi.fn(),
+  idbPut: (...args: unknown[]) => idbPut(...args),
+  idbUpdate: (...args: unknown[]) => idbUpdate(...args),
   idbDelete: vi.fn(),
   randomKey: () => "key",
 }));
 
-const { listQueuedFor } = await import("./outbox");
+const idbPut = vi.fn();
+const idbUpdate = vi.fn();
+
+const { listQueuedFor, recordAttempt } = await import("./outbox");
 
 const LISBON = "22222222-2222-4222-8222-222222222222";
 const FLAT = "33333333-3333-4333-8333-333333333333";
@@ -73,5 +77,26 @@ describe("listQueuedFor", () => {
       "first",
       "later",
     ]);
+  });
+});
+
+describe("recordAttempt", () => {
+  it("only rewrites an entry that is still there", async () => {
+    // Signing out can wipe the queue while a flush is waiting for its answer,
+    // and a plain put would file the entry again on the emptied device.
+    const queued = entry("k1", LISBON, null, 1);
+
+    await recordAttempt(queued, {
+      status: "queued",
+      blockedFor: null,
+      now: 5,
+    });
+
+    expect(idbPut).not.toHaveBeenCalled();
+    expect(idbUpdate).toHaveBeenCalledWith("outbox", "k1", {
+      ...queued,
+      attempts: 1,
+      lastAttemptAt: 5,
+    });
   });
 });

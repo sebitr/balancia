@@ -23,7 +23,7 @@ import type { NavigationGroup } from "@/modules/balances/navigation";
  * `redirect`, signing in in a `router.push`, and neither reloads anything —
  * so a list kept on its own was drawn, groups and balances, under the next
  * person to sign in on the same browser, until their own arrived. Signing out
- * also forgets it outright (`leaveDevice`); the owner check is what holds when
+ * also forgets it outright (`sign-out.ts`); the owner check is what holds when
  * a session ends some other way — it expires, or is revoked from another
  * device — and somebody else signs in over what was left.
  *

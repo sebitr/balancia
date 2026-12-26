@@ -29,14 +29,19 @@ export function SignOutSheet({
 }) {
   const t = useTranslations("userSettings");
   const [failed, setFailed] = useState(false);
+  // An old failure is not news to somebody asking again, however the sheet
+  // came to be closed in between.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setFailed(false);
+  }
 
   return (
     <ConfirmSheet
       open={open}
-      onOpenChange={(next) => {
-        if (!next) setFailed(false);
-        onOpenChange(next);
-      }}
+      onOpenChange={onOpenChange}
+      holdWhileBusy
       title={t("signOutTitle")}
       body={demo ? t("signOutBodyDemo") : t("signOutBody")}
       confirmLabel={t("signOut")}

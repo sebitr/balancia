@@ -5,6 +5,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { SignOutButton } from "./sign-out-button";
 import { DangerCard } from "./danger-card";
+import { SignOutSheet } from "./sign-out-sheet";
 
 /**
  * Signing out of a device somebody else may pick up next.
@@ -108,6 +109,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   Reflect.deleteProperty(window.navigator, "serviceWorker");
 });
 
@@ -235,7 +237,7 @@ describe("SignOutButton", () => {
 
 describe("signing out when the server cannot end the session", () => {
   const sentence =
-    "Balancia could not be reached, so you are still signed in. Check your connection and try again.";
+    "Signing out did not work, so you are still signed in. Try again in a moment.";
 
   async function expectNothingTouched() {
     expect(await screen.findByRole("alert")).toHaveTextContent(sentence);
@@ -277,6 +279,108 @@ describe("signing out when the server cannot end the session", () => {
     await expectNothingTouched();
   });
 
+  it.each([
+    [
+      "a page",
+      () => new Response("<html>Sign in first</html>", { status: 401 }),
+    ],
+    [
+      "its own JSON",
+      () => Response.json({ error: "Unauthorized" }, { status: 401 }),
+    ],
+  ])(
+    "does not take a login proxy's 401, with %s, for being signed out",
+    async (_, answer) => {
+      fetchMock.mockImplementation(async () => answer());
+      const { user } = await openSheet();
+
+      await confirm(user);
+
+      await expectNothingTouched();
+    },
+  );
+
+  /** A connection that answers nothing until the wait is called off. */
+  function hangingConnection() {
+    const timeouts: AbortController[] = [];
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const controller = new AbortController();
+      timeouts.push(controller);
+      return controller.signal;
+    });
+    fetchMock.mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("Timed out", "TimeoutError")),
+          );
+        }),
+    );
+    return {
+      /** Lets each request in turn run out of time. */
+      async giveUp() {
+        for (let i = 0; i < 2; i += 1) {
+          await waitFor(() => expect(timeouts.length).toBeGreaterThan(i));
+          timeouts[i]!.abort();
+        }
+      },
+    };
+  }
+
+  it("cannot be walked away from while it is under way, and ends on its own", async () => {
+    const connection = hangingConnection();
+    const { user, dialog } = await openSheet();
+
+    await confirm(user);
+
+    const stay = within(dialog).getByRole("button", { name: "Stay signed in" });
+    expect(stay).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
+    await connection.giveUp();
+
+    await expectNothingTouched();
+    expect(stay).toBeEnabled();
+  });
+
+  it("does not wait for ever on the redirect either", async () => {
+    // The session is over by then, so the sheet, which cannot be closed, must
+    // still come to an end.
+    const timeouts: AbortController[] = [];
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const controller = new AbortController();
+      timeouts.push(controller);
+      return controller.signal;
+    });
+    signOutAction.mockImplementation(() => new Promise<void>(() => {}));
+    const { user } = await openSheet();
+    await confirm(user);
+    await waitFor(() => expect(signOutAction).toHaveBeenCalledOnce());
+
+    timeouts.at(-1)!.abort();
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+  });
+
+  it("starts clean when the sheet is opened again", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    const user = userEvent.setup();
+    const sheet = (open: boolean) => (
+      <SignOutSheet open={open} onOpenChange={() => {}} />
+    );
+    const { rerender } = renderWithIntl(sheet(true));
+    await confirm(user);
+    await screen.findByRole("alert");
+
+    // Closed and reopened by whoever holds it, not by the sheet's own buttons.
+    rerender(sheet(false));
+    rerender(sheet(true));
+
+    await screen.findByRole("alertdialog");
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+  });
+
   it("signs out on the next try, once the server answers", async () => {
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
     fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
@@ -307,7 +411,7 @@ describe("signing out when the server cannot end the session", () => {
   });
 
   it.each([
-    ["signed out", () => Response.json({ error: "x" }, { status: 401 })],
+    ["signed out", () => Response.json({ code: "signedOut" }, { status: 401 })],
     ["only a guest", () => Response.json({ user: null, guest: {} })],
   ])(
     "carries on when only the answer was lost and the server says %s",

@@ -270,6 +270,41 @@ export async function idbPut(store: string, value: unknown): Promise<void> {
   await withStore(store, "readwrite", (s) => s.put(value), undefined);
 }
 
+/**
+ * Replaces a record only if it is still there, in one transaction.
+ *
+ * For a write that follows a wait, such as for the server's answer: the record
+ * may have been discarded, or the whole database deleted by signing out, and a
+ * plain put would file it again.
+ */
+export async function idbUpdate(
+  store: string,
+  key: string,
+  value: unknown,
+): Promise<void> {
+  const db = await open();
+  if (!db) return;
+
+  try {
+    await new Promise<void>((resolve) => {
+      try {
+        const transaction = db.transaction(store, "readwrite");
+        transaction.oncomplete = () => resolve();
+        transaction.onabort = () => resolve();
+        const objectStore = transaction.objectStore(store);
+        const found = objectStore.get(key);
+        found.onsuccess = () => {
+          if (found.result !== undefined) objectStore.put(value);
+        };
+      } catch {
+        resolve();
+      }
+    });
+  } finally {
+    db.close();
+  }
+}
+
 export async function idbDelete(store: string, key: string): Promise<void> {
   await withStore(store, "readwrite", (s) => s.delete(key), undefined);
 }

@@ -1,5 +1,12 @@
 import type { ExpenseInput } from "@/modules/expenses/schemas";
-import { OUTBOX_STORE, idbDelete, idbGetAll, idbPut, randomKey } from "./idb";
+import {
+  OUTBOX_STORE,
+  idbDelete,
+  idbGetAll,
+  idbPut,
+  idbUpdate,
+  randomKey,
+} from "./idb";
 import { belongsTo, type DeviceActor, type EntryOwner } from "./owner";
 import type { BlockReason } from "./replay";
 
@@ -153,7 +160,9 @@ export async function removeQueued(clientKey: string): Promise<void> {
  *
  * Writes the attempt back whether it is going to be retried or not, so the
  * count and the timestamp the backoff reads stay true, and so a blocked entry
- * keeps the reason it was blocked for.
+ * keeps the reason it was blocked for. Only over an entry that is still
+ * there: the answer this follows may arrive after the entry was discarded, or
+ * after signing out emptied the device.
  */
 export async function recordAttempt(
   entry: QueuedEntry,
@@ -170,6 +179,6 @@ export async function recordAttempt(
     status: update.status,
     blockedFor: update.blockedFor,
   };
-  await idbPut(OUTBOX_STORE, next);
+  await idbUpdate(OUTBOX_STORE, entry.clientKey, next);
   announce();
 }

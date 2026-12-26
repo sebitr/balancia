@@ -35,6 +35,10 @@ vi.mock("@/modules/auth/cookies", () => ({
   clearGuestOffer: () => clearGuestOffer(),
   setSessionCookie: vi.fn(),
 }));
+vi.mock("@/lib/security/actor", () => ({
+  getCurrentActor: async () => null,
+  getClientIp: async () => "127.0.0.1",
+}));
 vi.mock("@/modules/notifications/subscriptions", () => ({
   deleteSubscription: (userId: string, endpoint: string) =>
     deleteSubscription(userId, endpoint),
@@ -44,7 +48,7 @@ vi.mock("@/modules/auth/sessions", () => ({
   revokeSession: (token: string) => revokeSession(token),
 }));
 
-const { DELETE } = await import("./route");
+const { DELETE, GET } = await import("./route");
 
 beforeEach(() => {
   readSessionCookie.mockReset();
@@ -122,5 +126,16 @@ describe("DELETE /api/auth/session", () => {
 
     expect(response.status).toBe(200);
     expect(revokeSession).toHaveBeenCalledWith("token");
+  });
+});
+
+describe("GET /api/auth/session", () => {
+  it("says in its own words that nobody is signed in", async () => {
+    // A login proxy in front of the instance answers 401 too; only this body
+    // tells the web that the session really is over.
+    const response = await GET();
+
+    expect(response.status).toBe(401);
+    expect(await response.json()).toMatchObject({ code: "signedOut" });
   });
 });

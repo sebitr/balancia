@@ -109,7 +109,7 @@ answered_ below.
 | POST   | `/api/auth/session` | `{email, code}` — the six digits `POST /api/auth/code` mailed — → `{user}`, sets cookie. 401 on a wrong or expired code, 429 under `verifyCode`, keyed by address.                                            |
 | POST   | `/api/auth/code`    | `{email}` → `{ok: true}`, always, whether or not the address has an account. Mails a sign-in code under the `signInCode` bucket; 422 on an instance without SMTP.                                             |
 | GET    | `/api/auth/options` | Anonymous: `{password, code, passkey, apple}` — which ways in this instance offers, so a client hides a button before offering one that cannot work.                                                          |
-| GET    | `/api/auth/session` | Who am I: `{user, guest}` — `guest` names the one group a guest cookie is pinned to; `user.accentColor` is an accent _name_ (see `docs/appearance.md`). 401 signed out.                                       |
+| GET    | `/api/auth/session` | Who am I: `{user, guest}` — `guest` names the one group a guest cookie is pinned to; `user.accentColor` is an accent _name_ (see `docs/appearance.md`). 401 signed out, with `code: "signedOut"`.             |
 | DELETE | `/api/auth/session` | Revokes the session and clears the cookie. An optional `{pushEndpoint}` body also forgets that push subscription. Answers `Clear-Site-Data: "cache"`, which a browser acts on and a native client can ignore. |
 
 Guests are not signed in here: the `/join/[token]` and `/join/g/[token]`
