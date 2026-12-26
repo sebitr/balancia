@@ -137,7 +137,6 @@ async function emailOne(
         url: `${origin}/notifications`,
         lines: waiting.map((entry) => entry.line),
       }),
-      logAs: "What waits for somebody",
       // A person did not write this, so an absence note need not answer it.
       headers: { "Auto-Submitted": "auto-generated" },
     });
