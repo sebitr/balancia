@@ -149,3 +149,17 @@ describe("isDue", () => {
     expect(isDue({ attempts: 9, lastAttemptAt: 0 }, 8 * 3_600_000)).toBe(true);
   });
 });
+
+describe("text the database cannot store", () => {
+  it("holds the entry back rather than sending it for ever", () => {
+    expect(classifyStatus(400, "unsavableText")).toEqual({
+      kind: "blocked",
+      reason: "refused",
+    });
+  });
+
+  it("is the only 400 that does", () => {
+    expect(classifyStatus(400)).toEqual({ kind: "retry" });
+    expect(classifyStatus(400, "somethingElse")).toEqual({ kind: "retry" });
+  });
+});

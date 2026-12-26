@@ -449,6 +449,8 @@ export async function findStoredClient(
   options: { db?: Database } = {},
 ): Promise<RegisteredClient | null> {
   if (!isClientMetadataUrl(clientId)) return getClient(clientId, options);
+  // No stored address holds a NUL, and PostgreSQL throws on being asked.
+  if (clientId.includes("\0")) return null;
   const db = options.db ?? getDb();
   const [row] = await db
     .select()

@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { and, asc, desc, eq, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { getDb, type Database } from "@/lib/db/client";
@@ -2062,7 +2063,12 @@ export async function previewMerge(
     .where(
       and(
         eq(participants.groupId, access.groupId),
-        inArray(participants.id, ids),
+        // The ids come from the page's address. One that is not a UUID is a
+        // place that is not there, rather than PostgreSQL's error.
+        inArray(
+          participants.id,
+          ids.filter((id) => z.uuid().safeParse(id).success),
+        ),
       ),
     );
   const { kept, merged } = keptAndMerged(rows, ids);

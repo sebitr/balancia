@@ -3,7 +3,10 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { getCurrentUser } from "@/lib/security/actor";
 import { trackRoute } from "@/lib/metrics/http";
-import { hasSubscription } from "@/modules/notifications/subscriptions";
+import {
+  endpointHasNoNul,
+  hasSubscription,
+} from "@/modules/notifications/subscriptions";
 
 /**
  * Whether this account still has the asking browser's subscription.
@@ -17,7 +20,9 @@ import { hasSubscription } from "@/modules/notifications/subscriptions";
  * endpoint gets the answer an unknown one does.
  */
 
-const bodySchema = z.object({ endpoint: z.string().min(1).max(2048) });
+const bodySchema = z.object({
+  endpoint: z.string().min(1).max(2048).refine(endpointHasNoNul),
+});
 
 export async function POST(request: Request) {
   return trackRoute("/api/push/subscriptions/known", "POST", () =>

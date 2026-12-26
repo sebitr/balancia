@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { isUnsavableText } from "@/lib/db/errors";
+import { findStoredClient } from "@/modules/agent-access/clients";
+import { AuthError } from "@/modules/auth/service";
+import { deletePasskey } from "@/modules/auth/webauthn";
+import { MergeError, previewMerge } from "@/modules/groups/merge";
 import { mobileApiError } from "@/app/api/mobile";
 import { createExpense } from "@/modules/expenses/service";
 import { createRecurringExpense } from "@/modules/recurring/service";
@@ -69,5 +73,31 @@ describe("text PostgreSQL cannot store", () => {
     );
 
     expect(isUnsavableText(error)).toBe(true);
+  });
+});
+
+describe("an id from an address bar that names nothing", () => {
+  const bad = `a${String.fromCharCode(0)}b`;
+
+  it("is no client, when it is a client's address", async () => {
+    expect(await findStoredClient(`https://example.test/${bad}`)).toBeNull();
+  });
+
+  it("is no passkey of this account", async () => {
+    const actor = await createTestUser();
+
+    await expect(deletePasskey(actor.userId, bad)).rejects.toThrow(AuthError);
+  });
+
+  it("is no place to merge", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+
+    await expect(
+      previewMerge(group.access, {
+        placeId: bad,
+        otherId: group.ownerParticipantId,
+      }),
+    ).rejects.toThrow(MergeError);
   });
 });

@@ -68,6 +68,10 @@ const RETRY: ReplayVerdict = { kind: "retry" };
  * archived while the entry waited, which its reader can still open and read,
  * so it is told apart by its code rather than called gone. A 409 without that
  * code is a refusal like any other.
+ *
+ * 400 is a retry except for `unsavableText`: the entry holds a character the
+ * database cannot store, so no later attempt will be answered differently, and
+ * the entries queued behind it would wait on it for ever.
  */
 export function classifyStatus(status: number, code?: string): ReplayVerdict {
   if (status === 200 || status === 201) return WRITTEN;
@@ -80,6 +84,9 @@ export function classifyStatus(status: number, code?: string): ReplayVerdict {
       kind: "blocked",
       reason: code === "groupArchived" ? "archived" : "refused",
     };
+  }
+  if (status === 400 && code === "unsavableText") {
+    return { kind: "blocked", reason: "refused" };
   }
   if (status === 422) return { kind: "blocked", reason: "refused" };
   // 5xx, and anything unforeseen. An entry is never dropped on a status this

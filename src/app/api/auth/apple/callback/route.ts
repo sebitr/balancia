@@ -79,7 +79,9 @@ function readFullName(raw: string | undefined): string | null {
     const parsed = appleUserSchema.safeParse(JSON.parse(raw));
     if (!parsed.success) return null;
     const { firstName, lastName } = parsed.data.name ?? {};
-    return [firstName, lastName].filter(Boolean).join(" ").trim() || null;
+    const name = [firstName, lastName].filter(Boolean).join(" ");
+    // A NUL cannot be stored, and there is nobody here to be told to remove it.
+    return name.replaceAll("\0", "").trim() || null;
   } catch {
     return null;
   }

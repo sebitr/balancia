@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { apiActor, isUuid } from "@/app/api/mobile";
+import { apiActor, isUuid, mobileApiError } from "@/app/api/mobile";
+import { isUnsavableText } from "@/lib/db/errors";
 import { decodeCursor } from "@/lib/db/keyset";
 import { authorizeGroup } from "@/lib/security/authorization";
 import {
@@ -107,6 +108,11 @@ async function handleGet(
     // its neighbours do not would read as a distinction that isn't there.
     if (error instanceof Error && error.name === "TokenScopeError") {
       return NextResponse.json({ error: error.message }, { status: 403 });
+    }
+    // A NUL in the search or a category: the caller's to fix, and answered as
+    // the rest of the mobile API answers it.
+    if (isUnsavableText(error)) {
+      return mobileApiError(error, "/api/groups/[groupId]/transactions GET");
     }
     logger.error({ err: error, groupId }, "Transactions page failed");
     return NextResponse.json({ error: "Unavailable." }, { status: 500 });

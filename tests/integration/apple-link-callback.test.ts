@@ -156,3 +156,33 @@ describe("linking an Apple account", () => {
     expect(await getLinkedAppleIdentity(user.userId)).toBeNull();
   });
 });
+
+describe("a name Apple's form carries", () => {
+  it("loses a NUL character rather than failing the sign-up", async () => {
+    const response = await start();
+    const state = new URL(response.headers.get("location")!).searchParams.get(
+      "state",
+    )!;
+
+    const answer = await callback(
+      new Request("http://localhost:3000/api/auth/apple/callback", {
+        method: "POST",
+        body: new URLSearchParams({
+          state,
+          code: "a-code",
+          user: JSON.stringify({
+            name: { firstName: `A${String.fromCharCode(0)}da` },
+          }),
+        }),
+      }),
+    );
+
+    const landed = new URL(answer.headers.get("location")!);
+    expect(landed.searchParams.get("error")).toBeNull();
+    const [row] = await getDb()
+      .select({ name: users.name })
+      .from(users)
+      .where(eq(users.email, "holder@example.test"));
+    expect(row?.name).toBe("Ada");
+  });
+});
