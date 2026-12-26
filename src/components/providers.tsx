@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ThemeProvider } from "next-themes";
 import { trackInputModality } from "@/components/motion/input-modality";
+import { followTheme } from "@/components/theme/browser-bar";
 
 /**
  * Client-side providers.
@@ -40,6 +41,7 @@ export function Providers({
 
   // Once for the whole app: nothing the keyboard does is animated.
   useEffect(trackInputModality, []);
+  useEffect(followTheme, []);
 
   return (
     <ThemeProvider

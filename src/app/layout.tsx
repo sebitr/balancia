@@ -65,8 +65,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * The browser chrome is tinted with the page's own ground, so at night it
  * follows the surface the reader chose: near-black rather than plum. The
  * light ground is not a choice, so it is a constant. Which of the two
- * applies is the system's call, as it was before — the theme itself is
- * settled in the browser, after this.
+ * applies is the system's call until the page is running. The theme chosen in
+ * Balancia is only known in the browser, where `followTheme` takes over.
  */
 export async function generateViewport(): Promise<Viewport> {
   const surfaces = await resolveSurfacePreferences();
