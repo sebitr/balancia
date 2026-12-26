@@ -813,6 +813,7 @@
     "signOutBodyDemo": "This demo ends when you sign out. Create an account to keep a group.",
     "signOutUnsent": "{count, plural, one {# entry on this device has not synced yet, and signing out deletes it. Stay signed in and it syncs the next time you are online.} other {# entries on this device have not synced yet, and signing out deletes them. Stay signed in and they sync the next time you are online.}}",
     "signOutCancel": "Stay signed in",
+    "signOutFailed": "Signing out did not work, so you are still signed in. Try again in a moment.",
     "photoAdd": "Add a photo",
     "photoChange": "Change photo",
     "photoRemove": "Remove",
@@ -3407,6 +3408,7 @@
   },
   "serverErrors": {
     "generic": "Something went wrong on the server. Nothing was changed.",
+    "unsavableText": "This text contains a character that cannot be saved. Remove it and try again.",
     "rateLimited": "Too many attempts. Please try again later.",
     "rateLimitedFor": "Too many attempts. Try again in {minutes, plural, one {# minute} other {# minutes}}.",
     "registrationClosed": "Registration is closed on this instance.",

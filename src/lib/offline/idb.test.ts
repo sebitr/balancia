@@ -1,5 +1,11 @@
-import { describe, expect, it } from "vitest";
-import { DRAFT_STORE, OUTBOX_STORE, SNAPSHOT_STORE, adoptUnowned } from "./idb";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  DRAFT_STORE,
+  OUTBOX_STORE,
+  SNAPSHOT_STORE,
+  adoptUnowned,
+  idbUpdate,
+} from "./idb";
 
 /**
  * The upgrade that gave every queued entry and draft an author.
@@ -129,5 +135,43 @@ describe("adoptUnowned", () => {
         [SNAPSHOT_STORE]: store("groupId", []),
       }),
     ).resolves.toBeUndefined();
+  });
+});
+
+describe("idbUpdate", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A database holding `rows`, that counts the transactions opened on it. */
+  function database(rows: Row[]) {
+    const outbox = store("clientKey", rows);
+    const transaction = vi.fn(() => {
+      const opened: { oncomplete?: () => void; objectStore: () => unknown } = {
+        objectStore: () => outbox,
+      };
+      // After the requests, which answer on microtasks.
+      setTimeout(() => opened.oncomplete?.(), 0);
+      return opened;
+    });
+    vi.stubGlobal("indexedDB", {
+      open: () => answer({ transaction, close: () => {} }),
+    });
+    return { outbox, transaction };
+  }
+
+  it("replaces a record that is there, in one transaction", async () => {
+    const { outbox, transaction } = database([{ clientKey: "k1", tries: 0 }]);
+
+    await idbUpdate(OUTBOX_STORE, "k1", { clientKey: "k1", tries: 1 });
+
+    expect(outbox.byKey.get("k1")).toEqual({ clientKey: "k1", tries: 1 });
+    expect(transaction).toHaveBeenCalledOnce();
+  });
+
+  it("writes nothing when the record has gone", async () => {
+    const { outbox } = database([]);
+
+    await idbUpdate(OUTBOX_STORE, "k1", { clientKey: "k1" });
+
+    expect(outbox.byKey.size).toBe(0);
   });
 });

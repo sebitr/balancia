@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { and, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import {
   generateAuthenticationOptions,
@@ -735,10 +736,13 @@ export async function deletePasskey(
 ): Promise<{ userHandle: string | null }> {
   const db = options.db ?? getDb();
   // Scoped by user: a passkey ID from another account resolves to nothing.
-  const deleted = await db
-    .delete(passkeys)
-    .where(and(eq(passkeys.id, passkeyId), eq(passkeys.userId, userId)))
-    .returning({ id: passkeys.id, userHandle: passkeys.userHandle });
+  // An id that is not a UUID names nothing, and PostgreSQL throws on it.
+  const deleted = !z.uuid().safeParse(passkeyId).success
+    ? []
+    : await db
+        .delete(passkeys)
+        .where(and(eq(passkeys.id, passkeyId), eq(passkeys.userId, userId)))
+        .returning({ id: passkeys.id, userHandle: passkeys.userHandle });
 
   if (deleted.length === 0) {
     throw new AuthError(

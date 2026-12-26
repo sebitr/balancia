@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { useQueuedCount } from "@/components/offline/use-online";
 import { ConfirmSheet } from "./confirm-sheet";
@@ -27,21 +28,43 @@ export function SignOutSheet({
   demo?: boolean;
 }) {
   const t = useTranslations("userSettings");
+  const [failed, setFailed] = useState(false);
+  // An old failure is not news to somebody asking again, however the sheet
+  // came to be closed in between.
+  const [wasOpen, setWasOpen] = useState(open);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) setFailed(false);
+  }
 
   return (
     <ConfirmSheet
       open={open}
       onOpenChange={onOpenChange}
+      holdWhileBusy
       title={t("signOutTitle")}
       body={demo ? t("signOutBodyDemo") : t("signOutBody")}
       confirmLabel={t("signOut")}
       cancelLabel={t("signOutCancel")}
-      // Clears this device, ends the session and redirects, so there is
+      // Ends the session, clears this device and redirects, so there is
       // nothing to close afterwards — the page it would have closed onto is
-      // gone. See `signOut`.
-      onConfirm={signOut}
+      // gone. With no server it does none of that, and the sheet stays to say
+      // so. See `signOut`.
+      onConfirm={async () => {
+        // Cleared first, so a second failure is announced again.
+        setFailed(false);
+        if (!(await signOut())) setFailed(true);
+      }}
     >
       <UnsentWarning />
+      {failed ? (
+        <p
+          role="alert"
+          className="text-xs leading-relaxed text-pretty text-destructive"
+        >
+          {t("signOutFailed")}
+        </p>
+      ) : null}
     </ConfirmSheet>
   );
 }

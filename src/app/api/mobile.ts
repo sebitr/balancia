@@ -19,6 +19,7 @@ import {
 import { ProofOfWorkError } from "@/lib/security/proof-of-work";
 import { PasswordError } from "@/modules/auth/passwords";
 import { logger } from "@/lib/logger";
+import { isUnsavableText } from "@/lib/db/errors";
 import { AllocationError } from "@/modules/expenses/allocation";
 import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
@@ -286,6 +287,18 @@ export function mobileApiError(
     error instanceof ProofOfWorkError
   ) {
     return noStore({ error: error.message }, { status: 422 });
+  }
+
+  // The one database refusal that is the caller's to fix.
+  if (isUnsavableText(error)) {
+    return noStore(
+      {
+        error:
+          "This text contains a character that cannot be saved. Remove it and try again.",
+        code: "unsavableText",
+      },
+      { status: 400 },
+    );
   }
 
   logger.error({ err: error, ...context }, `${route} failed`);

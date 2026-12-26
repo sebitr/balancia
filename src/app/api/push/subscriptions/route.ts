@@ -9,6 +9,7 @@ import { isPushConfigured } from "@/lib/push/send";
 import { trackRoute } from "@/lib/metrics/http";
 import {
   deleteSubscription,
+  endpointHasNoNul,
   InvalidSubscriptionError,
   saveSubscription,
   subscriptionInputSchema,
@@ -29,11 +30,11 @@ const postSchema = z.object({
    * well as the new one being stored, so a rotation does not leave a dead row
    * behind that the worker keeps trying.
    */
-  previousEndpoint: z.string().max(2048).nullish(),
+  previousEndpoint: z.string().max(2048).refine(endpointHasNoNul).nullish(),
 });
 
 const deleteSchema = z.object({
-  endpoint: z.string().min(1).max(2048),
+  endpoint: z.string().min(1).max(2048).refine(endpointHasNoNul),
 });
 
 export async function POST(request: Request) {

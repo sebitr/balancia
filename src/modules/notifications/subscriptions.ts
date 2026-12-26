@@ -41,10 +41,14 @@ export interface DeviceSummary {
  * `https://169.254.169.254/` was a perfectly acceptable device to be notified
  * on. `isInternalHost` is the missing half.
  */
+/** A NUL is in no real endpoint, and PostgreSQL refuses it as an error. */
+export const endpointHasNoNul = (value: string) => !value.includes("\0");
+
 export const subscriptionInputSchema = z.object({
   endpoint: z
     .string()
     .url("A push endpoint must be an absolute URL")
+    .refine(endpointHasNoNul, "That push endpoint is not one")
     .max(2048, "That push endpoint is implausibly long")
     .refine(
       (value) => value.startsWith("https://"),

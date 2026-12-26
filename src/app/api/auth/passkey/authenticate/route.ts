@@ -16,6 +16,7 @@ import { createSession } from "@/modules/auth/sessions";
 import { setSessionCookie } from "@/modules/auth/cookies";
 import { offerGuestSeats } from "@/modules/auth/session-handoff";
 import { logger } from "@/lib/logger";
+import { isUnsavableText } from "@/lib/db/errors";
 import { trackRoute } from "@/lib/metrics/http";
 
 /**
@@ -139,6 +140,13 @@ async function handlePost(request: Request) {
            */
           code: error.code ?? null,
         },
+        { status: 400 },
+      );
+    }
+    // A NUL in the credential's id, which no browser sends.
+    if (isUnsavableText(error)) {
+      return NextResponse.json(
+        { error: t("malformedRequest") },
         { status: 400 },
       );
     }

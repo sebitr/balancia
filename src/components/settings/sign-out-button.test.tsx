@@ -1,9 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor, within } from "@testing-library/react";
+import { redirect } from "next/navigation";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { SignOutButton } from "./sign-out-button";
 import { DangerCard } from "./danger-card";
+import { SignOutSheet } from "./sign-out-sheet";
 
 /**
  * Signing out of a device somebody else may pick up next.
@@ -11,10 +13,10 @@ import { DangerCard } from "./danger-card";
  * Two things are pinned here. What the sheet says before the tap: entries that
  * have not reached the server yet exist only on this device, and signing out
  * deletes them, so the count is spelled out while "Stay signed in" is still
- * there to press. And what the tap does, in order: the device forgets first,
- * then push is turned off for this browser while there is still a session to
- * do it with, then the session ends with the header that clears the browser's
- * cache, then the action that redirects.
+ * there to press. And what the tap does, in order: the server ends the session
+ * first, forgetting this browser's push subscription in the same request, and
+ * only then does the device forget, the browser unsubscribe, and the action
+ * redirect. With no server, nothing at all is touched and the sheet says so.
  *
  * The push step runs for real against a stand-in service worker, so these
  * pin what reaches the server — this browser's endpoint — and not only that a
@@ -45,7 +47,8 @@ vi.mock("@/modules/auth/actions", () => ({
   signOutAction: () => signOutAction(),
   deleteAccountAction: (input: unknown) => deleteAccountAction(input),
 }));
-vi.mock("next/navigation", () => ({
+vi.mock("next/navigation", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("next/navigation")>()),
   useRouter: () => ({ replace: vi.fn(), refresh: vi.fn() }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
@@ -53,6 +56,8 @@ vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 const steps: string[] = [];
 let fetchMock: ReturnType<typeof vi.fn>;
 let unsubscribe: ReturnType<typeof vi.fn>;
+
+const assign = vi.fn();
 
 const ENDPOINT = "https://push.example.test/send/abc123";
 
@@ -84,6 +89,8 @@ function subscribedBrowser() {
 
 beforeEach(() => {
   steps.length = 0;
+  assign.mockReset();
+  vi.stubGlobal("location", { ...window.location, assign });
   subscribedBrowser();
   countQueued.mockReset().mockResolvedValue(0);
   forgetDevice.mockReset().mockImplementation(async () => {
@@ -95,13 +102,14 @@ beforeEach(() => {
   deleteAccountAction.mockReset();
   fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
     steps.push(`${init?.method ?? "GET"} ${url}`);
-    return new Response(null, { status: 200 });
+    return Response.json({ ok: true });
   });
   vi.stubGlobal("fetch", fetchMock);
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   Reflect.deleteProperty(window.navigator, "serviceWorker");
 });
 
@@ -111,6 +119,10 @@ async function openSheet() {
   await user.click(screen.getByRole("button", { name: "Sign out" }));
   const dialog = await screen.findByRole("alertdialog");
   return { user, dialog };
+}
+
+async function confirm(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getAllByRole("button", { name: "Sign out" }).at(-1)!);
 }
 
 describe("SignOutButton", () => {
@@ -173,56 +185,33 @@ describe("SignOutButton", () => {
     expect(signOutAction).not.toHaveBeenCalled();
   });
 
-  it("clears the device, stops push, ends the session, then redirects", async () => {
+  it("ends the session, then clears the device, stops push and redirects", async () => {
     const { user } = await openSheet();
 
-    await user.click(
-      screen.getAllByRole("button", { name: "Sign out" }).at(-1)!,
-    );
+    await confirm(user);
 
     await waitFor(() =>
       expect(steps).toEqual([
+        // One request, while the session still exists: the server removes
+        // its record of this device as the account that owns it.
+        "DELETE /api/auth/session",
         "forget groups",
         "forget",
-        // While the session still exists: the server's record of this device
-        // is removed as the account that owns it.
-        "DELETE /api/push/subscriptions",
         "unsubscribe",
-        "DELETE /api/auth/session",
         "action",
       ]),
     );
-    const pushRequest = fetchMock.mock.calls.find(
-      ([url]) => url === "/api/push/subscriptions",
-    )!;
-    expect(JSON.parse((pushRequest[1] as RequestInit).body as string)).toEqual({
-      endpoint: ENDPOINT,
+    const [, init] = fetchMock.mock.calls[0]!;
+    expect(JSON.parse((init as RequestInit).body as string)).toEqual({
+      pushEndpoint: ENDPOINT,
     });
-  });
-
-  it("still signs out when the session request never came back", async () => {
-    // The action ends the session on its own; the request before it is there
-    // for the header, and losing that is no reason to stay signed in.
-    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
-    const { user } = await openSheet();
-
-    await user.click(
-      screen.getAllByRole("button", { name: "Sign out" }).at(-1)!,
-    );
-
-    await waitFor(() => expect(signOutAction).toHaveBeenCalledOnce());
-    expect(forgetDevice).toHaveBeenCalledOnce();
-    // The browser let go of push all the same.
-    expect(unsubscribe).toHaveBeenCalledOnce();
   });
 
   it("still signs out when the browser will not let go of push", async () => {
     unsubscribe.mockRejectedValue(new Error("InvalidStateError"));
     const { user } = await openSheet();
 
-    await user.click(
-      screen.getAllByRole("button", { name: "Sign out" }).at(-1)!,
-    );
+    await confirm(user);
 
     await waitFor(() => expect(signOutAction).toHaveBeenCalledOnce());
   });
@@ -233,18 +222,248 @@ describe("SignOutButton", () => {
     serviceWorker({ getRegistration: async () => undefined });
     const { user } = await openSheet();
 
-    await user.click(
-      screen.getAllByRole("button", { name: "Sign out" }).at(-1)!,
-    );
+    await confirm(user);
 
     await waitFor(() =>
       expect(steps).toEqual([
+        "DELETE /api/auth/session",
         "forget groups",
         "forget",
-        "DELETE /api/auth/session",
         "action",
       ]),
     );
+  });
+});
+
+describe("signing out when the server cannot end the session", () => {
+  const sentence =
+    "Signing out did not work, so you are still signed in. Try again in a moment.";
+
+  async function expectNothingTouched() {
+    expect(await screen.findByRole("alert")).toHaveTextContent(sentence);
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+    expect(forgetDevice).not.toHaveBeenCalled();
+    expect(steps).not.toContain("forget groups");
+    expect(unsubscribe).not.toHaveBeenCalled();
+    expect(signOutAction).not.toHaveBeenCalled();
+  }
+
+  it("leaves everything in place with no connection, and says so", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { user } = await openSheet();
+
+    await confirm(user);
+
+    await expectNothingTouched();
+  });
+
+  it("does the same when the server answers with an error", async () => {
+    fetchMock.mockImplementation(async () =>
+      Response.json({ error: "No." }, { status: 500 }),
+    );
+    const { user } = await openSheet();
+
+    await confirm(user);
+
+    await expectNothingTouched();
+  });
+
+  it("does not take a login page in the way for an answer", async () => {
+    fetchMock.mockImplementation(
+      async () => new Response("<html>Accept the terms</html>"),
+    );
+    const { user } = await openSheet();
+
+    await confirm(user);
+
+    await expectNothingTouched();
+  });
+
+  it.each([
+    [
+      "a page",
+      () => new Response("<html>Sign in first</html>", { status: 401 }),
+    ],
+    [
+      "its own JSON",
+      () => Response.json({ error: "Unauthorized" }, { status: 401 }),
+    ],
+  ])(
+    "does not take a login proxy's 401, with %s, for being signed out",
+    async (_, answer) => {
+      fetchMock.mockImplementation(async () => answer());
+      const { user } = await openSheet();
+
+      await confirm(user);
+
+      await expectNothingTouched();
+    },
+  );
+
+  /** A connection that answers nothing until the wait is called off. */
+  function hangingConnection() {
+    const timeouts: AbortController[] = [];
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const controller = new AbortController();
+      timeouts.push(controller);
+      return controller.signal;
+    });
+    fetchMock.mockImplementation(
+      (_url: string, init?: RequestInit) =>
+        new Promise<Response>((_, reject) => {
+          init?.signal?.addEventListener("abort", () =>
+            reject(new DOMException("Timed out", "TimeoutError")),
+          );
+        }),
+    );
+    return {
+      /** Lets each request in turn run out of time. */
+      async giveUp() {
+        for (let i = 0; i < 2; i += 1) {
+          await waitFor(() => expect(timeouts.length).toBeGreaterThan(i));
+          timeouts[i]!.abort();
+        }
+      },
+    };
+  }
+
+  it("cannot be walked away from while it is under way, and ends on its own", async () => {
+    const connection = hangingConnection();
+    const { user, dialog } = await openSheet();
+
+    await confirm(user);
+
+    const stay = within(dialog).getByRole("button", { name: "Stay signed in" });
+    expect(stay).toBeDisabled();
+    await user.keyboard("{Escape}");
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+
+    await connection.giveUp();
+
+    await expectNothingTouched();
+    expect(stay).toBeEnabled();
+  });
+
+  it("does not wait for ever on the redirect either", async () => {
+    // The session is over by then, so the sheet, which cannot be closed, must
+    // still come to an end.
+    const timeouts: AbortController[] = [];
+    vi.spyOn(AbortSignal, "timeout").mockImplementation(() => {
+      const controller = new AbortController();
+      timeouts.push(controller);
+      return controller.signal;
+    });
+    signOutAction.mockImplementation(() => new Promise<void>(() => {}));
+    const { user } = await openSheet();
+    await confirm(user);
+    await waitFor(() => expect(signOutAction).toHaveBeenCalledOnce());
+
+    timeouts.at(-1)!.abort();
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+  });
+
+  it("starts clean when the sheet is opened again", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    const user = userEvent.setup();
+    const sheet = (open: boolean) => (
+      <SignOutSheet open={open} onOpenChange={() => {}} />
+    );
+    const { rerender } = renderWithIntl(sheet(true));
+    await confirm(user);
+    await screen.findByRole("alert");
+
+    // Closed and reopened by whoever holds it, not by the sheet's own buttons.
+    rerender(sheet(false));
+    rerender(sheet(true));
+
+    await screen.findByRole("alertdialog");
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+  });
+
+  it("signs out on the next try, once the server answers", async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    fetchMock.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const { user } = await openSheet();
+    await confirm(user);
+    await screen.findByRole("alert");
+
+    await confirm(user);
+
+    await waitFor(() => expect(signOutAction).toHaveBeenCalledOnce());
+    expect(forgetDevice).toHaveBeenCalledOnce();
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+  });
+
+  it("forgets the failure once the sheet is closed", async () => {
+    fetchMock.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { user, dialog } = await openSheet();
+    await confirm(user);
+    await screen.findByRole("alert");
+
+    await user.click(
+      within(dialog).getByRole("button", { name: "Stay signed in" }),
+    );
+    await user.click(screen.getByRole("button", { name: "Sign out" }));
+
+    await screen.findByRole("alertdialog");
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["signed out", () => Response.json({ code: "signedOut" }, { status: 401 })],
+    ["only a guest", () => Response.json({ user: null, guest: {} })],
+  ])(
+    "carries on when only the answer was lost and the server says %s",
+    async (_, whoAmI) => {
+      fetchMock.mockImplementation(async (url: string, init?: RequestInit) => {
+        steps.push(`${init?.method ?? "GET"} ${url}`);
+        if (init?.method !== "DELETE") return whoAmI();
+        if (steps.length === 1) throw new TypeError("Failed to fetch");
+        return Response.json({ ok: true });
+      });
+      const { user } = await openSheet();
+
+      await confirm(user);
+
+      await waitFor(() =>
+        expect(steps).toEqual([
+          "DELETE /api/auth/session",
+          "GET /api/auth/session",
+          // Again, for the header the lost answer carried.
+          "DELETE /api/auth/session",
+          "forget groups",
+          "forget",
+          "unsubscribe",
+          "action",
+        ]),
+      );
+    },
+  );
+
+  it("treats Next's redirect as the success it is", async () => {
+    signOutAction.mockImplementation(async () => {
+      redirect("/");
+    });
+    const { user } = await openSheet();
+
+    await confirm(user);
+
+    await waitFor(() => expect(signOutAction).toHaveBeenCalledOnce());
+    expect(assign).not.toHaveBeenCalled();
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument();
+  });
+
+  it("leaves by a full load when the redirect action fails after the session ended", async () => {
+    signOutAction.mockRejectedValue(new TypeError("Failed to fetch"));
+    const { user } = await openSheet();
+
+    await confirm(user);
+
+    await waitFor(() => expect(assign).toHaveBeenCalledWith("/"));
+    expect(forgetDevice).toHaveBeenCalledOnce();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument();
   });
 });
 

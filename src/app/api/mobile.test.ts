@@ -29,6 +29,21 @@ const HIDDEN: ReadonlySet<AuthorizationCode> = new Set([
   "notInGroup",
 ]);
 
+describe("text the database cannot store", () => {
+  it("is the caller's to fix, not a server fault", async () => {
+    const error = new Error("Failed query", { cause: { code: "22021" } });
+
+    expect(await answer(error)).toEqual({
+      status: 400,
+      body: {
+        error:
+          "This text contains a character that cannot be saved. Remove it and try again.",
+        code: "unsavableText",
+      },
+    });
+  });
+});
+
 describe("a refusal to somebody outside the group", () => {
   it("is a 404 that does not say why", async () => {
     expect(await answer(new AuthorizationError())).toEqual({

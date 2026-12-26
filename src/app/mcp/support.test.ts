@@ -14,7 +14,8 @@ import {
   TYPED_BY_MEMBERS,
 } from "./support";
 
-vi.mock("@/lib/security/rate-limit", () => ({
+vi.mock("@/lib/security/rate-limit", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/lib/security/rate-limit")>()),
   consumeRateLimit: vi.fn(async () => ({ allowed: true })),
 }));
 
@@ -43,6 +44,23 @@ function textOf(result: Awaited<ReturnType<typeof runTool>>): string {
   if (block?.type !== "text") throw new Error("expected a text block");
   return block.text;
 }
+
+describe("text the database cannot store", () => {
+  it("is a tool error that says what to remove", async () => {
+    const result = await runTool(
+      "balancia_add_expense",
+      PRINCIPAL,
+      async () => {
+        throw new Error("Failed query", { cause: { code: "22021" } });
+      },
+    );
+
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toBe(
+      "This text contains a character that cannot be saved. Remove it and try again.",
+    );
+  });
+});
 
 describe("labelling what group members typed", () => {
   it("labels every result, whatever the tool returned", async () => {

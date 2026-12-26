@@ -1,8 +1,7 @@
-# Email the owner when a password is set or a passkey is added
+# Signing out with no connection, and pasted text with a NUL character
 
 Branch: `claude/loving-clarke-3fdh44`
 
-Taken from the owner's `webapp-framework`. Only a change of address used to be
-announced. `docs/emails.md` has the rules.
-
-Linking an Apple account is a way in too and is still not announced.
+A sign-out that never reached the server deleted the unsent expenses and left
+the person signed in. A NUL character in any text field was answered as a
+server fault.

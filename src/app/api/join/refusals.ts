@@ -2,6 +2,7 @@ import "server-only";
 import { getTranslations } from "next-intl/server";
 import { NextResponse } from "next/server";
 import { logger } from "@/lib/logger";
+import { isUnsavableText } from "@/lib/db/errors";
 import { JoinLinkRefused, type JoinRefusalCode } from "@/modules/join/redeem";
 
 /**
@@ -73,6 +74,7 @@ type ErrorKey =
   | (typeof MESSAGE_KEY)[JoinLinkKind][JoinRefusalCode]
   | "rateLimited"
   | "authRequired"
+  | "unsavableText"
   | "unavailable";
 
 /** A refusal body: a sentence for the person, a code for the program. */
@@ -122,6 +124,11 @@ export async function answerJoinFailure(
       error.code,
       STATUS[error.code],
     );
+  }
+
+  // A name with a NUL in it, which only the database refuses.
+  if (isUnsavableText(error)) {
+    return refusal("unsavableText", "unsavableText", 400);
   }
 
   logger.error({ err: error, ...context }, `${route} failed`);
