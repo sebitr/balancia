@@ -368,11 +368,17 @@ or delete one of the two afterwards.
 
 The preview lists every skipped row. Common reasons:
 
-- **Unrecognised date.** Splitwise's own exports use ISO dates; some locales
-  produce ambiguous `DD/MM/YYYY`. Unambiguous forms are converted; genuinely
-  ambiguous ones are read as `MM/DD/YYYY` (Splitwise's US default) and shown in
-  the preview so you can check. A date that has the right shape but is not a
-  day — `2024-02-30`, or `31/31/2024` read either way — is skipped here, in
+- **A date that can be read two ways.** Splitwise writes `2026-07-03`, but a
+  spreadsheet that opens the export and saves it writes the date its own way,
+  and `03/07/2026` is 3 July in one country and 7 March in another. One date in
+  the file that can only be read one way, such as `14/07/2026`, settles all of
+  them. With none, or with some of each, the row is skipped rather than
+  guessed, and the preview shows both readings. Write those dates as
+  `2026-07-03` and import the file again: the rows already imported are
+  recognised and not added twice.
+- **Unrecognised date.** Dates with dots, `03.07.2026`, are read day first.
+  Anything else that is neither that nor one of the forms above is skipped. So
+  is a date that has the right shape but is not a day, such as `2024-02-30`, in
   every format, rather than refused by the database at commit.
 - **An amount too large to record.** Anything past 10¹⁸ minor units, the same
   ceiling the expense form has, is skipped.

@@ -202,40 +202,101 @@ function detectDelimiter(content: string): string {
   return ",";
 }
 
+/** Which of the two numbers before the year is the day. */
+type DateOrder = "dayFirst" | "monthFirst";
+
 /**
- * The row's date as `YYYY-MM-DD`, or null.
- *
- * Every answer is checked against the calendar last: `2024-02-30` has the
- * right shape and is not a day, and neither is whatever `31/31/2024` reads as
- * in either order. PostgreSQL would refuse both at commit.
+ * Splitwise writes ISO dates. A spreadsheet that opened the export and saved it
+ * writes them the way its own country does: `03/07/2026` is the third of July
+ * in France and the seventh of March in the United States.
  */
-function normalizeDate(value: string): string | null {
-  const date = readDate(value);
-  return date !== null && isCalendarDate(date) ? date : null;
+const SLASHED = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/;
+/** Switzerland, Germany and others, who all put the day first. */
+const DOTTED = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/;
+
+/**
+ * The date as `YYYY-MM-DD`, or null where it is not a day.
+ *
+ * Checked against the calendar and not only for its shape: `2024-02-30` looks
+ * right and is not a day. PostgreSQL would refuse it at commit.
+ */
+function calendarDate(year: string, month: string, day: string): string | null {
+  const date = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+  return isCalendarDate(date) ? date : null;
 }
 
-function readDate(value: string): string | null {
-  const trimmed = value.trim();
-  if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
-  // Splitwise also emits DD/MM/YYYY and MM/DD/YYYY depending on locale. Without
-  // a locale hint an ambiguous date cannot be resolved safely, so only accept
-  // the unambiguous case where the first component cannot be a month.
-  const slash = trimmed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (slash) {
-    const [, first, second, year] = slash;
-    const firstNumber = Number(first);
-    const secondNumber = Number(second);
-    if (firstNumber > 12 && secondNumber <= 12) {
-      return `${year}-${second.padStart(2, "0")}-${first.padStart(2, "0")}`;
-    }
-    if (secondNumber > 12 && firstNumber <= 12) {
-      return `${year}-${first.padStart(2, "0")}-${second.padStart(2, "0")}`;
-    }
-    // Genuinely ambiguous: Splitwise's own export is ISO, so treat this as
-    // MM/DD/YYYY (its US default) and let the preview show the result.
-    return `${year}-${first.padStart(2, "0")}-${second.padStart(2, "0")}`;
+/** Both readings of a slashed date, the impossible ones left null. */
+function slashedReadings(
+  value: string,
+): Record<DateOrder, string | null> | null {
+  const match = SLASHED.exec(value.trim());
+  if (!match) return null;
+  const [, first, second, year] = match;
+  return {
+    dayFirst: calendarDate(year, second, first),
+    monthFirst: calendarDate(year, first, second),
+  };
+}
+
+/**
+ * The order one file writes its dates in, told by those that can only be read
+ * one way. Null where there is none, or where they disagree.
+ *
+ * A file is written by one program on one computer, so `14/07/2026` further
+ * down says what `03/07/2026` means. Each used to be read alone, with the
+ * month first when in doubt, which put half of July in July and the other half
+ * across the year.
+ */
+function dateOrderOf(values: readonly string[]): DateOrder | null {
+  const orders = new Set<DateOrder>();
+  for (const value of values) {
+    const readings = slashedReadings(value);
+    if (!readings) continue;
+    if (readings.dayFirst && !readings.monthFirst) orders.add("dayFirst");
+    if (readings.monthFirst && !readings.dayFirst) orders.add("monthFirst");
   }
-  return null;
+  return orders.size === 1 ? [...orders][0] : null;
+}
+
+/** The row's date as `YYYY-MM-DD`, or what to say about leaving it out. */
+function readDate(
+  value: string,
+  order: DateOrder | null,
+): { date: string } | { warning: Omit<ImportWarning, "rowNumber"> } {
+  const trimmed = value.trim();
+  const unrecognised = {
+    warning: {
+      message: "Skipped a row with an unrecognised date",
+      detail: value.slice(0, 60),
+    },
+  };
+
+  const readings = slashedReadings(trimmed);
+  if (readings) {
+    const { dayFirst, monthFirst } = readings;
+    if (dayFirst && monthFirst && dayFirst !== monthFirst) {
+      if (order) return { date: readings[order]! };
+      return {
+        warning: {
+          message: "Skipped a row whose date can be read two ways",
+          detail: `${trimmed}, write it as ${dayFirst} or ${monthFirst}`,
+        },
+      };
+    }
+    const date = dayFirst ?? monthFirst;
+    return date ? { date } : unrecognised;
+  }
+
+  const dotted = DOTTED.exec(trimmed);
+  if (dotted) {
+    const [, day, month, year] = dotted;
+    const date = calendarDate(year, month, day);
+    return date ? { date } : unrecognised;
+  }
+
+  return /^\d{4}-\d{2}-\d{2}$/.test(trimmed) && isCalendarDate(trimmed)
+    ? { date: trimmed }
+    : unrecognised;
 }
 
 /** Money one person handed another, in major units. */
@@ -403,6 +464,9 @@ export const splitwiseCsvAdapter: ImportAdapter = {
     const warnings: ImportWarning[] = [];
     const rows: { rowNumber: number; row: StagedRow }[] = [];
     const currencies = new Set<string>();
+    const dateOrder = dateOrderOf(
+      records.slice(1).map((record) => record[dateIndex] ?? ""),
+    );
 
     for (let index = 1; index < records.length; index += 1) {
       const record = records[index];
@@ -419,15 +483,12 @@ export const splitwiseCsvAdapter: ImportAdapter = {
         continue;
       }
 
-      const date = normalizeDate(record[dateIndex] ?? "");
-      if (!date) {
-        warnings.push({
-          rowNumber,
-          message: `Skipped a row with an unrecognised date`,
-          detail: (record[dateIndex] ?? "").slice(0, 60),
-        });
+      const read = readDate(record[dateIndex] ?? "", dateOrder);
+      if ("warning" in read) {
+        warnings.push({ rowNumber, ...read.warning });
         continue;
       }
+      const { date } = read;
 
       const currency = (
         currencyIndex === -1 ? "" : (record[currencyIndex] ?? "")
