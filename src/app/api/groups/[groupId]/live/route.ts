@@ -1,5 +1,5 @@
 import type { NextRequest } from "next/server";
-import { isUuid, mobileApiError, noStore } from "@/app/api/mobile";
+import { isUuid, mobileApiError, noStore, refuseKeys } from "@/app/api/mobile";
 import { getEnv } from "@/lib/env";
 import { trackRoute } from "@/lib/metrics/http";
 import { GUEST_COOKIE_NAME } from "@/lib/security/guest-session";
@@ -34,6 +34,7 @@ async function handleGet(
   }
 
   try {
+    refuseKeys(request, ROUTE, "GET");
     const opened = await openLiveStream({
       groupId,
       mark: request.nextUrl.searchParams.get("since"),

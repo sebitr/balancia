@@ -22,6 +22,7 @@ import {
   SESSION_COOKIE_NAME,
 } from "@/modules/auth/sessions";
 import { recordActivity } from "@/modules/activity/service";
+import { createApiToken } from "@/modules/api-tokens/service";
 import { convertExpenseToSettlement } from "@/modules/expenses/convert";
 import { createExpense } from "@/modules/expenses/service";
 import {
@@ -363,6 +364,32 @@ describe("what a listener is told", () => {
     expect(page.counts()[0]).toBe(1);
   });
 
+  it("counts a recurring rule where its row is, and not with the figures", async () => {
+    const blaise = await member(group, "Blaise");
+    const [all, money, transactions] = await Promise.all(
+      (["all", "money", "transactions"] as const).map((scope) =>
+        readGroupMark(owner.access, scope),
+      ),
+    );
+    for (const action of [
+      "recurring.created",
+      "recurring.updated",
+      "recurring.deleted",
+      "recurring.restored",
+    ] as const) {
+      await recordActivity(getDb(), {
+        groupId: group.groupId,
+        action,
+        entityType: "recurring_expense",
+        actorType: "user",
+        actorUserId: blaise.actor.userId,
+      });
+    }
+    expect((await open(owner, all!)).counts()[0]).toBe(4);
+    expect((await open(owner, transactions!)).counts()[0]).toBe(4);
+    expect((await open(owner, money!)).counts()[0]).toBe(0);
+  });
+
   it("leaves out, on a money screen, what only Activity shows", async () => {
     const blaise = await member(group, "Blaise");
     const money = await readGroupMark(owner.access, "money");
@@ -407,7 +434,12 @@ describe("what a listener is told", () => {
 });
 
 describe("who may listen", () => {
-  function request(held: Reader["held"], mark: string, groupId: string) {
+  function request(
+    held: Reader["held"],
+    mark: string,
+    groupId: string,
+    more: Record<string, string> = {},
+  ) {
     const cookies = [
       held.session && `${SESSION_COOKIE_NAME}=${held.session}`,
       held.guest && `${GUEST_COOKIE_NAME}=${held.guest}`,
@@ -419,7 +451,10 @@ describe("who may listen", () => {
         new NextRequest(
           `http://localhost/api/groups/${groupId}/live?since=${mark}`,
           {
-            headers: cookies.length ? { cookie: cookies.join("; ") } : {},
+            headers: {
+              ...more,
+              ...(cookies.length ? { cookie: cookies.join("; ") } : {}),
+            },
             signal: controller.signal,
           },
         ),
@@ -460,10 +495,55 @@ describe("who may listen", () => {
   });
 
   it("refuses a mark it did not write", async () => {
-    for (const mark of ["", "yesterday", "1.2", "1.-2.all", "1.2.everything"]) {
+    const { userId } = owner.actor;
+    for (const mark of [
+      "",
+      "yesterday",
+      "1.2",
+      "1.2.all",
+      `1.-2.all.${userId}`,
+      `1.2.everything.${userId}`,
+    ]) {
       expect(
         (await request(owner.held, mark, group.groupId).response).status,
       ).toBe(400);
+    }
+  });
+
+  it("refuses a mark made for somebody else", async () => {
+    // A guest's page, and the account they have since become in another tab:
+    // what the guest did would be counted as somebody else's.
+    const grace = await guest(group, "Grace");
+    const mark = await markOf(grace.access);
+    await spend(grace.access, grace.participantId);
+    expect(
+      (await request(owner.held, mark, group.groupId).response).status,
+    ).toBe(400);
+    const page = request(grace.held, mark, group.groupId);
+    expect((await page.response).status).toBe(200);
+    page.leave();
+  });
+
+  it("refuses an API key as documented, with a session beside it or without", async () => {
+    const mark = await markOf(owner.access);
+    const key = await createApiToken(owner.actor.userId, {
+      name: "Script",
+      scope: "write",
+    });
+    for (const [bearer, held] of [
+      [key.token, {}],
+      [key.token, owner.held],
+      ["junk", {}],
+      ["junk", owner.held],
+    ] as const) {
+      const { response } = request(held, mark, group.groupId, {
+        authorization: `Bearer ${bearer}`,
+      });
+      const answer = await response;
+      expect(answer.status).toBe(403);
+      expect(await answer.json()).toMatchObject({
+        error: expect.stringContaining("activity"),
+      });
     }
   });
 
@@ -576,6 +656,16 @@ describe("the one connection that listens", () => {
     expect(
       await openLiveStream({ groupId: group.groupId, mark, held: owner.held }),
     ).toEqual({ ok: false, reason: "busy" });
+  });
+
+  it("opens none after closing for good, though there never was one", async () => {
+    globalThis.__balanciaLive = undefined;
+    const mark = await markOf(owner.access);
+    await closeLiveStreams({ forGood: true });
+    expect(
+      await openLiveStream({ groupId: group.groupId, mark, held: owner.held }),
+    ).toEqual({ ok: false, reason: "busy" });
+    expect(await listeners()).toEqual([]);
   });
 
   it("comes back after PostgreSQL drops it, and misses nothing meanwhile", async () => {

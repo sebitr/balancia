@@ -46,12 +46,17 @@ restarted. The first message after any of them has the right number.
 - **The reader's own changes are never counted**, wherever they made them:
   another tab, an entry queued offline and sent later, an API key, an
   assistant. For a guest, that is their place in the group.
-- Overview, People and Activity count every line Activity would list. The
-  transactions, a person's page, Settle up and Statistics count what can move a
-  figure or a name on them, so a reminder somebody sent offers nothing there.
+- Overview, People and Activity count every line Activity would list. A
+  person's page, Settle up and Statistics count what can move a figure or a
+  name on them, so a reminder somebody sent offers nothing there. The
+  transactions count that and the recurring rules, which have a row there.
 - A mark belongs to a render. Whatever renders the page again, the button or
   the reader's own next change, brings a new mark, and the count for the old
   one goes in the same paint.
+- A mark names its reader, and is refused from anybody else. A guest can take
+  their seat into an account in another tab, and what they did as a guest would
+  then be offered to them as somebody else's. The page left open says nothing
+  more until it is rendered for whoever is there now.
 
 The entry drawer covers the page and the button waits behind it. An entry's own
 page has none: saving over somebody else's change is already refused there.
@@ -67,14 +72,18 @@ closes it then. API keys are refused; a script reads
 
 One person may hold ten streams and one process five hundred
 (`LIVE_LIMITS`). A stream ends after fifteen minutes and the page opens
-another.
+another. A server told to stop ends them all at once and opens no more, so that
+none of them holds up its exit.
 
 ## In the browser
 
 `src/lib/live/listen.ts` holds a stream only while the page is visible and
 online. A stream that fails is tried again after two seconds, then four, up to
-every five minutes, and the wait is remembered from one screen to the next. The
-service worker leaves the address alone. Nothing is said on screen either way.
+every five minutes. One that has gone silent for a minute counts as failed,
+however long it was open. The wait is remembered from one screen to the next,
+though a new page always gets a try of its own within half a minute, since what
+was refused may have been the old page's mark. The service worker leaves the
+address alone. Nothing is said on screen either way.
 
 ## Where it does not work, or not at once
 

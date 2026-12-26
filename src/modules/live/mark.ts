@@ -5,6 +5,7 @@ import { activityEvents } from "@/lib/db/schema";
 import { getEnv } from "@/lib/env";
 import type { GroupAccess } from "@/lib/security/authorization";
 import type { ActivityAction } from "@/modules/activity/service";
+import { readerIdOf } from "./notice";
 
 /**
  * How far a page had read, so that what came after can be counted later.
@@ -30,11 +31,13 @@ const LOOK_BACK_SECONDS = 5 * 60;
  * Which changes a screen is about.
  *
  * `all` is every line of the group's Activity, for the screens that list them.
+ * `transactions` is for the list of them, which also has a row for the group's
+ * recurring rules.
  * `money` is for the ones that show entries and balances: a reminder somebody
  * sent changes nothing there, and a button that brought up the same screen
  * again would have been untrue.
  */
-export type MarkScope = "all" | "money";
+export type MarkScope = "all" | "transactions" | "money";
 
 const MONEY_ACTIONS: ActivityAction[] = [
   "expense.created",
@@ -59,21 +62,46 @@ const MONEY_ACTIONS: ActivityAction[] = [
   "group.archived",
 ];
 
+const TRANSACTIONS_ACTIONS: ActivityAction[] = [
+  ...MONEY_ACTIONS,
+  "recurring.created",
+  "recurring.updated",
+  "recurring.deleted",
+  "recurring.restored",
+];
+
+const ACTIONS: Record<MarkScope, ActivityAction[] | null> = {
+  all: null,
+  transactions: TRANSACTIONS_ACTIONS,
+  money: MONEY_ACTIONS,
+};
+
 export interface GroupMark {
   /** Seconds since the epoch, on the database's clock. */
   readonly since: number;
   readonly seen: number;
   readonly scope: MarkScope;
+  /**
+   * Whose page it is; see `readerIdOf`. The count leaves out the reader's own
+   * changes, so it means nothing to anybody else, and the cookies a page is
+   * read with are not always the ones its stream is opened with: a guest can
+   * take their seat into an account in the next tab.
+   */
+  readonly readerId: string;
 }
 
 /** Null for anything `readGroupMark` did not write. */
 export function parseGroupMark(raw: string | null): GroupMark | null {
-  const match = /^(\d{1,12})\.(\d{1,9})\.(all|money)$/.exec(raw ?? "");
+  const match =
+    /^(\d{1,12})\.(\d{1,9})\.(all|transactions|money)\.([0-9a-f-]{36})$/.exec(
+      raw ?? "",
+    );
   if (!match) return null;
   return {
     since: Number(match[1]),
     seen: Number(match[2]),
     scope: match[3] as MarkScope,
+    readerId: match[4]!,
   };
 }
 
@@ -84,15 +112,14 @@ function changesByOthers(
   scope: MarkScope,
 ): SQL | undefined {
   const { actor } = access;
+  const actions = ACTIONS[scope];
   return and(
     eq(activityEvents.groupId, access.groupId),
     sql`${activityEvents.createdAt} > to_timestamp(${since})`,
     // The half of a change of kind that Activity folds into the other half;
     // see `foldConversions`. One act, so one change.
     sql`${activityEvents.metadata} ->> 'replacedBy' is null`,
-    scope === "money"
-      ? inArray(activityEvents.action, MONEY_ACTIONS)
-      : undefined,
+    actions ? inArray(activityEvents.action, actions) : undefined,
     actor.kind === "guest"
       ? sql`${activityEvents.actorParticipantId} is distinct from ${actor.participantId}`
       : sql`${activityEvents.actorUserId} is distinct from ${actor.userId}`,
@@ -127,7 +154,9 @@ export async function readGroupMark(
     from base
   `);
   const row = rows[0];
-  return row ? `${row.since}.${row.seen}.${scope}` : null;
+  return row
+    ? `${row.since}.${row.seen}.${scope}.${readerIdOf(access.actor)}`
+    : null;
 }
 
 /** How many changes by others there are that a page with this mark lacks. */

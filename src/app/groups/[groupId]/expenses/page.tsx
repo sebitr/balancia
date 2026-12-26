@@ -79,7 +79,7 @@ export default async function ExpensesPage({
   const { groupId } = await params;
   const access = await requireGroupAccess(groupId);
   // Before anything it is about to show; see `readGroupMark`.
-  const mark = await readGroupMark(access, "money");
+  const mark = await readGroupMark(access, "transactions");
 
   const [page, spending, repaid, people, firstDate, rules] = await Promise.all([
     loadTransactionPage(access),
@@ -101,28 +101,36 @@ export default async function ExpensesPage({
 
   if (page.rows.length === 0) {
     return (
-      <div className="space-y-4">
-        <LiveChanges groupId={groupId} mark={mark} />
-        <PageTitle label={t("eyebrow")} />
-        {repeating && (
-          <RepeatingLink groupId={groupId} running={repeating.running} />
-        )}
-        <EmptyState
-          art="waiting"
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-          action={
-            <Button asChild>
-              {/* No direction, like the bar's own Add: this opens a drawer
-                  over the list rather than going anywhere. */}
-              <Link href={`/groups/${groupId}/expenses/new`}>
-                <Plus aria-hidden="true" />
-                {t("addExpense")}
-              </Link>
-            </Button>
-          }
+      /* The same shape as below, for the button to be the same button after
+         the first entry; see `live-pages.test.ts`. */
+      <>
+        <LiveChanges
+          groupId={groupId}
+          mark={mark}
+          path={`/groups/${groupId}/expenses`}
         />
-      </div>
+        <div className="space-y-4">
+          <PageTitle label={t("eyebrow")} />
+          {repeating && (
+            <RepeatingLink groupId={groupId} running={repeating.running} />
+          )}
+          <EmptyState
+            art="waiting"
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Button asChild>
+                {/* No direction, like the bar's own Add: this opens a drawer
+                  over the list rather than going anywhere. */}
+                <Link href={`/groups/${groupId}/expenses/new`}>
+                  <Plus aria-hidden="true" />
+                  {t("addExpense")}
+                </Link>
+              </Button>
+            }
+          />
+        </div>
+      </>
     );
   }
 
@@ -224,7 +232,11 @@ export default async function ExpensesPage({
 
   return (
     <>
-      <LiveChanges groupId={groupId} mark={mark} />
+      <LiveChanges
+        groupId={groupId}
+        mark={mark}
+        path={`/groups/${groupId}/expenses`}
+      />
       <Transactions
         groupId={groupId}
         eyebrow={<PageTitle label={t("eyebrow")} />}

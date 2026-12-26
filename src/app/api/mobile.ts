@@ -123,10 +123,7 @@ export async function apiActor(
   const bearer = bearerToken(request);
   if (bearer === null) return getCurrentActor(groupId);
 
-  const decision = decideScope(route, method);
-  if (!decision.allowed) {
-    throw new TokenScopeError(refusalMessage(decision.reason));
-  }
+  const decision = scopeForKeys(route, method);
 
   const token = await resolveApiToken(bearer);
   // Malformed, unknown, revoked, or an account since disabled. One answer for
@@ -158,6 +155,29 @@ export async function apiActor(
     viaApiToken: true,
     ...(token.groupId === null ? {} : { tokenGroupId: token.groupId }),
   };
+}
+
+/** What a key needs on this route, or the documented refusal. */
+function scopeForKeys(route: ApiRoute, method: string) {
+  const decision = decideScope(route, method);
+  if (!decision.allowed) {
+    throw new TokenScopeError(refusalMessage(decision.reason));
+  }
+  return decision;
+}
+
+/**
+ * The refusal alone, for a route no key may reach that reads its cookies
+ * itself: the live stream, which keeps them to ask again. Before the cookies,
+ * as in `apiActor`, so that a request made with a key is answered as one
+ * whatever session rides along on it.
+ */
+export function refuseKeys(
+  request: Request,
+  route: ApiRoute,
+  method: string,
+): void {
+  if (bearerToken(request) !== null) scopeForKeys(route, method);
 }
 
 /**

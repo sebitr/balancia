@@ -588,7 +588,8 @@
   "group": {
     "live": {
       "show": "{count, plural, one {# Änderung. Anzeigen} other {# Änderungen. Anzeigen}}",
-      "announce": "Die Gruppe hat sich geändert, seit diese Seite geladen wurde. Eine Schaltfläche zeigt die Änderungen."
+      "announce": "Die Gruppe hat sich geändert, seit diese Seite geladen wurde. Eine Schaltfläche zeigt die Änderungen.",
+      "upToDate": "Die Seite ist auf dem neuesten Stand."
     },
     "archived": "Archiviert",
     "guest": "Gast",

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { SHUTDOWN_DRAIN_MS } from "@/lib/jobs/queue";
 import { workerState } from "@/lib/jobs/worker-status";
+import type { NoticeListener } from "@/modules/live/listener";
 import { createShutdown, installShutdownHandler } from "./shutdown";
 
 vi.mock("@/lib/logger", () => ({
@@ -105,16 +106,39 @@ describe("installing it", () => {
     };
   }
 
-  it("leaves the signals to Next unless Next was told to leave them alone", () => {
+  it("leaves the exit to Next unless told otherwise, and lets go of the pages", async () => {
     // Without NEXT_MANUAL_SIG_HANDLE, Next's own handler exits the process as
-    // soon as the HTTP server closes; a second handler would be a drain that
-    // never gets to finish, so none is installed. `next dev` is this case.
+    // soon as the HTTP server closes; a drain beside it would never get to
+    // finish, so none is started. But the server closes only once its requests
+    // have ended, and an open page is a request that goes on for minutes.
     vi.stubEnv("NEXT_MANUAL_SIG_HANDLE", "");
+    const exit = vi.spyOn(process, "exit").mockReturnValue(undefined as never);
+    const close = vi.fn();
+    globalThis.__balanciaLive = {
+      streams: new Set([{ groupId: "g", readerId: "r", nudge() {}, close }]),
+      listener: { stop: async () => {} } as unknown as NoticeListener,
+      linger: null,
+    };
     const before = listeners();
 
     installShutdownHandler();
 
-    expect(listeners()).toEqual(before);
+    for (const signal of ["SIGTERM", "SIGINT"] as const) {
+      const [added, ...more] = process
+        .listeners(signal)
+        .filter((listener) => !before[signal].includes(listener));
+      process.removeListener(signal, added!);
+      expect(more).toEqual([]);
+      close.mockClear();
+      added!(signal);
+      expect(close).toHaveBeenCalledOnce();
+    }
+    await Promise.resolve();
+    expect(workerState()).not.toBe("stopping");
+    expect(exit).not.toHaveBeenCalled();
+    exit.mockRestore();
+    globalThis.__balanciaLive = undefined;
+    globalThis.__balanciaLiveStopping = undefined;
   });
 
   it("answers both signals when it was", () => {

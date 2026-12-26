@@ -23,11 +23,12 @@ export interface LiveState {
   readonly streams: Set<LiveStream>;
   readonly listener: NoticeListener;
   linger: NodeJS.Timeout | null;
-  stopping: boolean;
 }
 
 declare global {
   var __balanciaLive: LiveState | undefined;
+  /** Apart from the state, which only the first stream makes. */
+  var __balanciaLiveStopping: boolean | undefined;
 }
 
 /**
@@ -40,12 +41,13 @@ declare global {
 export async function closeLiveStreams(
   options: { forGood?: boolean } = {},
 ): Promise<void> {
+  globalThis.__balanciaLiveStopping = true;
   const state = globalThis.__balanciaLive;
-  if (!state) return;
-  state.stopping = true;
-  if (state.linger) clearTimeout(state.linger);
-  state.linger = null;
-  for (const stream of [...state.streams]) stream.close();
-  await state.listener.stop();
-  state.stopping = options.forGood ?? false;
+  if (state) {
+    if (state.linger) clearTimeout(state.linger);
+    state.linger = null;
+    for (const stream of [...state.streams]) stream.close();
+    await state.listener.stop();
+  }
+  globalThis.__balanciaLiveStopping = options.forGood ?? false;
 }

@@ -216,7 +216,11 @@ export default async function MemberStatsPage({
 
   return (
     <div data-layout="wide" className="flex flex-col gap-3.5">
-      <LiveChanges groupId={groupId} mark={mark} />
+      <LiveChanges
+        groupId={groupId}
+        mark={mark}
+        path={`/groups/${groupId}/members/${participantId}`}
+      />
       {/* The screen is the person, so the person is its title — named beside
           the arrow like every other pushed screen, and named rather than
           addressed: the reader's own screen used to be headed "You" while the

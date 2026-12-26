@@ -65,7 +65,11 @@ export default async function GroupStatsPage({
 
   return (
     <div className="flex flex-col gap-3.5">
-      <LiveChanges groupId={groupId} mark={mark} />
+      <LiveChanges
+        groupId={groupId}
+        mark={mark}
+        path={`/groups/${groupId}/stats`}
+      />
       <PageHeader
         title={t("metaTitle")}
         back={{

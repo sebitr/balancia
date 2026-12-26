@@ -97,9 +97,11 @@ export interface RecordActivityInput {
  *
  * It also tells the pages that have the group open, in the same statement, so
  * it costs no round trip: PostgreSQL holds the notice until the transaction
- * commits and drops it if that never happens. The notice says who and which
- * group and is of a fixed size, so there is nothing in it that could be
- * refused and take the write down with it. See `docs/live-updates.md`.
+ * commits and drops it if that never happens. The notice is two identifiers,
+ * far under the size PostgreSQL refuses. What could still refuse the commit is
+ * a full notify queue: 8 GB by default, tens of millions of these, and
+ * it empties unless a listening session sits in a transaction, which ours
+ * never does. See `docs/live-updates.md`.
  */
 export async function recordActivity(
   tx: Database,

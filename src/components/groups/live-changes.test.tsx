@@ -28,7 +28,7 @@ const hear = (count: number) =>
 const button = () => screen.queryByRole("button");
 const page = (mark: string | null) => (
   <main>
-    <LiveChanges groupId="g1" mark={mark} />
+    <LiveChanges groupId="g1" mark={mark} path="/groups/g1" />
   </main>
 );
 
@@ -67,8 +67,14 @@ describe("changes somebody else made", () => {
     expect(stop).toHaveBeenCalledTimes(1);
     expect(listen.mock.lastCall![0].mark).toBe("2.2.all");
     // Whoever pressed it with a keyboard is at the start of the page, and not
-    // at the start of the document.
-    expect(container.querySelector("[aria-live]")).toHaveFocus();
+    // at the start of the document, and is told what became of it.
+    const said = container.querySelector("[aria-live]");
+    expect(said).toHaveFocus();
+    expect(said).toHaveTextContent("The page is up to date.");
+
+    // Which is said of this page and not of the next.
+    rerender(page("3.2.all"));
+    expect(said).toBeEmptyDOMElement();
   });
 
   it("stop being offered by any other refresh, without moving the focus", () => {
@@ -77,6 +83,7 @@ describe("changes somebody else made", () => {
     rerender(page("2.1.all"));
     expect(button()).toBeNull();
     expect(document.body).toHaveFocus();
+    expect(screen.queryByText("The page is up to date.")).toBeNull();
   });
 
   it("are announced once, politely, however many follow", () => {
@@ -104,6 +111,17 @@ describe("changes somebody else made", () => {
     expect(button()).not.toBeNull();
   });
 
+  it("wait for a drawer that was opened before the page had arrived", () => {
+    // The address is the drawer's by the time this mounts.
+    path.value = "/groups/g1/expenses/new";
+    const { rerender } = renderWithIntl(page("1.0.all"));
+    hear(1);
+    expect(button()).toBeNull();
+    path.value = "/groups/g1";
+    rerender(page("1.0.all"));
+    expect(button()).not.toBeNull();
+  });
+
   it("are not offered offline, where they could not be fetched", () => {
     renderWithIntl(page("1.0.all"));
     hear(1);
@@ -120,11 +138,14 @@ describe("changes somebody else made", () => {
   });
 
   it.each([
-    ["fr", "2 changements. Les afficher"],
-    ["de", "2 Änderungen. Anzeigen"],
-  ] as const)("speak %s", (locale, words) => {
-    renderWithIntl(page("1.0.all"), { locale });
+    ["fr", "2 changements. Les afficher", "La page est à jour."],
+    ["de", "2 Änderungen. Anzeigen", "Die Seite ist auf dem neuesten Stand."],
+  ] as const)("speak %s", (locale, words, done) => {
+    const { rerender } = renderWithIntl(page("1.0.all"), { locale });
     hear(2);
     expect(button()).toHaveTextContent(words);
+    fireEvent.click(button()!);
+    rerender(page("2.2.all"));
+    expect(screen.getByText(done)).toBeInTheDocument();
   });
 });

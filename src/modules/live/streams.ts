@@ -63,7 +63,6 @@ function live(): LiveState {
       listening: () => nudge(() => true),
     }),
     linger: null,
-    stopping: false,
   };
   return globalThis.__balanciaLive;
 }
@@ -97,9 +96,15 @@ export async function openLiveStream(input: {
 
   const access = await accessOf(held, groupId);
   const readerId = readerIdOf(access.actor);
+  // The page was somebody else's. It says nothing more until it is rendered
+  // for whoever is here now, which a reload or the next screen does.
+  if (mark.readerId !== readerId) return { ok: false, reason: "badMark" };
 
   const state = live();
-  if (state.stopping || state.streams.size >= limits.perProcess) {
+  if (
+    globalThis.__balanciaLiveStopping ||
+    state.streams.size >= limits.perProcess
+  ) {
     return { ok: false, reason: "busy" };
   }
   let mine = 0;
@@ -231,7 +236,8 @@ function createStream({
 function forget(stream: LiveStream): void {
   const state = live();
   state.streams.delete(stream);
-  if (state.streams.size > 0 || state.stopping || state.linger) return;
+  if (state.streams.size > 0 || state.linger) return;
+  if (globalThis.__balanciaLiveStopping) return;
   // Moving between two screens of a group closes a stream and opens another.
   state.linger = setTimeout(() => {
     state.linger = null;

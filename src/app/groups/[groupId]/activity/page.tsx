@@ -57,7 +57,11 @@ export default async function GroupActivityPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <LiveChanges groupId={groupId} mark={mark} />
+      <LiveChanges
+        groupId={groupId}
+        mark={mark}
+        path={`/groups/${groupId}/activity`}
+      />
       <PageHeader
         title={t("activityTitle")}
         back={{ href: `/groups/${groupId}`, label: tCommon("backToGroup") }}

@@ -182,6 +182,53 @@ describe("listening to a group", () => {
     expect(second.closed).toBe(true);
   });
 
+  it("waits longer each time for one that says a word and goes silent", () => {
+    // Held back after the first words by something in between: open for more
+    // than a minute each time, and of no use for any of it.
+    listen();
+    const opened: number[] = [];
+    let seen = 0;
+    for (let second = 0; second < 60 * 60; second += 1) {
+      vi.advanceTimersByTime(1_000);
+      if (FakeSource.all.length === seen) continue;
+      seen = FakeSource.all.length;
+      opened.push(second);
+      last().onmessage?.({ data: "0" });
+    }
+    const between = opened.slice(1).map((at, index) => at - opened[index]!);
+    expect(between.at(-1)).toBeGreaterThan(4 * 60);
+    expect(opened.length).toBeLessThan(20);
+    // From the fourth on, each doubling outweighs the spread.
+    for (const [index, gap] of between.slice(4, 8).entries()) {
+      expect(gap).toBeGreaterThan(between[index + 3]!);
+    }
+  });
+
+  it("gives a page rendered anew its own chance, soon and not at once", () => {
+    // What was refused may have been the old page's mark and nothing else:
+    // somebody else is signed in now, and the new page is theirs.
+    listen();
+    for (let second = 0; second < 60 * 60; second += 1) {
+      vi.advanceTimersByTime(1_000);
+      for (const source of open()) source.onerror?.();
+    }
+    // Just refused once more, so minutes away from the next try.
+    const tries = FakeSource.all.length;
+    while (FakeSource.all.length === tries) vi.advanceTimersByTime(1_000);
+    last().onerror?.();
+    stop();
+    const before = FakeSource.all.length;
+    listen("20.0.all");
+    vi.advanceTimersByTime(5_000);
+    expect(FakeSource.all.length - before).toBeLessThanOrEqual(1);
+    vi.advanceTimersByTime(30_000);
+    expect(FakeSource.all.length - before).toBe(1);
+    // And one chance is all it is.
+    last().onerror?.();
+    vi.advanceTimersByTime(3 * MINUTE);
+    expect(FakeSource.all.length - before).toBe(1);
+  });
+
   it("passes on nothing that is not a count", () => {
     listen();
     vi.advanceTimersByTime(2_000);

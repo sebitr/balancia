@@ -57,7 +57,11 @@ export default async function SettleUpPage({
 
   return (
     <>
-      <LiveChanges groupId={groupId} mark={mark} />
+      <LiveChanges
+        groupId={groupId}
+        mark={mark}
+        path={`/groups/${groupId}/settle`}
+      />
       <SettleUpScreen
         currencies={view.currencies.map((entry) => ({
           currency: entry.currency,

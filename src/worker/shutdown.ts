@@ -22,8 +22,8 @@
  * is milliseconds of work to make again.
  *
  * Without the variable — `next dev`, and `next start` run by hand — Next keeps
- * its own handler and this installs nothing, because a second handler racing
- * Next's `process.exit` would be a drain that never gets to finish.
+ * its own handler and this starts no drain, because one racing Next's
+ * `process.exit` would never get to finish. It only ends the live streams.
  */
 import { logger } from "@/lib/logger";
 import { SHUTDOWN_DRAIN_MS, stopBoss } from "@/lib/jobs/queue";
@@ -81,9 +81,22 @@ export function createShutdown({
   };
 }
 
-/** Installs the handler — only where Next was told to leave the signals alone. */
+/**
+ * Installs the handler where Next was told to leave the signals alone.
+ *
+ * Elsewhere Next's own closes the server and exits, once every request has
+ * ended. A page listening for changes is a request that goes on for minutes,
+ * so there the signal ends those, and leaves the rest to Next.
+ */
 export function installShutdownHandler(): void {
-  if (!process.env.NEXT_MANUAL_SIG_HANDLE) return;
+  if (!process.env.NEXT_MANUAL_SIG_HANDLE) {
+    const letGo = () => {
+      void closeLiveStreams({ forGood: true }).catch(() => undefined);
+    };
+    process.on("SIGTERM", letGo);
+    process.on("SIGINT", letGo);
+    return;
+  }
 
   const shutdown = createShutdown();
   process.on("SIGTERM", () => void shutdown("SIGTERM"));

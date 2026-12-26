@@ -230,7 +230,7 @@ export default async function GroupOverviewPage({
 
   return (
     <div className={cn("flex flex-col", gap)}>
-      <LiveChanges groupId={groupId} mark={mark} />
+      <LiveChanges groupId={groupId} mark={mark} path={`/groups/${groupId}`} />
       {/* No visible title and no meta line: the switcher in the top bar
           already names the group, and counting people, expenses and days told
           the reader nothing they could act on. The heading stays for anyone
