@@ -1,6 +1,6 @@
 # An email when somebody waits for you in Balancia and you have not seen it
 
-Branch: `claude/waiting-emails`
+Merged: 2026-12-26 in #616
 
 Reminders, seat requests and merge requests, after ten minutes unread, with one
 switch to turn them off. `docs/notifications.md` has the rules. The idea is
