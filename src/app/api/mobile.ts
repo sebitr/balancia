@@ -370,11 +370,14 @@ const IN_GROUP_STATUS: Partial<Record<AuthorizationCode, 403 | 409 | 422>> = {
   personAlreadyInGroup: 409,
   // A guest seat an owner already asked an account to take (board D2).
   seatAlreadyAsked: 409,
+  // An entry with as many comments as it can hold.
+  tooManyComments: 409,
   // Somebody may do this, and it is not the caller: an owner-only action asked
   // for by a member or a guest, another person's own name and address, an
   // instance setting.
   noPermission: 403,
   notYourAccount: 403,
+  notYourComment: 403,
   adminRequired: 403,
 };
 

@@ -40,11 +40,13 @@ import {
 } from "@/components/entries/stake-blocks";
 import { Button } from "@/components/ui/button";
 import { AttachmentList } from "@/components/attachments/attachment-list";
+import { Comments } from "@/components/comments/comments";
 import { ExpenseGlance } from "@/components/attachments/expense-glance";
 import { fileKindOf, fileSizeOf } from "@/components/entries/file-meta";
 import { DeleteEntryButton } from "@/components/entries/delete-entry-button";
 import { requireGroupAccess } from "@/lib/actions";
 import { getExpense } from "@/modules/expenses/service";
+import { listComments, listMentionable } from "@/modules/comments/service";
 import { getRecurrenceCadence } from "@/modules/recurring/service";
 import type { RecurrenceFrequency } from "@/modules/recurring/schedule";
 import { listAttachmentsForExpense } from "@/modules/attachments/service";
@@ -129,6 +131,8 @@ export default async function TransactionDetailPage({
 
   const [
     attachments,
+    comments,
+    mentionable,
     cadence,
     t,
     tCommon,
@@ -138,6 +142,8 @@ export default async function TransactionDetailPage({
     locale,
   ] = await Promise.all([
     listAttachmentsForExpense(access.groupId, expenseId),
+    listComments(access, expenseId),
+    listMentionable(access),
     expense.recurringExpenseId === null
       ? null
       : getRecurrenceCadence(access.groupId, expense.recurringExpenseId),
@@ -270,7 +276,7 @@ export default async function TransactionDetailPage({
         className={cn(
           "flex flex-col gap-3 lg:gap-4",
           hasAside &&
-            "xl:grid xl:grid-cols-[minmax(0,1fr)_21.25rem] xl:items-start xl:gap-7",
+            "xl:grid xl:grid-cols-[minmax(0,1fr)_21.25rem] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-7",
         )}
       >
         <div className="flex min-w-0 flex-col gap-3 lg:gap-4">
@@ -406,7 +412,7 @@ export default async function TransactionDetailPage({
           </Section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 empty:hidden lg:gap-4">
+        <div className="flex min-w-0 flex-col gap-3 empty:hidden lg:gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
           {expense.notes && (
             <Section label={t("notes")}>
               <DetailCard>
@@ -495,6 +501,23 @@ export default async function TransactionDetailPage({
               </DetailCard>
             </Section>
           )}
+        </div>
+
+        {/* Last on a phone, after the files somebody may be asking about, and
+            under the split from `xl`, where those have a column of their own.
+            The id is where a notification leads. */}
+        <div id="comments" className="min-w-0 scroll-mt-24">
+          <Section label={t("comments.title")}>
+            <Comments
+              groupId={groupId}
+              expenseId={expenseId}
+              timeZone={access.group.timezone}
+              now={new Date().toISOString()}
+              initial={comments}
+              people={mentionable}
+              writable={access.group.archivedAt === null && self !== null}
+            />
+          </Section>
         </div>
       </div>
 

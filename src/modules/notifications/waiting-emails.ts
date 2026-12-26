@@ -4,7 +4,14 @@ import { readerLocale } from "@/i18n/emails";
 import type { AppLocale } from "@/i18n/locales";
 import type { Database } from "@/lib/db/client";
 import { getDb } from "@/lib/db/client";
-import { notifications, reminders, users } from "@/lib/db/schema";
+import {
+  expenseComments,
+  expenses,
+  groupMembers,
+  notifications,
+  reminders,
+  users,
+} from "@/lib/db/schema";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import {
@@ -308,10 +315,35 @@ async function stillWaiting(
     const wanted =
       entry.type === "reminder.received"
         ? preferences.reminders && (await stillOwes(tx, reader, entry))
-        : entry.entityId !== null && answerable.has(entry.entityId);
+        : entry.payload.kind === "comment"
+          ? preferences.comments && (await stillSaid(tx, reader, entry))
+          : entry.entityId !== null && answerable.has(entry.entityId);
     if (wanted) waiting.push(entry);
   }
   return waiting;
+}
+
+/** Whether a comment is still there to read, for somebody still in the group. */
+async function stillSaid(
+  tx: Database,
+  reader: UserActor,
+  entry: NotificationEntry,
+): Promise<boolean> {
+  if (!entry.entityId) return false;
+  const [comment] = await tx
+    .select({ id: expenseComments.id })
+    .from(expenseComments)
+    .innerJoin(expenses, eq(expenses.id, expenseComments.expenseId))
+    .innerJoin(groupMembers, eq(groupMembers.groupId, expenseComments.groupId))
+    .where(
+      and(
+        eq(expenseComments.id, entry.entityId),
+        eq(groupMembers.userId, reader.userId),
+        isNull(expenseComments.deletedAt),
+        isNull(expenses.deletedAt),
+      ),
+    );
+  return comment !== undefined;
 }
 
 /**

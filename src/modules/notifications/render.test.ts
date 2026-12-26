@@ -734,3 +734,43 @@ describe("a request to merge two places", () => {
     );
   });
 });
+
+/**
+ * A comment names who and on what, and leads to it. Its words stay in the app:
+ * they can be edited or taken back, and a lock screen cannot.
+ */
+describe("a comment", () => {
+  const comment = (
+    type: "comment.created" | "comment.mentioned" | "comment.replied",
+  ): NotificationEntry => ({
+    id: "n5",
+    groupId: "g1",
+    type,
+    category: "comments",
+    entityType: "comment",
+    entityId: "c1",
+    actorLabel: "Grace",
+    payload: {
+      kind: "comment",
+      groupName: "Lisbon",
+      expenseId: "e1",
+      description: "Hotel",
+    },
+    createdAt: new Date("2026-12-26T09:00:00Z"),
+    readAt: null,
+  });
+
+  it.each([
+    ["comment.created", "Grace commented on Hotel"],
+    ["comment.mentioned", "Grace mentioned you in a comment on Hotel"],
+    ["comment.replied", "Grace replied to your comment on Hotel"],
+  ] as const)("says what %s is to the reader", (type, sentence) => {
+    const rendered = renderNotification(comment(type), translate, "en");
+    expect(rendered).toMatchObject({
+      sentence,
+      body: sentence,
+      amount: null,
+      url: "/groups/g1/expenses/e1#comments",
+    });
+  });
+});

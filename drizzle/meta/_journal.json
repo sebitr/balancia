@@ -379,6 +379,13 @@
       "when": 1798298515686,
       "tag": "0053_waiting_emails",
       "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1798324775107,
+      "tag": "0054_expense_comments",
+      "breakpoints": true
     }
   ]
 }

@@ -483,3 +483,135 @@ export async function retireMergeRequestNotifications(
       ),
     );
 }
+
+export interface CommentNotificationInput {
+  readonly commentId: string;
+  readonly expenseId: string;
+  /** The entry's. */
+  readonly description: string;
+  /** The places the text names, as it names them. */
+  readonly mentionedIds: readonly string[];
+  /** Whoever wrote what this answers. */
+  readonly answeredId: string | null;
+  /** Never told, whoever is acting: an owner can put back somebody else's. */
+  readonly authorId: string | null;
+  /** The people in the entry too, and not only who the text is addressed to. */
+  readonly everyone: boolean;
+  /** Told before, and only put back in the inbox: nothing leaves the server. */
+  readonly alreadyTold?: boolean;
+}
+
+/**
+ * Tells people about a comment, each of them once and for the closest reason:
+ * it names them, or else it answers them, or else they are in the entry.
+ *
+ * Asked again about the same comment, by an edit or an Undo, it leaves out
+ * whoever still has a line about it.
+ */
+export async function recordCommentNotifications(
+  tx: Database,
+  access: GroupAccess,
+  input: CommentNotificationInput,
+): Promise<string[]> {
+  // A place folded into another is told as the place that was kept.
+  const places = await tx
+    .select({
+      id: participants.id,
+      keptId: participants.mergedIntoId,
+      userId: participants.userId,
+    })
+    .from(participants)
+    .where(eq(participants.groupId, access.groupId));
+  const kept = new Map(places.map((one) => [one.id, one.keptId ?? one.id]));
+  const accountOf = new Map(places.map((one) => [one.id, one.userId]));
+
+  const told = await tx
+    .select({ userId: notifications.userId })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.entityType, "comment"),
+        eq(notifications.entityId, input.commentId),
+      ),
+    );
+  const seen = new Set(told.map((row) => row.userId));
+  if (input.authorId) {
+    const author = accountOf.get(kept.get(input.authorId) ?? "");
+    if (author) seen.add(author);
+  }
+
+  const reasons = [
+    { type: "comment.mentioned", ids: input.mentionedIds },
+    {
+      type: "comment.replied",
+      ids: input.answeredId ? [input.answeredId] : [],
+    },
+    {
+      type: "comment.created",
+      ids: input.everyone
+        ? await participantsOfExpense(tx, input.expenseId)
+        : [],
+    },
+  ] as const satisfies readonly {
+    type: NotificationType;
+    ids: readonly string[];
+  }[];
+
+  const created: string[] = [];
+  for (const { type, ids } of reasons) {
+    const participantIds: string[] = [];
+    for (const id of ids) {
+      const place = kept.get(id);
+      const account = place && accountOf.get(place);
+      if (!account || seen.has(account)) continue;
+      seen.add(account);
+      participantIds.push(place);
+    }
+    if (participantIds.length === 0) continue;
+    created.push(
+      ...(await recordNotifications(tx, {
+        type,
+        groupId: access.groupId,
+        entityType: "comment",
+        entityId: input.commentId,
+        actorLabel: actorLabel(access),
+        participantIds,
+        excludeUserId: actingUserId(access),
+        alreadyTold: input.alreadyTold,
+        payload: {
+          kind: "comment",
+          groupName: access.group.name,
+          expenseId: input.expenseId,
+          description: input.description,
+        },
+      })),
+    );
+  }
+
+  if (input.alreadyTold && created.length > 0) {
+    await tx
+      .update(notifications)
+      .set({ pushedAt: new Date() })
+      .where(inArray(notifications.id, created));
+  }
+  return created;
+}
+
+/**
+ * A comment taken back takes the news of it along, where nobody has read it.
+ * A line somebody has looked at is a record of what they saw.
+ */
+export async function retireCommentNotices(
+  tx: Database,
+  commentId: string,
+): Promise<void> {
+  await tx
+    .delete(notifications)
+    .where(
+      and(
+        eq(notifications.entityType, "comment"),
+        eq(notifications.entityId, commentId),
+        isNull(notifications.readAt),
+      ),
+    );
+}

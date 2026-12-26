@@ -41,6 +41,11 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   // and an account holder whose merge has a conflict asks an owner.
   "merge.requested",
   "merge.confirm_requested",
+  // A comment on an entry, by what it is to the reader: on something they are
+  // part of, naming them, or answering them. The last two are also emailed.
+  "comment.created",
+  "comment.mentioned",
+  "comment.replied",
 ]);
 
 /**
@@ -57,6 +62,7 @@ export const notificationCategoryEnum = pgEnum("notification_category", [
   // No switch: a request waiting for an answer, and the answer to one, are
   // not news a person can opt out of without losing the way to reply.
   "invitations",
+  "comments",
 ]);
 
 /**
@@ -127,7 +133,7 @@ export const notifications = pgTable(
       .references(() => groups.id, { onDelete: "cascade" }),
     type: notificationTypeEnum("type").notNull(),
     category: notificationCategoryEnum("category").notNull(),
-    /** What to link to: "expense", "settlement", "group", "import". */
+    /** What to link to: "expense", "settlement", "group", "import", "comment". */
     entityType: text("entity_type").notNull(),
     entityId: uuid("entity_id"),
     /** Display name of whoever caused it, captured so history survives renames. */
@@ -186,6 +192,7 @@ export const notificationPreferences = pgTable("notification_preferences", {
   recurringEnabled: boolean("recurring_enabled").notNull().default(true),
   importsEnabled: boolean("imports_enabled").notNull().default(true),
   remindersEnabled: boolean("reminders_enabled").notNull().default(true),
+  commentsEnabled: boolean("comments_enabled").notNull().default(true),
   /** Emails about what waits unread, whatever its kind (`waiting-emails.ts`). */
   emailEnabled: boolean("email_enabled").notNull().default(true),
   updatedAt: timestamp("updated_at", { withTimezone: true })

@@ -41,6 +41,12 @@ const merge = {
   keptName: "Ben",
   mergedName: "Benji",
 } as const;
+const comment = {
+  kind: "comment",
+  groupName: "Flat",
+  expenseId: "e",
+  description: "Call 0900 1234",
+} as const;
 const EMAILED = [
   reminder,
   entry({}),
@@ -54,6 +60,8 @@ const EMAILED = [
   }),
   entry({ type: "merge.requested", payload: merge }),
   entry({ type: "merge.confirm_requested", payload: merge }),
+  entry({ type: "comment.mentioned", payload: comment }),
+  entry({ type: "comment.replied", payload: comment }),
 ];
 
 describe("waitingLine", () => {
@@ -73,6 +81,14 @@ describe("waitingLine", () => {
       expect(line).not.toMatch(/\d|€|EUR/);
     },
   );
+
+  it.each(LOCALES)("never repeats what an entry is called, in %s", (locale) => {
+    const said = (["comment.mentioned", "comment.replied"] as const).map(
+      (type) => waitingLine(entry({ type, payload: comment }), locale),
+    );
+    expect(said.join()).not.toContain("0900");
+    expect(new Set(said).size).toBe(2);
+  });
 
   it("keeps a name on one line, in its own order, and no longer than a name", () => {
     const line = waitingLine(

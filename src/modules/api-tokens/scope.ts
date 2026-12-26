@@ -182,6 +182,8 @@ export const API_ROUTES = {
   "/api/groups/[groupId]/expenses": "open",
   "/api/groups/[groupId]/expenses/[expenseId]": "open",
   "/api/groups/[groupId]/expenses/[expenseId]/attachments": "open",
+  // Asked again and again by the entry's own page, and by nothing else.
+  "/api/groups/[groupId]/expenses/[expenseId]/comments": "page",
   "/api/groups/[groupId]/expenses/[expenseId]/restore": "open",
   "/api/groups/[groupId]/live": "page",
   "/api/groups/[groupId]/mute": "open",
