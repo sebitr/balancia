@@ -2,6 +2,7 @@ import "server-only";
 import nodemailer, { type Transporter } from "nodemailer";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import type { EmailName } from "@/modules/auth/emails/templates";
 
 /**
  * Optional SMTP delivery.
@@ -9,7 +10,8 @@ import { logger } from "@/lib/logger";
  * Balancia works without a mail server: verification and password recovery are
  * simply not offered. When SMTP is configured, this is the single place that
  * sends anything, so failures are logged consistently and never leak the
- * message body.
+ * message: not its body, and not its subject, which for a sign-in code is the
+ * code itself.
  */
 
 let transporter: Transporter | null | undefined;
@@ -37,6 +39,8 @@ function getTransporter(): Transporter | null {
 
 export interface MailMessage {
   readonly to: string;
+  /** What the log calls it, the subject being never logged. */
+  readonly logAs: EmailName;
   readonly subject: string;
   /**
    * The plain-text body. Never optional, and never a stub: it is what a reader
@@ -45,8 +49,6 @@ export interface MailMessage {
   readonly text: string;
   /** The HTML body, sent as the alternative part. */
   readonly html?: string;
-  /** What the log calls it, for a subject with somebody's name in it. */
-  readonly logAs?: string;
   /** Beyond the usual ones. */
   readonly headers?: Readonly<Record<string, string>>;
 }
@@ -54,9 +56,9 @@ export interface MailMessage {
 export async function sendMail(message: MailMessage): Promise<void> {
   const env = getEnv();
   const transport = getTransporter();
-  const subject = message.logAs ?? message.subject;
+  const mail = message.logAs;
   if (!transport || !env.SMTP_FROM) {
-    logger.warn({ subject }, "SMTP is not configured; skipping outgoing email");
+    logger.warn({ mail }, "SMTP is not configured; skipping outgoing email");
     return;
   }
 
@@ -72,12 +74,12 @@ export async function sendMail(message: MailMessage): Promise<void> {
       ...(message.html ? { html: message.html } : {}),
       ...(message.headers ? { headers: { ...message.headers } } : {}),
     });
-    logger.info({ subject }, "Sent email");
+    logger.info({ mail }, "Sent email");
   } catch (error) {
     // Never include the body: it may carry a reset link.
     logger.error(
       {
-        subject,
+        mail,
         err: error,
       },
       "Failed to send email",

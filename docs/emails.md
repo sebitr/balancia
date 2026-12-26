@@ -32,6 +32,11 @@ The two about a change of address are a pair: one request sends both. The
 notice goes first, so a delivery failure stops the request before a
 confirmation link is out in the world. See `requestEmailChange` in `src/modules/auth/service.ts`.
 
+The log says which of the nine was sent, by a fixed name (`logAs`, from
+`EmailName` in `src/modules/auth/emails/templates.ts`), and never by its
+subject: a code email's subject is the code, and a waiting email's has people's
+names in it.
+
 The two notices tell an owner about something already done, so if it was not
 them they find out. `sendSecurityNotice` in `src/modules/auth/security-notice.ts`
 sends both, under three rules:
@@ -74,8 +79,7 @@ says.
   the characters nobody can see or that reverse the text around them, and cut at
   sixty characters
   (`waitingLine` in `src/modules/notifications/waiting-line.ts`). The template
-  escapes the whole line. The log says "What waits for somebody" where it names
-  the other emails by their subject.
+  escapes the whole line.
 - **The last line says where to turn it off:** "You can turn these emails off
   in Balancia, under Settings → Notifications." The switch there is called
   "Also by email".

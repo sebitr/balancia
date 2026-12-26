@@ -27,7 +27,26 @@ import {
  * on its own line; neither version is a summary of the other.
  */
 
+/**
+ * What the log calls each email.
+ *
+ * Fixed names and not strings, because a subject is no name at all: a code's
+ * carries the code, and a waiting email's carries people's names. Being a list
+ * of literals is what stops either from being written into one.
+ */
+export type EmailName =
+  | "Confirmation code"
+  | "Sign-in code"
+  | "Confirm an address"
+  | "Password reset"
+  | "Confirm a new address"
+  | "Address change notice"
+  | "Password set notice"
+  | "Passkey added notice"
+  | "What waits for somebody";
+
 export interface RenderedEmail {
+  readonly logAs: EmailName;
   readonly subject: string;
   readonly text: string;
   readonly html: string;
@@ -212,6 +231,7 @@ export function renderVerifyCodeEmail(input: {
   const t = emailTranslator(input.locale);
 
   return {
+    logAs: "Confirmation code",
     subject: t("verifyCode.subject", { code: input.code }),
     text: t("verifyCode.text", { code: input.code }),
     html: codeEmail({
@@ -237,6 +257,7 @@ export function renderSignInCodeEmail(input: {
   const t = emailTranslator(input.locale);
 
   return {
+    logAs: "Sign-in code",
     subject: t("signInCode.subject", { code: input.code }),
     text: t("signInCode.text", { code: input.code }),
     html: codeEmail({
@@ -264,6 +285,7 @@ export function renderVerifyEmail(input: {
   const subject = t("verify.subject");
 
   return {
+    logAs: "Confirm an address",
     subject,
     text: t("verify.text", { url: input.url }),
     html: linkEmail({
@@ -294,6 +316,7 @@ export function renderPasswordResetEmail(input: {
   const subject = t("reset.subject");
 
   return {
+    logAs: "Password reset",
     subject,
     text: t("reset.text", { url: input.url }),
     html: linkEmail({
@@ -329,6 +352,7 @@ export function renderEmailChangeEmail(input: {
   const subject = t("emailChange.subject");
 
   return {
+    logAs: "Confirm a new address",
     subject,
     text: t("emailChange.text", { url: input.url }),
     html: linkEmail({
@@ -364,6 +388,7 @@ export function renderEmailChangeEmail(input: {
 function noticeEmail(options: {
   locale: string | null | undefined;
   origin: string;
+  logAs: EmailName;
   subject: string;
   title: string;
   preheader: string;
@@ -389,6 +414,7 @@ function noticeEmail(options: {
   ];
 
   return {
+    logAs: options.logAs,
     subject: options.subject,
     text: options.text,
     html: emailDocument({
@@ -419,6 +445,7 @@ export function renderEmailChangeNoticeEmail(input: {
   return noticeEmail({
     locale: input.locale,
     origin: input.origin,
+    logAs: "Address change notice",
     subject: t("emailChangeNotice.subject"),
     title: t("emailChangeNotice.title"),
     preheader: t("emailChangeNotice.preheader"),
@@ -452,6 +479,11 @@ export function renderEmailChangeNoticeEmail(input: {
 /** What was done to an account that its owner is told about afterwards. */
 export type SecurityEvent = "passwordSet" | "passkeyAdded";
 
+const SECURITY_NOTICE_NAME: Record<SecurityEvent, EmailName> = {
+  passwordSet: "Password set notice",
+  passkeyAdded: "Passkey added notice",
+};
+
 /**
  * Sent once a way into an account has changed, to the account's own address.
  *
@@ -475,6 +507,7 @@ export function renderSecurityNoticeEmail(input: {
   return noticeEmail({
     locale: input.locale,
     origin: input.origin,
+    logAs: SECURITY_NOTICE_NAME[event],
     subject: t(`${event}.subject`),
     title: t(`${event}.title`),
     preheader: t(`${event}.preheader`),
@@ -517,6 +550,7 @@ export function renderWaitingEmail(input: {
   const title = t("waiting.title", { count });
 
   return {
+    logAs: "What waits for somebody",
     subject: count === 1 ? input.lines[0]! : title,
     text: t("waiting.text", {
       count,
