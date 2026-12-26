@@ -66,6 +66,45 @@ test("links the manifest from the document head", async ({ page }) => {
   expect(themeColor).toBeTruthy();
 });
 
+for (const [device, chosen] of [
+  ["dark", "light"],
+  ["light", "dark"],
+] as const) {
+  test(`the browser's bar follows a ${chosen} theme on a ${device} device`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: device });
+    await page.addInitScript(
+      (theme) => localStorage.setItem("balancia-theme", theme),
+      chosen,
+    );
+    await page.goto("/sign-in");
+
+    // The first tag that applies is the one a browser listens to. Painted on a
+    // canvas, both colours come out as the same bytes whatever notation they
+    // were written in.
+    const bar = () =>
+      page.evaluate(() => {
+        const bytes = (colour: string) => {
+          const context = document.createElement("canvas").getContext("2d")!;
+          context.fillStyle = colour;
+          context.fillRect(0, 0, 1, 1);
+          return [...context.getImageData(0, 0, 1, 1).data].slice(0, 3);
+        };
+        const applies = [
+          ...document.querySelectorAll<HTMLMetaElement>(
+            'meta[name="theme-color"]',
+          ),
+        ].find((meta) => !meta.media || matchMedia(meta.media).matches)!;
+        const tag = bytes(applies.content);
+        const ground = bytes(getComputedStyle(document.body).backgroundColor);
+        return Math.max(...tag.map((byte, i) => Math.abs(byte - ground[i]!)));
+      });
+    // A rounding step between the two notations, and nothing the eye can see.
+    await expect.poll(bar).toBeLessThanOrEqual(2);
+  });
+}
+
 test("links a real Balancia favicon, not the framework default", async ({
   page,
   request,

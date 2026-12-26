@@ -19,6 +19,11 @@ inline variables for the second — for the same reason: a page that changes
 colour under the reader once per visit is worse than one that takes a moment
 to follow them to a new device.
 
+The browser's own bar, around the clock on a phone, takes the colour of the
+page as well. Until the page is running it follows the device, which is all the
+server can go by; from then on it follows the theme chosen here (`followTheme`
+in `src/components/theme/browser-bar.ts`).
+
 The dark surface belongs to the device rather than the account, the way the
 theme does: the phone that wants Midnight for its OLED panel is not the laptop
 it syncs with. The accent is a taste, so it follows the account — sign in on a
