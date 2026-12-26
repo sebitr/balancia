@@ -326,17 +326,20 @@ export async function sendReminder(
     // currencies are two debts even when one message asked about both. The
     // 24-hour limit reads the most recent row for the pair, so it does not
     // matter to it how many were written.
-    await tx.insert(reminders).values(
-      recipient.debts.map((debt) => ({
-        groupId: access.groupId,
-        fromParticipantId: self,
-        toParticipantId: recipient.participantId,
-        channel: recipient.channel,
-        amount: BigInt(debt.amount),
-        currency: debt.currency,
-        sentAt: now,
-      })),
-    );
+    const [reminder] = await tx
+      .insert(reminders)
+      .values(
+        recipient.debts.map((debt) => ({
+          groupId: access.groupId,
+          fromParticipantId: self,
+          toParticipantId: recipient.participantId,
+          channel: recipient.channel,
+          amount: BigInt(debt.amount),
+          currency: debt.currency,
+          sentAt: now,
+        })),
+      )
+      .returning({ id: reminders.id });
 
     if (input.logToActivity) {
       await recordActivity(tx, {
@@ -365,6 +368,7 @@ export async function sendReminder(
         groupName: access.group.name,
         debts: recipient.debts,
         creditorName: actor.actorLabel,
+        reminderId: reminder!.id,
         message,
       },
     });

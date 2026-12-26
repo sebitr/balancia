@@ -1,17 +1,23 @@
+import { inspect } from "node:util";
 import { and, eq, sql } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import {
+  expensePayers,
   groupMembers,
   groups,
   guestInvitations,
   notificationPreferences,
   notifications,
   pushSubscriptions,
+  reminders,
   users,
 } from "@/lib/db/schema";
 import { resetEnvCache } from "@/lib/env";
+import { logger } from "@/lib/logger";
 import type { UserActor } from "@/lib/security/authorization";
+import { redeemInvitation } from "@/lib/security/guest-session";
+import { createSession } from "@/modules/auth/sessions";
 import { createExpense } from "@/modules/expenses/service";
 import { expenseInputSchema } from "@/modules/expenses/schemas";
 import {
@@ -19,8 +25,13 @@ import {
   listKnownPeople,
   withdrawSeatLinkRequest,
 } from "@/modules/groups/known-people";
-import { declineMerge, startMergeAsOwner } from "@/modules/groups/merge";
-import { removeParticipant } from "@/modules/groups/service";
+import {
+  declineMerge,
+  startMergeAsOwner,
+  startMergeFromDevice,
+  undoDeclineMerge,
+} from "@/modules/groups/merge";
+import { createInvitation } from "@/modules/groups/service";
 import { declineSeatRequest } from "@/modules/join/requests";
 import { createMember } from "@/modules/join/service";
 import {
@@ -48,21 +59,30 @@ import {
  */
 
 const mail = vi.hoisted(() => ({
-  sent: [] as { to: string; subject: string; text: string; html?: string }[],
+  sent: [] as {
+    to: string;
+    subject: string;
+    text: string;
+    html?: string;
+    headers?: Record<string, string>;
+  }[],
   attempts: 0,
   fails: false,
 }));
 
-vi.mock("@/modules/auth/mailer", () => ({
-  sendMail: vi.fn(async (message: (typeof mail.sent)[number]) => {
-    mail.attempts += 1;
-    // Long enough for a second run to arrive while this one is sending.
-    await new Promise((resolve) => setTimeout(resolve, 20));
-    if (mail.fails) throw new Error("the mail server is down");
-    mail.sent.push(message);
-  }),
-  isMailEnabled: () => true,
-  resetMailer: () => {},
+// The mail server, and not our own mailer: what it logs is part of this.
+vi.mock("nodemailer", () => ({
+  default: {
+    createTransport: () => ({
+      sendMail: async (message: (typeof mail.sent)[number]) => {
+        mail.attempts += 1;
+        // Long enough for a second run to arrive while this one is sending.
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        if (mail.fails) throw new Error("the mail server is down");
+        mail.sent.push(message);
+      },
+    }),
+  },
 }));
 
 const cookieActor = vi.hoisted(() => ({ value: null as UserActor | null }));
@@ -95,7 +115,11 @@ beforeEach(() => {
   switchMail(true);
 });
 
-afterEach(() => switchMail(false));
+afterEach(() => {
+  delete process.env.DEMO_MODE;
+  switchMail(false);
+  vi.restoreAllMocks();
+});
 
 /** The sweep, as it would run this many minutes from now. */
 function sweep(minutes: number) {
@@ -131,16 +155,13 @@ async function askForSeat(ada: UserActor, groupName: string) {
   return { group, ...seat };
 }
 
-/** Blaise owes Ada half of 42.17, and she nudges him about it. */
+/** Blaise owes Ada half of 84.34, and she nudges him about it. */
 async function remind(f: Awaited<ReturnType<typeof flat>>) {
-  await getDb()
-    .insert(pushSubscriptions)
-    .values({
-      userId: f.blaise.userId,
-      endpoint: `https://push.example.test/${f.blaise.userId}`,
-      p256dh: "key",
-      auth: "secret",
-    });
+  await owe(f);
+  await nudge(f);
+}
+
+async function owe(f: Awaited<ReturnType<typeof flat>>) {
   await createExpense(
     f.group.access,
     expenseInputSchema.parse({
@@ -156,6 +177,17 @@ async function remind(f: Awaited<ReturnType<typeof flat>>) {
       ],
     }),
   );
+}
+
+async function nudge(f: Awaited<ReturnType<typeof flat>>) {
+  await getDb()
+    .insert(pushSubscriptions)
+    .values({
+      userId: f.blaise.userId,
+      endpoint: `https://push.example.test/${f.blaise.userId}`,
+      p256dh: "key",
+      auth: "secret",
+    });
   await sendReminder(f.group.access, {
     toParticipantId: f.seatId,
     message: "Pay up, you old goat",
@@ -233,6 +265,37 @@ describe("what is emailed", () => {
     await sweep(11);
     expect(mail.sent.map((one) => [one.to, one.subject])).toEqual([
       [f.blaise.email, "Ada asks if Benji is also you in Flat"],
+    ]);
+  });
+
+  it("is a merge waiting for an owner to confirm", async () => {
+    const f = await flat();
+    const benjiId = await addTestParticipant(f.group.groupId, "Benji");
+    // Both of Blaise's places are on one entry, so Ada has to agree.
+    await createExpense(
+      f.group.access,
+      expenseInputSchema.parse({
+        description: "Groceries",
+        amount: "8434",
+        currency: "EUR",
+        expenseDate: isoToday(),
+        payers: [{ participantId: f.group.ownerParticipantId, amount: "8434" }],
+        splitMethod: "equal",
+        splitEntries: [{ participantId: benjiId }, { participantId: f.seatId }],
+      }),
+    );
+    const link = await createInvitation(f.group.access, {
+      participantId: benjiId,
+    });
+    const device = await redeemInvitation(link.token);
+    const outcome = await startMergeFromDevice(f.blaise, [device.token], {
+      groupId: f.group.groupId,
+    });
+    expect(outcome.status).toBe("awaiting_owner");
+
+    await sweep(11);
+    expect(mail.sent.map((one) => [one.to, one.subject])).toEqual([
+      [f.ada.email, "Blaise asks to merge Benji into their place in Flat"],
     ]);
   });
 
@@ -339,18 +402,52 @@ describe("what has stopped being true is not emailed", () => {
     expect(mail.sent).toEqual([]);
   });
 
-  it("leaves out a group the reader is no longer in", async () => {
+  it("leaves out a reminder from somebody since repaid, whoever else is owed", async () => {
+    const f = await flat();
+    const carlId = await addTestParticipant(f.group.groupId, "Carl");
+    await owe(f);
+    await createExpense(
+      f.group.access,
+      expenseInputSchema.parse({
+        description: "Bread",
+        amount: "1000",
+        currency: "EUR",
+        expenseDate: isoToday(),
+        payers: [{ participantId: carlId, amount: "1000" }],
+        splitMethod: "exact",
+        splitEntries: [{ participantId: f.seatId, value: "1000" }],
+      }),
+    );
+    await nudge(f);
+    await settle(f);
+
+    await sweep(11);
+    expect(mail.sent).toEqual([]);
+  });
+
+  it("keeps a reminder whose sender's place was merged into another", async () => {
     const f = await flat();
     await remind(f);
-    await settle(f);
-    await removeParticipant(f.group.access, f.seatId);
-    // Whatever the balance: the membership alone decides it.
-    expect(
-      await getDb()
-        .select()
-        .from(groupMembers)
-        .where(eq(groupMembers.userId, f.blaise.userId)),
-    ).toEqual([]);
+    // What a merge does to the reminders of the place it folds away.
+    const keptId = await addTestParticipant(f.group.groupId, "Ada L.");
+    await getDb().update(reminders).set({ fromParticipantId: keptId });
+    await getDb()
+      .update(expensePayers)
+      .set({ participantId: keptId })
+      .where(eq(expensePayers.participantId, f.group.ownerParticipantId));
+
+    await sweep(11);
+    expect(mail.sent).toHaveLength(1);
+  });
+
+  it("leaves out a group the reader is no longer in, whatever they owe", async () => {
+    const f = await flat();
+    await remind(f);
+    // Written here, since the app refuses to remove somebody who owes: the
+    // debt has to be there still, or it is what keeps the email back.
+    await getDb()
+      .delete(groupMembers)
+      .where(eq(groupMembers.userId, f.blaise.userId));
 
     await sweep(11);
     expect(mail.sent).toEqual([]);
@@ -426,6 +523,32 @@ describe("to whom", () => {
     expect(mail.attempts).toBe(0);
   });
 
+  it("to nobody in a demo, even one with a mail server", async () => {
+    const f = await flat();
+    await askForSeat(f.ada, "Ski trip");
+    process.env.DEMO_MODE = "true";
+    resetEnvCache();
+
+    await sweep(11);
+    expect(mail.attempts).toBe(0);
+  });
+
+  it("in the language the app was last shown in, until one is chosen", async () => {
+    const f = await flat();
+    await createSession(f.blaise.userId, { locale: "fr" });
+    await askForSeat(f.ada, "Ski");
+    await sweep(11);
+    expect(mail.sent[0]!.subject).toBe("Ada t’ajoute à Ski");
+
+    await getDb()
+      .update(users)
+      .set({ locale: "de" })
+      .where(eq(users.id, f.blaise.userId));
+    await askForSeat(f.ada, "Boot");
+    await sweep(90);
+    expect(mail.sent[1]!.subject).toBe("Ada hat dich zu Boot hinzugefügt");
+  });
+
   it("in the language of the account", async () => {
     const f = await flat();
     await askForSeat(f.ada, "Ski");
@@ -477,6 +600,53 @@ describe("how often", () => {
     await askForSeat(f.ada, "Ski trip");
 
     await Promise.all([sweep(11), sweep(11), sweep(11)]);
+    expect(mail.sent).toHaveLength(1);
+  });
+
+  it("does not write again about a merge whose answer was taken back", async () => {
+    const f = await flat();
+    const benjiId = await addTestParticipant(f.group.groupId, "Benji");
+    const merge = await startMergeAsOwner(f.group.access, {
+      placeId: benjiId,
+      otherId: f.seatId,
+    });
+    await sweep(11);
+    expect(mail.sent).toHaveLength(1);
+
+    await declineMerge(f.blaise, merge.mergeId);
+    await undoDeclineMerge(f.blaise, merge.mergeId);
+    await sweep(90);
+    expect(mail.sent).toHaveLength(1);
+  });
+
+  it("sends the rest when one of them cannot be read", async () => {
+    const f = await flat();
+    const broken = await askForSeat(f.ada, "Ski trip");
+    await askForSeat(f.ada, "Boat");
+    // A payload no version of the app ever wrote.
+    await getDb()
+      .update(notifications)
+      .set({ payload: { kind: "invitation" } })
+      .where(eq(notifications.entityId, broken.invitationId));
+
+    await sweep(11);
+    expect(mail.sent.map((one) => one.subject)).toEqual([
+      "Ada added you to Boat",
+    ]);
+    expect(await dueRows(f.blaise.userId)).toEqual([]);
+  });
+
+  it("does not spend the hour on something that cannot be read", async () => {
+    const f = await flat();
+    const broken = await askForSeat(f.ada, "Ski trip");
+    await getDb()
+      .update(notifications)
+      .set({ payload: { kind: "invitation" } })
+      .where(eq(notifications.entityId, broken.invitationId));
+    await sweep(11);
+    await askForSeat(f.ada, "Boat");
+
+    await sweep(12);
     expect(mail.sent).toHaveLength(1);
   });
 
@@ -573,6 +743,45 @@ describe("the names people typed", () => {
     expect(html).not.toContain("<img src=x");
     expect(html).toContain("&lt;img src=x onerror=&quot;alert(1)&quot;&gt;");
     expect(text).not.toContain("x".repeat(61));
+  });
+});
+
+describe("what surrounds the email", () => {
+  it("is marked as sent by a machine, so nobody's holiday answers it", async () => {
+    const f = await flat();
+    await askForSeat(f.ada, "Ski trip");
+    await sweep(11);
+    expect(mail.sent[0]!.headers).toEqual({
+      "Auto-Submitted": "auto-generated",
+    });
+  });
+
+  it("leaves no name in the log, sent, refused or unreadable", async () => {
+    const lines: unknown[] = [];
+    for (const level of ["info", "warn", "error"] as const) {
+      vi.spyOn(logger, level).mockImplementation((...args: unknown[]) => {
+        lines.push(args);
+      });
+    }
+    const f = await flat();
+    await askForSeat(f.ada, "Ski trip");
+    mail.fails = true;
+    await sweep(11);
+    mail.fails = false;
+    await sweep(30);
+    expect(mail.sent[0]!.subject).toContain("Ada");
+    const broken = await askForSeat(f.ada, "Boat");
+    await getDb()
+      .update(notifications)
+      .set({ payload: { kind: "nonsense", groupName: "Boat" } })
+      .where(eq(notifications.entityId, broken.invitationId));
+    await sweep(100);
+
+    // Refused twice over, by the mailer and by the job; sent; unreadable.
+    const written = lines.map((line) => inspect(line, { depth: 10 }));
+    expect(written.length).toBeGreaterThanOrEqual(4);
+    expect(written.join("\n")).toContain("invitation.received");
+    expect(written.join("\n")).not.toMatch(/Ada|Blaise|Ski trip|Boat|Flat/);
   });
 });
 

@@ -15,6 +15,7 @@ import {
   notifications,
   participants,
   pushSubscriptions,
+  users,
 } from "@/lib/db/schema";
 import { resetEnvCache } from "@/lib/env";
 import { generateKeyPair, toBase64Url } from "@/lib/push/keys";
@@ -198,6 +199,31 @@ describe("push delivery", () => {
     const safari = byEndpoint.get("https://web.push.apple.com/safari")!;
     const chrome = byEndpoint.get("https://fcm.googleapis.com/fcm/send/c")!;
     expect(chrome - safari).toBe(" - Balancia".length);
+  });
+
+  it("speaks the language the app was last shown in to a reader who chose none", async () => {
+    // Ciphertext again, so again by length: the same news, to three readers.
+    const lengthFor = async (reader: Partial<typeof users.$inferInsert>) => {
+      const { member, notificationId } = await setup();
+      await getDb()
+        .update(users)
+        .set(reader)
+        .where(eq(users.id, member.actor.userId));
+      await subscribe(member.actor.userId, "https://push.example.test/abc");
+      fetchMock.mockClear();
+      await deliverNotifications([notificationId]);
+      const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+      await getDb().delete(pushSubscriptions);
+      return Buffer.from(init.body as Uint8Array).length;
+    };
+
+    const english = await lengthFor({ locale: null });
+    const french = await lengthFor({ locale: "fr" });
+    expect(french).not.toBe(english);
+    expect(await lengthFor({ lastShownLocale: "fr" })).toBe(french);
+    expect(await lengthFor({ locale: "en", lastShownLocale: "fr" })).toBe(
+      english,
+    );
   });
 
   it("pushes a notification at most once, however often delivery runs", async () => {

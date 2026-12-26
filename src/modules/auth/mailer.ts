@@ -47,6 +47,8 @@ export interface MailMessage {
   readonly html?: string;
   /** What the log calls it, for a subject with somebody's name in it. */
   readonly logAs?: string;
+  /** Beyond the usual ones. */
+  readonly headers?: Readonly<Record<string, string>>;
 }
 
 export async function sendMail(message: MailMessage): Promise<void> {
@@ -68,6 +70,7 @@ export async function sendMail(message: MailMessage): Promise<void> {
       subject: message.subject,
       text: message.text,
       ...(message.html ? { html: message.html } : {}),
+      ...(message.headers ? { headers: { ...message.headers } } : {}),
     });
     logger.info({ subject }, "Sent email");
   } catch (error) {

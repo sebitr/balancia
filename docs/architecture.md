@@ -138,7 +138,9 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
 
 - **Identity**: `users` (scrypt `password_hash`, nullable so an account can be
   passkey-only; `users.first_session_at` records that somebody once got in,
-  which the sessions stop saying when they expire and are deleted), `sessions`
+  which the sessions stop saying when they expire and are deleted, and
+  `users.last_shown_locale` the language they last signed in to, for a push or an
+  email to somebody who chose none), `sessions`
   (random token, only its SHA-256 hash stored),
   `passkeys` (WebAuthn credential, public key and signature counter, the user
   handle it is filed under and the AAGUID naming the provider it lives in;

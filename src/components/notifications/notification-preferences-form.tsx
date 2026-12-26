@@ -61,8 +61,13 @@ export function NotificationPreferencesForm({
     // Optimistic: the switch should move under the finger, and a failure puts
     // it back rather than leaving it lying about the saved state.
     setPreferences(next);
+    // Email goes along only when it is the switch that was pressed: this tab
+    // may be older than the moment it was turned off somewhere else.
+    const { email, ...categories } = next;
     startTransition(async () => {
-      const result = await savePreferencesAction(next);
+      const result = await savePreferencesAction(
+        key === "email" ? { ...categories, email } : categories,
+      );
       if (!result.ok) {
         setPreferences(preferences);
         toast.error(result.error ?? t("saveFailed"));

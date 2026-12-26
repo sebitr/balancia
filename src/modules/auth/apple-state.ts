@@ -6,8 +6,8 @@ import { getEnv } from "@/lib/env";
 /**
  * The in-flight Apple sign-in, carried in a cookie between the two requests.
  *
- * It holds two random values, both minted here and both meaningless to anyone
- * who did not start this particular ceremony:
+ * It holds the language the ceremony began in and two random values, both
+ * minted here and both meaningless to anyone who did not start it:
  *
  *  - `state` comes back from Apple as a form field. Comparing it to the cookie
  *    is what proves the callback belongs to a ceremony this browser began, and
@@ -78,12 +78,18 @@ const pendingSchema = z.object({
   expiresAt: z.number().int(),
   /** Set when the ceremony is a deliberate link, not a sign-in. */
   link: z.object({ userId: z.uuid(), sessionId: z.uuid() }).optional(),
+  /** The language the ceremony was started in. */
+  locale: z.string().optional(),
 });
 
 export type PendingAppleSignIn = z.infer<typeof pendingSchema>;
 
 export function createPendingSignIn(
-  options: { link?: PendingAppleSignIn["link"]; now?: Date } = {},
+  options: {
+    link?: PendingAppleSignIn["link"];
+    locale?: string;
+    now?: Date;
+  } = {},
 ): PendingAppleSignIn {
   const now = options.now ?? new Date();
   return {
@@ -91,6 +97,7 @@ export function createPendingSignIn(
     nonce: randomBytes(RANDOM_BYTES).toString("base64url"),
     expiresAt: now.getTime() + APPLE_STATE_TTL_SECONDS * 1000,
     ...(options.link ? { link: options.link } : {}),
+    ...(options.locale ? { locale: options.locale } : {}),
   };
 }
 

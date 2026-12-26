@@ -1,5 +1,6 @@
 import "server-only";
-import { and, eq, gt, isNull, lt, ne } from "drizzle-orm";
+import { and, eq, gt, isNull, lt, ne, or, sql } from "drizzle-orm";
+import { isAppLocale } from "@/i18n/locales";
 import { getDb, rowsAffected, type Database } from "@/lib/db/client";
 import { sessions, users } from "@/lib/db/schema";
 import {
@@ -43,20 +44,32 @@ export interface CreatedSession {
   readonly sessionId: string;
 }
 
+/** What a sign-in knows about the browser or app it came from. */
+export interface SessionContext {
+  readonly userAgent?: string | null;
+  readonly ipAddress?: string | null;
+  /**
+   * The language that client is being shown (`resolveRequestLocale`), kept
+   * for what is written to this account later with no client to ask. Required,
+   * so that a new way in cannot leave it out by forgetting it.
+   */
+  readonly locale: string | null;
+}
+
 /**
  * Signs an account in. Every way in ends here, and nothing else writes to
  * `sessions` — which is what lets it also be the one place that records that
- * somebody got in at all.
+ * somebody got in at all, and in which language.
  *
  * The stamp and the session are one transaction, and the stamp goes first: it
  * takes the lock on the account's row, so a signup trying to reclaim the same
  * row (`reclaimUnclaimedAccount`) either finishes before this starts or waits
- * and then sees an account that has been entered. An account already stamped
- * is not written to again.
+ * and then sees an account that has been entered. An account already stamped,
+ * signing in where it reads the same language, is not written to again.
  */
 export async function createSession(
   userId: string,
-  context: { userAgent?: string | null; ipAddress?: string | null } = {},
+  context: SessionContext = { locale: null },
   options: { db?: Database; now?: Date } = {},
 ): Promise<CreatedSession> {
   const db = options.db ?? getDb();
@@ -64,11 +77,26 @@ export async function createSession(
   const token = generateToken();
   const expiresAt = new Date(now.getTime() + SESSION_TTL_MS);
 
+  const locale = isAppLocale(context.locale) ? context.locale : null;
+
   const sessionId = await db.transaction(async (tx) => {
     await tx
       .update(users)
-      .set({ firstSessionAt: now })
-      .where(and(eq(users.id, userId), isNull(users.firstSessionAt)));
+      .set({
+        firstSessionAt: sql`coalesce(${users.firstSessionAt}, ${now})`,
+        ...(locale ? { lastShownLocale: locale } : {}),
+      })
+      .where(
+        and(
+          eq(users.id, userId),
+          or(
+            isNull(users.firstSessionAt),
+            locale
+              ? sql`${users.lastShownLocale} IS DISTINCT FROM ${locale}`
+              : undefined,
+          ),
+        ),
+      );
 
     const [created] = await tx
       .insert(sessions)

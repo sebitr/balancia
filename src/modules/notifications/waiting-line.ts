@@ -16,19 +16,28 @@ import type { NotificationEntry, NotificationPayload } from "./types";
 const NAME_LENGTH = 60;
 
 /**
- * A name somebody typed, made safe to stand in a sentence: one line, no
- * characters that reorder the ones around them, and no longer than a name.
+ * Characters that draw nothing: the ones that reverse the text around them,
+ * zero-width spaces, blank letters. Not the variation selectors and tags that
+ * are part of an emoji, nor a joiner standing between two characters, where it
+ * makes one emoji of several or spells a Persian name.
+ */
+const INVISIBLE =
+  /(?![\u200c\u200d\ufe00-\ufe0f\u{e0020}-\u{e007f}])\p{Default_Ignorable_Code_Point}|(?<![\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}])[\u200c\u200d]|[\u200c\u200d](?![\p{L}\p{M}\p{Extended_Pictographic}])/gu;
+
+/** Something to see: a name without it would leave a hole in the sentence. */
+const VISIBLE = /[^\s\p{Default_Ignorable_Code_Point}]/u;
+
+/**
+ * A name somebody typed, made safe to stand in a sentence: one line, nothing
+ * invisible in it, and no longer than a name. Empty when nothing of it shows.
  * Escaping it for the HTML is the template's job, with the whole line.
  */
 function named(value: string): string {
   const flat = value
-    .replace(
-      /[\p{Cc}\p{Zl}\p{Zp}\u200e\u200f\u202a-\u202e\u2066-\u2069]/gu,
-      " ",
-    )
-    .replace(/\s+/g, " ")
+    .replace(INVISIBLE, "")
+    .replace(/[\p{Cc}\s]+/gu, " ")
     .trim();
-  return fitText(flat, NAME_LENGTH);
+  return VISIBLE.test(flat) ? fitText(flat, NAME_LENGTH) : "";
 }
 
 function withNames(payload: NotificationPayload): NotificationPayload {

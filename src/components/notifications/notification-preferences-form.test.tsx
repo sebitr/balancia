@@ -110,6 +110,21 @@ describe("NotificationPreferencesForm", () => {
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 
+  it("says nothing about email when another switch is pressed", async () => {
+    // Switched off on the phone since this tab was opened, for all it knows.
+    const { user } = renderForm(WITH_EMAIL);
+
+    await user.click(expenses());
+
+    await waitFor(() =>
+      expect(savePreferencesAction).toHaveBeenCalledWith({
+        ...ALL_ON,
+        expenses: false,
+      }),
+    );
+    expect(email()).toBeChecked();
+  });
+
   it("draws no email switch where the server sends no email", async () => {
     const { user } = renderForm();
     expect(email()).not.toBeInTheDocument();

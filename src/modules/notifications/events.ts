@@ -420,6 +420,8 @@ export async function recordMergeRequestNotification(
     readonly actorLabel: string;
     readonly keptName: string;
     readonly mergedName: string;
+    /** Asked before, and only put back: see `NotificationDraft`. */
+    readonly alreadyTold?: boolean;
   },
 ): Promise<string[]> {
   if (input.userIds.length === 0) return [];
@@ -430,6 +432,7 @@ export async function recordMergeRequestNotification(
     entityId: input.mergeId,
     actorLabel: input.actorLabel,
     userIds: input.userIds,
+    alreadyTold: input.alreadyTold,
     payload: {
       kind: "merge",
       groupName: input.groupName,

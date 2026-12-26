@@ -1,9 +1,10 @@
 import "server-only";
 import { and, eq, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
-import { resolveLocale } from "@/i18n/emails";
+import { readerLocale } from "@/i18n/emails";
+import type { AppLocale } from "@/i18n/locales";
 import type { Database } from "@/lib/db/client";
 import { getDb } from "@/lib/db/client";
-import { notifications, users } from "@/lib/db/schema";
+import { notifications, reminders, users } from "@/lib/db/schema";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import {
@@ -127,17 +128,18 @@ async function emailOne(
   const { reader, waiting } = claim;
 
   try {
-    const locale = resolveLocale(reader.locale);
     const origin = getEnv().appOrigin;
     await sendMail({
       to: reader.email,
       ...renderWaitingEmail({
-        locale,
+        locale: reader.language,
         origin,
         url: `${origin}/notifications`,
-        lines: waiting.map((entry) => waitingLine(entry, locale)),
+        lines: waiting.map((entry) => entry.line),
       }),
       logAs: "What waits for somebody",
+      // A person did not write this, so an absence note need not answer it.
+      headers: { "Auto-Submitted": "auto-generated" },
     });
     return "sent";
   } catch (error) {
@@ -170,9 +172,16 @@ async function emailOne(
 }
 
 interface Claim {
-  readonly reader: { readonly email: string; readonly locale: string | null };
+  readonly reader: { readonly email: string; readonly language: AppLocale };
   /** Oldest first, and never empty. */
-  readonly waiting: readonly NotificationEntry[];
+  readonly waiting: readonly Waiting[];
+}
+
+interface Waiting {
+  readonly id: string;
+  readonly createdAt: Date;
+  /** What the email says about it. */
+  readonly line: string;
 }
 
 /**
@@ -193,6 +202,7 @@ async function claimFor(
       email: users.email,
       name: users.name,
       locale: users.locale,
+      lastShownLocale: users.lastShownLocale,
       emailVerifiedAt: users.emailVerifiedAt,
       disabledAt: users.disabledAt,
     })
@@ -224,7 +234,7 @@ async function claimFor(
   // trust, and it may be a stranger's.
   if (!reader.emailVerifiedAt || reader.disabledAt) return null;
 
-  const waiting = await stillWaiting(
+  const entries = await stillWaiting(
     tx,
     { kind: "user", userId, email: reader.email, name: reader.name },
     rows
@@ -232,6 +242,8 @@ async function claimFor(
       .map((row) => ({ ...row, payload: row.payload as NotificationPayload })),
     now,
   );
+  const language = readerLocale(reader);
+  const waiting = entries.flatMap((entry) => inWords(entry, language));
   if (waiting.length === 0) return null;
 
   await tx
@@ -241,11 +253,28 @@ async function claimFor(
     })
     .where(eq(users.id, userId));
   return {
-    reader,
+    reader: { email: reader.email, language },
     waiting: waiting.sort(
       (a, b) => a.createdAt.getTime() - b.createdAt.getTime(),
     ),
   };
+}
+
+/**
+ * One notification as its line, or nothing if it cannot be read: one bad row
+ * must not cost its reader the others.
+ */
+function inWords(entry: NotificationEntry, language: AppLocale): Waiting[] {
+  try {
+    const line = waitingLine(entry, language);
+    return [{ id: entry.id, createdAt: entry.createdAt, line }];
+  } catch (error) {
+    logger.error(
+      { err: error, notificationId: entry.id, type: entry.type },
+      "Could not put a waiting notification into words",
+    );
+    return [];
+  }
 }
 
 /**
@@ -279,28 +308,44 @@ async function stillWaiting(
     if (quietIds.has(entry.groupId)) continue;
     const wanted =
       entry.type === "reminder.received"
-        ? preferences.reminders && (await stillOwes(tx, reader, entry.groupId))
+        ? preferences.reminders && (await stillOwes(tx, reader, entry))
         : entry.entityId !== null && answerable.has(entry.entityId);
     if (wanted) waiting.push(entry);
   }
   return waiting;
 }
 
-/** Whether a reminder still has anything to ask: they are in the group, and owe. */
+/**
+ * Whether a reminder still has anything to ask: its reader is in the group,
+ * and owes the person who sent it. Owing somebody else is no answer to it.
+ */
 async function stillOwes(
   tx: Database,
   reader: UserActor,
-  groupId: string,
+  entry: NotificationEntry,
 ): Promise<boolean> {
+  const reminderId =
+    entry.payload.kind === "reminder" ? entry.payload.reminderId : undefined;
+  if (!reminderId) return false;
+  const [reminder] = await tx
+    .select({ creditorId: reminders.fromParticipantId })
+    .from(reminders)
+    .where(eq(reminders.id, reminderId));
+  if (!reminder) return false;
+
   try {
-    const access = await authorizeGroup(reader, groupId, {
+    const access = await authorizeGroup(reader, entry.groupId, {
       db: tx,
       requireActive: true,
     });
     const balances = await loadGroupBalances(access, { db: tx });
     return [...balances.suggestionsByCurrency.values()]
       .flat()
-      .some((debt) => debt.fromParticipantId === access.participantId);
+      .some(
+        (debt) =>
+          debt.fromParticipantId === access.participantId &&
+          debt.toParticipantId === reminder.creditorId,
+      );
   } catch (error) {
     // Left or removed since, or the group is archived.
     if (error instanceof AuthorizationError) return false;

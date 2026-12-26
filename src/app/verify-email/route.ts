@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { resolveRequestLocale } from "@/i18n/request";
 import { applyStoredPreferences } from "@/i18n/cookie";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
@@ -59,6 +60,7 @@ export async function GET(request: Request) {
       const session = await createSession(verified.userId, {
         userAgent: request.headers.get("user-agent"),
         ipAddress: await getClientIp(),
+        locale: await resolveRequestLocale(),
       });
       await settleNewSession(verified.userId, session, {});
       // Home, which opens on the checklist when this browser holds guest
@@ -125,7 +127,11 @@ export async function POST(request: Request) {
   // From here it is an ordinary sign-in, and settled as one.
   const { user, session, preferences } = await signInWithPassword(
     { email: link.address, password },
-    { userAgent: request.headers.get("user-agent"), ipAddress },
+    {
+      userAgent: request.headers.get("user-agent"),
+      ipAddress,
+      locale: await resolveRequestLocale(),
+    },
   );
   await clearRegistrationCookie();
   await applyStoredPreferences(preferences);

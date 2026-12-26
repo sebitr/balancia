@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { eq } from "drizzle-orm";
+import { resolveRequestLocale } from "@/i18n/request";
 import { getDb } from "@/lib/db/client";
 import { users } from "@/lib/db/schema";
 import { getClientIp, getCurrentActor } from "@/lib/security/actor";
@@ -93,6 +94,7 @@ async function handlePost(request: Request) {
     const context = {
       userAgent: request.headers.get("user-agent"),
       ipAddress,
+      locale: await resolveRequestLocale(),
     };
 
     let result;

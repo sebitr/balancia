@@ -137,6 +137,12 @@ export interface ReminderPayload extends BasePayload {
   }[];
   /** The person owed. The message addresses the debt, never the reader. */
   readonly creditorName: string;
+  /**
+   * The row in `reminders` this told them about, which knows whose place is
+   * owed even after that place was merged into another. Absent from rows
+   * written before reminders were emailed.
+   */
+  readonly reminderId?: string;
   readonly message: string;
 }
 

@@ -4,7 +4,7 @@ import type { Database } from "@/lib/db/client";
 import { getDb } from "@/lib/db/client";
 import { notifications, pushSubscriptions, users } from "@/lib/db/schema";
 import { logger } from "@/lib/logger";
-import { notificationTranslator, resolveLocale } from "@/i18n/emails";
+import { notificationTranslator, readerLocale } from "@/i18n/emails";
 import { DEFAULT_LOCALE } from "@/i18n/locales";
 import { isNumberFormat, numberLocale } from "@/i18n/format";
 import {
@@ -170,18 +170,19 @@ async function pushClaimed(
     .select({
       id: users.id,
       locale: users.locale,
+      lastShownLocale: users.lastShownLocale,
       numberFormat: users.numberFormat,
     })
     .from(users)
     .where(inArray(users.id, userIds));
   const localeByUser = new Map(
-    readers.map((reader) => [reader.id, resolveLocale(reader.locale)]),
+    readers.map((reader) => [reader.id, readerLocale(reader)]),
   );
   // A reader who writes amounts a particular way is owed that on their lock
   // screen too, not only inside the app.
   const numberLocaleByUser = new Map(
     readers.map((reader) => {
-      const locale = resolveLocale(reader.locale);
+      const locale = readerLocale(reader);
       return [
         reader.id,
         numberLocale(

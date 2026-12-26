@@ -19,7 +19,11 @@ import {
   type AuthenticatedUser,
   type StoredPreferences,
 } from "./service";
-import { createSession, type CreatedSession } from "./sessions";
+import {
+  createSession,
+  type CreatedSession,
+  type SessionContext,
+} from "./sessions";
 import { sendMail } from "./mailer";
 import {
   renderSignInCodeEmail,
@@ -86,13 +90,6 @@ export interface SignupResult {
    * chosen nothing yet — the browser it was made in is already right.
    */
   readonly preferences: StoredPreferences | null;
-}
-
-interface RequestContext {
-  readonly userAgent?: string | null;
-  readonly ipAddress?: string | null;
-  /** Language the person was reading when they signed up. */
-  readonly locale?: string | null;
 }
 
 /** The same gate `registerUser` keeps, applied to the two new front doors. */
@@ -182,7 +179,7 @@ export async function startPasskeySignup(
  */
 export async function finishPasskeySignup(
   response: RegistrationResponseJSON,
-  context: RequestContext = {},
+  context: SessionContext = { locale: null },
   options: { db?: Database } = {},
 ): Promise<SignupResult> {
   assertRegistrationOpen();
@@ -252,7 +249,7 @@ export async function finishPasskeySignup(
  */
 export async function startCodeSignup(
   input: SignupIdentity,
-  context: RequestContext = {},
+  context: SessionContext = { locale: null },
   options: { db?: Database } = {},
 ): Promise<{ userId: string; email: string }> {
   assertRegistrationOpen();
@@ -283,7 +280,7 @@ export async function startCodeSignup(
  */
 export async function verifySignupCode(
   input: { email: string; code: string },
-  context: RequestContext = {},
+  context: SessionContext = { locale: null },
   options: { db?: Database } = {},
 ): Promise<SignupResult> {
   const db = options.db ?? getDb();
@@ -350,7 +347,7 @@ export async function verifySignupCode(
  */
 export async function requestSignInCode(
   email: string,
-  context: RequestContext = {},
+  context: SessionContext = { locale: null },
   options: { db?: Database; deliver?: Deliver } = {},
 ): Promise<void> {
   assertMailable();
@@ -402,7 +399,7 @@ export async function requestSignInCode(
  */
 export async function signInWithCode(
   input: { email: string; code: string },
-  context: RequestContext = {},
+  context: SessionContext = { locale: null },
   options: { db?: Database } = {},
 ): Promise<SignupResult> {
   const db = options.db ?? getDb();
@@ -471,7 +468,7 @@ async function mailCode(
   userId: string,
   email: string,
   purpose: "email_verification_code" | "sign_in_code",
-  context: RequestContext,
+  context: SessionContext,
   options: { db?: Database } = {},
 ): Promise<void> {
   const env = getEnv();

@@ -1594,6 +1594,7 @@ export async function undoDeclineMerge(
       actorLabel: asker?.displayName ?? kept.displayName,
       keptName: kept.displayName,
       mergedName: merged.displayName,
+      alreadyTold: true,
     });
   });
 }

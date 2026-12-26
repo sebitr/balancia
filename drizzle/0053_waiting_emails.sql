@@ -5,5 +5,7 @@ ALTER TABLE "notification_preferences" ADD COLUMN "email_enabled" boolean DEFAUL
 ALTER TABLE "notifications" ADD COLUMN "email_due_at" timestamp with time zone;--> statement-breakpoint
 CREATE INDEX "notifications_email_due_idx" ON "notifications" USING btree ("email_due_at") WHERE "notifications"."email_due_at" IS NOT NULL;--> statement-breakpoint
 -- Last, because every signed-in request reads this table and the lock is held
--- until the migration commits.
+-- until the migration commits. The language stays null until each person signs
+-- in again: nothing here knows what anybody's browser asks for.
+ALTER TABLE "users" ADD COLUMN "last_shown_locale" text;--> statement-breakpoint
 ALTER TABLE "users" ADD COLUMN "notification_emails_after" timestamp with time zone;

@@ -2,6 +2,7 @@
 
 import { headers } from "next/headers";
 import { getTranslations } from "next-intl/server";
+import { resolveRequestLocale } from "@/i18n/request";
 import { actionError, runAction, type ActionResult } from "@/lib/actions";
 import { getClientIp } from "@/lib/security/actor";
 import { consumeRateLimit, RateLimitedError } from "@/lib/security/rate-limit";
@@ -42,6 +43,7 @@ export async function startDemoAction(): Promise<ActionResult> {
     const { session } = await startDemoSession({
       userAgent: requestHeaders.get("user-agent"),
       ipAddress,
+      locale: await resolveRequestLocale(),
     });
     await setSessionCookie(session.token, session.expiresAt);
   });

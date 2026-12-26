@@ -1,5 +1,5 @@
 {
-  "id": "fcf10b0d-65e6-478e-83fa-c4fbc133ed6c",
+  "id": "08e09889-8eae-4c85-a796-973307a70b95",
   "prevId": "c0939c4f-a0fa-4dae-89d7-94f0c6f49317",
   "version": "7",
   "dialect": "postgresql",
@@ -667,6 +667,12 @@
         },
         "locale": {
           "name": "locale",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_shown_locale": {
+          "name": "last_shown_locale",
           "type": "text",
           "primaryKey": false,
           "notNull": false

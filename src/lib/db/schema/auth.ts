@@ -133,6 +133,13 @@ export const users = pgTable(
      */
     locale: text("locale"),
     /**
+     * The language the app was in when this account last signed in. Written by
+     * `createSession`, and never a choice: `locale` above stays null for
+     * somebody who follows their browser. It is for what is written with no
+     * browser to ask — a push, an email about what waits (`readerLocale`).
+     */
+    lastShownLocale: text("last_shown_locale"),
+    /**
      * ISO 4217 code the home screen totals every group position into. Null
      * means "not chosen yet", and the dashboard falls back to whichever
      * currency the user's own groups balance in most often.

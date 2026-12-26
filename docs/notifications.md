@@ -259,12 +259,15 @@ import or a "Not me" is news, and news keeps.
 - **Still true.** A request is checked against the lists the inbox draws its
   cards from (`listSeatRequests`, `listWaitingMerges`), so one that was
   answered, withdrawn or has run out is left out. A reminder is left out once
-  its reader has left the group or owes nothing in it, or the group is archived.
+  its reader has left the group or no longer owes the person who sent it, even
+  if they owe somebody else there, or the group is archived.
   So is anything from a group since muted or snoozed, and a reminder once
   reminders are switched off.
 - **One email for everything that waits, and one an hour at most.** What comes
   within the hour is sent when it is up, if it is still unread then. Each
-  notification is emailed once.
+  notification is emailed once. A merge request put back by the Undo on "Keep
+  both" is not emailed again: whoever declined it has seen it, and the others
+  were told the first time.
 - **Only to an address somebody has proved they read**, never to a disabled
   account, and never from a demo.
 - **One switch**, "Also by email" on the notifications screen, on until it is
@@ -291,7 +294,27 @@ subscribed to push: to everybody else the sender hands it over themselves, from
 their phone's share sheet (`listRemindRecipients`). So the email is a second
 chance for a reminder whose push was missed, and never the only way one arrives.
 
+One notification that cannot be put into words is logged by its id and left
+out, and its reader still gets the others.
+
 What the email says is in [emails.md](emails.md#what-waits-for-somebody).
+
+## Whose language
+
+A push and an email are written with nobody's browser to ask, so the language
+is worked out (`readerLocale` in `src/i18n/emails.ts`): the one the reader
+chose, else the one the app was last shown to them in, else English.
+
+The second is `users.last_shown_locale`. Most people never choose, and read
+Balancia in the language their browser asks for. Every sign-in and sign-up notes
+that language there, in `createSession`, which all of them go through. The
+choice, `users.locale`, is left alone: empty means "follow the device", and
+must go on meaning it.
+
+Somebody who was already signed in when this arrived has nothing noted, and is
+written to in English until they next sign in or choose a language, which can
+be as long as a session lasts, thirty days. The same goes for a browser whose
+language is changed in the middle of a session.
 
 ## Privacy
 
@@ -379,7 +402,7 @@ The renderer is shared deliberately: the card on a lock screen and the row in
 the inbox are produced by the same function, so they cannot word the same event
 differently. Payloads store facts, never sentences, so a notification is
 written in the reader's language at the moment it is read — or, for push, in
-the recipient's language rather than the actor's.
+the recipient's language rather than the actor's ([Whose language](#whose-language)).
 
 A subscription the push service reports as gone (404/410) is deleted rather
 than retried; one that keeps failing temporarily is retired after ten

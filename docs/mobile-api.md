@@ -110,6 +110,11 @@ answered_ below.
 | GET    | `/api/auth/session` | Who am I: `{user, guest}` — `guest` names the one group a guest cookie is pinned to; `user.accentColor` is an accent _name_ (see `docs/appearance.md`). 401 signed out. |
 | DELETE | `/api/auth/session` | Revokes the session and clears the cookie. Answers `Clear-Site-Data: "cache"`, which a browser acts on and a native client can ignore.                                  |
 
+Send `Accept-Language` with the language your app is showing when you sign
+somebody in or up. The account keeps it, and a push or an email to somebody who
+never chose a language is written in it
+([notifications.md](notifications.md#whose-language)).
+
 Guests are not signed in here: the `/join/[token]` and `/join/g/[token]`
 routes are already plain HTTP and set the guest cookie themselves — see
 _Invitation links_ below for how a native client redeems one.

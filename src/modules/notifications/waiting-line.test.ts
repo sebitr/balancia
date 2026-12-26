@@ -91,9 +91,31 @@ describe("waitingLine", () => {
     );
   });
 
-  it("says somebody when the name is nothing but spaces", () => {
-    expect(waitingLine(entry({ actorLabel: " \n " }), "en")).toBe(
+  it.each([
+    ["spaces", " \n "],
+    ["an Arabic letter mark", "\u061c"],
+    ["zero-width characters", "\u200b\u200c\u200d\u2060\ufeff"],
+    ["blank letters and variation selectors", "\u3164\ufe0f"],
+  ])("says somebody when the name is nothing but %s", (_label, actorLabel) => {
+    expect(waitingLine(entry({ actorLabel }), "en")).toBe(
       "Someone added you to Flat",
+    );
+  });
+
+  it("takes invisible characters out of a name without parting it", () => {
+    expect(
+      waitingLine(entry({ actorLabel: "\u200dA\u200bd\u061ca\u200d" }), "en"),
+    ).toBe("Ada added you to Flat");
+  });
+
+  it.each([
+    ["a family", "Ada 👩‍👩‍👧"],
+    ["a flag made of tags", "Ada 🏴󠁧󠁢󠁳󠁣󠁴󠁿"],
+    ["a heart with its colour", "Ada ❤️"],
+    ["a Persian name", "علی\u200cرضا"],
+  ])("leaves %s whole", (_label, actorLabel) => {
+    expect(waitingLine(entry({ actorLabel }), "en")).toBe(
+      `${actorLabel} added you to Flat`,
     );
   });
 });

@@ -68,6 +68,11 @@ export interface NotificationDraft {
   readonly userIds?: readonly string[];
   /** Never tell someone about their own action. */
   readonly excludeUserId?: string | null;
+  /**
+   * Written again for something these people were told before, by an Undo. It
+   * comes back to the inbox and is not emailed a second time.
+   */
+  readonly alreadyTold?: boolean;
 }
 
 /**
@@ -268,7 +273,8 @@ export async function recordNotifications(
         entityId: draft.entityId ?? null,
         actorLabel: draft.actorLabel ?? null,
         payload: draft.payload,
-        emailDueAt: isEmailed(draft.type) ? EMAIL_AFTER : null,
+        emailDueAt:
+          isEmailed(draft.type) && !draft.alreadyTold ? EMAIL_AFTER : null,
       })),
     )
     .returning({ id: notifications.id });

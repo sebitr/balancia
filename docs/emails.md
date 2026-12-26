@@ -71,12 +71,19 @@ says.
   belong in an inbox that is kept for years and may be open on somebody else's
   screen.
 - **Names are typed by people too**, so each is put on one line, stripped of
-  the characters that reverse the text around them and cut at sixty characters
+  the characters nobody can see or that reverse the text around them, and cut at
+  sixty characters
   (`waitingLine` in `src/modules/notifications/waiting-line.ts`). The template
   escapes the whole line. The log says "What waits for somebody" where it names
   the other emails by their subject.
-- **The last line says where to turn it off:** Settings → Notifications → Also
-  by email.
+- **The last line says where to turn it off:** "You can turn these emails off
+  in Balancia, under Settings → Notifications." The switch there is called
+  "Also by email".
+- **In the reader's language**, which is worked out rather than known, since
+  nobody's browser is there to ask: see
+  [Whose language](notifications.md#whose-language).
+- **`Auto-Submitted: auto-generated`** in its headers, so that nobody's
+  out-of-office reply answers it.
 
 ## The face the code is set in
 

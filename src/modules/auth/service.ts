@@ -38,6 +38,7 @@ import {
   createSession,
   revokeOtherSessionsForUser,
   type CreatedSession,
+  type SessionContext,
 } from "./sessions";
 import { sendMail } from "./mailer";
 import type { Deliver } from "./deliver";
@@ -361,12 +362,7 @@ export async function findUnfinishedAdministrator(
 
 export async function registerUser(
   input: RegisterInput,
-  context: {
-    userAgent?: string | null;
-    ipAddress?: string | null;
-    /** Language the person was reading when they signed up. */
-    locale?: string | null;
-  } = {},
+  context: SessionContext = { locale: null },
   options: { db?: Database } = {},
 ): Promise<RegisterResult> {
   const env = getEnv();
@@ -465,7 +461,7 @@ function preferencesOf(row: StoredPreferences): StoredPreferences {
 
 export async function signInWithPassword(
   input: { email: string; password: string },
-  context: { userAgent?: string | null; ipAddress?: string | null } = {},
+  context: SessionContext = { locale: null },
   options: { db?: Database } = {},
 ): Promise<SignInResult> {
   const db = options.db ?? getDb();
@@ -562,12 +558,10 @@ export async function signInWithApple(
     emailVerified: boolean;
     isPrivateEmail: boolean;
   },
-  context: {
-    userAgent?: string | null;
-    ipAddress?: string | null;
+  context: SessionContext & {
     /** Apple sends this only on the very first authorization. */
     fullName?: string | null;
-  } = {},
+  } = { locale: null },
   options: { db?: Database } = {},
 ): Promise<SignInResult> {
   const db = options.db ?? getDb();
