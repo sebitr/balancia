@@ -110,11 +110,27 @@ async function settle() {
   });
 }
 
-/** Say this engine can transcribe on the device, so nothing need be asked. */
-function withOnDeviceRecognition(status = "available") {
+/** Give the browser a name, the way Chromium's client hints do. */
+function setBrands(...brands: string[]) {
+  Object.defineProperty(navigator, "userAgentData", {
+    value: { brands: brands.map((brand) => ({ brand, version: "148" })) },
+    configurable: true,
+  });
+}
+
+/** An engine with the on-device half of the API, and what it was asked. */
+function withOnDeviceProbe(status = "available") {
+  const available = vi.fn(async () => status);
   (
     window as unknown as { SpeechRecognition: { available: unknown } }
-  ).SpeechRecognition.available = async () => status;
+  ).SpeechRecognition.available = available;
+  return available;
+}
+
+/** Say this engine can transcribe on the device, so nothing need be asked. */
+function withOnDeviceRecognition(status = "available") {
+  setBrands("Chromium", "Google Chrome", "Not/A)Brand");
+  return withOnDeviceProbe(status);
 }
 
 beforeEach(() => {
@@ -136,6 +152,9 @@ beforeEach(() => {
 afterEach(() => {
   delete (window as unknown as { SpeechRecognition?: unknown })
     .SpeechRecognition;
+  // On the function rather than the window, so it outlives the line above.
+  delete (FakeRecognition as unknown as { available?: unknown }).available;
+  delete (navigator as unknown as { userAgentData?: unknown }).userAgentData;
   forgetCloudConsent();
   vi.useRealTimers();
 });
@@ -239,6 +258,48 @@ describe("VoiceButton consent", () => {
     await waitFor(() => expect(ask()).toBeNull());
     expect(last).toBeNull();
     expect(screen.getByRole("button", { name: "Say it" })).toBeTruthy();
+  });
+});
+
+/**
+ * Asking a browser that has the method but not the service behind it kills the
+ * tab, and no `catch` sees it happen: Samsung Internet lost the add-entry form
+ * that way (#652). A fake cannot die, so what is asserted is that the question
+ * is never put to a browser not known to survive it.
+ */
+describe("VoiceButton on-device probe", () => {
+  it.each([
+    ["Samsung Internet", ["Chromium", "Samsung Internet", "Not/A)Brand"]],
+    ["an Android web view", ["Chromium", "Android WebView", "Not/A)Brand"]],
+    ["a Chromium with no maker's name", ["Chromium", "Not/A)Brand"]],
+  ])("is never put to %s", async (_name, brands) => {
+    forgetCloudConsent();
+    setBrands(...brands);
+    const available = withOnDeviceProbe();
+    renderButton();
+    await settle();
+    await press("Say it");
+
+    expect(available).not.toHaveBeenCalled();
+    // Unknown counts as "leaves the device", so the reader is asked.
+    expect(screen.getByText("Your voice leaves this device")).toBeTruthy();
+  });
+
+  it("is never put to a browser that does not say what it is", async () => {
+    const available = withOnDeviceProbe();
+    renderButton();
+    await settle();
+
+    expect(available).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Say it" })).toBeTruthy();
+  });
+
+  it("is put to Chrome, which answers it", async () => {
+    const available = withOnDeviceRecognition();
+    renderButton();
+    await settle();
+
+    expect(available).toHaveBeenCalledOnce();
   });
 });
 
