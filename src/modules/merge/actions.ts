@@ -23,6 +23,8 @@ import {
   undoMerge,
   type MergeOutcome,
 } from "@/modules/groups/merge";
+import { mergedGroupPaths } from "./paths";
+import { keptNameSchema } from "./schemas";
 
 /**
  * The screens' way into `merge.ts`, §10 of
@@ -38,7 +40,7 @@ import {
  */
 
 const id = z.uuid();
-const keptName = z.string().trim().min(1).max(200).optional();
+const keptName = keptNameSchema;
 
 async function malformed<T>(): Promise<ActionResult<T>> {
   const t = await getTranslations("serverErrors");
@@ -52,11 +54,7 @@ async function signedIn() {
 }
 
 function revalidateGroup(groupId: string) {
-  revalidatePath(`/groups/${groupId}`);
-  revalidatePath(`/groups/${groupId}/members`);
-  revalidatePath(`/groups/${groupId}/activity`);
-  revalidatePath("/notifications");
-  revalidatePath("/dashboard");
+  for (const path of mergedGroupPaths(groupId)) revalidatePath(path);
 }
 
 /**
