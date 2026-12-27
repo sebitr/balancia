@@ -1,8 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
-import { ChevronDown, ChevronRight, X } from "lucide-react";
+import { ChevronRight, X } from "lucide-react";
+import { Collapse } from "@/components/ui/collapse";
 import { Input } from "@/components/ui/input";
 import {
   openOnContent,
@@ -669,6 +670,7 @@ function CategoryRow({
   const tSub = useSubcategoryLabel();
   const Glyph = CATEGORY_GLYPHS[category];
   const branches = hasSubcategories(category);
+  const branchesId = useId();
   const leaves = getSubcategories(category) as readonly string[];
   const groups = getSubcategoryGroups(category);
   const partial = chosen.length > 0;
@@ -755,36 +757,43 @@ function CategoryRow({
             type="button"
             onClick={onOpen}
             aria-expanded={open}
+            aria-controls={branchesId}
             aria-label={tf(open ? "closeCategory" : "openCategory", { label })}
             className="grid w-12 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:-outline-offset-2 focus-visible:outline-none motion-reduce:transition-none"
           >
-            {open ? (
-              <ChevronDown aria-hidden="true" className="size-4" />
-            ) : (
-              <ChevronRight aria-hidden="true" className="size-4" />
-            )}
+            <ChevronRight
+              aria-hidden="true"
+              className={cn(
+                "size-4 transition-transform duration-150 motion-reduce:transition-none",
+                open && "rotate-90",
+              )}
+            />
           </button>
         )}
       </div>
 
-      {open && branches && (
-        <div className="space-y-3 pt-1 pr-3 pb-3.5 pl-3">
-          {groups ? (
-            groups.map(({ group, subcategories }) => (
-              <div key={group}>
-                <h4 className="mb-2 text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-                  {tGroups(
-                    `${category}.${group}` as Parameters<typeof tGroups>[0],
-                  )}
-                </h4>
-                <Chips>{sorted(subcategories).map(pill)}</Chips>
-              </div>
-            ))
-          ) : (
-            <Chips>{sorted(leaves).map(pill)}</Chips>
-          )}
-          {groups && leaves.includes("other") && <Chips>{pill("other")}</Chips>}
-        </div>
+      {branches && (
+        <Collapse id={branchesId} open={open}>
+          <div className="space-y-3 pt-1 pr-3 pb-3.5 pl-3">
+            {groups ? (
+              groups.map(({ group, subcategories }) => (
+                <div key={group}>
+                  <h4 className="mb-2 text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                    {tGroups(
+                      `${category}.${group}` as Parameters<typeof tGroups>[0],
+                    )}
+                  </h4>
+                  <Chips>{sorted(subcategories).map(pill)}</Chips>
+                </div>
+              ))
+            ) : (
+              <Chips>{sorted(leaves).map(pill)}</Chips>
+            )}
+            {groups && leaves.includes("other") && (
+              <Chips>{pill("other")}</Chips>
+            )}
+          </div>
+        </Collapse>
       )}
     </div>
   );

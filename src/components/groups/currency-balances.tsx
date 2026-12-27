@@ -22,6 +22,7 @@ import { RemindButton } from "@/components/reminders/remind-button";
 import { settleIntentPath } from "@/components/entries/settle-intent";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { Collapse } from "@/components/ui/collapse";
 import { useNumberLocale } from "@/i18n/format-context";
 import { formatMoney, money } from "@/modules/currencies/money";
 import type { RemindRecipient } from "@/modules/reminders/types";
@@ -307,39 +308,30 @@ function CurrencyRow({
         </button>
       </h3>
 
-      {/* Height animates from nothing to the body's own height without anyone
-          measuring it: a grid row travels 0fr → 1fr, and the child clips.
-          The body stays mounted so `aria-controls` has something to point at,
-          and `inert` is what keeps a closed one out of the reading order. */}
-      <div
-        className={cn(
-          "grid transition-[grid-template-rows] duration-150 motion-reduce:transition-none",
-          expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-        )}
-      >
-        <div id={bodyId} inert={!expanded} className="overflow-hidden">
-          <div className="flex flex-col gap-3 px-4 pt-1 pb-3.5">
-            {entry.members.map((member) => (
-              <MemberLine
-                key={member.participantId}
-                member={member}
-                currency={entry.currency}
-              />
-            ))}
-            {entry.transfers.map((transfer) => (
-              <TransferLine
-                key={`${transfer.fromParticipantId}-${transfer.toParticipantId}`}
-                transfer={transfer}
-                currency={entry.currency}
-                groupId={groupId}
-                groupName={groupName}
-                senderName={senderName}
-                recipients={recipients}
-              />
-            ))}
-          </div>
+      {/* Kept, so that a reminder already sent from here still says so when the
+          row is opened again. */}
+      <Collapse id={bodyId} open={expanded} keepMounted>
+        <div className="flex flex-col gap-3 px-4 pt-1 pb-3.5">
+          {entry.members.map((member) => (
+            <MemberLine
+              key={member.participantId}
+              member={member}
+              currency={entry.currency}
+            />
+          ))}
+          {entry.transfers.map((transfer) => (
+            <TransferLine
+              key={`${transfer.fromParticipantId}-${transfer.toParticipantId}`}
+              transfer={transfer}
+              currency={entry.currency}
+              groupId={groupId}
+              groupName={groupName}
+              senderName={senderName}
+              recipients={recipients}
+            />
+          ))}
         </div>
-      </div>
+      </Collapse>
     </div>
   );
 }

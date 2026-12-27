@@ -2,6 +2,7 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
+import { Collapse } from "@/components/ui/collapse";
 import { cn } from "@/lib/utils";
 
 /**
@@ -44,18 +45,16 @@ export function Disclosure({
         <ChevronRight
           aria-hidden="true"
           className={cn(
-            "size-4 shrink-0 text-muted-foreground transition-transform duration-150",
+            "size-4 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",
             open && "rotate-90",
           )}
         />
       </button>
       {/* Unmounted rather than hidden when closed: the payload block is a few
           kilobytes of JSON, and it is not read by anything while it is shut. */}
-      {open && (
-        <div id={panelId} className="px-4 pb-4">
-          {children}
-        </div>
-      )}
+      <Collapse id={panelId} open={open}>
+        <div className="px-4 pb-4">{children}</div>
+      </Collapse>
     </div>
   );
 }

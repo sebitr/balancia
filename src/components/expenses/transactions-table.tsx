@@ -157,10 +157,13 @@ export function TransactionsTable({
         className,
       )}
     >
-      <table className="w-full table-fixed border-collapse text-sm">
+      {/* The hairlines are the cells' own. Collapsed, they would be the table's
+          and stay where they are while a row moves, with its words passing
+          through them. */}
+      <table className="w-full table-fixed border-separate border-spacing-0 text-sm">
         <caption className="sr-only">{t("eyebrow")}</caption>
         <thead className="bg-muted/40">
-          <tr className="border-b">
+          <tr className="[&>th]:border-b">
             <th
               scope="col"
               aria-sort={
@@ -249,7 +252,12 @@ export function TransactionsTable({
         </tbody>
       </table>
 
-      <div className="flex items-center justify-between gap-3 border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
+      {/* Closes the gap with the rows above it, rather than being there first
+          with the last of them sliding over its words. */}
+      <div
+        data-row-group="footer"
+        className="flex items-center justify-between gap-3 border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground"
+      >
         <p>
           {total === null
             ? tt("footerUncounted", { shown: rows.length, sort })
@@ -376,8 +384,9 @@ function TableRow({
 
   return (
     <tr
+      data-row-id={row.id}
       data-saved={saved || undefined}
-      className="relative border-b transition-colors last:border-b-0 hover:bg-wash-1 has-[a:focus-visible]:bg-wash-1 motion-reduce:transition-none"
+      className="relative transition-colors hover:bg-wash-1 has-[a:focus-visible]:bg-wash-1 motion-reduce:transition-none [&:not(:last-child)>td]:border-b"
     >
       <td className="h-13 py-2 pr-3 pl-4 align-middle whitespace-nowrap text-muted-foreground tabular-nums">
         {date}

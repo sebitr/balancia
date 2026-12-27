@@ -4,6 +4,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { markSaved } from "@/components/entries/just-saved";
+import { leaveRow } from "@/components/motion/row-motion";
 import { Transactions, type EntryKind, type RowView } from "./transactions";
 
 /**
@@ -200,6 +201,20 @@ describe("Transactions at width", () => {
     const marked = bodyRows().filter((item) => item.hasAttribute("data-saved"));
     expect(marked).toHaveLength(1);
     expect(marked[0]).toHaveTextContent("Apartment cleaning");
+  });
+
+  it("sends the row off that is being deleted", () => {
+    const flights: (string | null)[] = [];
+    HTMLElement.prototype.animate = function (this: HTMLElement) {
+      flights.push(this.textContent);
+      return { cancel: () => {} } as unknown as Animation;
+    } as typeof HTMLElement.prototype.animate;
+    renderTable();
+
+    leaveRow("cleaning");
+
+    expect(flights).toEqual([expect.stringContaining("Apartment cleaning")]);
+    Reflect.deleteProperty(HTMLElement.prototype, "animate");
   });
 
   it("draws the rows as a table rather than the phone's list", () => {

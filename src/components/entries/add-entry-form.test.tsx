@@ -125,6 +125,17 @@ vi.mock("@/modules/expenses/actions", () => ({
   restoreExpenseAction: restoreExpense,
   restoreSettlementAction: restoreSettlement,
 }));
+const { stay, leaveRow, markSaved } = vi.hoisted(() => {
+  const stay = vi.fn();
+  return {
+    stay,
+    leaveRow: vi.fn<(id: string) => () => void>(() => stay),
+    markSaved: vi.fn<(id: string) => void>(),
+  };
+});
+vi.mock("@/components/motion/row-motion", () => ({ leaveRow }));
+vi.mock("./just-saved", () => ({ markSaved }));
+
 vi.mock("@/modules/recurring/actions", () => ({
   createRecurringAction: createRecurring,
   updateRecurringAction: updateRecurring,
@@ -203,6 +214,9 @@ function renderForm(
     push,
     replace,
     back,
+    stay,
+    leaveRow,
+    markSaved,
   ]) {
     action.mockClear();
   }
@@ -2518,11 +2532,14 @@ describe("taking a repayment back", () => {
     // deletion revalidates it and Activity keeps a Restore on the line.
     expect(deleteSettlement).toHaveBeenCalledWith("g1", "s1");
     expect(deleteExpense).not.toHaveBeenCalled();
+    // And if the list behind is showing it, it leaves the way any other does.
+    expect(leaveRow).toHaveBeenLastCalledWith("s1");
     await vi.waitFor(() =>
       expect(success).toHaveBeenLastCalledWith("Repayment deleted", {
         description: "Balances are back as they were.",
       }),
     );
+    expect(stay).not.toHaveBeenCalled();
     expect(failure).not.toHaveBeenCalled();
   });
 
@@ -2585,6 +2602,7 @@ describe("taking a repayment back", () => {
         "The repayment is still recorded. Delete it from Transactions.",
       ),
     );
+    expect(stay).toHaveBeenCalledOnce();
     expect(success).not.toHaveBeenCalledWith(
       "Repayment deleted",
       expect.anything(),
@@ -3303,6 +3321,8 @@ describe("editing an entry", () => {
     options.action.onClick();
     expect(restoreExpense).toHaveBeenCalledWith("g1", "e1");
     expect(restoreSettlement).not.toHaveBeenCalled();
+    // The list it comes back to shows which one came back.
+    await vi.waitFor(() => expect(markSaved).toHaveBeenLastCalledWith("e1"));
 
     // And the confirmation is gone. A modal dialog holds the page down with
     // `pointer-events: none` on the body, and the toaster hangs off the body

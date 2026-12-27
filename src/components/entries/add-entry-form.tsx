@@ -110,6 +110,7 @@ import {
   type PaymentMethodId,
 } from "@/modules/settlements/payment-methods";
 import { repaymentSide } from "@/modules/settlements/side";
+import { leaveRow } from "@/components/motion/row-motion";
 import { AmountCard } from "./amount-card";
 import { AttachFile, type EntryAttachment } from "./attach-file";
 import { CategorySheet } from "./category-sheet";
@@ -2298,6 +2299,7 @@ export function AddEntryForm({
       toast.error(result.error ?? t("errors.restoreFailed"));
       return;
     }
+    markSaved(removed.id);
     router.refresh();
     toast.success(t("saved.restored"));
   };
@@ -2324,12 +2326,15 @@ export function AddEntryForm({
    */
   const onUndoRecorded = async (settlementId: string) => {
     let result: { ok: boolean; error?: string };
+    // The drawer has closed onto the list, which is likely showing the row.
+    const stay = leaveRow(settlementId);
     try {
       result = await deleteSettlementAction(groupId, settlementId);
     } catch {
       result = { ok: false };
     }
     if (!result.ok) {
+      stay();
       toast.error(result.error ?? t("errors.undoRecordFailed"));
       return;
     }

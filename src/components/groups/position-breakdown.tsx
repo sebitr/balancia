@@ -7,6 +7,7 @@ import { Amount } from "@/components/money/amount";
 import { CurrencyHeading } from "@/components/money/currency-heading";
 import { useNumberLocale } from "@/i18n/format-context";
 import { formatMoney, money } from "@/modules/currencies/money";
+import { Collapse } from "@/components/ui/collapse";
 import { cn } from "@/lib/utils";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 
@@ -248,8 +249,10 @@ export function PositionBreakdown({
         </p>
       </div>
 
+      {/* One child of the column, so that the ledger's gap comes and goes with
+          the ledger. */}
       {hasFigures && (
-        <>
+        <div className="flex flex-col">
           <button
             type="button"
             aria-expanded={figuresOpen}
@@ -267,11 +270,8 @@ export function PositionBreakdown({
             {t("positionFigures")}
           </button>
 
-          {figuresOpen && (
-            <div
-              id={figuresId}
-              className="rounded-2xl bg-card px-3.5 ring-1 ring-border"
-            >
+          <Collapse id={figuresId} open={figuresOpen}>
+            <div className="mt-2.5 rounded-2xl bg-card px-3.5 ring-1 ring-border">
               {sections.map((section) => (
                 <dl
                   key={section.key}
@@ -329,8 +329,8 @@ export function PositionBreakdown({
                 </dl>
               )}
             </div>
-          )}
-        </>
+          </Collapse>
+        </div>
       )}
     </div>
   );
