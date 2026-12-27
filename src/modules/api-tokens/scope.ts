@@ -137,10 +137,22 @@ export const API_ROUTES = {
   // key that could attach a cloud would copy every group the account owns to a
   // place the owner never chose, so connecting one, listing what is there and
   // reading it back are all the account's own business.
+  "/api/backup": "account",
+  "/api/backup/destinations": "account",
+  "/api/backup/destinations/[id]": "account",
+  "/api/backup/destinations/[id]/credentials": "account",
   "/api/backup/destinations/[id]/files": "account",
   "/api/backup/destinations/[id]/files/[name]": "account",
+  "/api/backup/destinations/[id]/retention": "account",
+  "/api/backup/destinations/[id]/run": "account",
+  "/api/backup/destinations/[id]/setup": "account",
+  "/api/backup/destinations/test": "account",
+  "/api/backup/key": "account",
+  "/api/backup/oauth/[kind]/begin": "account",
   "/api/backup/oauth/[kind]/callback": "account",
+  "/api/backup/oauth/[kind]/complete": "account",
   "/api/backup/oauth/[kind]/start": "account",
+  "/api/backup/receipts-estimate": "account",
   // Making a group out of a group taken from a backup. The recovery key that
   // opened it is never sent; what is sent is the decrypted group, and a key
   // that could post one would be a key that creates groups in the account's
