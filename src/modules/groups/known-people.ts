@@ -261,6 +261,27 @@ export async function listKnownPeople(
     );
 }
 
+/**
+ * Who this reader may pick for the group they are in.
+ *
+ * A member is offered guests alone: adding a name is theirs, and a request to
+ * an account is the owner's. Empty, rather than refused, for a reader who may
+ * add nobody, so every surface can ask without knowing the rule.
+ */
+export async function listKnownPeopleFor(
+  access: GroupAccess,
+  options: { db?: Database } = {},
+): Promise<KnownPerson[]> {
+  if (access.actor.kind !== "user" || !access.permissions.manageParticipants) {
+    return [];
+  }
+  return listKnownPeople(access.actor.userId, {
+    ...options,
+    forGroupId: access.groupId,
+    accounts: access.permissions.manageInvitations,
+  });
+}
+
 interface ResolvedPerson {
   /** Null for a guest. */
   readonly userId: string | null;
@@ -528,6 +549,34 @@ export async function addKnownPerson(
       },
     }),
   );
+}
+
+/** What the reader is told about somebody they picked. */
+export interface PickedPerson {
+  readonly participantId: string;
+  readonly displayName: string;
+  /** Whether an account was asked. A guest has none, so nobody was. */
+  readonly asked: boolean;
+}
+
+/**
+ * `addKnownPerson`, as both clients are answered: the ids of the request and
+ * of its notifications stay on the server.
+ *
+ * The notification is deliberately not dispatched: the sweep pushes it once
+ * the Undo beside this gesture has had its chance (see
+ * `recordSeatRequestNotification`).
+ */
+export async function pickKnownPerson(
+  access: GroupAccess,
+  handle: string,
+): Promise<PickedPerson> {
+  const seat = await addKnownPerson(access, handle);
+  return {
+    participantId: seat.participantId,
+    displayName: seat.displayName,
+    asked: seat.invitationId !== null,
+  };
 }
 
 /** What asking an account to take a guest seat leaves behind. */

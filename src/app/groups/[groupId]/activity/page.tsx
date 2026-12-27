@@ -15,8 +15,8 @@ import {
   listGroupActivity,
   namesInActivity,
 } from "@/modules/activity/service";
-import { undoableUntil } from "@/modules/groups/merge";
 import { readGroupMark } from "@/modules/live/mark";
+import { undoableMerges } from "@/modules/merge/undoable";
 
 /**
  * The group's full history.
@@ -108,28 +108,4 @@ export default async function GroupActivityPage({
       />
     </div>
   );
-}
-
-/**
- * Which merge lines carry Undo for this reader, and until when (F5, F6): the
- * two who agreed to a merge, for its thirty days, and nobody else — Chloe
- * reads the same line without it. Keyed by the activity row.
- */
-async function undoableMerges(
-  actor: Awaited<ReturnType<typeof requireGroupAccess>>["actor"],
-  entries: Awaited<ReturnType<typeof listGroupActivity>>,
-): Promise<ReadonlyMap<string, { mergeId: string; until: string }>> {
-  const found = new Map<string, { mergeId: string; until: string }>();
-  if (actor.kind !== "user") return found;
-  for (const entry of entries) {
-    if (entry.action !== "participant.merged" || !entry.entityId) continue;
-    const until = await undoableUntil(actor.userId, entry.entityId);
-    if (until) {
-      found.set(entry.id, {
-        mergeId: entry.entityId,
-        until: until.toISOString(),
-      });
-    }
-  }
-  return found;
 }

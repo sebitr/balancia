@@ -2,7 +2,7 @@ import "server-only";
 import { timingSafeEqual } from "node:crypto";
 import { getEnv } from "@/lib/env";
 import { open, seal } from "@/lib/security/secret-box";
-import { isOAuthKind, type OAuthKind } from "./oauth";
+import { isOAuthKind, randomToken, type OAuthKind } from "./oauth";
 import { oauthAppSchema } from "./providers";
 
 /**
@@ -86,6 +86,29 @@ export function decodePending(
 
 export function ttlExpiry(now = Date.now()): number {
   return now + COOKIE_TTL_SECONDS * 1000;
+}
+
+/**
+ * Where a trip began, which is the only place it may end: a page of the web
+ * app, or the iPhone app.
+ */
+export type TripDoor = "web" | "app";
+
+/**
+ * The app opens the provider's page in a browser that has none of its cookies,
+ * so the callback cannot find out from a cookie whose trip it is looking at.
+ * The state says it: the provider echoes it unread, and nobody can change it
+ * without failing `sameState` against the sealed copy. A dot is in no
+ * `randomToken`, so a trip from the web never carries this by chance.
+ */
+const APP_TRIP_PREFIX = "app.";
+
+export function mintState(door: TripDoor): string {
+  return door === "app" ? APP_TRIP_PREFIX + randomToken() : randomToken();
+}
+
+export function isAppTrip(state: string): boolean {
+  return state.startsWith(APP_TRIP_PREFIX);
 }
 
 export function sameState(expected: string, given: string): boolean {

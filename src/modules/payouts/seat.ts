@@ -166,6 +166,22 @@ export async function seatsWithPayouts(
 }
 
 /**
+ * The same, as far as this reader may know it: nothing for somebody who can
+ * end nobody's access, and nothing for an API key, which is told about nobody's
+ * payout details (`modules/api-tokens/scope.ts`).
+ */
+export async function seatsWithPayoutsFor(
+  access: GroupAccess,
+  options: { db?: Database } = {},
+): Promise<ReadonlySet<string>> {
+  const { actor, permissions } = access;
+  if (actor.kind !== "user" || actor.viaApiToken) return new Set();
+  return permissions.manageInvitations || permissions.removeParticipants
+    ? seatsWithPayouts(access.groupId, options)
+    : new Set();
+}
+
+/**
  * Forgets how a place was paid back, because it is no longer that guest's.
  *
  * Called inside the caller's transaction, holding the place's row.

@@ -24,6 +24,7 @@ import { AllocationError } from "@/modules/expenses/allocation";
 import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
 import { AuthError } from "@/modules/auth/service";
+import { MergeError } from "@/modules/groups/merge";
 import { JoinError } from "@/modules/join/service";
 import { CurrencyConfigurationError } from "@/modules/currencies/conversion";
 import {
@@ -286,6 +287,11 @@ export function mobileApiError(
   if (error instanceof EditConflictError) {
     return noStore({ error: error.message, code: error.code }, { status: 409 });
   }
+  // Two places that cannot be merged, or a merge no longer waiting or no
+  // longer to be undone: what is asked for does not fit how things stand now.
+  if (error instanceof MergeError) {
+    return noStore({ error: error.message, code: error.code }, { status: 409 });
+  }
   // Credential refusals carry deliberately non-enumerating messages, so they
   // are safe to pass through; see the note on SAFE_ERRORS in lib/actions.ts.
   if (error instanceof AuthError) {
@@ -530,11 +536,14 @@ export function serializeAccess(access: GroupAccess) {
  * signs in, or a name somebody typed.
  *
  * A signed-in reader gets the row exactly as before, which is the shape the
- * native client decodes.
+ * native client decodes, and beside it the two marks the People screen draws:
+ * a request waiting, and payout details that would be lost.
  */
 export function serializeParticipant(
   participant: ParticipantSummary,
   reader: Pick<GroupAccess, "actor">,
+  /** The places with payout details saved, from `seatsWithPayoutsFor`. */
+  payouts: ReadonlySet<string>,
 ) {
   const rest = {
     role: participant.role,
@@ -560,6 +569,11 @@ export function serializeParticipant(
     email: participant.email,
     userId: participant.userId,
     ...rest,
+    // An account has been asked to take this place and has not answered yet.
+    awaitingAnswer: participant.awaitingAnswer,
+    // That they are saved, never what they say: ending a guest's access
+    // deletes them, and whoever can do that is asked first.
+    savedPayouts: payouts.has(participant.id),
   };
 }
 

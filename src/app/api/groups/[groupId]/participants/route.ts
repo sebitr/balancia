@@ -2,6 +2,7 @@ import { getCurrentActor } from "@/lib/security/actor";
 import { authorizeGroup } from "@/lib/security/authorization";
 import { addParticipantSchema } from "@/modules/groups/schemas";
 import { addParticipant, listParticipants } from "@/modules/groups/service";
+import { seatsWithPayoutsFor } from "@/modules/payouts/seat";
 import {
   invalidInput,
   isUuid,
@@ -38,10 +39,13 @@ async function handleGet(
   try {
     const actor = await getCurrentActor(groupId);
     const access = await authorizeGroup(actor, groupId);
-    const participants = await listParticipants(access.groupId);
+    const [participants, payouts] = await Promise.all([
+      listParticipants(access.groupId),
+      seatsWithPayoutsFor(access),
+    ]);
     return noStore({
       participants: participants.map((participant) =>
-        serializeParticipant(participant, access),
+        serializeParticipant(participant, access, payouts),
       ),
     });
   } catch (error) {

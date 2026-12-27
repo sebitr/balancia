@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { CopyPreviewView } from "@/modules/snapshots/actions";
+import type { CopyPreviewView } from "@/modules/snapshots/copy-request";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { CopyVersionSheet } from "./copy-version-sheet";
 

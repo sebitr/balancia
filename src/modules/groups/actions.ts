@@ -38,11 +38,13 @@ import {
 } from "./service";
 import { getEnv } from "@/lib/env";
 import {
-  addKnownPerson,
   listKnownPeople,
+  listKnownPeopleFor,
+  pickKnownPerson,
   requestLinkForSeat,
   withdrawSeatLinkRequest,
   type KnownPerson,
+  type PickedPerson,
 } from "./known-people";
 
 /**
@@ -292,11 +294,8 @@ export async function addParticipantAction(
 
 /**
  * "From your groups": who the reader may pick, for one group or for a group
- * not made yet (`groupId` null, the new-group sheet).
- *
- * A member is offered guests alone: adding a name is theirs, and a request to
- * an account is the owner's. Empty, rather than refused, for a reader who may
- * add nobody, so every surface can ask without knowing the rule.
+ * not made yet (`groupId` null, the new-group sheet). Who is offered inside a
+ * group is `listKnownPeopleFor`'s to say.
  */
 export async function listKnownPeopleAction(
   groupId: string | null,
@@ -308,18 +307,7 @@ export async function listKnownPeopleAction(
       return { people: await listKnownPeople(user.userId) };
     }
     const access = await requireGroupAccess(groupId, { requireActive: true });
-    if (
-      access.actor.kind !== "user" ||
-      !access.permissions.manageParticipants
-    ) {
-      return { people: [] };
-    }
-    return {
-      people: await listKnownPeople(access.actor.userId, {
-        forGroupId: access.groupId,
-        accounts: access.permissions.manageInvitations,
-      }),
-    };
+    return { people: await listKnownPeopleFor(access) };
   });
 }
 
@@ -331,19 +319,10 @@ export async function listKnownPeopleAction(
 export async function addKnownPersonAction(
   groupId: string,
   handle: string,
-): Promise<
-  ActionResult<{ participantId: string; displayName: string; asked: boolean }>
-> {
+): Promise<ActionResult<PickedPerson>> {
   const result = await runAction("participants.addKnown", async () => {
     const access = await requireGroupAccess(groupId, { requireActive: true });
-    const seat = await addKnownPerson(access, String(handle));
-    // Deliberately not dispatched: the sweep pushes it once the Undo beside
-    // this gesture has had its chance (see `recordSeatRequestNotification`).
-    return {
-      participantId: seat.participantId,
-      displayName: seat.displayName,
-      asked: seat.invitationId !== null,
-    };
+    return pickKnownPerson(access, String(handle));
   });
 
   if (result.ok) {

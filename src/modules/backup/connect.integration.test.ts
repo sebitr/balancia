@@ -7,6 +7,8 @@ import { createTestUser } from "../../../tests/helpers/factories";
 import { createRecoveryKey } from "./age";
 import { completeConnection, type ConnectDeps } from "./connect";
 import { BackupError } from "./errors";
+import { mintState, ttlExpiry, type TripDoor } from "./oauth-state";
+import { finishConnection } from "./return";
 import {
   createDestination,
   getDestinationApp,
@@ -446,5 +448,48 @@ describe("a refresh token the provider rotates while the connection is proved", 
     );
 
     expect(details).toMatchObject({ refreshToken: "refresh-2" });
+  });
+});
+
+describe("ending a trip", () => {
+  /** A trip begun at one door, ended at the other or the same. */
+  async function trip(began: TripDoor, ended: TripDoor) {
+    const owner = await ownerWithKey();
+    const state = mintState(began);
+    const provider = deps();
+    const connected = await finishConnection(
+      ended,
+      {
+        pending: {
+          kind: "google",
+          state,
+          verifier: "v",
+          userId: owner.userId,
+          expiresAt: ttlExpiry(),
+        },
+        userId: owner.userId,
+        kind: "google",
+        state,
+        code: "c",
+      },
+      { ...seams(), deps: provider },
+    );
+    return { connected, provider };
+  }
+
+  it("ends at the door it began at", async () => {
+    expect((await trip("web", "web")).connected).toBeTruthy();
+    expect((await trip("app", "app")).connected).toBeTruthy();
+  });
+
+  it("does not end at the other, whatever else matches, and spends no code there", async () => {
+    for (const [began, ended] of [
+      ["web", "app"],
+      ["app", "web"],
+    ] as const) {
+      const { connected, provider } = await trip(began, ended);
+      expect(connected).toBeNull();
+      expect(provider.exchangeCode).not.toHaveBeenCalled();
+    }
   });
 });

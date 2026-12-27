@@ -1,14 +1,9 @@
 import { getTranslations } from "next-intl/server";
 import { MergeForm } from "@/components/merge/merge-form";
 import { MergePreviewBody } from "@/components/merge/merge-preview";
-import { describeError } from "@/lib/server-errors";
-import { authorizeGroup, type UserActor } from "@/lib/security/authorization";
-import {
-  MergeError,
-  previewMerge,
-  type MergePreview,
-  type WaitingMerge,
-} from "@/modules/groups/merge";
+import type { UserActor } from "@/lib/security/authorization";
+import type { WaitingMerge } from "@/modules/groups/merge";
+import { describeWaitingMerge } from "@/modules/merge/waiting";
 import { Age } from "./inbox-rows";
 
 /**
@@ -46,28 +41,7 @@ export async function MergeRequests({
   const tCommon = await getTranslations("common");
 
   const cards = await Promise.all(
-    merges.map(async (merge) => {
-      let preview: MergePreview | null = null;
-      let you: string | null = null;
-      let refusal: string | null = null;
-      try {
-        const access = await authorizeGroup(user, merge.groupId);
-        you = access.participantId;
-        preview = await previewMerge(access, {
-          placeId: merge.keptId,
-          otherId: merge.mergedId,
-        });
-      } catch (error) {
-        if (!(error instanceof Error)) throw error;
-        // A place gone since it was asked: the card stays answerable with
-        // Keep both, and says why Merge would be refused.
-        refusal =
-          error instanceof MergeError
-            ? await describeError(error)
-            : t("failed");
-      }
-      return { merge, preview, you, refusal };
-    }),
+    merges.map((merge) => describeWaitingMerge(user, merge)),
   );
 
   return (

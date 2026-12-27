@@ -3,6 +3,8 @@ import { resetEnvCache } from "@/lib/env";
 import {
   decodePending,
   encodePending,
+  isAppTrip,
+  mintState,
   sameState,
   ttlExpiry,
   type PendingConnection,
@@ -144,5 +146,22 @@ describe("sameState", () => {
     expect(sameState("abc", "abd")).toBe(false);
     expect(sameState("abc", "abcd")).toBe(false);
     expect(sameState("abc", "")).toBe(false);
+  });
+});
+
+describe("where a trip began", () => {
+  it("is in the state, and the web never says the app by chance", () => {
+    expect(isAppTrip(mintState("app"))).toBe(true);
+    for (let trip = 0; trip < 200; trip += 1) {
+      const state = mintState("web");
+      expect(state).toMatch(/^[\w-]{43}$/);
+      expect(isAppTrip(state)).toBe(false);
+    }
+  });
+
+  it("leaves the app's state as unguessable as the web's", () => {
+    const state = mintState("app");
+    expect(state).toMatch(/^app\.[\w-]{43}$/);
+    expect(mintState("app")).not.toBe(state);
   });
 });

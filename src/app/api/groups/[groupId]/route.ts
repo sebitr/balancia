@@ -8,6 +8,9 @@ import {
   setGroupArchived,
   updateGroup,
 } from "@/modules/groups/service";
+import { seatsWithPayoutsFor } from "@/modules/payouts/seat";
+import { describeCopyOrigin } from "@/modules/snapshots/copy";
+import { summarizeEarlierVersions } from "@/modules/snapshots/service";
 import {
   apiActor,
   invalidInput,
@@ -61,19 +64,32 @@ async function handleGet(
         ? null
         : await readGroupMark(access, "all");
 
-    const [overview, participants, profile] = await Promise.all([
-      loadGroupOverview(access),
-      listParticipants(access.groupId),
-      getGroupProfile(access.groupId),
-    ]);
+    // What a key cannot open it is not told about: earlier versions are the
+    // whole group in one request (`API_ROUTES`).
+    const readsVersions =
+      access.permissions.viewEarlierVersions &&
+      !(access.actor.kind === "user" && access.actor.viaApiToken);
+
+    const [overview, participants, profile, payouts, copyOf, earlierVersions] =
+      await Promise.all([
+        loadGroupOverview(access),
+        listParticipants(access.groupId),
+        getGroupProfile(access.groupId),
+        seatsWithPayoutsFor(access),
+        describeCopyOrigin(access.groupId),
+        readsVersions ? summarizeEarlierVersions(access) : null,
+      ]);
 
     return noStore({
       ...serializeAccess(access),
       profile,
       participants: participants.map((participant) =>
-        serializeParticipant(participant, access),
+        serializeParticipant(participant, access, payouts),
       ),
       overview: serializeGroupOverview(overview),
+      // What this group was made from, while its screen still says so.
+      copyOf,
+      earlierVersions,
       liveMark,
     });
   } catch (error) {

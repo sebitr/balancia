@@ -33,7 +33,7 @@ export type TokenScope = (typeof TOKEN_SCOPES)[number];
 /**
  * Why a token is refused a route it will never be allowed on.
  *
- * Five reasons, and each is a sentence somebody can act on rather than a
+ * Six reasons, and each is a sentence somebody can act on rather than a
  * number. They are the message the API answers with, so they are written for
  * whoever is holding the token and wondering why their script stopped.
  */
@@ -44,6 +44,8 @@ export type TokenRefusal =
   | "door"
   /** Whole-history download. See the note on `bulk` below. */
   | "bulk"
+  /** Something nobody can put back once it is gone. */
+  | "permanent"
   /** A connection an open page holds, and no use to a script. */
   | "page"
   /** A route that authenticates nobody — health, metrics, telemetry. */
@@ -98,9 +100,12 @@ type RouteEntry = RouteRule | Readonly<Record<string, RouteRule>>;
  * through every expense in the group. It is that a bearer credential may be
  * forwarded, and a one-request download of a group's entire financial history
  * is a sharper tool in the wrong hands than the same data read a page at a
- * time. That is the same sentence `GUEST_PERMISSIONS` in
+ * time, and an earlier version is the same download of another day. That is the same sentence `GUEST_PERMISSIONS` in
  * `security/authorization.ts` is written under, and for the same reason: an
  * invitation link and an API key are both things somebody can be talked out of.
+ *
+ * **`permanent`** — taking a receipt off an entry. The file leaves storage with
+ * it, so the screen that offers it asks first, and there is nobody to ask here.
  *
  * **`page`** — the live stream. It answers how many changes the page it was
  * opened from has not shown, which is a question only a page can ask, and it
@@ -132,18 +137,40 @@ export const API_ROUTES = {
   // key that could attach a cloud would copy every group the account owns to a
   // place the owner never chose, so connecting one, listing what is there and
   // reading it back are all the account's own business.
+  "/api/backup": "account",
+  "/api/backup/destinations": "account",
+  "/api/backup/destinations/[id]": "account",
+  "/api/backup/destinations/[id]/credentials": "account",
   "/api/backup/destinations/[id]/files": "account",
   "/api/backup/destinations/[id]/files/[name]": "account",
+  "/api/backup/destinations/[id]/retention": "account",
+  "/api/backup/destinations/[id]/run": "account",
+  "/api/backup/destinations/[id]/setup": "account",
+  "/api/backup/destinations/test": "account",
+  "/api/backup/key": "account",
+  "/api/backup/oauth/[kind]/begin": "account",
   "/api/backup/oauth/[kind]/callback": "account",
+  "/api/backup/oauth/[kind]/complete": "account",
   "/api/backup/oauth/[kind]/start": "account",
+  "/api/backup/receipts-estimate": "account",
   // Making a group out of a group taken from a backup. The recovery key that
   // opened it is never sent; what is sent is the decrypted group, and a key
   // that could post one would be a key that creates groups in the account's
   // name from data the owner never saw.
   "/api/backup/restore": "account",
+  // The groups the account deleted, held for it alone.
+  "/api/deleted-groups": "account",
+  "/api/deleted-groups/[deletedGroupId]": "account",
+  "/api/deleted-groups/[deletedGroupId]/versions/[versionId]": "account",
+  "/api/deleted-groups/[deletedGroupId]/versions/[versionId]/copy": "account",
   "/api/profile": "account",
   "/api/profile/avatar": "account",
+  "/api/profile/password": "account",
   "/api/profile/payouts": "account",
+  // What else has been let into the account. Being told about the others, or
+  // ending one, is the owner's.
+  "/api/assistants": "account",
+  "/api/assistants/[grantId]": "account",
   "/api/push/key": "account",
   "/api/push/subscriptions": "account",
   "/api/push/subscriptions/[id]": "account",
@@ -153,10 +180,15 @@ export const API_ROUTES = {
   // The door into a group.
   "/api/join/[token]": "door",
   "/api/join/g/[token]": "door",
+  // Picking somebody from the owner's other groups sends their account a
+  // request, and the list says who the owner knows.
+  "/api/known-people": "door",
+  "/api/groups/[groupId]/known-people": "door",
   "/api/groups/[groupId]/join-link": "door",
   "/api/groups/[groupId]/participants": "door",
   "/api/groups/[groupId]/participants/[participantId]": "door",
   "/api/groups/[groupId]/participants/[participantId]/invitation": "door",
+  "/api/groups/[groupId]/participants/[participantId]/link-request": "door",
   "/api/groups/[groupId]/participants/[participantId]/restore": "door",
   "/api/groups/[groupId]/participants/[participantId]/stats": "door",
   // A request to take a seat is a way into a group, answered by the account
@@ -166,8 +198,17 @@ export const API_ROUTES = {
   "/api/seat-requests/[requestId]/accept": "door",
   "/api/seat-requests/[requestId]/decline": "door",
 
+  // Two places becoming one person's: agreed to by the people they are.
+  "/api/groups/[groupId]/merge": "door",
+  "/api/groups/[groupId]/merges/[mergeId]": "door",
+  "/api/merges": "door",
+
   // The whole history in one request.
   "/api/groups/[groupId]/export": "bulk",
+  // And as it stood on one day of the past, or a second group made from that.
+  "/api/groups/[groupId]/versions": "bulk",
+  "/api/groups/[groupId]/versions/[versionId]": "bulk",
+  "/api/groups/[groupId]/versions/[versionId]/copy": "bulk",
 
   // The money, which is what a key is for.
   "/api/groups": "open",
@@ -184,6 +225,9 @@ export const API_ROUTES = {
   "/api/groups/[groupId]/expenses": "open",
   "/api/groups/[groupId]/expenses/[expenseId]": "open",
   "/api/groups/[groupId]/expenses/[expenseId]/attachments": "open",
+  // An entry a key deletes can be restored. A receipt is removed from storage.
+  "/api/groups/[groupId]/expenses/[expenseId]/attachments/[attachmentId]":
+    "permanent",
   // What people say to each other, on the screen where they say it. A key is
   // nobody in the group, and would be writing in its owner's name.
   "/api/groups/[groupId]/expenses/[expenseId]/comments": "page",
@@ -331,6 +375,8 @@ export function refusalMessage(reason: TokenRefusal): string {
       return "API keys cannot change who is in a group or who can get in.";
     case "bulk":
       return "API keys cannot export a group. Read the entries a page at a time.";
+    case "permanent":
+      return "API keys cannot remove what could not be put back. Sign in for this.";
     case "page":
       return "API keys cannot hold a page's connection open. Read the group's activity instead.";
     case "anonymous":
