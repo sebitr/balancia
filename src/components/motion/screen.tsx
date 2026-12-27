@@ -89,6 +89,9 @@ export function Screen({
    * the header has already given the screen its top margin, and is as wide as
    * the header whatever it holds, so a placeholder stands where the screen it
    * is waiting for will.
+   *
+   * And it grows to the bottom of the window instead of asking for the whole
+   * height of <main>, which it may be sharing with that header.
    */
   sidebar?: boolean;
   /**
@@ -116,7 +119,7 @@ export function Screen({
         // regular `py-6` inset above.
         inset && "pb-[calc(8rem+env(safe-area-inset-bottom))]",
         sidebar &&
-          "lg:pt-8 lg:pr-6 lg:pb-12 lg:pl-12 lg:peer-data-[slot=group-header]:max-w-(--app-content-max) lg:peer-data-[slot=group-header]:pt-6 lg:has-data-[layout=wide]:max-w-(--app-content-max) xl:px-10",
+          "lg:min-h-auto lg:grow lg:pt-8 lg:pr-6 lg:pb-12 lg:pl-12 lg:peer-data-[slot=group-header]:max-w-(--app-content-max) lg:peer-data-[slot=group-header]:pt-6 lg:has-data-[layout=wide]:max-w-(--app-content-max) xl:px-10",
         className,
       )}
     >

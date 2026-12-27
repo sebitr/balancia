@@ -682,6 +682,45 @@
   --app-sidebar-w: var(--app-sidebar-w-collapsed);
 }
 
+/*
+ * Room for the scrollbar is kept whether or not the screen scrolls.
+ *
+ * Where a scrollbar takes up width — Windows, most of Linux, a Mac with a
+ * mouse — one screen that fits the window and one that does not are 15px
+ * apart, and the column and a group's tabs, centred beside the sidebar, moved
+ * by half of it at every press between them. Where scrollbars are drawn over
+ * the page this reserves nothing.
+ *
+ * Except while a dialog or a sheet has locked the page. A backdrop does not
+ * reach over a gutter, so a strip of undimmed page would be left down the right
+ * of the window. The frame holds the same room itself then, in a column as wide
+ * as a scrollbar: an empty box that always has one is exactly that wide, and
+ * nothing wide where scrollbars take no room.
+ *
+ * The lock (react-remove-scroll, inside Radix) means to do this with a margin
+ * on the body, which is set aside here. It measures the bar that is showing,
+ * so it comes to nothing on a screen that has only the gutter.
+ */
+@media (width >= 64rem) {
+  :root:has([data-slot="app-frame"]):not(:has(> body[data-scroll-locked])) {
+    scrollbar-gutter: stable;
+  }
+  body[data-scroll-locked]:has([data-slot="app-frame"]) {
+    margin-right: 0 !important;
+  }
+  body[data-scroll-locked] [data-slot="app-frame"] {
+    grid-template-columns: var(--app-sidebar-w) minmax(0, 1fr) auto;
+  }
+  body[data-scroll-locked] [data-slot="app-frame"]::after {
+    content: "";
+    grid-column: 3;
+    grid-row: 1;
+    height: 0;
+    overflow-y: scroll;
+    visibility: hidden;
+  }
+}
+
 /* The marketing page has a fixed art direction and does not inherit the
    signed-in product shell's light/dark theme. Descendant token overrides keep
    the brand bands plum and cream in either system theme. */

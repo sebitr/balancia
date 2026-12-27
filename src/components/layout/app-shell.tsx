@@ -254,7 +254,12 @@ export function AppShell({
         className={cn(
           // Positioned, so the menu can slide it beside its own edge as it
           // folds; see `tide/tide-motion.ts`.
-          "relative flex-1 lg:col-start-2",
+          //
+          // A column from `lg` up, where a group's header stands above the
+          // screen: the screen then takes what the header leaves rather than
+          // the whole height again under it, which scrolled every short one
+          // by the header's height.
+          "relative flex-1 lg:col-start-2 lg:flex lg:flex-col",
           className,
         )}
       >
