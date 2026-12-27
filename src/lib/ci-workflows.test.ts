@@ -1,4 +1,6 @@
+import { spawnSync } from "node:child_process";
 import { readFileSync, readdirSync } from "node:fs";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -90,6 +92,26 @@ function jobsOf(source: string): Map<string, Job> {
   return jobs;
 }
 
+interface Step {
+  /** Its first line, for a failure to point at. */
+  readonly title: string;
+  readonly body: string;
+  readonly condition: string | undefined;
+}
+
+/** The steps of a job, in order: each a `- ` six spaces in. */
+function stepsOf(job: Job): Step[] {
+  const [, steps = ""] = job.body.split(/^ {4}steps:[ \t]*\n/m);
+  return steps
+    .split(/^ {6}- /m)
+    .slice(1)
+    .map((body) => ({
+      title: body.split("\n", 1)[0],
+      body,
+      condition: /^(?: {8})?if:[ \t]*(.*?)[ \t]*$/m.exec(body)?.[1],
+    }));
+}
+
 /** A top-level block — `on:`, `concurrency:` — up to the next top-level key. */
 function topLevel(source: string, key: string): string {
   const match = new RegExp(`^${key}:[^\\n]*\\n((?:[ #].*\\n|\\n)*)`, "m").exec(
@@ -178,18 +200,167 @@ describe("the checks the ruleset requires", () => {
     "Docker image",
     "Dependency audit",
   ];
+  const jobs = [...jobsOf(ci).values()];
 
-  it("names a job in ci.yml after each, and runs it unconditionally", () => {
-    const jobs = [...jobsOf(ci).values()];
+  it.each(REQUIRED)("reports %j from exactly one job", (name) => {
+    expect(jobs.filter((job) => job.name === name)).toHaveLength(1);
+  });
 
-    for (const name of REQUIRED) {
-      const job = jobs.find((candidate) => candidate.name === name);
-      expect(job, `ci.yml has no job named "${name}"`).toBeDefined();
-      expect(jobKey(job!.body, "if"), `"${name}" runs conditionally`).toBe(
-        undefined,
-      );
+  /**
+   * A job with `needs:` is skipped when one of them fails, so for that job no
+   * condition at all is the way to be skipped, and `always()` is what runs it
+   * unconditionally. It then has to ask how its needs came out.
+   */
+  it.each(REQUIRED)("runs %j unconditionally", (name) => {
+    const job = jobs.find((candidate) => candidate.name === name)!;
+    expect(jobKey(job.body, "if"), `the condition on "${name}"`).toBe(
+      job.needs.length === 0 ? undefined : "always()",
+    );
+    for (const need of job.needs) {
+      expect(job.body).toContain(`\${{ needs.${need}.result }}`);
     }
   });
+
+  it("lets no job or step fail without saying so", () => {
+    expect(ci).not.toMatch(/^\s*(?:- )?continue-on-error:/m);
+  });
+});
+
+describe("the integration tests, split over runners", () => {
+  const jobs = jobsOf(ci);
+  const shards = jobs.get("integration-shards")!;
+  const gate = jobs.get("integration")!;
+
+  /**
+   * The denominator is the number of shards there are, so the parts add up to
+   * the whole however many runners the list names, provided it counts from 1.
+   */
+  it("runs every part of the suite", () => {
+    const list = /^ {8}shard: \[(.*)\]$/m.exec(shards.body)?.[1].split(", ");
+    expect(list?.length).toBeGreaterThan(1);
+    expect(list).toEqual(list!.map((_, index) => String(index + 1)));
+
+    // Nothing else may multiply or thin the matrix the total is taken from.
+    expect(shards.body).toMatch(/^ {6}matrix:\n {8}shard: .*\n(?! {8}\S)/m);
+
+    const runs = stepsOf(shards).filter((step) =>
+      step.body.includes("pnpm test:integration"),
+    );
+    expect(runs.map((step) => step.title)).toEqual([
+      "run: pnpm test:integration " +
+        "--shard=${{ matrix.shard }}/${{ strategy.job-total }}",
+    ]);
+  });
+
+  it("passes only when every shard has", () => {
+    expect(gate.needs).toEqual(["integration-shards"]);
+
+    const script = /^ {8}run: \|\n((?: {10}.*\n)+)/m.exec(gate.body)?.[1];
+    expect(script, "the gate runs no script").toBeDefined();
+    // As the runner calls it for a step that names no shell.
+    const verdict = (result: string): number | null =>
+      spawnSync("bash", ["-e", "-c", script!], {
+        env: { PATH: process.env.PATH ?? "", SHARDS: result } as never,
+      }).status;
+
+    expect(gate.body).toMatch(
+      /^ {10}SHARDS: \$\{\{ needs\.integration-shards\.result \}\}$/m,
+    );
+    expect(verdict("success")).toBe(0);
+    for (const result of ["failure", "cancelled", "skipped", ""]) {
+      expect(verdict(result), `a "${result}" result`).not.toBe(0);
+    }
+  });
+});
+
+/**
+ * Four jobs do nothing on a pull request that changes only prose. They decide
+ * it in a step, after which every step is conditional, so that the job itself
+ * always reports; `ci-scope.test.ts` covers the decision.
+ */
+describe("the work a text-only pull request skips", () => {
+  const jobs = jobsOf(ci);
+  const SCOPED = ["integration-shards", "build", "e2e", "docker"];
+  const asks = (step: Step): boolean => step.body.includes("ci-scope.sh");
+
+  it.each(SCOPED)("is decided first thing in %s", (id) => {
+    const [checkout, scope, ...rest] = stepsOf(jobs.get(id)!);
+
+    expect(checkout.title).toMatch(/^uses: actions\/checkout@/);
+    // One commit fewer and the script cannot see what changed, so it would
+    // run everything, always.
+    expect(checkout.body).toMatch(/^ {10}fetch-depth: 2$/m);
+    expect(checkout.condition).toBeUndefined();
+
+    expect(scope.body.trim()).toBe(
+      "id: scope\n        run: ./scripts/ci-scope.sh",
+    );
+
+    // `!= 'true'` and not `== 'false'`: an answer that never came runs the
+    // step. `failure()` is the report uploaded after a failed journey.
+    expect(rest.length).toBeGreaterThan(0);
+    expect(
+      rest
+        .filter(
+          (step) =>
+            step.condition !== "steps.scope.outputs.text_only != 'true'" &&
+            step.condition !== "failure()",
+        )
+        .map((step) => step.title),
+      "give these steps the condition the others in the job have",
+    ).toEqual([]);
+  });
+
+  it("is never in the jobs that check prose", () => {
+    const others = [...jobs.values()].filter((job) => !SCOPED.includes(job.id));
+    expect(others.map((job) => job.id)).toEqual([
+      "static",
+      "unit",
+      "integration",
+      "audit",
+    ]);
+    for (const step of others.flatMap(stepsOf)) {
+      expect(asks(step), step.title).toBe(false);
+      expect(step.condition, step.title).toBeUndefined();
+    }
+  });
+
+  /**
+   * The script skips nothing unless the event is a pull request, and a called
+   * workflow is given its caller's event.
+   */
+  it("is never skipped in a release", () => {
+    expect(topLevel(release, "on")).not.toMatch(/pull_request/);
+  });
+
+  /**
+   * What makes Markdown irrelevant to a build. Tailwind takes class names from
+   * every file git does not ignore, prose included: 344 Markdown files were
+   * being read, and a class named in one of them was in the stylesheet. This
+   * asks the plugin itself which files it read.
+   */
+  it("cannot reach the stylesheet", async () => {
+    const require = createRequire(import.meta.url);
+    const entry = require.resolve("@tailwindcss/postcss");
+    const { default: tailwind } = await import("@tailwindcss/postcss");
+    // PostCSS is the plugin's dependency and not ours, so it is found from there.
+    const postcss = createRequire(entry)("postcss") as (plugins: unknown[]) => {
+      process(
+        css: string,
+        options: { from: string },
+      ): Promise<{ messages: { type: string; file?: string }[] }>;
+    };
+    const from = path.join(process.cwd(), "src/app/globals.css");
+    const { messages } = await postcss([
+      tailwind({ base: process.cwd(), optimize: false }),
+    ]).process(readFileSync(from, "utf8"), { from });
+
+    const read = messages.flatMap(({ type, file }) =>
+      type === "dependency" && file !== undefined ? [file] : [],
+    );
+    expect(read.length).toBeGreaterThan(100);
+    expect(read.filter((file) => /\.mdx?$/.test(file))).toEqual([]);
+  }, 30_000);
 });
 
 describe("the actions it runs", () => {

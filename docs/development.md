@@ -277,6 +277,35 @@ first — `setPasskeyPresence(client, authenticatorId, false)` in
 under way. A real authenticator waits for a fingerprint; this is how it is told
 to do the same.
 
+### What CI does with them
+
+`.github/workflows/ci.yml` runs all of the above on every pull request, and
+`release.yml` runs the same file again on `main` and on a version tag before it
+publishes anything. Two things about it are not obvious from the list of
+checks.
+
+**The integration tests run in two halves, each on a runner with a PostgreSQL
+of its own.** Within one run the files take turns, because they share a
+database, so a second database is the only way to do two at once. **Integration
+tests**, the check the ruleset requires, is a small job that passes only if
+every half did. To run one half here, give it a database nothing else is using:
+
+```bash
+pnpm test:integration --shard=1/2
+```
+
+**A pull request that changes only prose skips the slow jobs.** Prose means
+Markdown in `docs/`, in `todo/` or at the root, and nothing else in the same
+pull request. The integration, build, Playwright and Docker jobs then start,
+find that out from `scripts/ci-scope.sh` and pass without doing their work;
+each log says so. Lint and formatting, the unit tests and the dependency audit
+always run, since some of them read Markdown. `main`, a tag and a run started
+by hand always do everything.
+
+A new test or build step that reads a file from `docs/` or `todo/` belongs in
+the unit tests. In one of those four jobs, a pull request that breaks it by
+editing the file would pass, and `main` would fail after the merge.
+
 ## Installing Balancia (PWA)
 
 The service worker and the install experience are separate concerns. Serwist
