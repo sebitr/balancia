@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { monthStartOf, weekdayOf, weekStartOf } from "@/lib/calendar-date";
 import { isSpending } from "@/modules/expenses/direction";
 import { normalizeLegacyPair } from "@/modules/categorization/taxonomy";
 import {
@@ -441,8 +442,7 @@ function statsForCurrency(
       };
     }
 
-    const weekday =
-      DateTime.fromISO(fact.expenseDate, { zone: timezone }).weekday - 1;
+    const weekday = weekdayOf(fact.expenseDate) - 1;
     weekdays[weekday] = {
       weekday: weekday + 1,
       entryCount: weekdays[weekday].entryCount + 1,
@@ -733,14 +733,11 @@ function streaksOf(
 function busiestWeekOf(
   facts: readonly GroupStatsEntryFact[],
   currency: string,
-  timezone: string,
 ): GroupRecords["busiestWeek"] {
   const weeks = new Map<string, { entryCount: number; amount: bigint }>();
   for (const fact of facts) {
     if (fact.currency !== currency || !isSpending(fact.direction)) continue;
-    const start = DateTime.fromISO(fact.expenseDate, { zone: timezone })
-      .startOf("week")
-      .toISODate() as string;
+    const start = weekStartOf(fact.expenseDate);
     const running = weeks.get(start) ?? { entryCount: 0, amount: 0n };
     weeks.set(start, {
       entryCount: running.entryCount + 1,
@@ -765,7 +762,6 @@ function busiestWeekOf(
 function quietestMonthOf(
   facts: readonly GroupStatsEntryFact[],
   currency: string,
-  timezone: string,
 ): GroupRecords["quietestMonth"] {
   const spending = facts.filter(
     (fact) => fact.currency === currency && isSpending(fact.direction),
@@ -773,15 +769,12 @@ function quietestMonthOf(
   if (spending.length === 0) return null;
 
   const counts = new Map<string, { entryCount: number; amount: bigint }>();
-  let first: DateTime | null = null;
-  let last: DateTime | null = null;
+  let first: string | null = null;
+  let last: string | null = null;
   for (const fact of spending) {
-    const at = DateTime.fromISO(fact.expenseDate, { zone: timezone }).startOf(
-      "month",
-    );
-    if (!first || at < first) first = at;
-    if (!last || at > last) last = at;
-    const key = at.toISODate() as string;
+    const key = monthStartOf(fact.expenseDate);
+    if (!first || key < first) first = key;
+    if (!last || key > last) last = key;
     const running = counts.get(key) ?? { entryCount: 0, amount: 0n };
     counts.set(key, {
       entryCount: running.entryCount + 1,
@@ -794,9 +787,10 @@ function quietestMonthOf(
   // is the quietest one there is, and skipping it would report the quietest
   // month that happens to have a row instead.
   let quietest: GroupRecords["quietestMonth"] = null;
-  let cursor = first;
-  for (let step = 0; cursor <= last && step < 600; step += 1) {
+  let cursor = DateTime.fromISO(first, { zone: "utc" });
+  for (let step = 0; step < 600; step += 1) {
     const month = cursor.toISODate() as string;
+    if (month > last) break;
     const entry = counts.get(month) ?? { entryCount: 0, amount: 0n };
     if (!quietest || entry.entryCount < quietest.entryCount) {
       quietest = { month, ...entry };
@@ -837,8 +831,8 @@ function recordsFor(input: GroupStatsInput, currency: string): GroupRecords {
     currency,
     biggestEntry,
     ...streaksOf(facts, settlements, currency, today),
-    busiestWeek: busiestWeekOf(facts, currency, timezone),
-    quietestMonth: quietestMonthOf(facts, currency, timezone),
+    busiestWeek: busiestWeekOf(facts, currency),
+    quietestMonth: quietestMonthOf(facts, currency),
   };
 }
 
