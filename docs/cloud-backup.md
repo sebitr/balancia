@@ -207,6 +207,36 @@ add them, and the screen says what that means before it lets them:
   they may be the owner's only copies of those weeks, and open only with the key
   that wrote them.
 
+### Connecting from the iPhone app
+
+The app sets up the same backups through
+[its own routes](mobile-api.md#cloud-backup). It makes the recovery key on the
+phone, and sends the public half only. Google Drive, Dropbox and OneDrive need
+one thing the web does not, because the provider's page opens in a system
+browser session that is not signed in to Balancia and holds none of the app's
+cookies:
+
+1. The app asks `begin`, with its own session, for the address to open. It keeps
+   the sealed cookie that comes back: the PKCE verifier, whose connection this
+   is, and the `state`, which for an app's trip starts with `app.`.
+2. The provider returns to the callback registered with it, as always. Seeing
+   the mark, the callback reads no cookie and completes nothing. It sends the
+   browser on to `balancia://backup-connected`, with the code and the state, or
+   with `error=denied` or `error=failed`.
+3. The app posts the code and the state to `complete`, with its own session and
+   the cookie.
+
+`complete` and the callback run the same checks, in `finishConnection`
+(`return.ts`): the cookie is burned on read and good for ten minutes, the person
+and the provider are the ones it was sealed with, and the state matches. A trip
+also ends only at the door it began at. The mark is part of the state, and so of
+what is sealed, so one cannot be passed off as the other.
+
+Another app on the phone could claim the `balancia` scheme and be handed a code.
+It could do nothing with it: exchanging a code takes the verifier, which is
+sealed in a cookie only the Balancia app holds, and the client secret, which
+never leaves the server. Neither the code nor the state is logged.
+
 ### What leaves the server, and what stays
 
 | Where                  | What it holds                                                                                                                 |

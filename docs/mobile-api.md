@@ -46,6 +46,10 @@ lands here first:
 - **Refusing somebody in the group is not a 404.** It says what stopped them,
   with a `code` beside the sentence — see
   [Refused inside a group](#refused-inside-a-group).
+- **The sentence is English**, except where a section below says a client
+  should show it: joining by a link, and everything from
+  [Known people](#known-people) to [Cloud backup](#cloud-backup), answer in the
+  reader's language (the locale cookie, then `Accept-Language`).
 
 ### Refused inside a group
 
@@ -72,6 +76,7 @@ sentence. Branch on the code, not on the prose:
 | 403    | `notYourAccount`        | `PATCH …/participants/:id` on somebody else who has an account — only they change their own name and email                                                                                            |
 | 403    | `notYourComment`        | Changing a comment somebody else wrote, deleting one without being its author or the group's owner, or restoring one somebody else deleted                                                            |
 | 409    | `tooManyComments`       | A comment on an entry that has 500 of them                                                                                                                                                            |
+| 409    | `merge…`                | Two places that cannot be merged, or a merge no longer waiting or no longer to be undone — see [Merging two places](#merging-two-places)                                                              |
 
 Each is given only after the caller has been let into the group, so none of
 them tells an outsider anything: that the group exists, and what the caller's
@@ -230,32 +235,42 @@ is off, which is the default.
 
 ## Reads
 
-| Method | Path                                                     | Body of the answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| ------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| GET    | `/api/groups`                                            | The home screen: `loadHomeOverview` serialized — buckets (`needsYou`, `youAreOwed`, `settled`, `archived`), net position, per-currency totals. Users only; guests get 403 and read their one group directly. An archived position has no figures: `amounts` empty, `net` and `owedTo` null.                                                                                                                                                                                                                                                                                                                                                                                      |
-| GET    | `/api/groups/:groupId`                                   | One group as its screen opens: the access (`group`, `role`, `participantId`, `permissions`), active participants, and `loadGroupOverview` (positions, per-currency overviews, balance rows, suggested repayments, spending periods). Also `liveMark` — see [Hearing of changes](#hearing-of-changes).                                                                                                                                                                                                                                                                                                                                                                            |
-| GET    | `/api/groups/:groupId/expenses?limit&offset`             | `listExpenses`, newest first, payers and shares resolved.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| GET    | `/api/groups/:groupId/expenses/:expenseId`               | One expense **with `splitInput`**, so an edit form reopens at what was typed, and its `version` — also sent as the `ETag` — for the edit to hand back as `If-Match`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| GET    | `/api/groups/:groupId/settlements?limit`                 | `listSettlements`, newest first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| GET    | `/api/groups/:groupId/settlements/:settlementId`         | One settlement **with `paymentMethod`** (the list omits it on purpose — see `getSettlement`) and its `version`, also sent as the `ETag`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| GET    | `/api/groups/:groupId/expenses/:expenseId/attachments`   | The receipts on one expense (`id`, `fileName`, `contentType`, `byteSize`); bytes come from the per-attachment download route.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| GET    | `/api/groups/:groupId/participants`                      | The People screen's rows: `listParticipants` with the invitation state (`hasActiveInvitation`, created/expires/last-used instants) of a personal link. A seat waiting for an account picked from "From your groups" reads `hasActiveInvitation: false`. Also inlined in the group read.                                                                                                                                                                                                                                                                                                                                                                                          |
-| GET    | `/api/groups/:groupId/expenses/:expenseId/comments`      | `{comments, writable}`: what the group said about one entry, oldest first — see [Comments](#comments). Session only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| GET    | `/api/groups/:groupId/activity?limit`                    | `listGroupActivity` as written, newest first (default 100, max 200). Each event carries `actorParticipantId`, the actor's own row in the group (null for the system); a removal whose actor is the person removed is somebody leaving. See [Reading the activity log](#reading-the-activity-log).                                                                                                                                                                                                                                                                                                                                                                                |
-| GET    | `/api/groups/:groupId/recurring`                         | `listRecurringExpenses`: templates with their schedule, `nextRunAt`, `pausedAt`, `generatedCount`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| GET    | `/api/groups/:groupId/recurring/:templateId`             | `{template}`: one template **whole** — payers, `splitMethod`, `splitEntries`, `weekOfMonth`, `count`, rate, notes — in the shape `PUT` takes back, plus `editFrom` and `editEarliest`, the days an edit starts from and may start from. See [Changing a recurring expense](#changing-a-recurring-expense).                                                                                                                                                                                                                                                                                                                                                                       |
-| GET    | `/api/groups/:groupId/reminders`                         | `listRemindRecipients`: who owes the reader, per-currency debts, the channel, the 24-hour lock, `payWith` (the reader's own ways to be paid this debt, `{method, kind, text, code}`, as ranked) and `link`: `{kind: "group"}`, or `{kind: "invite", url}` for an owner, never a key. See `docs/settling-up.md`.                                                                                                                                                                                                                                                                                                                                                                  |
-| GET    | `/api/groups/:groupId/categories`                        | The picker's suggestion data: `loadFrequentCategories` + `loadMappings` (group's own plus the reader's learned merchants).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| POST   | `/api/groups/:groupId/categorize`                        | What a description is about: `classifyTransactionSync` against this group's learned mappings. Body `{description, note?, recurring?}`; answers `{classification}` or `{classification: null}` with nothing to go on.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| GET    | `/api/groups/:groupId/join-link`                         | The newest group-wide link — `{status, url, prefix, createdAt, expiresAt, lastUsedAt}` — or `{link: null}`. Owner only, like the card it draws. `url` is null for a link minted before the token gained a sealed copy, or under a since-rotated `AUTH_SECRET`: it still works for everyone holding it, but cannot be shown again.                                                                                                                                                                                                                                                                                                                                                |
-| GET    | `/api/groups/:groupId/transactions?cursor&limit&…`       | One page of the group's history, expenses and repayments in one list, newest first (40 by default, 500 at most). Feed `cursor` back for the next page; a null cursor is the end. Optionally filtered and reordered, and with `count` a count instead of a page — see below the table.                                                                                                                                                                                                                                                                                                                                                                                            |
-| GET    | `/api/groups/:groupId/stats`                             | `loadGroupStats`: all three windows, every currency and the all-time records in one read.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| GET    | `/api/groups/:groupId/participants/:participantId/stats` | `loadMemberStats` for one member, removed people included.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| GET    | `/api/groups/:groupId/settle-up`                         | `loadSettleUp`: the shortest set of transfers that clears the group, split into the reader's own and everybody else's, plus `payoutHints` — never for an API key.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| GET    | `/api/profile`                                           | `{profile, latestEntry}`: the account's name, address and display preferences, `sharesLiveEntries` among them, and the entry the money preview is drawn from. Session only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
-| GET    | `/api/notifications?limit&before&include`                | The inbox plus `unread`. Users only. A request to take a seat (`invitation.received`) and its answer (`invitation.declined`) are left out of both, so an app that does not know those kinds cannot choke on them: the requests themselves are `GET /api/seat-requests` — see [Requests to take a seat](#requests-to-take-a-seat). So are the two requests to merge two places (`merge.requested`, `merge.confirm_requested`), which have no endpoint here yet: they are answered on the web. And so, unless the client asks with `include=comments`, are the three kinds about comments (`comment.created`, `comment.mentioned`, `comment.replied`) — see [Comments](#comments). |
-| GET    | `/api/notifications/preferences`                         | The six category switches, `email` where the server can send one, and `mutedGroupIds`. See [Email about what waits](#email-about-what-waits).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
-| GET    | `/api/seat-requests`                                     | `{requests: [{id, groupName, seatName, inviterName, inviterHue, createdAt}]}`: the requests to take a seat waiting for the signed-in account, newest first. No money, no group id, no account id. Session only — see [Requests to take a seat](#requests-to-take-a-seat).                                                                                                                                                                                                                                                                                                                                                                                                        |
+| Method | Path                                                                  | Body of the answer                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| ------ | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/groups`                                                         | The home screen: `loadHomeOverview` serialized — buckets (`needsYou`, `youAreOwed`, `settled`, `archived`), net position, per-currency totals. Users only; guests get 403 and read their one group directly. An archived position has no figures: `amounts` empty, `net` and `owedTo` null.                                                                                                                                                                                                                                                                                                                                                                                      |
+| GET    | `/api/groups/:groupId`                                                | One group as its screen opens: the access (`group`, `role`, `participantId`, `permissions`), active participants, and `loadGroupOverview` (positions, per-currency overviews, balance rows, suggested repayments, spending periods). Also `liveMark` — see [Hearing of changes](#hearing-of-changes).                                                                                                                                                                                                                                                                                                                                                                            |
+| GET    | `/api/groups/:groupId/expenses?limit&offset`                          | `listExpenses`, newest first, payers and shares resolved.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| GET    | `/api/groups/:groupId/expenses/:expenseId`                            | One expense **with `splitInput`**, so an edit form reopens at what was typed, and its `version` — also sent as the `ETag` — for the edit to hand back as `If-Match`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| GET    | `/api/groups/:groupId/settlements?limit`                              | `listSettlements`, newest first.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| GET    | `/api/groups/:groupId/settlements/:settlementId`                      | One settlement **with `paymentMethod`** (the list omits it on purpose — see `getSettlement`) and its `version`, also sent as the `ETag`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| GET    | `/api/groups/:groupId/expenses/:expenseId/attachments`                | The receipts on one expense (`id`, `fileName`, `contentType`, `byteSize`); bytes come from the per-attachment download route.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| GET    | `/api/groups/:groupId/participants`                                   | The People screen's rows: `listParticipants` with the invitation state (`hasActiveInvitation`, created/expires/last-used instants) of a personal link. A seat waiting for an account picked from "From your groups" reads `hasActiveInvitation: false`. Also inlined in the group read.                                                                                                                                                                                                                                                                                                                                                                                          |
+| GET    | `/api/groups/:groupId/expenses/:expenseId/comments`                   | `{comments, writable}`: what the group said about one entry, oldest first — see [Comments](#comments). Session only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| GET    | `/api/groups/:groupId/known-people`                                   | `{people}`: accounts the reader shares another group with, for the add sheet — see [Known people](#known-people).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| GET    | `/api/known-people`                                                   | The same for a group not made yet.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| GET    | `/api/groups/:groupId/merge?place&with`                               | `{preview}`: what merging two places would move — see [Merging two places](#merging-two-places).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| GET    | `/api/merges`                                                         | `{merges}`: the merges waiting for the reader's answer.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| GET    | `/api/groups/:groupId/versions`                                       | The days kept of the group — see [Earlier versions](#earlier-versions).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| GET    | `/api/groups/:groupId/versions/:versionId`                            | `{version}`: one kept day, with its balances and entries.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| GET    | `/api/groups/:groupId/versions/:versionId/copy`                       | `{preview}`: what a new group made from it would hold.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| GET    | `/api/deleted-groups`, `…/:id`, `…/:id/versions/:versionId`, `…/copy` | The same for the groups the account deleted, for thirty days.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| GET    | `/api/assistants`                                                     | `{enabled, address, connections}` — see [Password, receipts and assistants](#password-receipts-and-assistants).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| GET    | `/api/backup`                                                         | Everything the backup screens draw — see [Cloud backup](#cloud-backup).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| GET    | `/api/groups/:groupId/activity?limit`                                 | `listGroupActivity` as written, newest first (default 100, max 200). Each event carries `actorParticipantId`, the actor's own row in the group (null for the system); a removal whose actor is the person removed is somebody leaving. See [Reading the activity log](#reading-the-activity-log).                                                                                                                                                                                                                                                                                                                                                                                |
+| GET    | `/api/groups/:groupId/recurring`                                      | `listRecurringExpenses`: templates with their schedule, `nextRunAt`, `pausedAt`, `generatedCount`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| GET    | `/api/groups/:groupId/recurring/:templateId`                          | `{template}`: one template **whole** — payers, `splitMethod`, `splitEntries`, `weekOfMonth`, `count`, rate, notes — in the shape `PUT` takes back, plus `editFrom` and `editEarliest`, the days an edit starts from and may start from. See [Changing a recurring expense](#changing-a-recurring-expense).                                                                                                                                                                                                                                                                                                                                                                       |
+| GET    | `/api/groups/:groupId/reminders`                                      | `listRemindRecipients`: who owes the reader, per-currency debts, the channel, the 24-hour lock, `payWith` (the reader's own ways to be paid this debt, `{method, kind, text, code}`, as ranked) and `link`: `{kind: "group"}`, or `{kind: "invite", url}` for an owner, never a key. See `docs/settling-up.md`.                                                                                                                                                                                                                                                                                                                                                                  |
+| GET    | `/api/groups/:groupId/categories`                                     | The picker's suggestion data: `loadFrequentCategories` + `loadMappings` (group's own plus the reader's learned merchants).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| POST   | `/api/groups/:groupId/categorize`                                     | What a description is about: `classifyTransactionSync` against this group's learned mappings. Body `{description, note?, recurring?}`; answers `{classification}` or `{classification: null}` with nothing to go on.                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| GET    | `/api/groups/:groupId/join-link`                                      | The newest group-wide link — `{status, url, prefix, createdAt, expiresAt, lastUsedAt}` — or `{link: null}`. Owner only, like the card it draws. `url` is null for a link minted before the token gained a sealed copy, or under a since-rotated `AUTH_SECRET`: it still works for everyone holding it, but cannot be shown again.                                                                                                                                                                                                                                                                                                                                                |
+| GET    | `/api/groups/:groupId/transactions?cursor&limit&…`                    | One page of the group's history, expenses and repayments in one list, newest first (40 by default, 500 at most). Feed `cursor` back for the next page; a null cursor is the end. Optionally filtered and reordered, and with `count` a count instead of a page — see below the table.                                                                                                                                                                                                                                                                                                                                                                                            |
+| GET    | `/api/groups/:groupId/stats`                                          | `loadGroupStats`: all three windows, every currency and the all-time records in one read.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| GET    | `/api/groups/:groupId/participants/:participantId/stats`              | `loadMemberStats` for one member, removed people included.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| GET    | `/api/groups/:groupId/settle-up`                                      | `loadSettleUp`: the shortest set of transfers that clears the group, split into the reader's own and everybody else's, plus `payoutHints` — never for an API key.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| GET    | `/api/profile`                                                        | `{profile, latestEntry}`: the account's name, address and display preferences, `sharesLiveEntries` among them, and the entry the money preview is drawn from. Session only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| GET    | `/api/notifications?limit&before&include`                             | The inbox plus `unread`. Users only. A request to take a seat (`invitation.received`) and its answer (`invitation.declined`) are left out of both, so an app that does not know those kinds cannot choke on them: the requests themselves are `GET /api/seat-requests` — see [Requests to take a seat](#requests-to-take-a-seat). So are the two requests to merge two places (`merge.requested`, `merge.confirm_requested`), which have no endpoint here yet: they are answered on the web. And so, unless the client asks with `include=comments`, are the three kinds about comments (`comment.created`, `comment.mentioned`, `comment.replied`) — see [Comments](#comments). |
+| GET    | `/api/notifications/preferences`                                      | The six category switches, `email` where the server can send one, and `mutedGroupIds`. See [Email about what waits](#email-about-what-waits).                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| GET    | `/api/seat-requests`                                                  | `{requests: [{id, groupName, seatName, inviterName, inviterHue, createdAt}]}`: the requests to take a seat waiting for the signed-in account, newest first. No money, no group id, no account id. Session only — see [Requests to take a seat](#requests-to-take-a-seat).                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 Every settlement, in the list, on its own and in `/api/groups/:groupId/export`,
 carries `betweenOwnPlaces`. It is `true` only for a repayment made between two
@@ -263,10 +278,10 @@ places in one group that were later merged into one
 ([design/people-across-groups.md](design/people-across-groups.md) §10): its
 `fromParticipantId` and `toParticipantId` are then the same person, and it
 changes nobody's balance. Show it as "Between your own places" rather than as
-somebody paying themselves. Merging two places is not in this API: an
-account holder or owner asked to merge (the notification kinds
-`merge.requested` and `merge.confirm_requested`, left out of
-`/api/notifications`) answers on the web. Editing one through the PATCH below needs two
+somebody paying themselves. An account holder or owner asked to merge finds the
+question in `GET /api/merges` ([Merging two places](#merging-two-places)); its
+notification kinds, `merge.requested` and `merge.confirm_requested`, are still
+left out of `/api/notifications`. Editing one through the PATCH below needs two
 different people, like any other, and clears the flag.
 
 Every read that carries a `category` carries a `subcategory` beside it, which
@@ -277,7 +292,11 @@ does not agree — `restaurants` + `fuel` is a 422, and so is a subcategory hung
 on free text an import kept verbatim.
 
 The group read also carries `profile` (`description`, `icon`, `iconColor` via
-`getGroupProfile`), which `GroupAccess` deliberately omits.
+`getGroupProfile`), which `GroupAccess` deliberately omits, and two answers
+about [earlier versions](#earlier-versions): `copyOf` (`{name, asOf, asked}`, or
+null) says what the group was copied from while its screen still says so, and
+`earlierVersions` (`{count, newest, keeping}`) is null for whoever may not open
+them, a key included.
 
 A participant row depends on who is reading it, in the group read and in
 `/participants` alike:
@@ -295,7 +314,11 @@ is a credential that gets forwarded, and the owner's sign-in address is copied
 onto their participant row when the group is made; whoever the link reached
 has no use for either. `id`, `displayName`, `role` and the invitation fields
 are the same for everybody. A signed-in reader's rows are unchanged, which is
-the shape a native client decodes.
+the shape a native client decodes. Beside it they carry two marks:
+`awaitingAnswer`, an account was asked to take this place and has not answered,
+and `savedPayouts`, there are payout details on it that ending its access would
+delete. The second says that they are there and never what they are, only for a
+place the reader could end, and is always false for a key.
 
 The two statistics reads answer with the whole screen rather than one window of
 it. Three ranges, every currency and the all-time records come out of the same
@@ -419,6 +442,7 @@ null when nobody said, or on an expense.
 | ------ | ----------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | POST   | `/api/groups/:groupId/expenses`                                         | `expenseInputSchema` → 201 `{expenseId}`. Takes `Idempotency-Key` — see below                                                                                                                                                                                                                            |
 | PATCH  | `/api/groups/:groupId/expenses/:expenseId`                              | `expenseInputSchema` (full replace, like `updateExpense`) → `{ok, version}`. Takes `If-Match`; 409 when somebody else changed it first — see below. Somebody removed from the group since may stay on the expense; naming a removed person it did not already have is a 422 `participantNotInGroup`      |
+| DELETE | `/api/groups/:groupId/expenses/:expenseId/attachments/:attachmentId`    | → `{ok: true}`; the file goes with it and there is no undo, so ask first                                                                                                                                                                                                                                 |
 | DELETE | `/api/groups/:groupId/expenses/:expenseId`                              | soft delete                                                                                                                                                                                                                                                                                              |
 | POST   | `/api/groups/:groupId/expenses/:expenseId/restore`                      | undo for the delete; the expense comes back under its own id, payers and shares intact                                                                                                                                                                                                                   |
 | POST   | `/api/groups/:groupId/expenses/:expenseId/comments`                     | `{id, body, replyToId?}` → 201 `{comments, writable}`; `id` is a UUID the client makes, and the same one sent twice adds one comment                                                                                                                                                                     |
@@ -431,10 +455,17 @@ null when nobody said, or on an expense.
 | PATCH  | `/api/groups/:groupId/settlements/:settlementId`                        | `settlementInputSchema` (full replace, like `updateSettlement` — an omitted `paymentMethod` clears it) → `{ok, version}`. Takes `If-Match`, exactly as the expense PATCH does. Like the expense PATCH, keeps a removed person already on it and refuses (422 `participantNotInGroup`) moving it onto one |
 | DELETE | `/api/groups/:groupId/settlements/:settlementId`                        | soft delete                                                                                                                                                                                                                                                                                              |
 | POST   | `/api/groups/:groupId/settlements/:id/restore`                          | undo for the delete                                                                                                                                                                                                                                                                                      |
-| POST   | `/api/groups`                                                           | `createGroupSchema` → 201 `{groupId, participantId}`. `ownerDisplayName` defaults to the account name.                                                                                                                                                                                                   |
+| POST   | `/api/groups`                                                           | `createGroupSchema` → 201 `{groupId, participantId}`. `ownerDisplayName` defaults to the account name. `knownPeople: [handle]` asks those people into it — see [Known people](#known-people)                                                                                                             |
 | PATCH  | `/api/groups/:groupId`                                                  | `updateGroupSchema` fields when `name`/`timezone` are present, and/or `{archived: boolean}` — either half may come alone. Un-archiving skips the recurring occurrences that fell due meanwhile.                                                                                                          |
-| DELETE | `/api/groups/:groupId`                                                  | **hard** delete, like the web's danger zone. Its earlier versions, if any, are held 30 days for the deleting owner to restore as a new group from the web (Settings → Data → Deleted groups)                                                                                                             |
+| DELETE | `/api/groups/:groupId`                                                  | **hard** delete, like the web's danger zone. Its earlier versions, if any, are held 30 days for the deleting owner to restore as a new group ([Earlier versions](#earlier-versions)), as on the web under Settings → Data → Deleted groups                                                               |
 | POST   | `/api/groups/:groupId/participants`                                     | `{displayName, email?}` → 201 `{participantId}`                                                                                                                                                                                                                                                          |
+| POST   | `/api/groups/:groupId/known-people`                                     | `{handle}` → 201 `{participantId, displayName, asked}`                                                                                                                                                                                                                                                   |
+| PUT    | `/api/groups/:groupId/participants/:id/link-request`                    | `{handle}` → `{askedName}`; asks an account to take a guest's place                                                                                                                                                                                                                                      |
+| DELETE | `/api/groups/:groupId/participants/:id/link-request`                    | → `{ok: true}`; takes the question back                                                                                                                                                                                                                                                                  |
+| POST   | `/api/groups/:groupId/merge`                                            | `{placeId, otherId, name?}` → `{status, mergeId}`; owner only                                                                                                                                                                                                                                            |
+| POST   | `/api/groups/:groupId/merges/:mergeId`                                  | `{answer, name?}`: one answer to a merge, or its undo                                                                                                                                                                                                                                                    |
+| POST   | `/api/groups/:groupId/versions/:versionId/copy`                         | `{you, name}` → 201 `{groupId, asked}`                                                                                                                                                                                                                                                                   |
+| POST   | `/api/deleted-groups/:id/versions/:versionId/copy`                      | the same, for a group the account deleted                                                                                                                                                                                                                                                                |
 | PATCH  | `/api/groups/:groupId/participants/:id`                                 | `{displayName, email?}`                                                                                                                                                                                                                                                                                  |
 | DELETE | `/api/groups/:groupId/participants/:id`                                 | soft remove; revokes their invitation and guest sessions. 422 while they still owe or are owed anything, in any currency — settle up first. On the caller's own row this is leaving — see [Leaving a group](#leaving-a-group)                                                                            |
 | POST   | `/api/groups/:groupId/participants/:id/restore`                         | undo for the remove (the invitation stays gone — only its hash was kept)                                                                                                                                                                                                                                 |
@@ -460,6 +491,9 @@ null when nobody said, or on an expense.
 | GET    | `/api/profile/avatar`                                                   | the caller's own photo, or 404; never anybody else's                                                                                                                                                                                                                                                     |
 | POST   | `/api/profile/avatar`                                                   | `multipart/form-data` with `file`; type is sniffed, 1 MB cap, replaces and sweeps the old one                                                                                                                                                                                                            |
 | DELETE | `/api/profile/avatar`                                                   | 204; the account goes back to its initial                                                                                                                                                                                                                                                                |
+| PUT    | `/api/profile/password`                                                 | `{newPassword, currentPassword?}` → `{ok: true}`                                                                                                                                                                                                                                                         |
+| DELETE | `/api/assistants/:grantId`                                              | → `{ok: true}`; disconnects one assistant                                                                                                                                                                                                                                                                |
+| —      | `/api/backup/*`                                                         | see [Cloud backup](#cloud-backup)                                                                                                                                                                                                                                                                        |
 | DELETE | `/api/push/subscriptions/:id`                                           | forget one device by its row id — the endpoint form is how a browser unsubscribes itself                                                                                                                                                                                                                 |
 | POST   | `/api/parse`                                                            | `{text, fallbackCurrency?}` → `{amountText, currency, description, amountMinor}`. Names no group and reads no row — see [Parsing a sentence](#parsing-a-sentence)                                                                                                                                        |
 
@@ -518,6 +552,299 @@ The inbox leaves the three kinds out until a client asks for them with
 alike. A build from before them then keeps the inbox it can draw. `entityId` is
 the comment, `actorLabel` who wrote it, and `payload` is `{kind: "comment",
 groupName, expenseId, description}`: who and on what, never the words.
+
+### Known people
+
+Accounts the reader already shares another group with, to add without typing a
+name or sending a link. The design is
+[design/people-across-groups.md](design/people-across-groups.md).
+
+```json
+{
+  "people": [
+    {
+      "handle": "…",
+      "name": "Blaise",
+      "hue": 212,
+      "guest": false,
+      "groups": ["Ski trip"]
+    }
+  ]
+}
+```
+
+- **`handle`** is the only way to name somebody back. It is sealed, works for
+  this reader alone, and is not an account id. Do not keep one.
+- **Whoever may add nobody gets an empty list**, not a refusal, so a member's
+  sheet simply draws no picker.
+- **`POST …/known-people`** makes the place at once. `asked` says whether an
+  account was asked to take it; the place is theirs when they accept
+  ([Requests to take a seat](#requests-to-take-a-seat)).
+- **`…/participants/:id/link-request`** asks the same about a place that is
+  already there. `DELETE` takes the question back, and answers the same when
+  there is nothing to take back.
+- **`knownPeople`** on `POST /api/groups` asks them as the group is made. A key
+  that sends any is refused with 403.
+
+### Merging two places
+
+Somebody who is in one group twice, as a guest and with an account, made one.
+What it moves and why nobody else's balance does is §10 of
+[design/people-across-groups.md](design/people-across-groups.md).
+
+`GET …/merge?place=&with=` is an owner's look before they ask, in either order:
+
+```json
+{
+  "preview": {
+    "groupName": "Flat",
+    "kept": { "id": "…", "name": "Ben" },
+    "merged": { "id": "…", "name": "Benji" },
+    "keptPositions": [{ "currency": "EUR", "before": "0", "after": "-3000" }],
+    "mergedPositions": [{ "currency": "EUR", "before": "-3000", "after": "0" }],
+    "others": [
+      {
+        "id": "…",
+        "name": "Ada",
+        "positions": [{ "currency": "EUR", "amount": "3000" }]
+      }
+    ],
+    "sharedExpenses": [
+      {
+        "description": "Dinner",
+        "amount": "9000",
+        "currency": "EUR",
+        "splitMethod": "equal",
+        "keptShare": "3000",
+        "mergedShare": "3000",
+        "others": [{ "name": "Ada", "share": "3000" }]
+      }
+    ],
+    "counts": { "expenses": 1, "repayments": 0, "recurring": 0 },
+    "conflicts": {
+      "expenses": ["Dinner"],
+      "recurring": [],
+      "repayments": [
+        {
+          "amount": "500",
+          "currency": "EUR",
+          "settledOn": "2026-12-02",
+          "fromMerged": true
+        }
+      ]
+    },
+    "ownerAsked": false,
+    "ownerName": "Ada",
+    "readerIsAccount": false
+  }
+}
+```
+
+`POST …/merge` with `{placeId, otherId, name?}` answers `{status, mergeId}`:
+`done` when the owner is the account whose place it is, `awaiting_account` when
+that account has to agree. `name` is the name that stays, honoured only from the
+account holder and only when it is one of the two.
+
+`GET /api/merges` is what waits for the reader, newest first:
+
+```json
+{
+  "merges": [
+    {
+      "mergeId": "…",
+      "groupId": "…",
+      "groupName": "Flat",
+      "keptId": "…",
+      "keptName": "Ben",
+      "mergedId": "…",
+      "mergedName": "Benji",
+      "askerName": "Ada",
+      "askedAs": "account",
+      "createdAt": "2026-12-27T11:16:38.210Z",
+      "you": "…",
+      "preview": {},
+      "refusal": null
+    }
+  ]
+}
+```
+
+`askedAs` is `account` for the holder of the place and `owner` for an owner
+confirming a merge with a conflict. When `preview` is null, `refusal` is the
+sentence that says why, and Keep both is the only answer left.
+
+`POST …/merges/:mergeId` takes one `answer`:
+
+| `answer`      | Whose it is                           | Answers with                           |
+| ------------- | ------------------------------------- | -------------------------------------- |
+| `confirm`     | an owner, where `askedAs` is `owner`  | `{status, mergeId}`                    |
+| `accept`      | the account holder; `name` may choose | `{status, mergeId}`                    |
+| `decline`     | either, for "Keep both"               | `{ok: true}`                           |
+| `undoDecline` | the Undo for that                     | `{ok: true}`; the question waits again |
+| `undo`        | the two who agreed, for thirty days   | `{ok: true}`                           |
+
+A refusal is 409 with a sentence to show and a `code`: `mergeSamePlace`,
+`mergeTwoAccounts`, `mergeNeedsAccount`, `mergeMovesOthers`, `mergeGone` (not
+waiting for this reader, for any reason), `mergeUndoExpired`, `mergeUndoEdited`,
+`mergeUndoRepaymentEdited`, `mergeUndoNotYours`.
+
+"This is also me", which folds in the guest place a browser holds the link to,
+is not here. It is proved by that browser's guest cookie, and the app has none.
+
+### Earlier versions
+
+What the group looked like on a day that was kept
+([design/group-snapshots.md](design/group-snapshots.md)). `permissions` on the group read
+says who may: `viewEarlierVersions` to open one, `copyEarlierVersion` to make a
+new group from it.
+
+`GET …/versions` answers `{keeping, today, count, recent, monthly}`, the last
+two being lists of rows:
+
+```json
+[
+  {
+    "kind": "version",
+    "id": "…",
+    "coversDay": "2026-12-26",
+    "entryCount": 14,
+    "lastChangedBy": { "name": "Ben", "isReader": false }
+  },
+  { "kind": "quiet", "from": "2026-12-20", "to": "2026-12-25" }
+]
+```
+
+`GET …/versions/:versionId` answers `{version}` with `id`, `coversDay`,
+`takenAt`, `entryCount`, `canCopy`, `refusal` and `day`:
+
+```json
+{
+  "groupName": "Flat",
+  "peopleCount": 3,
+  "balances": [
+    {
+      "currency": "EUR",
+      "entries": [
+        { "participantId": "…", "displayName": "Ada", "amount": "3000" }
+      ]
+    }
+  ],
+  "entries": [
+    {
+      "kind": "expense",
+      "id": "…",
+      "date": "2026-12-26",
+      "description": "Dinner",
+      "amount": "9000",
+      "currency": "EUR",
+      "from": ["Ada"],
+      "to": null
+    }
+  ],
+  "hidden": 0
+}
+```
+
+`kind` is `expense`, `income` or `repayment`. At most 200 entries come, and
+`hidden` counts the rest. When this server cannot read the kept file, `day` is
+null, `canCopy` is false and `refusal` is a code.
+
+`GET …/copy` answers `{preview}` with `groupName`, `coversDay`, `entryCount`,
+`peopleCount`, `receipts` (`{total, available}`), `recurring`,
+`recurringSkipped`, `you` (`{id, displayName}` or null), `places` and `asked`,
+both lists of `{id, displayName}`. `POST` takes `{you, name}`: the id of the
+reader's place in the copy, and what to call it. `asked` in its answer is how
+many people were asked to take their places in the new group.
+
+A copy refused is 422 with `{code}` and no sentence, for the client to word:
+`not-an-export`, `too-new`, `invalid`, `unknown-place`, `invalid-name`,
+`failed`. `gone` is a 404 that still carries its code. Making one spends the
+same allowance as on the web.
+
+`/api/deleted-groups` is the same for groups the account deleted. The list is
+`{groups: [{id, name, timezone, deletedAt, expiresAt, daysLeft, versions}]}`,
+where `versions` is a count; one group is `{group, count, recent, monthly}`.
+Nobody is asked into a restored group, so its `asked` is 0.
+
+### Password, receipts and assistants
+
+- **Password.** `hasPassword` on `GET /api/profile` says which of two forms to
+  draw. With one, `PUT /api/profile/password` needs `currentPassword`. The
+  session that asks stays and every other one ends. Every refusal is a **422**
+  with a sentence, and a `code` where it is about the account: `wrongPassword`,
+  `noPassword`, `passwordAlreadySet`. A wrong password is not a 401, because
+  here a 401 means the session is over.
+- **Receipts.** `DELETE …/attachments/:attachmentId` is for whoever may edit the
+  entry, a guest included.
+- **Assistants.** `GET /api/assistants` lists what the account connected through
+  [`/mcp`](ai-agents.md): `enabled`, the `address` to give one, and
+  `connections` as `{id, clientName, clientHost, scope, groupId, groupName,
+createdAt, lastUsedAt}`. `scope` is `read` or `write`; a null `groupId` is
+  every group. Disconnecting answers `{ok: true}` whether or not there was
+  something to disconnect.
+
+### Cloud backup
+
+The owner's encrypted copies in a cloud of their own
+([cloud-backup.md](cloud-backup.md)). All of it is the signed-in account's.
+
+| Method | Path                                       | Body and answer                                                                                                                        |
+| ------ | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------- |
+| GET    | `/api/backup`                              | `BackupScreen` as `src/modules/backup/view.ts` has it, and `runs`: the last ten of each destination, by its id                         |
+| PUT    | `/api/backup/key`                          | `{recipient}` → `{fingerprint}`                                                                                                        |
+| POST   | `/api/backup/destinations/test`            | `{provider, credentials}` → `{ok: true}`; keeps nothing                                                                                |
+| POST   | `/api/backup/destinations`                 | `{provider, credentials, frequency, keepLast, retention, excludedGroupIds, includeReceipts, replaces?}` → 201 `{id}`, first run queued |
+| POST   | `/api/backup/destinations/:id/setup`       | the same without the first two → `{id}`; ends a connection that waits in `pendingSetup`                                                |
+| PATCH  | `/api/backup/destinations/:id`             | any of `frequency`, `keepLast`, `retention`, `excludedGroupIds`, `includeReceipts`, `paused` → `{ok: true}`                            |
+| DELETE | `/api/backup/destinations/:id`             | → `{ok: true}`; what it already holds stays                                                                                            |
+| PUT    | `/api/backup/destinations/:id/credentials` | `{credentials}` → `{ok: true}`                                                                                                         |
+| POST   | `/api/backup/destinations/:id/run`         | → `{started}`; false when one is already under way                                                                                     |
+| GET    | `/api/backup/destinations/:id/retention`   | `?keep=N` → `{count}`: how many backups going back to a count of N would delete                                                        |
+| POST   | `/api/backup/receipts-estimate`            | `{excludedGroupIds}` → `{count, bytes}`                                                                                                |
+| POST   | `/api/backup/oauth/:kind/begin`            | `{reconnect?, clientId?, clientSecret?}` → `{url}`                                                                                     |
+| POST   | `/api/backup/oauth/:kind/complete`         | `{state, code}` → `{connected: destinationId}` or `{reconnected: true}`                                                                |
+| GET    | `/api/backup/destinations/:id/files`       | → `{files: [{name, takenAt}]}`; `…/files/:name` is the encrypted file                                                                  |
+| POST   | `/api/backup/restore`                      | makes a group from one the client decrypted; see `src/app/api/backup/restore/route.ts`                                                 |
+
+**Never send the private half of a recovery key.** `recipient` is the public
+`age1…` line. A private key sent there is refused as `invalidKey`, but by then
+it has left the phone.
+
+`credentials` is what the provider's schema in `src/modules/backup/providers.ts`
+asks: `s3`, `webdav` and `proton_drive` are typed; `google_drive`, `dropbox` and
+`onedrive` are connected by a trip, and a plain 422 if sent here. No answer has
+any of it back.
+
+A refusal is **422 `{code, detail}`** and no sentence. The codes are
+`BACKUP_ERROR_CODES` in `errors.ts` (`reconnect`, `app`, `forbidden`, `quota`,
+`not_found`, `unreachable`, `rate_limited`, `endpoint_blocked`, `unavailable`,
+`no_key`, `interrupted`, `unknown`) and those about what was asked: `invalidKey`,
+`noKey`, `tooMany`, `notFound`, `invalidDetails`, `held`. `detail` may be empty;
+it is English, and only what Balancia can say itself. A destination that is
+somebody else's is `notFound`, as one that never existed is. A 422 with an
+`error` and no `code` is a body that does not fit.
+
+A run in `runs` is `{id, trigger, status, startedAt, finishedAt, groupCount,
+bytes, objectName, receiptsWritten, receiptsPending, errorCode, errorDetail}`,
+with `trigger` `schedule` or `manual` and `status` `running`, `succeeded`,
+`unchanged` or `failed`.
+
+**Connecting Google Drive, Dropbox or OneDrive** (`:kind` is `google`, `dropbox`
+or `microsoft`) is a trip through the provider's own page:
+
+1. `begin`, with a JSON body even if it is `{}`. Open the `url` in an
+   `ASWebAuthenticationSession` whose callback scheme is `balancia`. The answer
+   sets a cookie on `/api/backup/oauth` that lasts ten minutes: keep it in the
+   session that asked.
+2. The session ends at `balancia://backup-connected`, with `code` and `state`,
+   or with `error`: `denied` for somebody who pressed Cancel, `failed` for
+   anything else.
+3. `complete` with both values as they came, to the same `:kind`. A cookie that
+   is missing, used, too old, or somebody else's is 422 `expired`: begin again.
+   The cookie is spent by the first try, whatever comes of it.
+
+`connected` names a destination in `pendingSetup`. It does nothing until
+`…/setup` says which groups and how often, and is swept away after a day.
 
 ### Hearing of changes
 
@@ -638,10 +965,15 @@ should do the same from these rows.
   `icon`) and, for a rename, `previousName`. `group.archived` with
   `archived: false` is the group coming _out_ of the archive.
 - **`participant.updated`** carries `previousName` when it was a rename.
+- **`participant.merged`** has the merge as its `entityId`.
 - **`recurring.updated`** with `paused` carries the template's `description`;
   `recurring.generated` carries `amount`, `currency` and `direction`.
 
 All of these are additive, and every one can be missing from an older row.
+
+Every row also carries `undoableUntil`, null on all but the line of a merge the
+reader agreed to: until then, `POST …/merges/:entityId` with
+`{"answer": "undo"}` puts both places back.
 
 ### Creating an expense or a repayment exactly once
 
@@ -1183,20 +1515,25 @@ says whether a key may authenticate there. It is an **allowlist**: a route
 added later is refused until somebody writes it in, and a unit test walks the
 directory and fails the build while the table and the filesystem disagree.
 
-| Refused                          | Why                                                                    |
-| -------------------------------- | ---------------------------------------------------------------------- |
-| `/api/auth/*`                    | Signing in, registering, passkeys, Apple. The account's front door.    |
-| `/api/profile/*`                 | Name, address, avatar, payout details. The account itself.             |
-| `/api/push/*`                    | Somebody's phones. Not a script's business.                            |
-| `/api/join/*`, `…/join-link`     | Handing out a standing way into a group.                               |
-| `/api/groups/:id/participants/*` | Who is in a group, and their invitations.                              |
-| `/api/seat-requests/*`           | A request to take a seat, answered on the account's own press.         |
-| `DELETE /api/groups/:id`         | Taking the group and everybody's history with it.                      |
-| `GET /api/groups/:id/export`     | The whole financial history in one request — see below.                |
-| `GET /api/groups/:id/live`       | A connection an open page holds. Read `/activity` instead.             |
-| `…/expenses/:id/comments`        | What people say to each other. A key would say it in its owner's name. |
+| Refused                                    | Why                                                                    |
+| ------------------------------------------ | ---------------------------------------------------------------------- |
+| `/api/auth/*`                              | Signing in, registering, passkeys, Apple. The account's front door.    |
+| `/api/profile/*`                           | Name, address, avatar, payout details. The account itself.             |
+| `/api/push/*`                              | Somebody's phones. Not a script's business.                            |
+| `/api/join/*`, `…/join-link`               | Handing out a standing way into a group.                               |
+| `/api/groups/:id/participants/*`           | Who is in a group, and their invitations.                              |
+| `/api/seat-requests/*`                     | A request to take a seat, answered on the account's own press.         |
+| `…/known-people`, `…/merge`, `/api/merges` | Asking people in, and deciding that two places are one person.         |
+| `/api/assistants/*`, `/api/backup/*`       | What else may read the account's groups, and where they are copied.    |
+| `/api/deleted-groups/*`                    | The groups the account deleted, held for it alone.                     |
+| `DELETE /api/groups/:id`                   | Taking the group and everybody's history with it.                      |
+| `GET /api/groups/:id/export`               | The whole financial history in one request — see below.                |
+| `…/versions/*`                             | The same history as it stood on another day.                           |
+| `DELETE …/attachments/:id`                 | A receipt, with no undo and nobody to ask first.                       |
+| `GET /api/groups/:id/live`                 | A connection an open page holds. Read `/activity` instead.             |
+| `…/expenses/:id/comments`                  | What people say to each other. A key would say it in its owner's name. |
 
-The first seven are the account and the door: a key is a narrower thing than the
+The first ten are the account and the door: a key is a narrower thing than the
 account that minted it, so it must not be able to reach back and change who can
 get in — to the account or to a group.
 
@@ -1217,9 +1554,9 @@ a script. The debt that unlocks a hint is also one a key can write for itself
 Routes a key may never reach do not read the `Authorization` header at all —
 those handlers still resolve a cookie and are simply blind to it. That is a
 stronger guarantee than a check they could stop performing: there is no branch
-to get wrong. The one place the refusal is live rather than structural is a
-method that shares a file with reachable ones, which today means
-`DELETE /api/groups/:id`.
+to get wrong. The refusal is live rather than structural for a method that shares
+a file with reachable ones, such as `DELETE /api/groups/:id`, and on the newer
+routes, which say 403 to a key before they look at a cookie (`refuseKeys`).
 
 ### Where else a key opens a door
 
