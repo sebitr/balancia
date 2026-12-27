@@ -1,6 +1,6 @@
 # Pick a guest from another of your groups instead of typing them again
 
-Branch: `claude/vigilant-hamilton-93xtjt`
+Merged: 2026-12-27 in #625
 
 See: `docs/design/people-across-groups.md` (§11)
 
