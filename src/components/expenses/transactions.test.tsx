@@ -4,6 +4,7 @@ import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { markSaved } from "@/components/entries/just-saved";
+import { leaveRow } from "@/components/motion/row-motion";
 import {
   fitBandsToHeight,
   groupByDay,
@@ -296,6 +297,39 @@ describe("Transactions", () => {
       .filter((item) => item.hasAttribute("data-saved"));
     expect(marked).toHaveLength(1);
     expect(marked[0]).toHaveTextContent(ROWS[1]!.title);
+  });
+
+  describe("a row that comes or goes", () => {
+    const flights: (string | undefined)[] = [];
+    beforeEach(() => {
+      flights.length = 0;
+      HTMLElement.prototype.animate = function (this: HTMLElement) {
+        flights.push(this.dataset.rowId ?? this.dataset.rowGroup);
+        return { cancel: () => {} } as unknown as Animation;
+      } as typeof HTMLElement.prototype.animate;
+    });
+    afterEach(() => {
+      Reflect.deleteProperty(HTMLElement.prototype, "animate");
+    });
+
+    it("is the one being deleted, or its day when it is alone there", () => {
+      renderList();
+      leaveRow("glace");
+      // The one repayment, on a day of its own.
+      leaveRow("s1");
+      expect(flights).toEqual(["glace", "2026-08-12"]);
+    });
+
+    it("is never one a filter took away, or brought back", async () => {
+      const user = userEvent.setup();
+      renderList();
+      await user.click(band("Lodging"));
+      expect(screen.queryByText("Migros")).not.toBeInTheDocument();
+      markSaved("migros");
+      await user.click(pressedBand("Lodging"));
+      expect(screen.getByText("Migros")).toBeVisible();
+      expect(flights).toEqual([]);
+    });
   });
 
   it("narrows to one category when its band is tapped", async () => {

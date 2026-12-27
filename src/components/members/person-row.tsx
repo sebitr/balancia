@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type KeyboardEvent } from "react";
+import { useId, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -27,6 +27,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Collapse } from "@/components/ui/collapse";
 import { toastUndoable } from "@/components/ui/sonner";
 import { useAutosave } from "@/components/ui/use-autosave";
 import { useFaceHue } from "@/components/ui/face-hues";
@@ -203,6 +204,7 @@ export function PersonRow({
   // stays a plain line rather than a control that answers with a blank.
   const expandable =
     may.name || may.email || may.access || may.remove || may.leave;
+  const panelId = useId();
 
   /*
    * What the pill does not already say.
@@ -267,6 +269,7 @@ export function PersonRow({
           role="button"
           tabIndex={0}
           aria-expanded={isOpen}
+          aria-controls={panelId}
           onClick={onToggle}
           onKeyDown={(event: KeyboardEvent<HTMLDivElement>) => {
             if (event.key !== "Enter" && event.key !== " ") return;
@@ -290,7 +293,7 @@ export function PersonRow({
         </div>
       )}
 
-      {isOpen && (
+      <Collapse id={panelId} open={isOpen}>
         <PersonPanel
           groupId={groupId}
           groupName={groupName}
@@ -304,7 +307,7 @@ export function PersonRow({
           people={people}
           viewerId={viewerId}
         />
-      )}
+      </Collapse>
     </div>
   );
 }
@@ -523,7 +526,7 @@ export function PersonPanel({
   return (
     <div
       className={cn(
-        "flex flex-col gap-4 bg-[color-mix(in_oklch,var(--muted)_42%,transparent)] px-3.5 pt-0.5 pb-[18px] motion-safe:animate-in motion-safe:duration-150 motion-safe:fade-in-0 motion-safe:slide-in-from-top-1",
+        "flex flex-col gap-4 bg-[color-mix(in_oklch,var(--muted)_42%,transparent)] px-3.5 pt-0.5 pb-[18px]",
         className,
       )}
     >
@@ -778,11 +781,8 @@ export function PersonPanel({
                   )}
                 />
               </button>
-              {offering && (
-                <div
-                  id={offerId}
-                  className="flex flex-col gap-3 px-4 pt-3.5 pb-4 motion-safe:animate-in motion-safe:duration-150 motion-safe:fade-in-0"
-                >
+              <Collapse id={offerId} open={offering}>
+                <div className="flex flex-col gap-3 px-4 pt-3.5 pb-4">
                   {/* The entry sheet's chips rather than a native select: three
                     choices fit on screen at once, and a picker hid two of
                     them behind a tap. */}
@@ -823,7 +823,7 @@ export function PersonPanel({
                     </BusyLabel>
                   </Button>
                 </div>
-              )}
+              </Collapse>
             </RowCard>
           )}
         </div>

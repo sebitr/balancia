@@ -3,6 +3,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { DeleteEntryButton } from "./delete-entry-button";
+import { markSaved } from "./just-saved";
 
 /**
  * The detail screen's bin, at the level a person uses it: it asks, it deletes,
@@ -45,6 +46,8 @@ vi.mock("@/modules/expenses/actions", () => ({
   restoreExpenseAction,
   restoreSettlementAction,
 }));
+
+vi.mock("./just-saved", () => ({ markSaved: vi.fn() }));
 
 /*
  * The toaster itself lives in the root layout, so in jsdom there is nothing to
@@ -132,6 +135,8 @@ describe("deleting the entry on screen", () => {
 
     options.action.onClick();
     expect(restoreExpenseAction).toHaveBeenCalledWith("g1", "e1");
+    // The list it comes back to shows which one came back.
+    await vi.waitFor(() => expect(markSaved).toHaveBeenCalledWith("e1"));
   });
 
   /**

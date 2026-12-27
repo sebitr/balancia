@@ -41,10 +41,20 @@
           The highlight in a segmented tray, sliding to the choice.
           <code>sliding-tray.tsx</code>.
         </dd>
-        <dt>2s</dt>
+        <dt>260 / 200ms</dt>
         <dd>
-          Skeleton pulse, looping. Slow enough to read as "loading", not as a
-          flicker.
+          <code>motion-collapse</code>: a section of the page that opens under
+          its own heading. <code>collapse.tsx</code>.
+        </dd>
+        <dt>150ms, then 320ms</dt>
+        <dd>
+          An entry leaving a list, 12px sideways and faded, then the rows below
+          closing up. <code>row-motion.tsx</code>.
+        </dd>
+        <dt>1.8s</dt>
+        <dd>
+          The light that runs across a skeleton, looping. Faint enough to read
+          as "loading", not as a flicker.
         </dd>
       </dl>
     </div>
@@ -96,8 +106,24 @@
       </ul>
       <p class="note" style="margin-top: 0.75rem">
         The entry somebody just saved has a line in the accent beside it, drawn
-        in 240ms and gone within two seconds. The line moves and the row does
-        not, because there is an amount in it.
+        in 240ms and gone within two seconds. The line is all that says so: once
+        the row is in its place it stays still, because there is an amount in
+        it.
+      </p>
+    </div>
+  </section>
+
+  <section>
+    <h2>A row that comes or goes</h2>
+    <div class="spec">
+      <p>
+        An entry the reader deletes slides aside and fades, and the rows below
+        close the gap. One they add, or bring back with Undo, comes in while the
+        others make room. The request never waits for any of it.
+      </p>
+      <p class="note" style="margin-top: 0.75rem">
+        Only for a row the reader just moved. A first load, a search, a filter,
+        a sort and a further page are drawn where they belong at once.
       </p>
     </div>
   </section>
@@ -160,8 +186,9 @@
       <p>
         <code>prefers-reduced-motion: reduce</code> collapses every duration and
         stops looping animations after one iteration. The line beside a saved
-        row is there and then it is not. This is a blanket rule, not a
-        per-component opt-in — new components inherit it for free.
+        row is there and then it is not, a section is open or it is shut, and a
+        skeleton has no light on it. This is a blanket rule, not a per-component
+        opt-in — new components inherit it for free.
       </p>
     </div>
     <div class="do-dont" style="margin-top: 1rem">
@@ -176,7 +203,9 @@
         <strong>Don't</strong>
         <p class="note" style="margin: 0">
           Animate height, width, or position of anything containing an amount. A
-          number that slides while you read it is worse than no animation.
+          number that slides while you read it is worse than no animation. The
+          two exceptions are answers to a press: rows closing up after one is
+          deleted or added, and a section opening. Neither is a spring.
         </p>
       </div>
     </div>

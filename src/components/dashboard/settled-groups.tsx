@@ -1,15 +1,17 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Archive, ChevronDown, ChevronUp, Search } from "lucide-react";
+import { Archive, ChevronDown, Search } from "lucide-react";
+import { Collapse } from "@/components/ui/collapse";
 import { Input } from "@/components/ui/input";
 import { useKeyboardReveal } from "@/components/ui/use-keyboard-reveal";
 import { GroupIconTile } from "@/components/groups/group-icon";
 import type { GroupIcon, GroupIconColor } from "@/modules/groups/icons";
 import { RelativeTime } from "./relative-time";
 import { PUSH } from "@/components/motion/transitions";
+import { cn } from "@/lib/utils";
 
 /**
  * The quiet end of the list: groups nobody has recorded anything in yet, then
@@ -64,6 +66,7 @@ export function SettledGroups({
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [archivedOpen, setArchivedOpen] = useState(false);
+  const archivedId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   // The search field is the last thing on the screen, so a phone keyboard
   // opens straight over it and over the rows it is there to narrow down.
@@ -182,23 +185,23 @@ export function SettledGroups({
             type="button"
             onClick={() => setArchivedOpen((open) => !open)}
             aria-expanded={archivedOpen}
+            aria-controls={archivedId}
             className="tap-target flex w-full items-center gap-2.5 border-t py-3.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:inline-flex lg:h-9 lg:w-auto lg:gap-2 lg:rounded-[10px] lg:border lg:bg-card lg:px-2.5 lg:py-0 lg:font-medium"
           >
             <Archive aria-hidden="true" className="size-[15px] shrink-0" />
             <span className="flex-1">
               {t("archivedGroups", { count: archived.length })}
             </span>
-            {archivedOpen ? (
-              <ChevronUp aria-hidden="true" className="size-[15px] shrink-0" />
-            ) : (
-              <ChevronDown
-                aria-hidden="true"
-                className="size-[15px] shrink-0"
-              />
-            )}
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                "size-[15px] shrink-0 transition-transform duration-150 motion-reduce:transition-none",
+                archivedOpen && "rotate-180",
+              )}
+            />
           </button>
 
-          {archivedOpen && (
+          <Collapse id={archivedId} open={archivedOpen}>
             <ul>
               {archived.map((group) => (
                 <QuietRow
@@ -208,7 +211,7 @@ export function SettledGroups({
                 />
               ))}
             </ul>
-          )}
+          </Collapse>
         </section>
       )}
 

@@ -27,7 +27,12 @@ const THRESHOLD = 104;
 /** How a row that fell short returns to where it was. */
 const SPRING = "transform 200ms cubic-bezier(0.2,0,0,1)";
 
-export function useSwipeAway(onDismiss: () => void) {
+/**
+ * `onDismiss` is given the way back, for a list whose row may have to stay
+ * after all: it is this hook's own style that is holding it off the side, so
+ * nothing the list is given again would return it.
+ */
+export function useSwipeAway(onDismiss: (putBack: () => void) => void) {
   const [element, setElement] = useState<HTMLElement | null>(null);
   const dismiss = useRef(onDismiss);
 
@@ -98,15 +103,14 @@ export function useSwipeAway(onDismiss: () => void) {
       if (!wasDragging) return;
 
       if (travelled <= -THRESHOLD) {
+        const dismissed = () => dismiss.current(() => offset(0));
         if (gentle.matches) {
-          dismiss.current();
+          dismissed();
           return;
         }
         element.style.transition = SPRING;
         offset(-element.getBoundingClientRect().width);
-        element.addEventListener("transitionend", () => dismiss.current(), {
-          once: true,
-        });
+        element.addEventListener("transitionend", dismissed, { once: true });
         return;
       }
 

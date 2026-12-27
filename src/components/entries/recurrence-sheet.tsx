@@ -5,6 +5,7 @@ import { useFormatter, useTranslations } from "next-intl";
 import { useDateFormatter } from "@/i18n/format-context";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Collapse } from "@/components/ui/collapse";
 import { Input } from "@/components/ui/input";
 import { SheetTitle } from "@/components/ui/sheet";
 import {
@@ -216,6 +217,7 @@ export function RecurrenceSheet({
    */
   const endsTooSoon = shown.length === 0 && state.endDate !== null;
   const endsTooSoonId = useId();
+  const endsId = useId();
 
   /**
    * The rule in words — the hero's first line, and the sentence in Custom.
@@ -518,6 +520,7 @@ export function RecurrenceSheet({
             type="button"
             onClick={() => setShowEnds((open) => !open)}
             aria-expanded={showEnds}
+            aria-controls={endsId}
             className="flex min-h-[52px] w-full items-center justify-between gap-3 px-4 py-2.5 text-left"
           >
             <span className="text-sm font-medium">{t("ends")}</span>
@@ -530,7 +533,7 @@ export function RecurrenceSheet({
             </span>
           </button>
 
-          {showEnds && (
+          <Collapse id={endsId} open={showEnds}>
             <div className="space-y-2 border-t border-border px-4 py-3">
               <div className="flex flex-wrap gap-1.5">
                 <ChipButton
@@ -607,7 +610,7 @@ export function RecurrenceSheet({
                 </div>
               )}
             </div>
-          )}
+          </Collapse>
         </div>
 
         <p className="text-xs text-muted-foreground">

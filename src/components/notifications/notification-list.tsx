@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, useTransition, type ReactNode } from "react";
+import { useId, useMemo, useState, useTransition, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -11,6 +11,7 @@ import {
   SlidersHorizontal,
 } from "lucide-react";
 import { toast } from "sonner";
+import { Collapse } from "@/components/ui/collapse";
 import { EmptyState } from "@/components/ui/empty-state";
 import { toastUndoable } from "@/components/ui/sonner";
 import { PUSH } from "@/components/motion/transitions";
@@ -127,6 +128,7 @@ export function NotificationList({
   const [quiet, setQuiet] = useState<readonly QuietGroup[]>(initialQuiet);
   const [expanded, setExpanded] = useState<readonly string[]>([]);
   const [archiveOpen, setArchiveOpen] = useState(false);
+  const archiveId = useId();
   const [sheetGroup, setSheetGroup] = useState<{
     groupId: string;
     groupName: string;
@@ -549,6 +551,7 @@ export function NotificationList({
                 type="button"
                 onClick={() => setArchiveOpen((open) => !open)}
                 aria-expanded={archiveOpen}
+                aria-controls={archiveId}
                 className="flex w-full items-center gap-2 px-0.5 py-2.5 text-left text-xs text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <Archive aria-hidden="true" className="size-3.5 shrink-0" />
@@ -564,33 +567,31 @@ export function NotificationList({
                 />
               </button>
 
-              {archiveOpen && (
-                <>
-                  <ul>
-                    {archived.map((row) => (
-                      <li key={row.id}>
-                        <button
-                          type="button"
-                          onClick={() => router.push(row.url)}
-                          aria-label={`${row.groupName}, ${row.sentence}`}
-                          className="grid w-full grid-cols-[1fr_auto] items-start gap-2.5 py-2 pr-0.5 pl-6 text-left text-xs text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-                        >
-                          <span>
-                            <span className="text-foreground/80">
-                              {row.groupName}
-                            </span>{" "}
-                            · {row.sentence}
-                          </span>
-                          <ArchiveAge value={row.createdAt} now={now} />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                  <p className="px-0.5 py-2 text-2xs text-muted-foreground">
-                    {t("archiveNote")}
-                  </p>
-                </>
-              )}
+              <Collapse id={archiveId} open={archiveOpen}>
+                <ul>
+                  {archived.map((row) => (
+                    <li key={row.id}>
+                      <button
+                        type="button"
+                        onClick={() => router.push(row.url)}
+                        aria-label={`${row.groupName}, ${row.sentence}`}
+                        className="grid w-full grid-cols-[1fr_auto] items-start gap-2.5 py-2 pr-0.5 pl-6 text-left text-xs text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      >
+                        <span>
+                          <span className="text-foreground/80">
+                            {row.groupName}
+                          </span>{" "}
+                          · {row.sentence}
+                        </span>
+                        <ArchiveAge value={row.createdAt} now={now} />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <p className="px-0.5 py-2 text-2xs text-muted-foreground">
+                  {t("archiveNote")}
+                </p>
+              </Collapse>
             </div>
           )}
         </div>

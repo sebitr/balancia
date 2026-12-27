@@ -18,6 +18,7 @@ import {
 import { hasGlyph } from "@/components/expenses/category-icon";
 import { useDateFormatter, useFormatPreferences } from "@/i18n/format-context";
 import { parsePlainDate } from "@/i18n/format";
+import { Collapse } from "@/components/ui/collapse";
 import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 import { shortMonthWithYear } from "./month-label";
@@ -942,6 +943,7 @@ function Categories({ entry }: { entry: GroupCurrencyStatsView }) {
   const t = useTranslations("groupStats");
   const tCategories = useTranslations("expenses.categories");
   const [open, setOpen] = useState<string | null>(null);
+  const listId = useId();
 
   if (entry.categories.length === 0) return null;
 
@@ -966,6 +968,7 @@ function Categories({ entry }: { entry: GroupCurrencyStatsView }) {
             SLICE_COLOURS[Math.min(position, SLICE_COLOURS.length - 1)];
           const expandable = slice.children.length > 0;
           const expanded = open === key;
+          const panel = `${listId}-${position}`;
           const width =
             largest === 0n
               ? 0
@@ -981,6 +984,7 @@ function Categories({ entry }: { entry: GroupCurrencyStatsView }) {
               <button
                 type="button"
                 aria-expanded={expandable ? expanded : undefined}
+                aria-controls={expandable ? panel : undefined}
                 disabled={!expandable}
                 onClick={() => setOpen(expanded ? null : key)}
                 className="flex w-full items-center gap-2 text-left"
@@ -1024,12 +1028,14 @@ function Categories({ entry }: { entry: GroupCurrencyStatsView }) {
                 />
               </span>
 
-              {expanded && (
-                <Subcategories
-                  slice={slice}
-                  label={label}
-                  currency={entry.currency}
-                />
+              {expandable && (
+                <Collapse id={panel} open={expanded}>
+                  <Subcategories
+                    slice={slice}
+                    label={label}
+                    currency={entry.currency}
+                  />
+                </Collapse>
               )}
             </li>
           );
