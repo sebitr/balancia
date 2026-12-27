@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import type { NavigationGroup } from "@/modules/balances/navigation";
@@ -103,6 +103,18 @@ afterEach(() => {
   document.cookie = "balancia_sidebar=; path=/; max-age=0";
   toast.success.mockClear();
 });
+
+/**
+ * What the tips on screen say. By their slot and not by `role="tooltip"`,
+ * which is the library's to set: a test that looks for none would go on
+ * passing under one that sets no role.
+ */
+function shownTips() {
+  return [...document.querySelectorAll("[data-slot=tooltip-content]")].map(
+    // The visible words; Radix repeats them after for a screen reader.
+    (tip) => tip.firstChild?.textContent,
+  );
+}
 
 function renderSidebar({
   isGuest = false,
@@ -352,6 +364,50 @@ describe("AppSidebar", () => {
       within(side).getByRole("button", { name: "Add expense" }).focus();
     });
     expect(await screen.findByRole("tooltip")).toHaveTextContent("Add expense");
+  });
+
+  /**
+   * An open menu shows no tips, so nothing on screen says a control still
+   * thinks it is hovered — until the menu folds and every one the pointer
+   * crossed on its way to the toggle says its name at once.
+   */
+  it("folds without the tips of controls the pointer has left", async () => {
+    const side = renderSidebar();
+    for (const control of [
+      within(side).getByRole("link", { name: "Balancia home" }),
+      within(side).getByRole("button", { name: /Search or jump to/ }),
+      within(side).getByRole("button", { name: "Add expense" }),
+    ]) {
+      await userEvent.hover(control);
+      // Past the provider's delay, so the tip has asked to open.
+      await act(() => new Promise((resolve) => setTimeout(resolve, 250)));
+      await userEvent.unhover(control);
+    }
+
+    await userEvent.click(
+      within(side).getByRole("button", { name: "Collapse the sidebar" }),
+    );
+    expect(shownTips()).toEqual([]);
+  });
+
+  it("does not bring back a tip that was up when the menu opened", async () => {
+    const side = renderSidebar({ collapsed: true });
+    const add = within(side).getByRole("button", { name: "Add expense" });
+    await userEvent.hover(add);
+    await waitFor(() => expect(shownTips()).toEqual(["Add expense"]));
+
+    // As ⌘\ does it: the toggle pressed with the pointer still elsewhere.
+    const toggle = within(side).getByRole("button", { name: /the sidebar$/ });
+    act(() => toggle.click());
+    expect(shownTips()).toEqual([]);
+    await userEvent.unhover(add);
+
+    act(() => toggle.click());
+    expect(document.querySelector("[data-slot=app-frame]")).toHaveAttribute(
+      "data-sidebar",
+      "collapsed",
+    );
+    expect(shownTips()).toEqual([]);
   });
 
   /**
