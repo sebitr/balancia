@@ -5,6 +5,7 @@ import {
   getUserFavoriteCurrencies,
   getUserPreferences,
   getUserPreferredCurrency,
+  hasPassword,
   saveUserAccentColor,
   saveUserFavoriteCurrencies,
   saveUserFormatPreferences,
@@ -83,12 +84,14 @@ async function handleGet() {
       favoriteCurrencies,
       sharesLive,
       latestEntry,
+      passwordSet,
     ] = await Promise.all([
       getUserPreferences(user.userId),
       getUserPreferredCurrency(user.userId),
       getUserFavoriteCurrencies(user.userId),
       sharesLiveEntries(user.userId),
       getLatestEntryForUser(user.userId),
+      hasPassword(user.userId),
     ]);
 
     return noStore({
@@ -100,6 +103,8 @@ async function handleGet() {
         favoriteCurrencies,
         // Whether the account's groups see an entry while it is written.
         sharesLiveEntries: sharesLive,
+        // Whether there is a password to change, or a first one to set.
+        hasPassword: passwordSet,
       },
       latestEntry,
     });

@@ -33,7 +33,7 @@ export type TokenScope = (typeof TOKEN_SCOPES)[number];
 /**
  * Why a token is refused a route it will never be allowed on.
  *
- * Five reasons, and each is a sentence somebody can act on rather than a
+ * Six reasons, and each is a sentence somebody can act on rather than a
  * number. They are the message the API answers with, so they are written for
  * whoever is holding the token and wondering why their script stopped.
  */
@@ -44,6 +44,8 @@ export type TokenRefusal =
   | "door"
   /** Whole-history download. See the note on `bulk` below. */
   | "bulk"
+  /** Something nobody can put back once it is gone. */
+  | "permanent"
   /** A connection an open page holds, and no use to a script. */
   | "page"
   /** A route that authenticates nobody — health, metrics, telemetry. */
@@ -102,6 +104,9 @@ type RouteEntry = RouteRule | Readonly<Record<string, RouteRule>>;
  * `security/authorization.ts` is written under, and for the same reason: an
  * invitation link and an API key are both things somebody can be talked out of.
  *
+ * **`permanent`** — taking a receipt off an entry. The file leaves storage with
+ * it, so the screen that offers it asks first, and there is nobody to ask here.
+ *
  * **`page`** — the live stream. It answers how many changes the page it was
  * opened from has not shown, which is a question only a page can ask, and it
  * holds a connection for as long as somebody looks at the screen. A script
@@ -143,7 +148,12 @@ export const API_ROUTES = {
   "/api/backup/restore": "account",
   "/api/profile": "account",
   "/api/profile/avatar": "account",
+  "/api/profile/password": "account",
   "/api/profile/payouts": "account",
+  // What else has been let into the account. Being told about the others, or
+  // ending one, is the owner's.
+  "/api/assistants": "account",
+  "/api/assistants/[grantId]": "account",
   "/api/push/key": "account",
   "/api/push/subscriptions": "account",
   "/api/push/subscriptions/[id]": "account",
@@ -153,10 +163,15 @@ export const API_ROUTES = {
   // The door into a group.
   "/api/join/[token]": "door",
   "/api/join/g/[token]": "door",
+  // Picking somebody from the owner's other groups sends their account a
+  // request, and the list says who the owner knows.
+  "/api/known-people": "door",
+  "/api/groups/[groupId]/known-people": "door",
   "/api/groups/[groupId]/join-link": "door",
   "/api/groups/[groupId]/participants": "door",
   "/api/groups/[groupId]/participants/[participantId]": "door",
   "/api/groups/[groupId]/participants/[participantId]/invitation": "door",
+  "/api/groups/[groupId]/participants/[participantId]/link-request": "door",
   "/api/groups/[groupId]/participants/[participantId]/restore": "door",
   "/api/groups/[groupId]/participants/[participantId]/stats": "door",
   // A request to take a seat is a way into a group, answered by the account
@@ -184,6 +199,9 @@ export const API_ROUTES = {
   "/api/groups/[groupId]/expenses": "open",
   "/api/groups/[groupId]/expenses/[expenseId]": "open",
   "/api/groups/[groupId]/expenses/[expenseId]/attachments": "open",
+  // An entry a key deletes can be restored. A receipt is removed from storage.
+  "/api/groups/[groupId]/expenses/[expenseId]/attachments/[attachmentId]":
+    "permanent",
   // What people say to each other, on the screen where they say it. A key is
   // nobody in the group, and would be writing in its owner's name.
   "/api/groups/[groupId]/expenses/[expenseId]/comments": "page",
@@ -331,6 +349,8 @@ export function refusalMessage(reason: TokenRefusal): string {
       return "API keys cannot change who is in a group or who can get in.";
     case "bulk":
       return "API keys cannot export a group. Read the entries a page at a time.";
+    case "permanent":
+      return "API keys cannot remove what could not be put back. Sign in for this.";
     case "page":
       return "API keys cannot hold a page's connection open. Read the group's activity instead.";
     case "anonymous":

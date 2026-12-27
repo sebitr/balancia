@@ -13,6 +13,7 @@ import {
   readJsonBody,
   serializeHomeOverview,
 } from "@/app/api/mobile";
+import { refusalMessage, TokenScopeError } from "@/modules/api-tokens/scope";
 import { trackRoute } from "@/lib/metrics/http";
 
 /**
@@ -58,6 +59,7 @@ async function handleGet(request: Request) {
  * Creating a group away from a desk. Same schema as the web form, with the
  * same convenience: the owner's display name defaults to their account name,
  * so the client only sends it when the person typed something else.
+ * `knownPeople` are handles from `GET /api/known-people`, never account ids.
  */
 export async function POST(request: Request) {
   return trackRoute("/api/groups", "POST", () => handlePost(request));
@@ -76,6 +78,15 @@ async function handlePost(request: Request) {
     }
 
     const raw = body as Record<string, unknown>;
+    // Picking somebody asks their account in, which is the one part of making
+    // a group a key may not do.
+    if (
+      user.viaApiToken &&
+      Array.isArray(raw.knownPeople) &&
+      raw.knownPeople.length > 0
+    ) {
+      throw new TokenScopeError(refusalMessage("door"));
+    }
     const parsed = createGroupSchema.safeParse({
       name: raw.name,
       description: raw.description ?? "",
@@ -89,6 +100,9 @@ async function handlePost(request: Request) {
         ? raw.participantNames
             .map((value) => String(value))
             .filter((value) => value.trim() !== "")
+        : [],
+      knownPeople: Array.isArray(raw.knownPeople)
+        ? [...new Set(raw.knownPeople.map((value) => String(value)))]
         : [],
     });
     if (!parsed.success) {

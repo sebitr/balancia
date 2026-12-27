@@ -191,6 +191,9 @@ describe("what a key may reach", () => {
     ["/api/profile/avatar", "POST", "account"],
     ["/api/profile/payouts", "GET", "account"],
     ["/api/profile/payouts", "PUT", "account"],
+    ["/api/profile/password", "PUT", "account"],
+    ["/api/assistants", "GET", "account"],
+    ["/api/assistants/[grantId]", "DELETE", "account"],
     ["/api/push/key", "GET", "account"],
     ["/api/push/subscriptions", "POST", "account"],
     ["/api/push/subscriptions/[id]", "DELETE", "account"],
@@ -218,7 +221,27 @@ describe("what a key may reach", () => {
       "DELETE",
       "door",
     ],
+    ["/api/known-people", "GET", "door"],
+    ["/api/groups/[groupId]/known-people", "GET", "door"],
+    ["/api/groups/[groupId]/known-people", "POST", "door"],
+    [
+      "/api/groups/[groupId]/participants/[participantId]/link-request",
+      "PUT",
+      "door",
+    ],
+    [
+      "/api/groups/[groupId]/participants/[participantId]/link-request",
+      "DELETE",
+      "door",
+    ],
     ["/api/groups/[groupId]", "DELETE", "door"],
+
+    // A file that is gone once it is off the entry.
+    [
+      "/api/groups/[groupId]/expenses/[expenseId]/attachments/[attachmentId]",
+      "DELETE",
+      "permanent",
+    ],
 
     // The whole history in one request.
     ["/api/groups/[groupId]/export", "GET", "bulk"],
@@ -261,6 +284,7 @@ describe("what a key may reach", () => {
       "account",
       "door",
       "bulk",
+      "permanent",
       "page",
       "anonymous",
       "unknown",

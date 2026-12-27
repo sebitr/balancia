@@ -530,11 +530,14 @@ export function serializeAccess(access: GroupAccess) {
  * signs in, or a name somebody typed.
  *
  * A signed-in reader gets the row exactly as before, which is the shape the
- * native client decodes.
+ * native client decodes, and beside it the two marks the People screen draws:
+ * a request waiting, and payout details that would be lost.
  */
 export function serializeParticipant(
   participant: ParticipantSummary,
   reader: Pick<GroupAccess, "actor">,
+  /** The places with payout details saved, from `seatsWithPayoutsFor`. */
+  payouts: ReadonlySet<string>,
 ) {
   const rest = {
     role: participant.role,
@@ -560,6 +563,11 @@ export function serializeParticipant(
     email: participant.email,
     userId: participant.userId,
     ...rest,
+    // An account has been asked to take this place and has not answered yet.
+    awaitingAnswer: participant.awaitingAnswer,
+    // That they are saved, never what they say: ending a guest's access
+    // deletes them, and whoever can do that is asked first.
+    savedPayouts: payouts.has(participant.id),
   };
 }
 

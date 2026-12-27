@@ -8,6 +8,7 @@ import {
   setGroupArchived,
   updateGroup,
 } from "@/modules/groups/service";
+import { seatsWithPayoutsFor } from "@/modules/payouts/seat";
 import {
   apiActor,
   invalidInput,
@@ -61,17 +62,18 @@ async function handleGet(
         ? null
         : await readGroupMark(access, "all");
 
-    const [overview, participants, profile] = await Promise.all([
+    const [overview, participants, profile, payouts] = await Promise.all([
       loadGroupOverview(access),
       listParticipants(access.groupId),
       getGroupProfile(access.groupId),
+      seatsWithPayoutsFor(access),
     ]);
 
     return noStore({
       ...serializeAccess(access),
       profile,
       participants: participants.map((participant) =>
-        serializeParticipant(participant, access),
+        serializeParticipant(participant, access, payouts),
       ),
       overview: serializeGroupOverview(overview),
       liveMark,
