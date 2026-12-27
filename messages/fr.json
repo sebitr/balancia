@@ -566,7 +566,29 @@
     "live": {
       "show": "{count, plural, one {# changement. L’afficher} other {# changements. Les afficher}}",
       "announce": "Le groupe a changé depuis le chargement de cette page. Un bouton permet d’afficher les changements.",
-      "upToDate": "La page est à jour."
+      "upToDate": "La page est à jour.",
+      "adding": "{name} ajoute {type, select, income {un revenu} settle {un remboursement} other {une dépense}}",
+      "addingMany": "{names} ajoutent",
+      "others": "{count, plural, one {# autre} other {# autres}}",
+      "added": "{name} l’a ajoutée",
+      "sheetTitle": "{name} ajoute ceci",
+      "sheetTitleMany": "En cours d’ajout",
+      "description": "Description",
+      "amount": "Montant",
+      "paidBy": "Payé par",
+      "receivedBy": "Reçu par",
+      "paidTo": "Payé à",
+      "splitBetween": "Réparti entre",
+      "everyone": "Tout le monde",
+      "blank": "Pas encore",
+      "unsaved": "Pas encore enregistré, donc absent de tous les soldes. Ceci disparaît si {name} ferme le formulaire.",
+      "unsavedMany": "Rien n’est encore enregistré, donc rien ne compte dans les soldes.",
+      "gone": "{name} n’ajoute plus ceci.",
+      "view": "Voir",
+      "close": "Fermer",
+      "editing": "{count, plural, one {{names} modifie} other {{names} modifient}}",
+      "editingThis": "{count, plural, one {{names} modifie ceci} other {{names} modifient ceci}}",
+      "editingThisHint": "Les montants affichés sont ceux enregistrés."
     },
     "archived": "Archivé",
     "guest": "Invité",
@@ -943,7 +965,9 @@
     "documentation": "Documentation",
     "reportProblem": "Signaler un problème",
     "sourceCode": "Code source",
-    "aboutNote": "Balancia est auto-hébergé et open source."
+    "aboutNote": "Balancia est auto-hébergé et open source.",
+    "shareTyping": "Montrer à mes groupes ce que j’ajoute",
+    "shareTypingHelp": "Pendant que tu ajoutes ou modifies une transaction, les autres voient que tu y travailles, puis de quoi il s’agit dès que tu cesses d’écrire un instant. Cela s’arrête quand tu enregistres ou fermes."
   },
   "emailChange": {
     "newLabel": "Nouvelle adresse",
@@ -4258,6 +4282,14 @@
     "duplicate": {
       "note": "{hours, plural, =0 {Transaction similaire à l’instant} one {Transaction similaire il y a # heure} other {Transaction similaire il y a # heures}} — {description}, {amount}, par {name}.",
       "view": "Voir"
+    },
+    "live": {
+      "adding": "{name} ajoute aussi ceci",
+      "added": "{name} vient de l’ajouter",
+      "editing": "{name} modifie aussi ceci",
+      "editingHint": "Si {name} enregistre avant toi, il te sera demandé de charger cette version avant d’enregistrer la tienne.",
+      "edited": "{name} vient de modifier ceci",
+      "editedHint": "Il te sera demandé de charger cette version avant d’enregistrer la tienne."
     },
     "draft": {
       "label": "Brouillon",

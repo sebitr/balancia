@@ -4,7 +4,7 @@ import type { PrecacheEntry, SerwistGlobalConfig } from "serwist";
 import { applicationServerKey } from "@/lib/push/application-server-key";
 import { PAGES_CACHE } from "@/lib/offline/forget";
 import { saveSharedPayload } from "@/lib/offline/shared";
-import { isLivePath } from "@/lib/live/live-path";
+import { isLivePath, LIVE_ENTRIES_PATTERN } from "@/lib/live/live-path";
 import { isSignedOutPage } from "@/lib/pwa/signed-out-pages";
 
 /**
@@ -131,8 +131,8 @@ const serwist = new Serwist({
       // Every other API call, and all mutations, go straight to the network.
       // Save one, which nothing here may answer: see `live-path.ts`.
       matcher: ({ url, request }) =>
-        (url.pathname.startsWith("/api/") && !isLivePath(url.pathname)) ||
-        request.method !== "GET",
+        !isLivePath(url.pathname) &&
+        (url.pathname.startsWith("/api/") || request.method !== "GET"),
       handler: new NetworkOnly(),
     },
     {
@@ -203,6 +203,30 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+/*
+ * What an open form says about itself does not come through here at all.
+ *
+ * Leaving it alone below is not enough: the browser still asks this worker,
+ * on behalf of the page, and the last thing a form says is said while its page
+ * goes away. With nobody left to ask for, it was lost more often than not, and
+ * the group went on reading "Grace is editing" for a minute. A browser that
+ * cannot be told this ahead of time still has that minute to fall back on.
+ */
+self.addEventListener("install", (event) => {
+  const routes = event as ExtendableEvent & {
+    addRoutes?: (rule: {
+      condition: { urlPattern: URLPatternInit };
+      source: "network";
+    }) => Promise<void>;
+  };
+  void routes
+    .addRoutes?.({
+      condition: { urlPattern: { pathname: LIVE_ENTRIES_PATTERN } },
+      source: "network",
+    })
+    .catch(() => {});
+});
 
 /**
  * Push notifications.

@@ -162,64 +162,59 @@ export async function readLiveEntries(
     .limit(MAX_SHOWN);
   if (rows.length === 0) return [];
 
-  const names = await namesOf(
-    db,
-    access.groupId,
-    rows.flatMap(({ details }) =>
-      details
-        ? [
-            ...details.payerIds,
-            ...details.includedIds,
-            ...(details.toId ? [details.toId] : []),
-          ]
-        : [],
-    ),
-  );
+  const people = rows.some((row) => row.details)
+    ? await peopleOf(db, access.groupId)
+    : [];
   return rows.map((row) => ({
     id: row.id,
     state: row.state as LiveEntry["state"],
     who: { id: row.whoId, name: row.whoName },
     entity: row.entity as LiveEntry["entity"],
     entityId: row.entityId,
-    details: row.details && named(row.details, names),
+    details: row.details && named(row.details, people),
     ttl: Math.max(1, row.ttl),
   }));
 }
 
 function named(
   { payerIds, toId, includedIds, ...rest }: LiveEntryDraft,
-  names: ReadonlyMap<string, string>,
+  people: readonly (LivePerson & { here: boolean })[],
 ): LiveEntry["details"] {
-  const people = (ids: readonly string[]): LivePerson[] =>
-    ids.flatMap((id) => {
-      const name = names.get(id);
-      return name === undefined ? [] : [{ id, name }];
-    });
+  // Only people of this group: the ids came from somebody's browser.
+  const known = (ids: readonly string[]): LivePerson[] => {
+    const wanted = new Set(ids);
+    return people
+      .filter(({ id }) => wanted.has(id))
+      .map(({ id, name }) => ({ id, name }));
+  };
+  const included = known(includedIds);
+  const includes = new Set(included.map(({ id }) => id));
   return {
     ...rest,
-    payers: people(payerIds),
-    to: toId === null ? null : (people([toId])[0] ?? null),
-    included: people(includedIds),
+    payers: known(payerIds),
+    to: toId === null ? null : (known([toId])[0] ?? null),
+    included,
+    everyone:
+      included.length > 0 &&
+      people.every(({ id, here }) => !here || includes.has(id)),
   };
 }
 
-/** Only of people in this group: the ids came from somebody's browser. */
-async function namesOf(
-  db: Database,
-  groupId: string,
-  ids: readonly string[],
-): Promise<Map<string, string>> {
-  if (ids.length === 0) return new Map();
+async function peopleOf(db: Database, groupId: string) {
   const rows = await db
-    .select({ id: participants.id, name: participants.displayName })
+    .select({
+      id: participants.id,
+      name: participants.displayName,
+      removedAt: participants.removedAt,
+    })
     .from(participants)
-    .where(
-      and(
-        eq(participants.groupId, groupId),
-        inArray(participants.id, [...new Set(ids)]),
-      ),
-    );
-  return new Map(rows.map(({ id, name }) => [id, name]));
+    .where(eq(participants.groupId, groupId))
+    .orderBy(participants.createdAt, participants.id);
+  return rows.map(({ id, name, removedAt }) => ({
+    id,
+    name,
+    here: removedAt === null,
+  }));
 }
 
 /** Rows nobody believes any more. By the next write, and nightly. */

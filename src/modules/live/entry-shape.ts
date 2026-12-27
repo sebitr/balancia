@@ -77,6 +77,8 @@ export interface LiveEntryDetails {
   readonly to: LivePerson | null;
   readonly splitMethod: LiveEntryDraft["splitMethod"];
   readonly included: readonly LivePerson[];
+  /** Whether that is the whole group, which the reader's page may not know. */
+  readonly everyone: boolean;
 }
 
 /** One form somebody else in the group has open. */

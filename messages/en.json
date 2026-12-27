@@ -566,7 +566,29 @@
     "live": {
       "show": "{count, plural, one {# change. Show it} other {# changes. Show them}}",
       "announce": "The group has changed since this page was loaded. A button shows the changes.",
-      "upToDate": "The page is up to date."
+      "upToDate": "The page is up to date.",
+      "adding": "{name} is adding {type, select, income {an income} settle {a repayment} other {an expense}}",
+      "addingMany": "{names} are adding",
+      "others": "{count, plural, one {# other} other {# others}}",
+      "added": "{name} added it",
+      "sheetTitle": "{name} is adding this",
+      "sheetTitleMany": "Being added right now",
+      "description": "Description",
+      "amount": "Amount",
+      "paidBy": "Paid by",
+      "receivedBy": "Received by",
+      "paidTo": "Paid to",
+      "splitBetween": "Split between",
+      "everyone": "Everyone",
+      "blank": "Not yet",
+      "unsaved": "Not saved yet, so it is in nobody’s balance. This goes away if {name} closes the form.",
+      "unsavedMany": "Not saved yet, so none of it is in anybody’s balance.",
+      "gone": "{name} is no longer adding this.",
+      "view": "View it",
+      "close": "Close",
+      "editing": "{count, plural, one {{names} is editing} other {{names} are editing}}",
+      "editingThis": "{count, plural, one {{names} is editing this} other {{names} are editing this}}",
+      "editingThisHint": "The figures here are the saved ones."
     },
     "archived": "Archived",
     "guest": "Guest",
@@ -943,7 +965,9 @@
     "documentation": "Documentation",
     "reportProblem": "Report a problem",
     "sourceCode": "Source code",
-    "aboutNote": "Balancia is self-hosted and open source."
+    "aboutNote": "Balancia is self-hosted and open source.",
+    "shareTyping": "Show my groups what I am adding",
+    "shareTypingHelp": "While you add or edit an entry, the others see that you are at it, and what it is once you pause typing. It stops when you save or close."
   },
   "emailChange": {
     "newLabel": "New address",
@@ -4258,6 +4282,14 @@
     "duplicate": {
       "note": "{hours, plural, =0 {Similar entry just now} one {Similar entry # hour ago} other {Similar entry # hours ago}} — {description}, {amount}, by {name}.",
       "view": "View"
+    },
+    "live": {
+      "adding": "{name} is adding this too",
+      "added": "{name} just added this",
+      "editing": "{name} is editing this too",
+      "editingHint": "If {name} saves first, you will be asked to load that version before you save yours.",
+      "edited": "{name} just changed this",
+      "editedHint": "You will be asked to load that version before you save yours."
     },
     "draft": {
       "label": "Draft",

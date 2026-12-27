@@ -63,6 +63,7 @@ import { listQuery, withQuery } from "@/components/expenses/list-query";
 import { withFragment } from "@/components/entries/drawer-fragment";
 import { PUSH } from "@/components/motion/transitions";
 import { cn } from "@/lib/utils";
+import { EditorsClearance, EntryEditors } from "@/components/live/editing";
 import { titleAccess } from "../../title-access";
 
 /**
@@ -260,6 +261,13 @@ export default async function TransactionDetailPage({
             />
           </HeaderActions>
         }
+      />
+
+      {/* A phone reads this in the bar with Edit in it. */}
+      <EntryEditors
+        entity="expense"
+        id={expenseId}
+        className="hidden lg:not-empty:block"
       />
 
       {/*
@@ -521,7 +529,16 @@ export default async function TransactionDetailPage({
         </div>
       </div>
 
-      <ActionBar>
+      <EditorsClearance entity="expense" id={expenseId} />
+      <ActionBar
+        above={
+          <EntryEditors
+            entity="expense"
+            id={expenseId}
+            className="mx-auto w-full max-w-3xl px-4 pt-2.5"
+          />
+        }
+      >
         <Link
           href={editHref}
           transitionTypes={PUSH}

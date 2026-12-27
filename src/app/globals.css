@@ -1468,6 +1468,117 @@ tr[data-saved] > :first-child::before {
   }
 }
 
+/* ---- Somebody else, at this moment --------------------------------------- *
+ *
+ *  What another person is adding or editing (`components/live/`). These are
+ *  the playful ones, and each says something that is true right then: the pill
+ *  springs up when somebody starts, the dots hop for as long as they are at
+ *  it, the pencil scribbles when what they typed changed, a face leans in
+ *  beside what you typed because it looks like theirs, and the check pops when
+ *  they saved. An amount among them never moves; it changes in place, by
+ *  `motion-swap`.
+ *
+ *  Not in the keyboard's list below: nobody at this keyboard caused them.
+ * -------------------------------------------------------------------------- */
+@utility live-pill {
+  &[data-state="open"] {
+    animation: live-spring-up 460ms var(--ease-spring);
+  }
+  &[data-state="closed"] {
+    animation: live-shrink 180ms var(--ease-exit) forwards;
+  }
+}
+@utility live-dots {
+  & > * {
+    animation: live-hop 1.4s ease-in-out infinite;
+  }
+  & > :nth-child(2) {
+    animation-delay: 140ms;
+  }
+  & > :nth-child(3) {
+    animation-delay: 280ms;
+  }
+}
+@utility live-scribble {
+  transform-origin: 25% 80%;
+  animation: live-scribble 720ms ease-in-out;
+}
+@utility live-check {
+  animation: live-check 420ms var(--ease-spring);
+}
+@utility live-lean {
+  transform-origin: 50% 100%;
+  animation: live-lean 520ms var(--ease-spring);
+}
+@utility live-arrive {
+  animation: live-arrive 260ms var(--ease-enter);
+}
+@keyframes live-spring-up {
+  from {
+    opacity: 0;
+    scale: 0.86;
+    translate: 0 1.25rem;
+  }
+}
+@keyframes live-shrink {
+  to {
+    opacity: 0;
+    scale: 0.9;
+    translate: 0 0.5rem;
+  }
+}
+/* Up in turn, then a rest long enough to read as a pause for thought. */
+@keyframes live-hop {
+  0%,
+  45%,
+  100% {
+    opacity: 0.45;
+    translate: 0 0;
+  }
+  20% {
+    opacity: 1;
+    translate: 0 -0.1875rem;
+  }
+}
+@keyframes live-scribble {
+  15% {
+    rotate: -16deg;
+    translate: -1px 0;
+  }
+  35% {
+    rotate: 10deg;
+    translate: 1px 0;
+  }
+  55% {
+    rotate: -12deg;
+    translate: 0 0;
+  }
+  75% {
+    rotate: 8deg;
+    translate: 1px 0;
+  }
+}
+@keyframes live-check {
+  from {
+    opacity: 0;
+    scale: 0.2;
+    rotate: -40deg;
+  }
+}
+@keyframes live-lean {
+  from {
+    opacity: 0;
+    rotate: -24deg;
+    translate: -0.5rem 0;
+  }
+}
+@keyframes live-arrive {
+  from {
+    opacity: 0;
+    translate: 0 -0.25rem;
+  }
+}
+
 /* ---- Nothing the keyboard does is animated ------------------------------- *
  *
  *  `data-input` is kept by `input-modality.ts`. Cut to 1ms and not removed:
@@ -1822,6 +1933,16 @@ tr[data-saved] > :first-child::before {
   .motion-press,
   .motion-settle {
     transition-duration: 0s !important;
+  }
+  /* Said in words as well, every one of them. The pill does not wait for its
+     animation to go (`useLinger`), so these can be removed. */
+  .live-pill,
+  .live-dots > *,
+  .live-scribble,
+  .live-check,
+  .live-lean,
+  .live-arrive {
+    animation: none !important;
   }
   /* The line beside a saved row is there and then it is not. */
   [data-saved]:not(tr)::before,

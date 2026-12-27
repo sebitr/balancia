@@ -12,12 +12,15 @@ import { KnownGroupsOwner } from "@/components/layout/known-groups";
 import { readNarrowWindow } from "@/components/layout/narrow-window-cookie";
 import { readSidebarCollapsed } from "@/components/layout/sidebar-cookie";
 import { SidebarGroupAdd } from "@/components/layout/sidebar-group-add";
+import { LiveGroupProvider } from "@/components/live/live-group";
 import { OfflineEntryProvider } from "@/components/offline/offline-entry";
 import { OutboxFlusher } from "@/components/offline/outbox-flusher";
 import { PendingStrip } from "@/components/offline/pending-strip";
 import { AreaMessages } from "@/i18n/area-messages";
 import { FaceHuesProvider } from "@/components/ui/face-hues";
+import { getEnv } from "@/lib/env";
 import { listFaceHues } from "@/modules/groups/face-hues";
+import { sharesLiveEntries } from "@/modules/live/entries";
 import { getDeviceGuestSessions } from "@/lib/security/actor";
 import {
   loadDeviceGroupLinks,
@@ -77,14 +80,22 @@ export default async function GroupLayout({
 }: LayoutProps<"/groups/[groupId]">) {
   const { groupId } = await params;
   const access = await resolveAccess(groupId);
-  const [sidebarCollapsed, narrow, faceHues, deviceGroups] = await Promise.all([
-    readSidebarCollapsed(),
-    readNarrowWindow(),
-    // Read once for the whole group, after the authorization above: which
-    // hue each participant's face wears, by account where they have one.
-    listFaceHues(access.groupId),
-    access.actor.kind === "guest" ? guestDeviceGroups() : null,
-  ]);
+  const live = !getEnv().DEMO_MODE;
+  const [sidebarCollapsed, narrow, faceHues, deviceGroups, sharing] =
+    await Promise.all([
+      readSidebarCollapsed(),
+      readNarrowWindow(),
+      // Read once for the whole group, after the authorization above: which
+      // hue each participant's face wears, by account where they have one.
+      listFaceHues(access.groupId),
+      access.actor.kind === "guest" ? guestDeviceGroups() : null,
+      // Whether what this reader writes may be seen while they write it. The
+      // server holds them to it as well; this spares the asking. A guest has no
+      // account to keep the choice in, and shares like everybody else.
+      live && access.actor.kind === "user"
+        ? sharesLiveEntries(access.actor.userId)
+        : true,
+    ]);
 
   /*
    * Wrapping the shell rather than sitting inside it, so that the bottom
@@ -105,74 +116,82 @@ export default async function GroupLayout({
         userId={access.actor.kind === "user" ? access.actor.userId : null}
         participantId={access.participantId}
       >
-        <AppShell
-          actor={{
-            label:
-              access.actor.kind === "guest"
-                ? access.actor.displayName
-                : access.actor.name,
-            isGuest: access.actor.kind === "guest",
-          }}
-          bottomNav={<GroupNav groupId={access.groupId} />}
-          // From `lg` up the sidebar lights this group and its Add adds to it —
-          // inside the offline provider for the same reason as the bar: Add
-          // opens the local drawer when the routed one cannot load.
-          group={{ id: access.groupId, name: access.group.name }}
-          sidebarAdd={<SidebarGroupAdd groupId={access.groupId} />}
-          sidebarCollapsed={sidebarCollapsed}
-          narrow={narrow}
-          guestDeviceGroups={deviceGroups ?? undefined}
-          // The same navigation as the bar, as tabs under the group's name,
-          // from `lg` up. The name is drawn at once from the authorization
-          // above; the tile and the counts stream in behind it — unless this
-          // device's window was last a phone's, where the header is not drawn
-          // and its counts are not read (see `narrow-window.ts`).
-          groupHeader={
-            <GroupHeader groupId={access.groupId}>
-              {narrow ? (
-                <GroupHeaderFactsFallback name={access.group.name} />
-              ) : (
-                <Suspense
-                  fallback={
-                    <GroupHeaderFactsFallback name={access.group.name} />
-                  }
-                >
-                  <GroupHeaderFacts
-                    groupId={access.groupId}
-                    name={access.group.name}
-                  />
-                </Suspense>
-              )}
-            </GroupHeader>
-          }
-          // The name is already resolved by the authorization above, so the header
-          // costs no query of its own; the switcher asks for the rest on opening.
-          leading={
-            <GroupSwitcher
-              groupId={access.groupId}
-              groupName={access.group.name}
-              isGuest={access.actor.kind === "guest"}
-              otherGuestGroups={deviceGroups !== null}
-            />
-          }
+        {/* Who else in the group is adding or editing something, for the
+            page, the drawer over it and the form in either. */}
+        <LiveGroupProvider
+          groupId={access.groupId}
+          enabled={live}
+          sharing={sharing}
         >
-          {/* What has not reached the server yet, above whatever screen of the
+          <AppShell
+            actor={{
+              label:
+                access.actor.kind === "guest"
+                  ? access.actor.displayName
+                  : access.actor.name,
+              isGuest: access.actor.kind === "guest",
+            }}
+            bottomNav={<GroupNav groupId={access.groupId} />}
+            // From `lg` up the sidebar lights this group and its Add adds to it —
+            // inside the offline provider for the same reason as the bar: Add
+            // opens the local drawer when the routed one cannot load.
+            group={{ id: access.groupId, name: access.group.name }}
+            sidebarAdd={<SidebarGroupAdd groupId={access.groupId} />}
+            sidebarCollapsed={sidebarCollapsed}
+            narrow={narrow}
+            guestDeviceGroups={deviceGroups ?? undefined}
+            // The same navigation as the bar, as tabs under the group's name,
+            // from `lg` up. The name is drawn at once from the authorization
+            // above; the tile and the counts stream in behind it — unless this
+            // device's window was last a phone's, where the header is not drawn
+            // and its counts are not read (see `narrow-window.ts`).
+            groupHeader={
+              <GroupHeader groupId={access.groupId}>
+                {narrow ? (
+                  <GroupHeaderFactsFallback name={access.group.name} />
+                ) : (
+                  <Suspense
+                    fallback={
+                      <GroupHeaderFactsFallback name={access.group.name} />
+                    }
+                  >
+                    <GroupHeaderFacts
+                      groupId={access.groupId}
+                      name={access.group.name}
+                    />
+                  </Suspense>
+                )}
+              </GroupHeader>
+            }
+            // The name is already resolved by the authorization above, so the header
+            // costs no query of its own; the switcher asks for the rest on opening.
+            leading={
+              <GroupSwitcher
+                groupId={access.groupId}
+                groupName={access.group.name}
+                isGuest={access.actor.kind === "guest"}
+                otherGuestGroups={deviceGroups !== null}
+              />
+            }
+          >
+            {/* What has not reached the server yet, above whatever screen of the
           group is showing — including the balances it is not in. It renders
           nothing at all with an empty queue and a network. */}
-          <div className="mb-4 empty:mb-0">
-            <PendingStrip />
-          </div>
-          {children}
-          {/* The add-entry drawer, when a navigation into it was intercepted. It
+            <div className="mb-4 empty:mb-0">
+              <PendingStrip />
+            </div>
+            {children}
+            {/* The add-entry drawer, when a navigation into it was intercepted. It
           lives beside the group rather than inside it so that opening it
           leaves the screen underneath mounted, scrolled where it was. */}
-          {entry}
-          {/* Drains the offline queue whenever there is reason to think it can
+            {entry}
+            {/* Drains the offline queue whenever there is reason to think it can
           be drained. Mounted in the group shell rather than the root layout
           because a group is the only place entries are queued from, and the
           only place the refresh it triggers has anything to refresh. */}
-          <OutboxFlusher />
-        </AppShell>
+            <OutboxFlusher />
+          </AppShell>
+        </LiveGroupProvider>
       </OfflineEntryProvider>
     </FaceHuesProvider>
   );

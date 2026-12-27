@@ -210,7 +210,7 @@ function createStream({
     if (count !== null) write(`data: ${count}\n\n`);
     // Something has to be said on every beat, or a proxy hangs up, and the
     // page takes the silence for a stream that died.
-    else if (!said) write("event: beat\ndata: \n\n");
+    else if (!said) write("event: beat\ndata: -\n\n");
   };
 
   const ask = async () => {

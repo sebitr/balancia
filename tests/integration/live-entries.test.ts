@@ -121,9 +121,10 @@ describe("an entry being added", () => {
           to: null,
           splitMethod: "equal",
           included: [
-            { id: grace.participantId, name: "Grace" },
             { id: group.ownerParticipantId, name: "Ada" },
+            { id: grace.participantId, name: "Grace" },
           ],
+          everyone: true,
         },
       }),
     ]);
@@ -158,6 +159,7 @@ describe("an entry being added", () => {
       payers: [],
       to: null,
       included: [{ id: grace.participantId, name: "Grace" }],
+      everyone: false,
     });
   });
 

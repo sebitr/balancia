@@ -1,9 +1,20 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import type { ReactElement } from "react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
+import { LiveGroupProvider } from "@/components/live/live-group";
 import { DeviceActorProvider } from "@/components/offline/device-actor";
+import type { listenToGroup } from "@/lib/live/listen";
+import type { EntryShare } from "@/lib/live/share-entry";
+import type { LiveEntry } from "@/modules/live/entry-shape";
 import type { DeviceActor } from "@/lib/offline/owner";
 import { AddEntryDrawer } from "./add-entry-drawer";
 import { forgetCloudConsent, writeCloudConsent } from "./voice-consent";
@@ -90,6 +101,16 @@ const {
   push: vi.fn(),
   replace: vi.fn(),
   back: vi.fn(),
+}));
+
+const live = vi.hoisted(() => ({
+  listen: vi.fn<typeof listenToGroup>(() => () => {}),
+  tell: vi.fn<EntryShare["tell"]>(),
+  end: vi.fn<EntryShare["end"]>(),
+}));
+vi.mock("@/lib/live/listen", () => ({ listenToGroup: live.listen }));
+vi.mock("@/lib/live/share-entry", () => ({
+  shareEntry: () => ({ tell: live.tell, end: live.end }),
 }));
 
 vi.mock("@/modules/expenses/actions", () => ({
@@ -4324,5 +4345,206 @@ describe("what a dictated sentence says about people", () => {
 
     expect(screen.queryByText("Also heard")).toBeNull();
     expect(screen.getByLabelText("Description")).toHaveValue("Klaus paid Coop");
+  });
+});
+
+/**
+ * What the rest of the group is told of this form, and what it says of theirs.
+ * How it travels is `share-entry.test.ts` and `live-group.test.tsx`.
+ */
+describe("a form other people can see", () => {
+  const show = (
+    overrides: Partial<Parameters<typeof AddEntryDrawer>[0]> = {},
+  ) => {
+    live.tell.mockClear();
+    live.end.mockClear();
+    createExpense.mockReset();
+    createExpense.mockResolvedValue({ ok: true, data: { expenseId: "e1" } });
+    createSettlement.mockReset();
+    createSettlement.mockResolvedValue({
+      ok: true,
+      data: { settlementId: "s1" },
+    });
+    updateExpense.mockReset();
+    updateExpense.mockResolvedValue({ ok: true, data: undefined });
+    setOnline(true);
+    return renderWithIntl(
+      <LiveGroupProvider groupId="g1" enabled sharing>
+        <AddEntryDrawer
+          dismissTo="back"
+          groupId="g1"
+          members={MEMBERS}
+          selfId="seb"
+          currencyMode="converted"
+          baseCurrency="CHF"
+          defaultCurrency="CHF"
+          timezone="Europe/Zurich"
+          outstanding={OUTSTANDING}
+          {...overrides}
+        />
+      </LiveGroupProvider>,
+    );
+  };
+  beforeEach(() =>
+    window.history.replaceState(null, "", "/groups/g1/expenses/new"),
+  );
+  const said = () => live.tell.mock.lastCall?.[0];
+  const cyril = { id: "cyril", name: "Cyril" };
+  const hear = (...entries: Partial<LiveEntry>[]) =>
+    act(() =>
+      live.listen.mock.lastCall![0].onEntries!(
+        entries.map((entry) => ({
+          id: "l1",
+          state: "adding",
+          who: cyril,
+          entity: null,
+          entityId: null,
+          details: null,
+          ttl: 60,
+          ...entry,
+        })),
+      ),
+    );
+  const EDITED = {
+    kind: "expense" as const,
+    id: "e9",
+    type: "expense" as const,
+    amountText: "90.00",
+    currency: "CHF",
+    exchangeRate: "",
+    date: "2026-08-12",
+    description: "Boat tour",
+    category: "",
+    subcategory: "",
+    notes: "",
+    payerId: "seb",
+    settleTo: null,
+    includedIds: ["seb", "herve"],
+    splitMethod: "equal" as const,
+    splitValues: {},
+    paymentMethod: "",
+    version: "2026-08-12T10:00:00.000000Z",
+  };
+
+  it("says only that it is open, then what is in it", async () => {
+    const user = userEvent.setup();
+    show();
+    expect(said()).toEqual({ state: "adding", details: null });
+
+    await enterAmount(user, "64");
+    expect(said()).toEqual({
+      state: "adding",
+      details: {
+        type: "expense",
+        description: "",
+        amount: "6400",
+        currency: "CHF",
+        category: "",
+        payerIds: ["seb"],
+        toId: null,
+        splitMethod: "equal",
+        includedIds: ["seb", "herve", "cyril"],
+      },
+    });
+  });
+
+  it("says which entry it became", async () => {
+    const user = userEvent.setup();
+    show();
+    await enterAmount(user, "64");
+    await user.type(
+      screen.getByRole("textbox", { name: "Description" }),
+      "Dinner",
+    );
+    await user.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() =>
+      expect(live.end).toHaveBeenCalledWith({
+        entity: "expense",
+        entityId: "e1",
+      }),
+    );
+  });
+
+  it("says nothing was saved when nothing was", async () => {
+    const user = userEvent.setup();
+    const { unmount } = show();
+    createExpense.mockResolvedValue({ ok: false, error: "No." });
+    await enterAmount(user, "64");
+    await user.type(
+      screen.getByRole("textbox", { name: "Description" }),
+      "Dinner",
+    );
+    await user.click(screen.getByRole("button", { name: "Add expense" }));
+    expect(await screen.findByText("No.")).toBeInTheDocument();
+    expect(live.end).not.toHaveBeenCalled();
+    unmount();
+    expect(live.end).toHaveBeenCalledWith();
+  });
+
+  it("does not take a look at the debts for a repayment", async () => {
+    const user = userEvent.setup();
+    window.history.replaceState(
+      null,
+      "",
+      "/groups/g1/expenses/new#type=settle&settleFrom=herve&settleTo=seb&settleIn=CHF",
+    );
+    show();
+    expect(live.tell).not.toHaveBeenCalled();
+    const amount = screen.getByRole("textbox", { name: "Paying back" });
+    await user.clear(amount);
+    await user.type(amount, "100");
+    expect(said()).toMatchObject({
+      state: "adding",
+      details: {
+        type: "settle",
+        amount: "10000",
+        payerIds: ["herve"],
+        toId: "seb",
+      },
+    });
+  });
+
+  it("says which entry it is editing and nothing it changes", async () => {
+    const user = userEvent.setup();
+    show({ editing: EDITED });
+    await enterAmount(user, "1");
+    for (const [speech] of live.tell.mock.calls) {
+      expect(speech).toEqual({
+        state: "editing",
+        entity: "expense",
+        entityId: "e9",
+      });
+    }
+    hear({ state: "editing", entity: "expense", entityId: "e9" });
+    expect(screen.getByText("Cyril is editing this too")).toBeInTheDocument();
+  });
+
+  it("points out somebody adding the same, and still saves", async () => {
+    const user = userEvent.setup();
+    show();
+    hear({
+      details: {
+        type: "expense",
+        description: "Dinner at Ramiro",
+        amount: "6400",
+        currency: "CHF",
+        category: "",
+        payers: [cyril],
+        to: null,
+        splitMethod: "equal",
+        included: [cyril],
+        everyone: false,
+      },
+    });
+    expect(screen.queryByText(/Cyril is adding/)).toBeNull();
+    await enterAmount(user, "64");
+    await user.type(
+      screen.getByRole("textbox", { name: "Description" }),
+      "dinner",
+    );
+    expect(
+      await screen.findByText("Cyril is adding this too"),
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Add expense" })).toBeEnabled();
   });
 });

@@ -589,7 +589,29 @@
     "live": {
       "show": "{count, plural, one {# Änderung. Anzeigen} other {# Änderungen. Anzeigen}}",
       "announce": "Die Gruppe hat sich geändert, seit diese Seite geladen wurde. Eine Schaltfläche zeigt die Änderungen.",
-      "upToDate": "Die Seite ist auf dem neuesten Stand."
+      "upToDate": "Die Seite ist auf dem neuesten Stand.",
+      "adding": "{name} fügt {type, select, income {eine Einnahme} settle {eine Rückzahlung} other {eine Ausgabe}} hinzu",
+      "addingMany": "{names} fügen etwas hinzu",
+      "others": "{count, plural, one {# weitere Person} other {# weitere}}",
+      "added": "{name} hat es hinzugefügt",
+      "sheetTitle": "{name} fügt das gerade hinzu",
+      "sheetTitleMany": "Wird gerade hinzugefügt",
+      "description": "Beschreibung",
+      "amount": "Betrag",
+      "paidBy": "Bezahlt von",
+      "receivedBy": "Erhalten von",
+      "paidTo": "Bezahlt an",
+      "splitBetween": "Aufgeteilt auf",
+      "everyone": "Alle",
+      "blank": "Noch nichts",
+      "unsaved": "Noch nicht gespeichert und deshalb in keinem Saldo. Das verschwindet, wenn {name} das Formular schließt.",
+      "unsavedMany": "Noch nicht gespeichert und deshalb in keinem Saldo.",
+      "gone": "{name} fügt das nicht mehr hinzu.",
+      "view": "Ansehen",
+      "close": "Schließen",
+      "editing": "{count, plural, one {{names} bearbeitet das} other {{names} bearbeiten das}}",
+      "editingThis": "{count, plural, one {{names} bearbeitet das gerade} other {{names} bearbeiten das gerade}}",
+      "editingThisHint": "Die angezeigten Beträge sind die gespeicherten."
     },
     "archived": "Archiviert",
     "guest": "Gast",
@@ -1014,7 +1036,9 @@
     "previewSampleTitle": "Chalet in Zermatt",
     "followsBrowser": "Folgt deinem Browser",
     "formatAutoShort": "Auto",
-    "groupOwner": "Inhaber"
+    "groupOwner": "Inhaber",
+    "shareTyping": "Meinen Gruppen zeigen, was ich hinzufüge",
+    "shareTypingHelp": "Während du einen Eintrag hinzufügst oder bearbeitest, sehen die anderen, dass du dabei bist, und worum es geht, sobald du kurz nicht tippst. Das endet, wenn du speicherst oder schließt."
   },
   "emailChange": {
     "newLabel": "Neue Adresse",
@@ -3910,6 +3934,14 @@
     "duplicate": {
       "note": "{hours, plural, =0 {Ähnlicher Eintrag gerade eben} one {Ähnlicher Eintrag vor # Stunde} other {Ähnlicher Eintrag vor # Stunden}} – {description}, {amount}, von {name}.",
       "view": "Ansehen"
+    },
+    "live": {
+      "adding": "{name} fügt das auch gerade hinzu",
+      "added": "{name} hat das gerade hinzugefügt",
+      "editing": "{name} bearbeitet das auch gerade",
+      "editingHint": "Wenn {name} zuerst speichert, musst du diese Version laden, bevor du deine speicherst.",
+      "edited": "{name} hat das gerade geändert",
+      "editedHint": "Du musst diese Version laden, bevor du deine speicherst."
     },
     "draft": {
       "label": "Entwurf",
