@@ -73,4 +73,24 @@ describe("every surface that opens", () => {
     // Cut, never removed: Radix unmounts a surface when its animation ends.
     expect(keyboard).toContain("animation-duration: 1ms");
   });
+
+  /** Not a surface, but it opens, and there is one way for that too. */
+  it("opens a section of the page by its class, and as still", () => {
+    expect(read("./collapse.tsx")).toContain("motion-collapse");
+    const keyboard = block(':root[data-input="keyboard"]\n  :is(.motion-press');
+    const reduced = block("  .motion-press,\n  .motion-settle,\n");
+    for (const rules of [keyboard, reduced]) {
+      expect(rules).toContain(".motion-collapse,");
+      expect(rules).toContain(".motion-collapse > *");
+      // A transition cut to nothing is one `collapse.tsx` does not wait for.
+      expect(rules).toContain("transition-duration: 0s");
+    }
+  });
+
+  it("leaves a placeholder plain for a reader who asked for no motion", () => {
+    const reduced = css.slice(
+      css.lastIndexOf("@media (prefers-reduced-motion: reduce)"),
+    );
+    expect(reduced).toMatch(/\.motion-shimmer::after \{\s*content: none;/);
+  });
 });

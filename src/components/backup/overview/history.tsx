@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronRight } from "lucide-react";
 import { SettingsCard } from "@/components/settings/settings-card";
+import { Collapse } from "@/components/ui/collapse";
 import { formatBytes } from "@/components/backup/format";
 import { StatusMark } from "@/components/backup/status-mark";
 import { useNumberLocale } from "@/i18n/format-context";
@@ -109,7 +110,7 @@ export function BackupHistory({
                 <ChevronRight
                   aria-hidden="true"
                   className={cn(
-                    "size-4 shrink-0 text-muted-foreground transition-transform duration-150",
+                    "size-4 shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",
                     isOpen && "rotate-90",
                   )}
                 />
@@ -143,30 +144,32 @@ export function BackupHistory({
                   {body}
                 </div>
               )}
-              {failed && isOpen && copy && (
-                <div id={panel} className="space-y-2 px-4 pb-4">
-                  <h3 className="text-xs font-semibold">
-                    {t("overview.detailTitle")}
-                  </h3>
-                  <p className="text-sm text-pretty">
-                    {copy.sentence}
-                    {copy.hint && (
-                      <span className="block text-muted-foreground">
-                        {copy.hint}
-                      </span>
+              {copy && (
+                <Collapse id={panel} open={isOpen}>
+                  <div className="space-y-2 px-4 pb-4">
+                    <h3 className="text-xs font-semibold">
+                      {t("overview.detailTitle")}
+                    </h3>
+                    <p className="text-sm text-pretty">
+                      {copy.sentence}
+                      {copy.hint && (
+                        <span className="block text-muted-foreground">
+                          {copy.hint}
+                        </span>
+                      )}
+                    </p>
+                    {run.errorDetail && (
+                      <div className="space-y-1">
+                        <p className="text-xs text-muted-foreground">
+                          {t("overview.moreDetail")}
+                        </p>
+                        <code className="block rounded-lg bg-wash-1 px-3 py-2 font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
+                          {run.errorDetail}
+                        </code>
+                      </div>
                     )}
-                  </p>
-                  {run.errorDetail && (
-                    <div className="space-y-1">
-                      <p className="text-xs text-muted-foreground">
-                        {t("overview.moreDetail")}
-                      </p>
-                      <code className="block rounded-lg bg-wash-1 px-3 py-2 font-mono text-xs [overflow-wrap:anywhere] whitespace-pre-wrap">
-                        {run.errorDetail}
-                      </code>
-                    </div>
-                  )}
-                </div>
+                  </div>
+                </Collapse>
               )}
             </li>
           );

@@ -430,7 +430,7 @@ function PersonTableRow({
                     may={may}
                     people={people}
                     viewerId={viewerId}
-                    className="bg-transparent px-1.5 pt-2 pb-2 motion-safe:animate-none"
+                    className="bg-transparent px-1.5 pt-2 pb-2"
                   />
                 </PopoverContent>
               </Popover>

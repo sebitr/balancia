@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { isInaccessible, screen } from "@testing-library/react";
+import { act, fireEvent, isInaccessible, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { SwipeToDelete } from "./swipe-to-delete";
@@ -42,6 +42,17 @@ vi.mock("@/modules/expenses/actions", () => ({
   restoreExpenseAction,
   restoreSettlementAction,
 }));
+
+const { stay, leaveRow, markSaved } = vi.hoisted(() => {
+  const stay = vi.fn();
+  return {
+    stay,
+    leaveRow: vi.fn<(id: string) => () => void>(() => stay),
+    markSaved: vi.fn<(id: string) => void>(),
+  };
+});
+vi.mock("@/components/motion/row-motion", () => ({ leaveRow }));
+vi.mock("@/components/entries/just-saved", () => ({ markSaved }));
 
 const success = vi.fn();
 const error = vi.fn();
@@ -186,6 +197,92 @@ describe("swiping a transaction away", () => {
     expect(error).toHaveBeenCalledWith("Not yours to delete");
     expect(refresh).toHaveBeenCalled();
     expect(success).not.toHaveBeenCalled();
+  });
+
+  /**
+   * The row goes while the server is asked, not once it has answered: nothing
+   * the reader sees is waiting for the network, and the deletion is not
+   * waiting for an animation.
+   */
+  it("sends the row off as the request goes out", async () => {
+    let answer: (value: { ok: boolean }) => void = () => {};
+    deleteExpenseAction.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    render();
+
+    await user.click(deleteButton());
+    expect(leaveRow).toHaveBeenCalledExactlyOnceWith("e1");
+    expect(deleteExpenseAction).toHaveBeenCalledOnce();
+
+    await act(async () => answer({ ok: true }));
+    expect(stay).not.toHaveBeenCalled();
+  });
+
+  it("has the row back when the server refuses, or cannot be reached", async () => {
+    const user = userEvent.setup();
+    render();
+
+    deleteExpenseAction.mockResolvedValueOnce({ ok: false });
+    await user.click(deleteButton());
+    expect(stay).toHaveBeenCalledOnce();
+
+    deleteExpenseAction.mockRejectedValueOnce(new Error("offline"));
+    await user.click(deleteButton());
+    expect(stay).toHaveBeenCalledTimes(2);
+    expect(error).toHaveBeenCalledTimes(2);
+  });
+
+  /**
+   * The finger has pushed the row right off, and it is moved by its own style:
+   * no refresh of the list brings it back.
+   */
+  it("slides a swiped row back when the server refuses", async () => {
+    render();
+    const row = deleteButton().parentElement!;
+    const touch = (type: string, clientX: number) =>
+      fireEvent(
+        row,
+        Object.assign(new MouseEvent(type, { bubbles: true, clientX }), {
+          pointerId: 1,
+          pointerType: "touch",
+          isPrimary: true,
+        }),
+      );
+    let answer: (value: { ok: boolean }) => void = () => {};
+    deleteExpenseAction.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      }),
+    );
+
+    touch("pointerdown", 300);
+    touch("pointermove", 280);
+    touch("pointermove", 100);
+    expect(row.style.transform).toBe("translate3d(-200px, 0, 0)");
+    touch("pointerup", 100);
+    fireEvent.transitionEnd(row);
+    expect(deleteExpenseAction).toHaveBeenCalledOnce();
+
+    row.style.transform = "translate3d(-380px, 0, 0)";
+    await act(async () => answer({ ok: false }));
+    expect(row.style.transform).toBe("translate3d(0px, 0, 0)");
+  });
+
+  it("marks the entry an Undo puts back, as it does one that was saved", async () => {
+    const user = userEvent.setup();
+    render();
+    await user.click(deleteButton());
+
+    restoreExpenseAction.mockResolvedValueOnce({ ok: false });
+    await act(async () => lastToast()[1].action.onClick());
+    expect(markSaved).not.toHaveBeenCalled();
+
+    await act(async () => lastToast()[1].action.onClick());
+    expect(markSaved).toHaveBeenCalledExactlyOnceWith("e1");
   });
 
   /** A second flick while the first request is out would delete a ghost. */

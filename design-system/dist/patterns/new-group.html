@@ -1384,7 +1384,28 @@ a.tx-row:hover {
 .skeleton {
   border-radius: var(--radius-md);
   background: var(--muted);
-  animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+  position: relative;
+  overflow: hidden;
+}
+.skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklch, var(--muted-foreground) 9%, transparent) 50%,
+    transparent
+  );
+  animation: shimmer 1.8s ease-in-out infinite;
+}
+@keyframes shimmer {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
+  }
 }
 @keyframes pulse {
   50% {
@@ -2624,6 +2645,9 @@ a[aria-current="page"] .nav-icon--primary {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+  .skeleton::after {
+    content: none;
   }
 }
 </style>

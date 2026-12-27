@@ -10,6 +10,8 @@ import {
   restoreExpenseAction,
   restoreSettlementAction,
 } from "@/modules/expenses/actions";
+import { markSaved } from "@/components/entries/just-saved";
+import { leaveRow } from "@/components/motion/row-motion";
 import { toastUndoable } from "@/components/ui/sonner";
 import { useSwipeAway } from "@/components/ui/use-swipe-away";
 import { haptic } from "@/lib/haptics";
@@ -46,6 +48,9 @@ import { haptic } from "@/lib/haptics";
  * paged in when the first page it was given changes identity. So the row goes
  * because the server says it is gone, not because this component hid it — and
  * an Undo puts it back the same way, with no local list to get out of step.
+ *
+ * What the reader sees go is `leaveRow`, which only moves it: the row fades
+ * while the request is out, and is back in its place if the answer is no.
  */
 export function SwipeToDelete({
   groupId,
@@ -83,25 +88,30 @@ export function SwipeToDelete({
       toast.error(result.error ?? t("restoreFailed"));
       return;
     }
+    markSaved(id);
     router.refresh();
     toast.success(t("restored"));
   };
 
-  const onDelete = async () => {
+  const onDelete = async (putBack?: () => void) => {
     // The gesture can finish twice — a second flick while the first request is
     // still out — and the second would delete an entry that is already gone.
     if (pending) return;
     setPending(true);
+    const stay = leaveRow(id);
     try {
-      const result =
+      const result: { ok: boolean; error?: string } = await (
         kind === "settlement"
-          ? await deleteSettlementAction(groupId, id)
-          : await deleteExpenseAction(groupId, id);
+          ? deleteSettlementAction(groupId, id)
+          : deleteExpenseAction(groupId, id)
+      ).catch(() => ({ ok: false }));
       if (!result.ok) {
+        stay();
+        putBack?.();
         toast.error(result.error ?? t("failed"));
         // The row was animated off the side to say it had gone, and it has
-        // not. Putting the list back the way the server still has it is the
-        // only honest thing left to do.
+        // not. It is back, and the list with it the way the server still has
+        // it, which is the only honest thing left to do.
         router.refresh();
         return;
       }
@@ -116,7 +126,7 @@ export function SwipeToDelete({
     }
   };
 
-  const swipe = useSwipeAway(() => void onDelete());
+  const swipe = useSwipeAway((putBack) => void onDelete(putBack));
 
   return (
     /*

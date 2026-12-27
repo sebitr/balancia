@@ -31,7 +31,7 @@ function set(next: string | null): void {
   for (const listener of listeners) listener();
 }
 
-/** Say which entry was saved, new or changed. */
+/** Say which entry was saved: new, changed, or put back by an Undo. */
 export function markSaved(id: string): void {
   set(id);
 }

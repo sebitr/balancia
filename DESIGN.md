@@ -354,10 +354,12 @@ Soft, tactile and certain. A control is rounded, answers a press at once, and is
 
 ### Motion
 
-- **One class per surface:** `motion-popup`, `motion-tooltip`, `motion-dialog`, `motion-backdrop`, `motion-sheet`, all in `globals.css`. Quick in, quicker out. A surface never spells out its own animation.
+- **One class per surface:** `motion-popup`, `motion-tooltip`, `motion-dialog`, `motion-backdrop`, `motion-sheet`, and `motion-collapse` for a section that opens in the page, all in `globals.css`. Quick in, quicker out. A surface never spells out its own animation.
 - **Springs are for small controls:** a switch, a tick, a button let go. Never a surface, never a figure.
 - **The keyboard animates nothing**, and neither does reduced motion.
-- **Just saved:** the entry somebody just saved has a 3px line in the accent beside its row for under two seconds. The row stays still. Digits never roll and nothing is celebrated.
+- **Just saved:** the entry somebody just saved has a 3px line in the accent beside its row for under two seconds. Digits never roll and nothing is celebrated.
+- **Rows:** an entry the reader deletes slides 12px aside and fades, then the rows below close up; one they add or restore comes in while the others make room (`RowMotion`). Never on a first load, a search, a filter, a sort or a further page, and never holding up the request.
+- **Loading:** a faint light runs across a skeleton (`motion-shimmer`). It never blinks.
 - **Busy:** a button swaps its label for the spinner and, where it has one, a better word ("Saving…"), through a touch of blur (`BusyLabel`).
 
 ### Empty Screens
@@ -392,7 +394,7 @@ Five tokens: `chart-1` aubergine-family, `chart-2` the accent (always the "you" 
 - **Do** give every control a 44px target on a phone, growing the target underneath when the box cannot grow.
 - **Do** make a text-entry control `text-base md:text-sm` so iOS never zooms.
 - **Do** separate surfaces with the 1px ring and put the most important thing first on the page.
-- **Do** keep one vocabulary of motion: a page travels, a section fades, a drawer rises. Animate colour, opacity and transform only.
+- **Do** keep one vocabulary of motion: a page travels, a section fades, a drawer rises. Animate colour, opacity and transform only; a section that opens (`Collapse`) is the one thing whose height moves.
 - **Do** let a switch, chip or swatch save in silence, and speak only for a refusal, something removed, or a change that took more than a tap.
 
 ### Don't:
@@ -403,7 +405,7 @@ Five tokens: `chart-1` aubergine-family, `chart-2` the accent (always the "you" 
 - **Don't** put a fill token on text; it is 2.6:1 on cream.
 - **Don't** nest a card in a card, or use a shadow to imply importance.
 - **Don't** write an arbitrary `text-[…]` size in the product, or use `text-2xs` for anything read as a sentence.
-- **Don't** animate the height, width or position of anything holding an amount; a number that slides while you read it is worse than none.
+- **Don't** animate the height, width or position of anything holding an amount; a number that slides while you read it is worse than none. Rows closing up after one was deleted or added, and a section opening, are the exceptions.
 - **Don't** use Instrument Serif inside the signed-in product.
 - **Don't** show a toast to confirm something the control already moved to show.
 - **Don't** put the marketing homepage's editorial scale into the product, or product rules into the marketing homepage.
