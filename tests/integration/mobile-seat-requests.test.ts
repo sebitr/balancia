@@ -187,7 +187,14 @@ describe("GET /api/seat-requests", () => {
       "inviterName",
       "seatName",
     ]);
-    const wire = JSON.stringify(body);
+    expect(body.requests).toHaveLength(1);
+    // The id and the time are held to their own shapes and left out of the
+    // search below: a request made at 11:54:42.170 says "42.17" on the wire,
+    // and a random id can hold "4217", with no money in either.
+    const { id, createdAt, ...said } = body.requests[0];
+    expect(id).toMatch(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/);
+    expect(new Date(createdAt).toISOString()).toBe(createdAt);
+    const wire = JSON.stringify(said);
     // The expense, either half of its split, and its currency.
     for (const figure of ["4217", "2108", "2109", "42.17", "EUR"]) {
       expect(wire).not.toContain(figure);
