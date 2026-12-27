@@ -20,6 +20,10 @@ import { cn } from "@/lib/utils";
  *   without one — the title is the page's own name and gets the room to say
  *     so, `text-2xl`.
  *
+ * One exception, on a desk only: under a group's header (`underGroup`) the
+ * pushed screen's title is a step larger, being the page's own heading
+ * standing under the group's name rather than a row in a phone's stack.
+ *
  * So a screen does not choose a size; it says whether it is somewhere you
  * arrived from somewhere else. Which is also why the back link always carries
  * `POP`: this is the way *out*, and it is the one motion that never depends on
@@ -33,10 +37,12 @@ import { cn } from "@/lib/utils";
  */
 export function PageHeader({
   title,
+  titleUntil,
   back,
   badge,
   trailing,
   meta,
+  underGroup = false,
   className,
 }: {
   /**
@@ -45,6 +51,14 @@ export function PageHeader({
    * it is an echo.
    */
   title?: string;
+  /**
+   * `"lg"` draws the title below `lg` only, for a screen that a lit tab or
+   * button above already names from there up. Saying it twice wastes a line,
+   * but the screen keeps its heading for a screen reader, so the words are
+   * hidden from the eye alone. With nothing else on the row, the whole header
+   * steps out of the layout and leaves no gap behind.
+   */
+  titleUntil?: "lg";
   /**
    * The way back. Its label is what a screen reader announces on the arrow.
    *
@@ -74,9 +88,20 @@ export function PageHeader({
    * the desktop's addition and nothing below `lg` changes.
    */
   meta?: ReactNode;
+  /**
+   * The screen is one thing inside a group, with the group's header drawn
+   * above it from `lg` up. Said by the screen rather than worked out here: the
+   * other pushed screens have no such header and keep the row label.
+   */
+  underGroup?: boolean;
   className?: string;
 }) {
   const leadsFromLg = back?.until === "lg";
+  const hiddenFromLg = titleUntil === "lg";
+  // Nothing left to draw from `lg`: the arrow is gone too and no control or
+  // fact shares the row.
+  const emptyFromLg =
+    hiddenFromLg && (!back || leadsFromLg) && !badge && !trailing && !meta;
 
   // The title and its badge, as one row whatever else the header holds.
   const heading =
@@ -87,7 +112,7 @@ export function PageHeader({
       <div
         className={cn(
           "flex min-w-0 items-center gap-2",
-          meta ? "lg:min-h-8.5" : "flex-1",
+          meta ? !hiddenFromLg && "lg:min-h-8.5" : "flex-1",
         )}
       >
         <h1
@@ -95,6 +120,8 @@ export function PageHeader({
             "min-w-0 truncate font-heading font-semibold",
             back ? "text-base" : "text-2xl tracking-tight",
             leadsFromLg && "lg:text-2xl lg:tracking-tight",
+            underGroup && "lg:text-xl",
+            hiddenFromLg && "lg:sr-only",
           )}
         >
           {title}
@@ -109,7 +136,9 @@ export function PageHeader({
         "flex items-center gap-2",
         // Two lines beside the arrow: the arrow and the actions stay on the
         // title's line rather than floating between the two.
-        meta && "lg:items-start",
+        // With the title gone the facts are the row, level with its control.
+        meta && !hiddenFromLg && "lg:items-start",
+        emptyFromLg && "lg:sr-only",
         className,
       )}
     >

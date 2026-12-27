@@ -24,9 +24,10 @@ import type { PaletteResults } from "@/modules/search/service";
  * (Ctrl K, off a Mac) is answered.
  */
 const followed = vi.hoisted(() => ({ hrefs: [] as string[] }));
+const at = vi.hoisted(() => ({ path: "/groups/g1" }));
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/groups/g1",
+  usePathname: () => at.path,
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
 
@@ -189,6 +190,7 @@ afterEach(() => {
   cleanup();
   search.action.mockReset();
   followed.hrefs = [];
+  at.path = "/groups/g1";
   document.cookie = "balancia_single_keys=; path=/; max-age=0";
 });
 
@@ -262,13 +264,13 @@ describe("CommandPalette", () => {
     ).toEqual([
       "Add an expense to Lisbon, MarchN",
       "Settle up in Lisbon, MarchS",
-      "Open settings",
+      "Open account settings",
     ]);
     expect(
       within(actions).getByRole("option", { name: /Settle up/ }),
     ).toHaveAttribute("href", "/groups/g1/settle");
     expect(
-      within(actions).getByRole("option", { name: "Open settings" }),
+      within(actions).getByRole("option", { name: "Open account settings" }),
     ).toHaveAttribute("href", "/settings");
   });
 
@@ -335,7 +337,7 @@ describe("CommandPalette", () => {
     expect(activeOption()).toHaveAttribute("href", "/groups/g2");
     await userEvent.keyboard("{ArrowUp}{ArrowUp}");
     // Round from the top to the last row.
-    expect(activeOption()).toHaveTextContent("Open settings");
+    expect(activeOption()).toHaveTextContent("Statistics");
 
     await userEvent.keyboard("{ArrowDown}{Enter}");
     expect(followed.hrefs).toEqual(["/groups/g1"]);
@@ -466,7 +468,7 @@ describe("CommandPalette", () => {
     ).toEqual([
       "Add an expense to Lisbon, March",
       "Settle up in Lisbon, March",
-      "Open settings",
+      "Open account settings",
     ]);
   });
 
@@ -480,8 +482,110 @@ describe("CommandPalette", () => {
     ).toHaveFocus();
     expect(within(dialog).queryByRole("group", { name: "Groups" })).toBeNull();
     expect(
-      within(dialog).queryByRole("option", { name: "Open settings" }),
+      within(dialog).queryByRole("option", { name: "Open account settings" }),
     ).toBeNull();
+  });
+
+  /** The names of the screens the palette lists, or none. */
+  function screens(dialog: HTMLElement) {
+    const group = within(dialog).queryByRole("group", {
+      name: "Screens in Lisbon, March",
+    });
+    return group
+      ? within(group)
+          .getAllByRole("option")
+          .map((option) => [
+            option.textContent?.replace("↵", ""),
+            option.getAttribute("href"),
+          ])
+      : [];
+  }
+
+  it("lists a few of the group's screens at rest, after the actions, and not the one being read", async () => {
+    at.path = "/groups/g1/expenses";
+    renderPalette();
+    const dialog = await openWithKeys();
+
+    expect(screens(dialog)).toEqual([
+      ["Overview", "/groups/g1"],
+      ["People", "/groups/g1/members"],
+      ["Statistics", "/groups/g1/stats"],
+    ]);
+    const headings = within(dialog)
+      .getAllByRole("group")
+      .map((group) => group.getAttribute("aria-labelledby"));
+    expect(headings.at(-1)).toMatch(/screens-heading$/);
+  });
+
+  it("finds every screen of the group by its name, and follows it with the keys", async () => {
+    renderPalette();
+    const dialog = await openWithKeys();
+
+    for (const [typed, name, path] of [
+      ["trans", "Transactions", "/expenses"],
+      ["people", "People", "/members"],
+      ["statis", "Statistics", "/stats"],
+      ["activ", "Activity", "/activity"],
+      ["recur", "Recurring expenses", "/recurring"],
+      ["group set", "Group settings", "/settings"],
+    ] as const) {
+      await userEvent.clear(field());
+      await userEvent.type(field(), typed);
+      expect(screens(dialog)).toEqual([[name, `/groups/g1${path}`]]);
+    }
+
+    // Both settings, told apart in words.
+    await userEvent.clear(field());
+    await userEvent.type(field(), "settings");
+    expect(
+      within(dialog)
+        .getAllByRole("option")
+        .map((option) => option.textContent?.replace("↵", "")),
+    ).toEqual(["Open account settings", "Group settings"]);
+
+    await userEvent.keyboard("{ArrowDown}");
+    expect(activeOption()).toHaveTextContent("Group settings");
+    expect(activeOption()).toHaveAttribute("aria-selected", "true");
+    await userEvent.keyboard("{Enter}");
+    expect(followed.hrefs).toEqual(["/groups/g1/settings"]);
+  });
+
+  it("does not offer to settle up on Settle up", async () => {
+    at.path = "/groups/g1/settle";
+    renderPalette();
+    const dialog = await openWithKeys();
+    await within(dialog).findByRole("option", { name: /^Book club/ });
+    expect(
+      within(dialog).queryByRole("option", { name: /Settle up in/ }),
+    ).toBeNull();
+  });
+
+  it("offers a guest the group's screens", async () => {
+    answer({ "": { groups: [], people: [], entries: [] } });
+    renderPalette({ isGuest: true });
+    const dialog = await openWithKeys("Search this group");
+    expect(screens(dialog)).toHaveLength(3);
+  });
+
+  it("offers no screens outside a group", async () => {
+    at.path = "/dashboard";
+    renderPalette({ group: null });
+    const dialog = await openWithKeys();
+    expect(
+      within(dialog).queryByRole("option", { name: "Overview" }),
+    ).toBeNull();
+    await userEvent.type(field(), "statis");
+    expect(within(dialog).queryByRole("option")).toBeNull();
+  });
+
+  // A button shrinks to its words; the row's width is what puts its key at
+  // the edge, under the links'.
+  it("gives Add's row the full width, for its key to line up", async () => {
+    renderPalette();
+    const dialog = await openWithKeys();
+    expect(
+      within(dialog).getByRole("option", { name: /Add an expense/ }),
+    ).toHaveClass("w-[calc(100%-1rem)]");
   });
 
   it("is opened by the sidebar's Search as well", async () => {

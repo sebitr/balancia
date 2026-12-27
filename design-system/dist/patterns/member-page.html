@@ -2423,7 +2423,7 @@ a[aria-current="page"] .nav-icon--primary {
 }
 .settings-panes {
   display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-columns: 17.5rem minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
@@ -3063,15 +3063,43 @@ a[aria-current="page"] .nav-icon--primary {
   <section>
     <h2>People at width — from lg up</h2>
     <p class="note" style="margin-bottom: 1rem">
-      From 1024px the People card is a table over the same people, in the same
-      order: who they are, their role, what they paid and what their share came
-      to, where they stand, and what the reader can do about them. Not a second
-      list — the menu at the end of a row opens the very panel the phone opens
-      under it, and a link made there is revealed there. The name opens the
-      person's page and the row is its link, as in the transactions table.
+      From 1024px the People card is a table over the same people, under the
+      group's header with People lit, in the same order: who they are, their
+      role, what they paid and what their share came to, where they stand, and
+      what the reader can do about them. Not a second list — the menu at the end
+      of a row opens the very panel the phone opens under it, and a link made
+      there is revealed there. The name opens the person's page and the row is
+      its link, as in the transactions table.
     </p>
     <!-- Read as Sébastien, owner of Lisbon, March: six people, EUR and CHF. -->
-    <div class="frame frame--desk">
+    <div class="frame" style="max-width: 64rem">
+      <div class="group-head">
+        <div style="display: flex; align-items: center; gap: 1rem">
+          <div class="group-head-title" style="flex: 1">
+            <span class="group-head-tile">LM</span>
+            <div>
+              <p class="group-head-name">
+                Lisbon, March
+                <span class="badge badge--outline">EUR · CHF</span>
+              </p>
+              <p class="group-head-meta">
+                6 people · 42 expenses · 2 – 12 August
+              </p>
+            </div>
+          </div>
+          <span class="btn btn--outline btn--lg">Settle up</span>
+        </div>
+        <nav aria-label="Group sections">
+          <ul class="group-tabs">
+            <li><a href="#">Overview</a></li>
+            <li><a href="#">Transactions</a></li>
+            <li><a href="#" aria-current="page">People</a></li>
+            <li><a href="#">Statistics</a></li>
+            <li><a href="#">Activity</a></li>
+            <li><a href="#">Settings</a></li>
+          </ul>
+        </nav>
+      </div>
       <div class="desk-screen">
         <div
           style="
@@ -3083,17 +3111,8 @@ a[aria-current="page"] .nav-icon--primary {
         >
           <div style="display: flex; flex-direction: column; gap: 1.125rem">
             <div>
-              <p
-                style="
-                  margin: 0;
-                  font-size: 1.5rem;
-                  font-weight: 600;
-                  letter-spacing: -0.02em;
-                "
-              >
-                People
-              </p>
-              <p class="note" style="margin: 0.5rem 0 0">
+              <h2 class="sr-only">People</h2>
+              <p class="note" style="margin: 0">
                 Everyone who shares expenses in this group. Open a person to see
                 what is between you, or their options to rename them, manage
                 their access, or remove them.
@@ -3379,13 +3398,41 @@ a[aria-current="page"] .nav-icon--primary {
   <section>
     <h2>A person's page at width</h2>
     <p class="note" style="margin-bottom: 1rem">
-      From 1024px what is between you and the entries behind it share a row of
-      two columns, as tall as each other; with an even number of currencies the
-      entries take the row under them. Statistics follows at full width, its
-      range tabs at the end of the heading, its cards in two balanced columns
-      and Activity beside Records. The document's order is the phone's.
+      From 1024px the group's header stays above, with People lit. What is
+      between you and the entries behind it share a row of two columns, as tall
+      as each other; with an even number of currencies the entries take the row
+      under them. Statistics follows at full width, its range tabs at the end of
+      the heading, its cards in two balanced columns and Activity beside
+      Records. The document's order is the phone's.
     </p>
-    <div class="frame frame--desk">
+    <div class="frame" style="max-width: 64rem">
+      <div class="group-head">
+        <div style="display: flex; align-items: center; gap: 1rem">
+          <div class="group-head-title" style="flex: 1">
+            <span class="group-head-tile">LM</span>
+            <div>
+              <p class="group-head-name">
+                Lisbon, March
+                <span class="badge badge--outline">EUR · CHF</span>
+              </p>
+              <p class="group-head-meta">
+                6 people · 42 expenses · 2 – 12 August
+              </p>
+            </div>
+          </div>
+          <span class="btn btn--outline btn--lg">Settle up</span>
+        </div>
+        <nav aria-label="Group sections">
+          <ul class="group-tabs">
+            <li><a href="#">Overview</a></li>
+            <li><a href="#">Transactions</a></li>
+            <li><a href="#" aria-current="page">People</a></li>
+            <li><a href="#">Statistics</a></li>
+            <li><a href="#">Activity</a></li>
+            <li><a href="#">Settings</a></li>
+          </ul>
+        </nav>
+      </div>
       <div class="desk-screen">
         <div
           style="

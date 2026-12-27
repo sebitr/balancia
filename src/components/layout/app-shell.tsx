@@ -129,9 +129,9 @@ export function AppShell({
     // container, so the header above still sticks to the viewport.
     //
     // From `lg` up, a two-column grid: the sidebar, then the screen. A grid
-    // rather than a fixed sidebar, so the demo banner can still run across
-    // the top of both and scroll away, and the sidebar — sticky, not fixed —
-    // starts under it rather than over it. `content-start`, so a short
+    // rather than a fixed sidebar, so the demo banner can run across the top
+    // of both, and the sidebar — sticky, not fixed — starts under it rather
+    // than over it. `content-start`, so a short
     // screen does not share its spare height out between the banner and the
     // rest. The first column is whatever width the sidebar is now, which the
     // frame states as `--app-sidebar-w`.
@@ -151,8 +151,9 @@ export function AppShell({
       >
         {t("skipToContent")}
       </a>
-      {/* Above the header, and not sticky: it is a standing fact about the
-          instance, not a control, and it should scroll away like one. */}
+      {/* Above the header. On a phone it scrolls away like the standing fact
+          it is; from `lg` up it holds, for the sidebar's sake (see
+          `DemoBanner`). */}
       <DemoBanner />
 
       <AppSidebar

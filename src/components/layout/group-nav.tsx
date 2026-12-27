@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  ChartColumn,
+  History,
   Plus,
   Receipt,
   Scale,
@@ -33,9 +35,10 @@ import { cn } from "@/lib/utils";
  * an element out of the accessibility tree as well as off the screen — so at
  * any width a screen reader finds at most one landmark called "Group
  * sections", never a second copy of the same links. Everything the two share
- * — the destinations, which one is lit, the direction a tap moves the screen,
- * Add's way round a dropped network — is worked out once, below, and only the
- * drawing differs.
+ * — the order of the places, which one is lit, the direction a tap moves the
+ * screen, Add's way round a dropped network — is worked out once, below. The
+ * tabs hold two places the bar has no room for, Statistics and Activity; see
+ * `BAR` and `TABS`.
  *
  * On the bar, "Add" is centred and breaks the bar's own line — a raised disc
  * punched through the top border by a ring in the page colour. Recording an
@@ -49,7 +52,14 @@ import { cn } from "@/lib/utils";
 interface NavItem {
   readonly href: string;
   /** Key in the `nav` namespace; resolved at render time. */
-  readonly labelKey: "overview" | "expenses" | "add" | "people" | "settings";
+  readonly labelKey:
+    | "overview"
+    | "expenses"
+    | "add"
+    | "people"
+    | "statistics"
+    | "activity"
+    | "settings";
   readonly icon: LucideIcon;
   readonly exact: boolean;
   /**
@@ -62,8 +72,22 @@ interface NavItem {
    * says they have left a section they are plainly still in.
    */
   readonly owns?: readonly string[];
+  /**
+   * Prefixes only the desk's tab answers to.
+   *
+   * Recurring entries are reached from the transactions list at either width.
+   * On a phone that screen opens on its own way back, and leaving it by the bar
+   * is a way out; at the desk the tabs stay above it, and a row of tabs with
+   * none lit says the reader is nowhere.
+   */
+  readonly ownsAtDesk?: readonly string[];
   /** Rendered as a filled action button — the primary thing to do here. */
   readonly primary?: boolean;
+  /**
+   * A place with a tab at the desk and none on the bar, where five is already
+   * all that 320px holds. A phone reaches it from the overview.
+   */
+  readonly deskOnly?: boolean;
 }
 
 const ITEMS: readonly NavItem[] = [
@@ -74,6 +98,7 @@ const ITEMS: readonly NavItem[] = [
     icon: Receipt,
     exact: false,
     owns: ["/settlements"],
+    ownsAtDesk: ["/recurring"],
   },
   {
     href: "/expenses/new",
@@ -83,8 +108,40 @@ const ITEMS: readonly NavItem[] = [
     primary: true,
   },
   { href: "/members", labelKey: "people", icon: Users, exact: false },
+  {
+    href: "/stats",
+    labelKey: "statistics",
+    icon: ChartColumn,
+    exact: false,
+    deskOnly: true,
+  },
+  {
+    href: "/activity",
+    labelKey: "activity",
+    icon: History,
+    exact: false,
+    deskOnly: true,
+  },
   { href: "/settings", labelKey: "settings", icon: Settings, exact: false },
 ];
+
+/** The phone's bar: the places it has room for, around the raised Add. */
+const BAR: readonly NavItem[] = ITEMS.filter((item) => !item.deskOnly);
+
+/**
+ * The desk's tabs: every place, and no Add, which is not one.
+ *
+ * Kept as lists of their own rather than filtered while drawing, because which
+ * tab is lit and which way a tap moves the screen are read from the list: on a
+ * phone Statistics is a screen off the bar, and every tab is the way back out
+ * of it; at the desk it is a tab between two others.
+ */
+const TABS: readonly NavItem[] = ITEMS.filter((item) => !item.primary).map(
+  (item) =>
+    item.ownsAtDesk
+      ? { ...item, owns: [...(item.owns ?? []), ...item.ownsAtDesk] }
+      : item,
+);
 
 /**
  * How specifically a tab claims this path, or null when it does not.
@@ -112,10 +169,14 @@ function claimOf(item: NavItem, pathname: string, base: string): number | null {
  * A sideways move needs to know where it starts as well as where it is going,
  * and prefix matches overlap, so the longest claim wins.
  */
-function activeIndexOf(pathname: string, base: string): number {
+function activeIndexOf(
+  items: readonly NavItem[],
+  pathname: string,
+  base: string,
+): number {
   let best = -1;
   let bestClaim = -1;
-  ITEMS.forEach((item, index) => {
+  items.forEach((item, index) => {
     const claim = claimOf(item, pathname, base);
     if (claim !== null && claim > bestClaim) {
       best = index;
@@ -135,7 +196,7 @@ function activeIndexOf(pathname: string, base: string): number {
  *
  * The rest are sections of the same place: they fade through, nudged the way
  * the bar itself runs, and which way that is depends on the tab being left.
- * From a screen that sits on no tab at all — a balance, an expense, the
+ * From a screen that sits on no tab at all — Settle up, and on a phone the
  * activity log — every tab is the way back out, which is a pop.
  */
 function directionFor(
@@ -188,22 +249,24 @@ export function useOfflineAddFallback(): (
 }
 
 /**
- * The five destinations, resolved against where the reader is now.
+ * A list of places, resolved against where the reader is now.
  *
- * Shared by the bar and the tabs, so the two cannot disagree about which tab
- * is lit or which way a tap moves the screen — the tabs list their places in
- * the bar's own order, left to right, so "forward" still means further along.
+ * Shared by the bar and the tabs, so the two cannot disagree about how a place
+ * is claimed or which way a tap moves the screen — the tabs list their places
+ * in the bar's own order, left to right, so "forward" still means further
+ * along.
  */
 function useTabs(
+  items: readonly NavItem[],
   groupId: string,
   pathname: string,
 ): { tabs: Tab[]; name: string } {
   const t = useTranslations("nav");
   const base = `/groups/${groupId}`;
-  const activeIndex = activeIndexOf(pathname, base);
+  const activeIndex = activeIndexOf(items, pathname, base);
   const offlineAdd = useOfflineAddFallback();
 
-  const tabs = ITEMS.map((item, index) => ({
+  const tabs = items.map((item, index) => ({
     item,
     href: `${base}${item.href}`,
     label: t(item.labelKey),
@@ -232,7 +295,7 @@ function useTabs(
 
 /** The bar along the bottom of a phone. Gone from `lg` up — see `GroupTabs`. */
 export function GroupNav({ groupId }: { groupId: string }) {
-  const { tabs, name } = useTabs(groupId, usePathname());
+  const { tabs, name } = useTabs(BAR, groupId, usePathname());
 
   return (
     <nav
@@ -308,25 +371,26 @@ export function GroupNav({ groupId }: { groupId: string }) {
 /**
  * The group's places as tabs, in the group's header on a desktop window.
  *
- * Four, not five: Add is not a place, and from `lg` up it is the filled
- * button at the head of the sidebar, which every screen has. The tabs are the
- * bar's own links in the bar's own order, so a tab moves the screen exactly
- * as the bar would — sideways, nudged the way the row runs — and the one that
- * is lit is lit for the same reason.
+ * Six: the bar's four places, and the two it has no room for, Statistics and
+ * Activity. Those had been links at the foot of a card on the overview, which
+ * is where a phone still finds them, and on their own screens no tab was lit.
+ * Not Add: it is not a place, and from `lg` up it is the filled button at the
+ * head of the sidebar, which every screen has. The tabs run in the bar's own
+ * order, so a tab moves the screen as the bar would — sideways, nudged the way
+ * the row runs.
  *
  * Drawn as a segmented row — the current place raised onto the card surface,
  * the others muted on the track — and marked `aria-current="page"`, so where
  * the reader is is said twice and never by colour alone. 34px tall at the
  * desk, with the 44px hit area every target in the app keeps.
  *
- * Rendered by `GroupHeader`, which also draws them on screens that are none of
- * the four — Settle up, Statistics, Activity, Recurring. None is lit there.
+ * Rendered by `GroupHeader`. The one screen under it that lights no tab is
+ * Settle up, which lights the header's own button instead.
  */
 export function GroupTabs({ groupId }: { groupId: string }) {
   // The screen under the entry drawer, not the drawer's address: opened over
   // Settle up, `/expenses/new` would otherwise light Transactions.
-  const { tabs, name } = useTabs(groupId, useScreenPath());
-  const places = tabs.filter((tab) => !tab.item.primary);
+  const { tabs, name } = useTabs(TABS, groupId, useScreenPath());
 
   return (
     <nav
@@ -339,7 +403,7 @@ export function GroupTabs({ groupId }: { groupId: string }) {
         highlightClassName="rounded-[9px] bg-card shadow-card ring-1 ring-border"
         className="flex w-fit items-center gap-0.5 rounded-xl bg-muted p-[3px]"
       >
-        {places.map(
+        {tabs.map(
           ({ item, href, label, isActive, transitionTypes, onClick }) => (
             <li key={item.labelKey}>
               <Link

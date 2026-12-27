@@ -12,7 +12,9 @@ import {
 } from "./describe";
 
 /**
- * What changed while the reader was away.
+ * What other people changed while the reader was away. The reader's own
+ * actions are not news to them, so the page leaves them out of what it reads
+ * (`notBy` on `listGroupActivity`) rather than this block filtering them.
  *
  * The dot is the whole idea: coral for something that happened since their last
  * visit, hairline for something they have already seen. It is reinforcement
@@ -26,7 +28,8 @@ import {
  * Its "View all" opens the group's whole history, as the one beside
  * "Suggested repayments" opens every transfer. It goes when this block goes,
  * which is why the overview also ends on a row to the same screen that does
- * not depend on there being news — see `ActivityRow`.
+ * not depend on there being news — see `ActivityRow`. Both are a phone's: from
+ * `lg` the group's Activity tab is above the screen.
  */
 
 export async function SinceLastOpened({
@@ -80,7 +83,7 @@ export async function SinceLastOpened({
           href={`/groups/${groupId}/activity`}
           transitionTypes={PUSH}
           aria-describedby="since-last-opened"
-          className="-my-2 rounded-lg px-2 py-2 text-xs font-medium text-primary-ink transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="-my-2 rounded-lg px-2 py-2 text-xs font-medium text-primary-ink transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:hidden"
         >
           {tGroup("viewAll")}
         </Link>

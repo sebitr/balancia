@@ -134,7 +134,9 @@ export function AppSidebar({
       data-slot="app-sidebar"
       // Over the page, because a folded menu pours its names out across it;
       // under the skip link, and under every layer that opens above a screen.
-      className="hidden select-none lg:sticky lg:top-0 lg:z-30 lg:col-start-1 lg:block lg:h-dvh lg:self-start"
+      // The window less the demo banner, where there is one, so the account
+      // at its foot is never below the fold.
+      className="hidden select-none lg:sticky lg:top-[var(--demo-banner-h,0px)] lg:z-30 lg:col-start-1 lg:block lg:h-[calc(100dvh-var(--demo-banner-h,0px))] lg:self-start"
     >
       <Tide
         open={!collapsed}

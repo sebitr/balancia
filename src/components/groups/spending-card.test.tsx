@@ -73,6 +73,8 @@ describe("the spending card's statistics row", () => {
     const name = "Statistics · Per person and per category";
     const link = screen.getByRole("link", { name });
     expect(link).toHaveAttribute("href", "/groups/g1/stats");
+    // From `lg` the group's Statistics tab is on screen instead.
+    expect(link).toHaveClass("lg:hidden");
     // And shows nothing its name leaves out: run together, the two lines
     // were "StatisticsPer", a word the name does not have (WCAG 2.5.3).
     expectLabelInName(link, name);

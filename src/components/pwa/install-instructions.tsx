@@ -50,7 +50,10 @@ export function InstallInstructions() {
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="mx-auto max-h-[85dvh] gap-4 overflow-y-auto rounded-t-[22px] px-5 pb-[max(1.375rem,env(safe-area-inset-bottom))] sm:max-w-sm"
+        // Three steps and a button: a question and its answer on a desk. It
+        // opens there only on an iPad in landscape, which is a computer by width.
+        desk="sm"
+        className="mx-auto max-h-[85dvh] gap-4 overflow-y-auto rounded-t-[22px] px-5 pb-[max(1.375rem,env(safe-area-inset-bottom))] sm:max-w-sm lg:pt-5"
       >
         {/* The grabber is the sheet's own, now that every bottom sheet has
             one — a second would only sit under the first. */}

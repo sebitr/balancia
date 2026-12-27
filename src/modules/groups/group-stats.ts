@@ -378,10 +378,19 @@ function statsForCurrency(
         : first,
     null,
   );
+  // Every window is a preset, so none of them is a date the reader asked to
+  // see: the chart opens on the group's first entry rather than on months
+  // before it existed. A gap after that is a real one and is drawn. All time
+  // has no start of its own and opens on the currency's first entry.
   const starts =
     earliest === null
       ? []
-      : bucketsFor(granularity, from ?? earliest, to, timezone);
+      : bucketsFor(
+          granularity,
+          from === null ? earliest : (activeStart ?? from),
+          to,
+          timezone,
+        );
   const buckets: SpendBucket[] = starts.map((start) => ({
     start,
     amount: 0n,
@@ -517,13 +526,6 @@ function statsForCurrency(
     .slice(0, 3)
     .reduce((sum, slice) => sum + slice.amount, 0n);
 
-  // The mean and the trend start where `activeMonths` does: the months before
-  // the group's first entry are not months it spent nothing in. Empty ones
-  // after it are, and stay. The chart keeps the whole window.
-  const active = buckets.slice(
-    activeStart === null ? 0 : (bucketIndexOf(starts, activeStart) ?? 0),
-  );
-
   const netTotalSpent = totalSpent - revenue;
   const divisor =
     BigInt(Math.max(1, input.memberIds.length)) * BigInt(months ?? 1);
@@ -546,10 +548,10 @@ function statsForCurrency(
     },
     buckets,
     bucketMean: divide(
-      active.reduce((sum, bucket) => sum + bucket.amount, 0n),
-      BigInt(active.length),
+      buckets.reduce((sum, bucket) => sum + bucket.amount, 0n),
+      BigInt(buckets.length),
     ),
-    trendPercent: trendOf(active),
+    trendPercent: trendOf(buckets),
     members,
     categories,
     topThreePercent: percentOf(topThree, totalSpent),

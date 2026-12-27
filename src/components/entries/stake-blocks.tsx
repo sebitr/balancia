@@ -150,12 +150,15 @@ export async function SplitCard({
         {shares.map((share) => {
           const you = share.participantId === participantId;
           const impact = impactOf(entry, share.participantId);
+          // Amber for whoever put the money in, the reader included; the
+          // coral is only for a reader who did not pay. Same rule as the table.
+          const paid = sumFor(entry.payers, share.participantId);
           return (
             <SplitRow
               key={share.participantId}
               name={share.displayName}
               label={you ? t("you") : share.displayName}
-              tone={you ? "self" : "other"}
+              tone={paid > 0n ? "payer" : you ? "self" : "other"}
               minorUnits={share.amount.toString()}
               currency={currency}
               figureLabel={figureLabel}
@@ -234,10 +237,10 @@ export async function SplitTable({
             key={id}
             name={names.get(id) ?? ""}
             label={you ? t("you") : (names.get(id) ?? "")}
-            // You, whoever put the money in, or anybody else — the list's
-            // faces, with the payer's amber the phone shows under "Paid by",
-            // since the table is both.
-            tone={you ? "self" : paid > 0n ? "payer" : "other"}
+            // Whoever put the money in is amber, the reader included — the
+            // same face the phone's "Paid by" list draws. The table's own
+            // "Paid by" column says it in words too, so colour is not alone.
+            tone={paid > 0n ? "payer" : you ? "self" : "other"}
             share={inSplit ? sumFor(entry.shares, id).toString() : null}
             paid={paid > 0n ? paid.toString() : null}
             currency={currency}

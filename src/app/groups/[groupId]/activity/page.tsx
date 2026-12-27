@@ -82,6 +82,8 @@ export default async function GroupActivityPage({
       />
       <PageHeader
         title={t("activityTitle")}
+        // The lit tab names the screen from `lg`.
+        titleUntil="lg"
         back={{
           href: `/groups/${groupId}`,
           label: tCommon("backToGroup"),

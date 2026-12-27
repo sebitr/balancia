@@ -1,12 +1,11 @@
 "use client";
 
-import type { MouseEvent, ReactNode } from "react";
-import Link from "next/link";
+import type { ReactNode } from "react";
 import { useLocale, useTranslations } from "next-intl";
 // Aliased: `ListFilter` is also the name of the object it opens.
-import { ChevronDown, ListFilter as FilterGlyph, Plus } from "lucide-react";
+import { ChevronDown, ListFilter as FilterGlyph } from "lucide-react";
 import { useDateFormatter } from "@/i18n/format-context";
-import { Button } from "@/components/ui/button";
+import { Popover, PopoverTrigger } from "@/components/ui/popover";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -18,8 +17,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useSubcategoryLabel } from "@/components/entries/category-sheet";
 import { CATEGORY_GLYPHS } from "@/components/expenses/category-icon";
-import { useOfflineEntry } from "@/components/offline/offline-entry";
-import { useOnline } from "@/components/offline/use-online";
 import {
   EXPENSE_CATEGORY_IDS,
   type ExpenseCategory,
@@ -45,8 +42,9 @@ import { SearchField } from "./search-field";
  * the category spine beside it, and a sheet behind a button for everything
  * else — because a phone has one column and a thumb. A desktop window has the
  * width to put the common ones in a row and answer them in place: the search
- * field, the kind chips, a category and a period as menus, and the sheet
- * behind More filters for the rest. The spine gives way to the Category menu
+ * field, the kind chips, a category and a period as menus, and a panel under
+ * More filters for the rest. There is no Add on it: the side menu beside it
+ * has one, and N presses that. The spine gives way to the Category menu
  * here: it stood sticky down the side of the list to be read as a proportion,
  * and beside a table the Category column is that proportion row by row.
  *
@@ -56,8 +54,8 @@ import { SearchField } from "./search-field";
  * picked here is the custom range the sheet's date fields then show, and the
  * badge on More filters counts only what this row cannot show.
  *
- * The menus apply as they are used, unlike the sheet, which edits a draft
- * behind a button promising a count. A menu is one question with its answer
+ * The menus apply as they are used, unlike the sheet and the panel, which edit
+ * a draft behind a button promising a count. A menu is one question with its answer
  * under the pointer, and the table beneath it is the count.
  */
 
@@ -80,11 +78,13 @@ export interface FilterRowProps {
   today: string;
   /** A category's name, as the list names it. */
   nameOf: (category: string) => string;
-  /** How many of the sheet's filters are on that this row cannot show. */
+  /** How many of the panel's filters are on that this row cannot show. */
   moreCount: number;
-  onMore: () => void;
-  groupId: string;
-  /** Anything that belongs at the end of the row, before Add. */
+  moreOpen: boolean;
+  onMoreOpenChange: (open: boolean) => void;
+  /** The `FilterPanel` that More filters opens under itself. */
+  morePanel: ReactNode;
+  /** Anything that belongs at the end of the row. */
   trailing?: ReactNode;
   className?: string;
 }
@@ -92,7 +92,7 @@ export interface FilterRowProps {
 /** A menu's trigger: the row's 36px, with a filled state when it narrows. */
 function selectStyle(active: boolean): string {
   return cn(
-    "tap-target inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+    "tap-target inline-flex h-9 min-w-0 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
     // The same two states the phone's filter button has: a list narrowed by
     // this control has to look narrowed, and the border and the tint are what
     // carry that — the words stay in the ink that reads on both.
@@ -114,8 +114,9 @@ export function FilterRow({
   today,
   nameOf,
   moreCount,
-  onMore,
-  groupId,
+  moreOpen,
+  onMoreOpenChange,
+  morePanel,
   trailing,
   className,
 }: FilterRowProps) {
@@ -124,7 +125,12 @@ export function FilterRow({
   const kinds = new Set(applied.kinds);
 
   return (
-    <div className={cn("flex-wrap items-center gap-2", className)}>
+    // One row from `xl`, whatever the language: rather than start a second,
+    // the two menus give up the end of their words. Narrower than that there
+    // is not the room, and it wraps.
+    <div
+      className={cn("flex-wrap items-center gap-2 xl:flex-nowrap", className)}
+    >
       <SearchField query={applied.query} onSearch={onSearch} desk />
 
       {/* The phone's chips, not a segmented control: several can be on at
@@ -172,33 +178,33 @@ export function FilterRow({
         today={today}
       />
 
-      <button
-        type="button"
-        onClick={onMore}
-        aria-label={
-          moreCount > 0 ? tf("moreWith", { count: moreCount }) : undefined
-        }
-        className={selectStyle(moreCount > 0)}
-      >
-        <FilterGlyph
-          aria-hidden="true"
-          className="size-4 text-muted-foreground"
-        />
-        {tf("more")}
-        {moreCount > 0 && (
-          <span
+      {/* Modal, so a press outside only closes the panel and focus comes back
+          to this button, as it does after Escape. */}
+      <Popover open={moreOpen} onOpenChange={onMoreOpenChange} modal>
+        <PopoverTrigger
+          aria-label={
+            moreCount > 0 ? tf("moreWith", { count: moreCount }) : undefined
+          }
+          className={cn(selectStyle(moreCount > 0), "shrink-0")}
+        >
+          <FilterGlyph
             aria-hidden="true"
-            className="grid min-w-[18px] place-items-center rounded-full bg-primary px-1 text-2xs leading-[18px] font-bold text-primary-foreground tabular-nums"
-          >
-            {moreCount}
-          </span>
-        )}
-      </button>
+            className="size-4 text-muted-foreground"
+          />
+          {tf("more")}
+          {moreCount > 0 && (
+            <span
+              aria-hidden="true"
+              className="grid min-w-[18px] place-items-center rounded-full bg-primary px-1 text-2xs leading-[18px] font-bold text-primary-foreground tabular-nums"
+            >
+              {moreCount}
+            </span>
+          )}
+        </PopoverTrigger>
+        {morePanel}
+      </Popover>
 
-      <div className="ml-auto flex shrink-0 items-center gap-2">
-        {trailing}
-        <AddExpense groupId={groupId} />
-      </div>
+      {trailing}
     </div>
   );
 }
@@ -263,7 +269,7 @@ function CategoryMenu({
         <span className="max-w-40 truncate">{value}</span>
         <ChevronDown
           aria-hidden="true"
-          className="size-4 text-muted-foreground"
+          className="size-4 shrink-0 text-muted-foreground"
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-64">
@@ -390,10 +396,10 @@ function WhenMenu({
         aria-label={tf("whenMenu", { value })}
         className={selectStyle(applied.when !== "any")}
       >
-        {value}
+        <span className="truncate">{value}</span>
         <ChevronDown
           aria-hidden="true"
-          className="size-4 text-muted-foreground"
+          className="size-4 shrink-0 text-muted-foreground"
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="w-56">
@@ -421,39 +427,5 @@ function WhenMenu({
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
-  );
-}
-
-/**
- * The way to add an expense, at the end of the row.
- *
- * The same route the bar's Add opens — an intercepted one, so the form opens
- * over the table and Back closes it — and the same way round a dropped
- * network: with nothing to answer the route, the form on the device opens
- * instead of the offline shell.
- */
-function AddExpense({ groupId }: { groupId: string }) {
-  const t = useTranslations("expensesList");
-  const online = useOnline();
-  const offlineEntry = useOfflineEntry();
-
-  const onClick = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (!online && offlineEntry) {
-      event.preventDefault();
-      offlineEntry.open();
-    }
-  };
-
-  return (
-    <Button
-      render={
-        <Link href={`/groups/${groupId}/expenses/new`} onClick={onClick} />
-      }
-      size="lg"
-      className="rounded-xl px-3.5 font-semibold"
-    >
-      <Plus aria-hidden="true" className="size-4" strokeWidth={2.2} />
-      {t("addExpense")}
-    </Button>
   );
 }

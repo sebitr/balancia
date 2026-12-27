@@ -76,6 +76,11 @@ import { titleAccess } from "../../title-access";
  * rather than leaving it to be inferred from a colour is the point of the
  * chip — a green figure is not a sentence.
  *
+ * From `lg` the header states the date, who paid and the category in a line,
+ * so the card drops what would say them again and keeps what the line leaves
+ * out: that this is income, that it repeats, what it came to in the group's
+ * currency.
+ *
  * Every figure on the screen is in the entry's own currency, which is what was
  * actually paid. When the group converts, the strip under the amount says what
  * that came to in the group's currency and at which frozen rate.
@@ -216,7 +221,6 @@ export default async function TransactionDetailPage({
         : null;
 
   const splitLabel = t(revenue ? "creditedTo" : "splitBetween");
-  const hasAside = Boolean(expense.notes) || attachments.length > 0;
 
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
@@ -225,6 +229,7 @@ export default async function TransactionDetailPage({
           came back for. */}
       <PageHeader
         title={expense.description}
+        underGroup
         back={{
           href: backTo,
           label: tCommon("backToTransactions"),
@@ -265,41 +270,47 @@ export default async function TransactionDetailPage({
       <EntryEditors entity="expense" id={expenseId} />
 
       {/*
-       * From `xl` the entry and its split on the left, the notes and files in
-       * a column beside them (board 08). Between `lg` and `xl` the window
-       * beside the sidebar is not wide enough for both, so the second column
-       * wraps under the first — the order a phone reads them in, which is
-       * also the order they are in here. An entry with neither notes nor
-       * files has no second column, and keeps the one readable column every
-       * other pushed screen has.
+       * From `xl` the entry and its split on the left, and beside them what
+       * people have added to it: notes, files and the talk about it. The talk
+       * is always there, so the second column is too. Between `lg` and `xl`
+       * the window beside the sidebar is not wide enough for both, so it wraps
+       * under the first — the order a phone reads them in, which is also the
+       * order they are in here.
        */}
       <div
-        data-layout={hasAside ? "wide" : undefined}
-        className={cn(
-          "flex flex-col gap-3 lg:gap-4",
-          hasAside &&
-            "xl:grid xl:grid-cols-[minmax(0,1fr)_21.25rem] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-7",
-        )}
+        data-layout="wide"
+        className="flex flex-col gap-3 lg:gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_21.25rem] xl:items-start xl:gap-x-7"
       >
         <div className="flex min-w-0 flex-col gap-3 lg:gap-4">
-          <DetailCard className="flex flex-col gap-3.5 p-4">
-            <div className="flex flex-wrap items-center gap-1.5">
+          <DetailCard className="flex flex-col gap-3.5 p-4 lg:px-5 lg:py-4.5">
+            {/* On a desk only income keeps this row: the kind is the one thing
+                here the header's line has not said. */}
+            <div
+              className={cn(
+                "flex flex-wrap items-center gap-1.5",
+                !revenue && "lg:hidden",
+              )}
+            >
               <TypeChip
                 tone={tone}
                 icon={revenue ? ArrowUp : ArrowDown}
                 label={t(`types.${tone}`)}
               />
-              {categoryLabel && (
-                <MetaChip icon={CategoryGlyph}>{categoryLabel}</MetaChip>
-              )}
-              {attachments.length > 0 && (
-                <CountChip
-                  icon={Paperclip}
-                  label={t("attachments", { count: attachments.length })}
-                >
-                  {attachments.length}
-                </CountChip>
-              )}
+              {/* The category is in the header there, and the files are in
+                  view beside the card. */}
+              <div className="contents lg:hidden">
+                {categoryLabel && (
+                  <MetaChip icon={CategoryGlyph}>{categoryLabel}</MetaChip>
+                )}
+                {attachments.length > 0 && (
+                  <CountChip
+                    icon={Paperclip}
+                    label={t("attachments", { count: attachments.length })}
+                  >
+                    {attachments.length}
+                  </CountChip>
+                )}
+              </div>
             </div>
 
             <BigAmount
@@ -316,11 +327,17 @@ export default async function TransactionDetailPage({
               }
             />
 
-            <MetaStrip>
-              <MetaField label={t("date")}>
+            {/* "One-off" is what an entry is unless it says otherwise, so on a
+                desk the strip is only there to say that one repeats or what it
+                came to in the group's currency. */}
+            <MetaStrip className={cn(!cadence && !converted && "lg:hidden")}>
+              <MetaField label={t("date")} className="lg:hidden">
                 {dates.plain(expense.expenseDate)}
               </MetaField>
-              <MetaField label={t("repeats")}>
+              <MetaField
+                label={t("repeats")}
+                className={cn(!cadence && "lg:hidden")}
+              >
                 {cadence ? (
                   <>
                     <RefreshCw
@@ -414,7 +431,7 @@ export default async function TransactionDetailPage({
           </Section>
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3 empty:hidden lg:gap-4 xl:col-start-2 xl:row-span-2 xl:row-start-1">
+        <div className="flex min-w-0 flex-col gap-3 lg:gap-4">
           {expense.notes && (
             <Section label={t("notes")}>
               <DetailCard>
@@ -503,23 +520,22 @@ export default async function TransactionDetailPage({
               </DetailCard>
             </Section>
           )}
-        </div>
 
-        {/* Last on a phone, after the files somebody may be asking about, and
-            under the split from `xl`, where those have a column of their own.
-            The id is where a notification leads. */}
-        <div id="comments" className="min-w-0 scroll-mt-24">
-          <Section label={t("comments.title")}>
-            <Comments
-              groupId={groupId}
-              expenseId={expenseId}
-              timeZone={access.group.timezone}
-              now={new Date().toISOString()}
-              initial={comments}
-              people={mentionable}
-              writable={access.group.archivedAt === null && self !== null}
-            />
-          </Section>
+          {/* Last, after the files somebody may be asking about. The id is
+              where a notification leads. */}
+          <div id="comments" className="min-w-0 scroll-mt-24">
+            <Section label={t("comments.title")}>
+              <Comments
+                groupId={groupId}
+                expenseId={expenseId}
+                timeZone={access.group.timezone}
+                now={new Date().toISOString()}
+                initial={comments}
+                people={mentionable}
+                writable={access.group.archivedAt === null && self !== null}
+              />
+            </Section>
+          </div>
         </div>
       </div>
     </div>

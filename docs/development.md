@@ -463,7 +463,12 @@ is a row label beside the arrow at `text-base`; leave it off and the title is
 the page's own name at `text-2xl`. The arrow always animates as a `pop`,
 because it is the way out whatever it points at. A settings screen's arrow
 says `until: "lg"`: from `lg` up the hub stands beside it as a pane, so the
-arrow goes there and the title leads.
+arrow goes there and the title leads. Under a group's header, a screen whose
+tab or button already names it (Transactions, People, Statistics, Activity,
+Settings, Settle up) passes `titleUntil="lg"`: from `lg` the title is kept for a
+screen reader and not drawn, since the header above it says the same thing. The
+arrow goes on Statistics, Activity, Settle up and Recurring for the same reason,
+the header being the way back.
 
 Two things it deliberately does not do. It carries no padding — it sits in the
 column its screen already has, and a surface that sticks or clears a safe area

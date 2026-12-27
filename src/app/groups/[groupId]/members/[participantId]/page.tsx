@@ -227,6 +227,7 @@ export default async function MemberStatsPage({
       <div className="flex flex-col gap-0.5">
         <PageHeader
           title={name}
+          underGroup
           back={{ href: `/groups/${groupId}`, label: tCommon("backToGroup") }}
           badge={
             <span className="inline-flex h-[19px] shrink-0 items-center rounded-full bg-secondary px-2 text-2xs font-semibold text-secondary-foreground">

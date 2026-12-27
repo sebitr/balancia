@@ -267,9 +267,27 @@ describe("Transactions at width", () => {
     // Two payers are joined the way the language joins them.
     expect(within(ferry).getByText("Amélie and Jonas")).toBeInTheDocument();
     expect(within(ferry).getByText("3, by shares")).toBeInTheDocument();
+    // Wrapped rather than cut: these columns never end in an ellipsis early.
+    for (const words of ["3, by shares", "Amélie and Jonas", "Transport"]) {
+      expect(within(ferry).getByText(words)).toHaveClass("line-clamp-2");
+    }
     // A repayment is not shared out: its split is how it was paid.
     expect(within(repayment).getByText("Cash")).toBeInTheDocument();
     expect(within(repayment).getByText("Settling the taxi")).toBeVisible();
+  });
+
+  it("says an uneven split in few enough words for its column", () => {
+    renderTable([
+      row({ id: "p", split: { method: "percentage", sharers: ["seb"] } }),
+      row({
+        id: "x",
+        split: { method: "exact", sharers: ["seb", "amelie", "jonas"] },
+      }),
+    ]);
+    const [percentage, exact] = bodyRows();
+
+    expect(within(percentage!).getByText("1 of 3, by %")).toBeInTheDocument();
+    expect(within(exact!).getByText("3, exact")).toBeInTheDocument();
   });
 
   it("folds the same facts into the description's second line", () => {
@@ -439,7 +457,7 @@ describe("Transactions at width", () => {
     expect(bodyRows()).toHaveLength(1);
   });
 
-  it("opens the filter sheet for everything the row cannot ask", async () => {
+  it("opens the filter panel for everything the row cannot ask", async () => {
     const user = userEvent.setup();
     renderTable(ROWS, "?pos=owe");
 
@@ -448,16 +466,8 @@ describe("Transactions at width", () => {
     );
 
     expect(
-      await screen.findByRole("dialog", { name: "Filter and sort" }),
+      await screen.findByRole("dialog", { name: "More filters" }),
     ).toBeInTheDocument();
-  });
-
-  it("adds an expense through the same route as the bar's Add", () => {
-    renderTable();
-
-    expect(
-      screen.getByRole("link", { name: "Add an expense" }),
-    ).toHaveAttribute("href", "/groups/g1/expenses/new");
   });
 
   it("says nothing matches only once there is nothing left to read", async () => {
@@ -497,7 +507,7 @@ describe("Transactions at width", () => {
     );
     const [dinner, , cleaning, ferry] = bodyRows();
 
-    expect(within(dinner).getByText("3 à parts égales")).toBeInTheDocument();
+    expect(within(dinner).getByText("3 à égalité")).toBeInTheDocument();
     expect(within(cleaning).getByText("Toi")).toBeInTheDocument();
     expect(within(ferry).getByText("Amélie et Jonas")).toBeInTheDocument();
     const footer = screen.getByText(/affichées/);

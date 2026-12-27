@@ -203,7 +203,8 @@ export default async function MembersPage({
           )}
         >
           <div className={cn("flex flex-col gap-2", main)}>
-            <h1 className="font-heading text-2xl font-semibold tracking-tight">
+            {/* From `lg` the lit tab says it; kept for a screen reader. */}
+            <h1 className="font-heading text-2xl font-semibold tracking-tight lg:sr-only">
               {t("title")}
             </h1>
             <p className="text-pretty text-muted-foreground lg:hidden">

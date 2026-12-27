@@ -273,6 +273,24 @@ describe("the split", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
   });
 
+  /**
+   * Amber is the payer and wins over coral: Ada paid, so her face is amber
+   * even when she is the reader. Coral is only for a reader who did not pay.
+   */
+  it("draws whoever paid amber, the reader included", async () => {
+    await split(DINNER, "ada");
+
+    expect(screen.getByText("A", { exact: true })).toHaveClass("bg-payer");
+    expect(screen.getByText("B", { exact: true })).toHaveClass("bg-secondary");
+  });
+
+  it("draws a reader who did not pay coral, and the payer amber", async () => {
+    await split(DINNER, "chloe");
+
+    expect(screen.getByText("C", { exact: true })).toHaveClass("bg-primary/18");
+    expect(screen.getByText("A", { exact: true })).toHaveClass("bg-payer");
+  });
+
   it("says who paid exactly their share, in the settled grey", async () => {
     const entry: EntryParties = {
       ...DINNER,
@@ -377,6 +395,20 @@ describe("the split at width", () => {
     expect(within(first).getByText("You owe €30.00")).toHaveClass(
       "text-negative-ink",
     );
+  });
+
+  it("draws whoever paid amber, the reader included, as the list does", async () => {
+    await table(DINNER, "ada");
+
+    expect(screen.getByText("A", { exact: true })).toHaveClass("bg-payer");
+    expect(screen.getByText("B", { exact: true })).toHaveClass("bg-secondary");
+  });
+
+  it("draws a reader who did not pay coral at width too", async () => {
+    await table(DINNER, "chloe");
+
+    expect(screen.getByText("C", { exact: true })).toHaveClass("bg-primary/18");
+    expect(screen.getByText("A", { exact: true })).toHaveClass("bg-payer");
   });
 
   it("leaves out the sign the words now carry", async () => {

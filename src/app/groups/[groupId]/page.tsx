@@ -25,7 +25,11 @@ import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import { describeJoinLink } from "@/lib/security/join-link";
 import type { GroupAccess } from "@/lib/security/authorization";
-import { listGroupActivity, namesInActivity } from "@/modules/activity/service";
+import {
+  activityActorFrom,
+  listGroupActivity,
+  namesInActivity,
+} from "@/modules/activity/service";
 import { listParticipants } from "@/modules/groups/service";
 import { countContributions } from "@/modules/guests/service";
 import {
@@ -69,7 +73,7 @@ export async function generateMetadata({
 
 /** The balance list stops here and hands the rest to the balances screen. */
 const BALANCE_ROWS = 5;
-/** Enough history to find the useful lines beyond a burst of recent edits. */
+/** Enough to show a burst of other people's edits without filling the page. */
 const ACTIVITY_ROWS = 12;
 
 /**
@@ -151,10 +155,14 @@ export default async function GroupOverviewPage({
   // settlement rows carried. Recording now happens in the add-entry drawer,
   // which loads the people it needs on its own route, so the overview no
   // longer pays for a list nothing on it reads.
-  const [overview, activity, recipients, contributionCount, copyOrigin] =
+  const [overview, news, recipients, contributionCount, copyOrigin] =
     await Promise.all([
       loadGroupOverview(access, { now }),
-      listGroupActivity(access.groupId, { limit: ACTIVITY_ROWS }),
+      // What other people did; the reader knows what they did themselves.
+      listGroupActivity(access.groupId, {
+        limit: ACTIVITY_ROWS,
+        notBy: activityActorFrom(access),
+      }),
       listRemindRecipients(access),
       // Only the guest widget names this number, so only a guest pays for it.
       isGuest && access.participantId
@@ -167,7 +175,7 @@ export default async function GroupOverviewPage({
     getTranslations("group"),
     // Whom a recorded repayment names, for the line that says who paid whom.
     // No query at all unless one of these rows is such a repayment.
-    namesInActivity(access.groupId, activity),
+    namesInActivity(access.groupId, news),
   ]);
 
   // Read during the render, used after it: the value the reader has just been
@@ -197,6 +205,11 @@ export default async function GroupOverviewPage({
    */
   const startHere =
     overview.expenseCount === 0 ? await loadStartHere(access, { now }) : null;
+  // Everybody's history, the reader's too: whether there is a deletion to take
+  // back does not depend on who made it. Only the empty screen asks.
+  const history = startHere
+    ? await listGroupActivity(access.groupId, { limit: ACTIVITY_ROWS })
+    : [];
 
   // Which of the two overviews this group gets, and why, is `isMultiCurrency`.
   const multiCurrency = isMultiCurrency(overview.currencies);
@@ -272,7 +285,7 @@ export default async function GroupOverviewPage({
 
           {/* On an empty group, the history only once something has been
               deleted that Activity could put back. See `ActivityRow`. */}
-          {historyHoldsADeletion(activity) && <ActivityRow groupId={groupId} />}
+          {historyHoldsADeletion(history) && <ActivityRow groupId={groupId} />}
 
           {guestWidget}
         </>
@@ -429,9 +442,9 @@ export default async function GroupOverviewPage({
           }
           secondary={
             <>
-              {activity.length > 0 && (
+              {news.length > 0 && (
                 <SinceLastOpened
-                  entries={activity}
+                  entries={news}
                   lastOpenedAt={overview.lastOpenedAt?.toISOString() ?? null}
                   groupId={groupId}
                   people={{ you: access.participantId, names: activityNames }}

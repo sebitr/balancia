@@ -364,6 +364,7 @@ function statsForCurrency(
   granularity: Granularity,
   from: string | null,
   to: string,
+  activeStart: string | null,
 ): MemberCurrencyStats {
   const { participantId, names, memberCount, timezone } = input;
   const selected = selectFacts(facts, currency, from, to);
@@ -383,10 +384,18 @@ function statsForCurrency(
       first === null || fact.expenseDate < first ? fact.expenseDate : first,
     null,
   );
+  // The same start as the group's chart, so the two screens share an axis: the
+  // group's first entry, not this person's, and nothing before it. All time
+  // has no start of its own and opens on the currency's first entry.
   const starts =
     earliest === null
       ? []
-      : bucketsFor(granularity, from ?? earliest, to, timezone);
+      : bucketsFor(
+          granularity,
+          from === null ? earliest : (activeStart ?? from),
+          to,
+          timezone,
+        );
   const buckets = starts.map((start) => ({ start, paid: 0n, share: 0n }));
 
   for (const fact of selected) {
@@ -554,6 +563,8 @@ function rangeStats(
     null,
   );
 
+  const activeStart =
+    from === null || earliest === null || earliest > from ? earliest : from;
   const start = from ?? earliest;
   const months =
     start === null ? null : monthsBetween(start, to, input.timezone);
@@ -569,7 +580,15 @@ function rangeStats(
     granularity,
     months,
     currencies: currencies.map((currency) =>
-      statsForCurrency(input.facts, input, currency, granularity, from, to),
+      statsForCurrency(
+        input.facts,
+        input,
+        currency,
+        granularity,
+        from,
+        to,
+        activeStart,
+      ),
     ),
   };
 }

@@ -15,6 +15,7 @@ import { BalanceArrow } from "@/components/money/balance-arrow";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 import { BetweenOthersLink } from "@/components/groups/settlement-list";
 import { RemindButton } from "@/components/reminders/remind-button";
+import { initialOf } from "@/components/entries/initials";
 import { settleIntentPath } from "@/components/entries/settle-intent";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -390,7 +391,8 @@ function MemberLine({
                 : "bg-accent text-accent-foreground",
             )}
           >
-            {name.trim().charAt(0).toUpperCase()}
+            {/* The reader's own face is their real initial; the word "You" is not a name. */}
+            {initialOf(member.name)}
           </AvatarFallback>
         </Avatar>
         {tone === "neutral" ? (

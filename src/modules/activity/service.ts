@@ -305,6 +305,11 @@ async function withRepaymentParties(
  * `viaAssistant` narrows it to what AI assistants did, in the query and not
  * afterwards, so `limit` counts the rows that are shown. Both halves of a
  * change of type come by the same road, so the narrowing never splits a pair.
+ *
+ * `notBy` leaves one person's own actions out, for the overview's news of what
+ * others did. It is part of the query so that the limit counts only what is
+ * left: filtered afterwards, a reader's own burst of edits would fill the page
+ * and hide everybody else's.
  */
 export async function listGroupActivity(
   groupId: string,
@@ -313,6 +318,10 @@ export async function listGroupActivity(
     db?: Database;
     raw?: boolean;
     viaAssistant?: true;
+    notBy?: {
+      actorUserId: string | null;
+      actorParticipantId: string | null;
+    };
   } = {},
 ): Promise<ActivityEntry[]> {
   const db = options.db ?? getDb();
@@ -337,6 +346,19 @@ export async function listGroupActivity(
         eq(activityEvents.groupId, groupId),
         options.viaAssistant
           ? eq(activityEvents.viaAssistant, true)
+          : undefined,
+        /*
+         * Both ids, because either can be the only one on an event: an import
+         * finished by the worker has the account and no seat, and what somebody
+         * did as a guest before they had an account has the seat alone. `is
+         * distinct from` rather than `<>`, which would also drop every event
+         * with no actor at all, such as a recurring expense falling due.
+         */
+        options.notBy?.actorUserId
+          ? sql`${activityEvents.actorUserId} is distinct from ${options.notBy.actorUserId}`
+          : undefined,
+        options.notBy?.actorParticipantId
+          ? sql`${activityEvents.actorParticipantId} is distinct from ${options.notBy.actorParticipantId}`
           : undefined,
       ),
     )

@@ -52,6 +52,21 @@ describe("a page header", () => {
     );
   });
 
+  it("sizes a pushed title up from lg under a group's header", () => {
+    render(
+      <PageHeader
+        title="Boat tour"
+        underGroup
+        back={{ href: "/groups/g1/expenses", label: "Back to transactions" }}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass(
+      "text-base",
+      "lg:text-xl",
+    );
+  });
+
   it("keeps the arrow at every width unless told otherwise", () => {
     render(
       <PageHeader
@@ -128,5 +143,37 @@ describe("a page header", () => {
     expect(
       screen.getByRole("link", { name: "Close settings" }),
     ).toHaveAttribute("href", "/dashboard");
+  });
+});
+
+/**
+ * A screen whose tab already says its name, from `lg`: the words leave the
+ * eye and stay for a screen reader.
+ */
+describe("a title the tabs already say", () => {
+  const back = { href: "/groups/g1", label: "Back", until: "lg" as const };
+
+  it("keeps the heading, hidden, and leaves no row behind", () => {
+    const { container } = render(
+      <PageHeader title="Statistics" back={back} titleUntil="lg" />,
+    );
+
+    expect(
+      screen.getByRole("heading", { level: 1, name: "Statistics" }),
+    ).toHaveClass("lg:sr-only");
+    expect(container.querySelector("header")).toHaveClass("lg:sr-only");
+  });
+
+  it("keeps the row for a control that shared it", () => {
+    const { container } = render(
+      <PageHeader
+        title="Settle up"
+        back={back}
+        titleUntil="lg"
+        trailing={<button type="button">Record</button>}
+      />,
+    );
+
+    expect(container.querySelector("header")).not.toHaveClass("lg:sr-only");
   });
 });

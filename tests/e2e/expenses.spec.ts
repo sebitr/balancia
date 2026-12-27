@@ -297,13 +297,13 @@ test("saving from the intercepted drawer leaves the group uncovered", async ({
   // report. Whether the assertion caught the first render was a coin flip,
   // and CI lost it both times.
   //
-  // "Your position" is what names that region here — the `sr-only` heading
-  // `PositionHero` and `PositionCard` are labelled by, rendered only once the
-  // group has something in it to take a position on. It read "Total balance"
-  // from #323 until this branch, which is the home screen's eyebrow on the
-  // dashboard's own widget and has never been on a group: the replacement
-  // assertion was never capable of passing, and it failed on every run from
-  // the day it landed.
+  // "Your position" is what names that region here — the heading
+  // `PositionHero` and `PositionCard` are labelled by (unseen on a phone),
+  // rendered only once the group has something in it to take a position on. It
+  // read "Total balance" from #323 until this branch, which is the home
+  // screen's eyebrow on the dashboard's own widget and has never been on a
+  // group: the replacement assertion was never capable of passing, and it
+  // failed on every run from the day it landed.
   await expect(
     page.getByRole("region", { name: "Your position" }),
   ).toBeVisible();

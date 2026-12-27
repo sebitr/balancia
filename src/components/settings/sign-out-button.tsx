@@ -30,7 +30,8 @@ export function SignOutButton({ demo = false }: { demo?: boolean }) {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="mx-auto mt-1 shrink-0 rounded-lg px-4 py-2 text-sm font-semibold text-primary-ink transition-colors hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+        // In the desk's menu it lines up with the rows above it.
+        className="tap-target mx-auto mt-1 shrink-0 rounded-lg px-4 py-2 text-sm font-semibold text-primary-ink transition-colors hover:bg-primary/10 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none in-data-[slot=settings-menu]:mx-0 in-data-[slot=settings-menu]:min-h-10 in-data-[slot=settings-menu]:self-start in-data-[slot=settings-menu]:rounded-xl in-data-[slot=settings-menu]:px-3 in-data-[slot=settings-menu]:focus-visible:ring-inset"
       >
         {t("signOut")}
       </button>

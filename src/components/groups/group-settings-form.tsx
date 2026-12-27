@@ -271,7 +271,8 @@ export function GroupSettingsForm({
           showCloseButton={false}
           // Content-height, unlike the create sheet: this is one short view
           // rather than a form with a picker behind it.
-          className="max-h-[calc(100dvh-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground"
+          desk="md"
+          className="gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground max-lg:max-h-[calc(100dvh-48px-env(safe-area-inset-top))]"
         >
           <GroupIconPicker
             name={draft.name}

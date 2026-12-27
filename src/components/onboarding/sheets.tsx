@@ -114,7 +114,8 @@ function SheetShell({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" openOn={openOnContent}>
+      {/* Choices and short forms from the checklist: a medium dialog on a desk. */}
+      <SheetContent side="bottom" desk="md" openOn={openOnContent}>
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>
@@ -378,7 +379,8 @@ export function SettleUpSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" openOn={openOnContent}>
+      {/* A payout form in a sheet: the same medium dialog as the list above. */}
+      <SheetContent side="bottom" desk="md" openOn={openOnContent}>
         <SheetHeader>
           <div className="flex items-center gap-3">
             <Avatar size="lg">

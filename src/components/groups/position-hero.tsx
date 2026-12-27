@@ -167,7 +167,12 @@ export function PositionHero({
         aria-labelledby="your-position"
         className="flex flex-col gap-3.5 rounded-[22px] bg-card p-5 ring-1 ring-border"
       >
-        <h2 id="your-position" className="sr-only">
+        {/* Named on a desk, where the figure sits among other cards; a phone
+            meets it first, under the group's name, and needs no label. */}
+        <h2
+          id="your-position"
+          className="sr-only text-xs text-muted-foreground lg:not-sr-only lg:-mb-2"
+        >
           {t("yourPosition")}
         </h2>
 
@@ -186,10 +191,11 @@ export function PositionHero({
                   key={position.currency}
                   currency={position.currency}
                   minorUnits={position.minorUnits}
-                  // One line is already worded by the sentence under it.
-                  // With several, each needs its own: a group can be owed
-                  // in one currency and owe in another.
-                  worded={open.length > 1}
+                  // With several, each line needs its own word: a group can
+                  // be owed in one currency and owe in another. One line is
+                  // already worded by the sentence under it on a phone; from
+                  // `lg` it carries the word beside the figure as well.
+                  worded={open.length > 1 ? "always" : "desk"}
                 />
               ))}
             </div>
@@ -292,8 +298,10 @@ export function PositionHero({
         <SheetContent
           side="bottom"
           showCloseButton={false}
+          // One block per currency, each a few lines: a short list on a desk.
+          desk="md"
           openOn={openOnContent}
-          className="mx-auto max-h-[90svh] max-w-[430px] gap-0 overflow-y-auto rounded-t-[26px] bg-background px-5 pb-7 data-[side=bottom]:border-t-0"
+          className="mx-auto max-w-[430px] gap-0 overflow-y-auto rounded-t-[26px] bg-background px-5 pb-7 max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0"
         >
           {/* `SheetContent` draws the grabber itself on a bottom sheet. Its
               own `mb-1` is the other half of the default `gap-4`, which this
@@ -335,10 +343,11 @@ function HeroBalance({
 }: {
   currency: string;
   minorUnits: string;
-  /** Say which way it runs, in a word, beside the figure. */
-  worded: boolean;
+  /** When to say which way it runs, in a word, beside the figure. */
+  worded: "always" | "desk";
 }) {
   const t = useTranslations("money");
+  const tGroup = useTranslations("group");
   const locale = useNumberLocale();
   const tone = toneFor(minorUnits);
   const signed = BigInt(minorUnits);
@@ -368,8 +377,14 @@ function HeroBalance({
         signDisplay="never"
         className="leading-[0.95] font-semibold tracking-[-0.03em]"
       />
-      {worded && (
+      {worded === "always" ? (
         <span className="text-sm font-medium">{t(TONE[tone].labelKey)}</span>
+      ) : (
+        // The reader's own balance, so it is said to them, in the words the
+        // several-currency card uses.
+        <span className="hidden text-sm font-medium lg:inline">
+          {tone === "positive" ? tGroup("youGetBack") : tGroup("youOwe")}
+        </span>
       )}
     </p>
   );

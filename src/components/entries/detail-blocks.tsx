@@ -225,6 +225,9 @@ function currencyLeads(locale: string, currency: string): boolean {
  * than running off the card, so a seven-figure total on a narrow phone puts
  * its currency on a line of its own instead of losing digits under the edge.
  *
+ * From `lg` the card is as wide as a table, so the figure takes the left of
+ * it and the reader's part the right, rather than one under the other.
+ *
  * That makes this one of the two exceptions written out at `formatMoney`; the
  * caption under it, like every other figure on the screen, is in the app's
  * one notation.
@@ -250,7 +253,7 @@ export function BigAmount({
   );
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:gap-x-6 lg:text-right">
       <span className="flex flex-wrap items-baseline gap-x-2 leading-none">
         {leads && qualifier}
         <span className="text-[40px] font-semibold tracking-[-0.03em]">
@@ -347,10 +350,11 @@ export function MetaStrip({
 }
 
 /**
- * Which of three things a face is: you, whoever put the money in, or anybody
- * else. Coral is already "this is you" everywhere in the app, and amber is
- * already the payer — the one role coral cannot carry, because the payer is
- * usually in the split as well.
+ * Which of three things a face is: whoever put the money in, you, or anybody
+ * else. Amber is the payer and wins over coral: a reader who paid is amber,
+ * because the payer is usually in the split as well and coral would hide the
+ * one role that matters for who is owed. Coral is "this is you" everywhere
+ * else in the app.
  */
 export type PersonTone = "other" | "self" | "payer";
 

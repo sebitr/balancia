@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { buttonVariants } from "@/components/ui/button";
 import { BalanceAmount } from "@/components/money/amount";
 import { TONE } from "@/components/money/balance-tone";
+import { initialOf } from "@/components/entries/initials";
 
 /**
  * A corner of the app, drawn with whatever the screen below has chosen.
@@ -19,7 +20,14 @@ import { TONE } from "@/components/money/balance-tone";
  * The button is a picture of one, not a control: it has nothing to do, and a
  * focusable element that does nothing is a trap for a keyboard.
  */
-export function AppearancePreview({ currency }: { currency: string }) {
+export function AppearancePreview({
+  currency,
+  name,
+}: {
+  currency: string;
+  /** The reader's real name. The face takes its letter from this, never from the word "You". */
+  name: string;
+}) {
   const t = useTranslations("userSettings");
   const tMoney = useTranslations("money");
   const self = t("accentPreviewSelf");
@@ -35,7 +43,7 @@ export function AppearancePreview({ currency }: { currency: string }) {
             aria-hidden="true"
             className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/15 text-2xs font-semibold text-primary-ink"
           >
-            {self.trim().charAt(0).toUpperCase()}
+            {initialOf(name)}
           </span>
           <span className="truncate text-sm font-medium">{self}</span>
         </span>

@@ -272,7 +272,8 @@ export default async function ExpensesPage({
  */
 function PageTitle({ label }: { label: string }) {
   return (
-    <h1 className="font-heading text-2xl font-semibold tracking-tight">
+    // From `lg` the group's lit tab says it, so it is for a screen reader only.
+    <h1 className="font-heading text-2xl font-semibold tracking-tight lg:sr-only">
       {label}
     </h1>
   );

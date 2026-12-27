@@ -30,6 +30,8 @@ const DIVIDED = cn(
   "[&>*+*]:before:pointer-events-none [&>*+*]:before:absolute",
   "[&>*+*]:before:inset-x-0 [&>*+*]:before:top-0 [&>*+*]:before:ml-[58px]",
   "[&>*+*]:before:border-t [&>*+*]:before:border-border",
+  // The desk's menu is a plain list, with nothing between its rows.
+  "in-data-[slot=settings-menu]:[&>*+*]:before:hidden",
 );
 
 export function SettingsRows({ children }: { children: ReactNode }) {
@@ -45,13 +47,22 @@ export function SettingsGroup({
   children: ReactNode;
 }) {
   return (
-    <section className="flex shrink-0 flex-col gap-2">
+    <section className="flex shrink-0 flex-col gap-2 in-data-[slot=settings-menu]:gap-0">
       {label && (
-        <h2 className="px-1.5 text-2xs font-semibold tracking-[0.09em] text-muted-foreground uppercase">
+        <h2 className="px-1.5 text-2xs font-semibold tracking-[0.09em] text-muted-foreground uppercase in-data-[slot=settings-menu]:px-3 in-data-[slot=settings-menu]:pt-3.5 in-data-[slot=settings-menu]:pb-1.5">
           {label}
         </h2>
       )}
-      <div className={SURFACE}>{children}</div>
+      {/* No card in the desk's menu, and nothing clipped: the rows' hit
+          areas reach past them. */}
+      <div
+        className={cn(
+          SURFACE,
+          "in-data-[slot=settings-menu]:overflow-visible in-data-[slot=settings-menu]:rounded-none in-data-[slot=settings-menu]:bg-transparent in-data-[slot=settings-menu]:ring-0",
+        )}
+      >
+        {children}
+      </div>
     </section>
   );
 }

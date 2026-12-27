@@ -35,6 +35,8 @@ function IconTile({
         // the only destination there that is about money leaving somebody
         // else's account rather than about how this one is set up.
         accent ? "bg-primary/18 text-primary-ink" : "bg-wash-3",
+        // The desk's menu draws the bare icon, all of them in the row's ink.
+        "in-data-[slot=settings-menu]:size-4 in-data-[slot=settings-menu]:rounded-none in-data-[slot=settings-menu]:bg-transparent in-data-[slot=settings-menu]:text-current",
       )}
     >
       <Icon className="size-4" strokeWidth={1.9} />
@@ -47,6 +49,11 @@ interface RowContent {
   readonly label: string;
   /** The live value, computed from current state. Absent where there is none. */
   readonly summary?: string | null;
+  /**
+   * The rest of a summary, which only the phone's row has room for: the desk's
+   * menu says `summary` and stops.
+   */
+  readonly detail?: string;
   /**
    * A summary that is not words — the overlapping payment marks, an accent
    * dot before the theme's name. Drawn instead of `summary`, and left
@@ -69,6 +76,7 @@ function RowBody({
   icon,
   label,
   summary,
+  detail,
   description,
   trailing,
   badge,
@@ -102,6 +110,12 @@ function RowBody({
         {!trailing && summary && (
           <span className="shrink-0 text-xs whitespace-nowrap text-muted-foreground">
             {summary}
+            {detail && (
+              <span className="in-data-[slot=settings-menu]:hidden">
+                {" "}
+                · {detail}
+              </span>
+            )}
           </span>
         )}
         {description && (
@@ -114,7 +128,7 @@ function RowBody({
       {chevron && (
         <ChevronRight
           aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground"
+          className="size-4 shrink-0 text-muted-foreground in-data-[slot=settings-menu]:hidden"
           strokeWidth={2}
         />
       )}
@@ -126,12 +140,16 @@ function RowBody({
  * The row's padding and hit area.
  *
  * `min-h-11` is not decoration: every tappable row owes a finger 44px, and the
- * text alone does not always reach it.
+ * text alone does not always reach it. In the desk's menu the row is drawn
+ * 40px high, so that the whole menu fits a window, and `tap-target` gives the
+ * pointer the 44 back. Its focus ring is drawn inward there: the menu scrolls,
+ * and would cut off one drawn around the row.
  */
 const ROW = cn(
-  "flex min-h-11 w-full items-center gap-3 px-4 py-3.5 text-left",
+  "tap-target flex min-h-11 w-full items-center gap-3 px-4 py-3.5 text-left",
   "transition-colors hover:bg-wash-1 focus-visible:ring-3",
   "focus-visible:ring-ring focus-visible:outline-none focus-visible:-outline-offset-2",
+  "in-data-[slot=settings-menu]:min-h-10 in-data-[slot=settings-menu]:rounded-xl in-data-[slot=settings-menu]:px-3 in-data-[slot=settings-menu]:py-1.5 in-data-[slot=settings-menu]:focus-visible:ring-inset",
 );
 
 /**

@@ -264,6 +264,8 @@ export function PeopleCard({
         <SheetContent
           side="bottom"
           showCloseButton={false}
+          // Asks one question and offers two answers: a confirmation.
+          desk="sm"
           className="gap-3.5"
           finalFocus={() => {
             /*

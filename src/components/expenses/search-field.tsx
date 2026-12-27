@@ -43,7 +43,12 @@ export function SearchField({
 
   return (
     <div
-      className={cn("relative flex-1", desk ? "min-w-56 basis-56" : "min-w-0")}
+      className={cn(
+        "relative flex-1",
+        // From `xl` the table's filters keep to one row, and the field is what
+        // gives way first.
+        desk ? "min-w-56 basis-56 xl:min-w-36 xl:basis-36" : "min-w-0",
+      )}
     >
       <Search
         aria-hidden="true"

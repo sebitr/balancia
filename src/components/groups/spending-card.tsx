@@ -211,7 +211,8 @@ export function SpendingCard({
           // and "StatisticsPer" is not one of them (WCAG 2.5.3).
           aria-label={`${t("statistics")} · ${t("statisticsCaption")}`}
           className={cn(
-            "flex items-center gap-2.5 border-t px-4 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+            // A phone's way there; from `lg` the Statistics tab is on screen.
+            "flex items-center gap-2.5 border-t px-4 transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none lg:hidden",
             compact ? "min-h-11 bg-muted/50 py-2.5" : "min-h-12 py-2.5",
           )}
         >
@@ -367,7 +368,7 @@ function CurrencySpendingBlock({
  * the Statistics row, behind which the categories have a screen of their own.
  * Beside the sidebar the right-hand column has the room to answer "on what"
  * without the push, so it does: five rows at most, largest first, the rest
- * folded into one, and the whole split one row further down.
+ * folded into one, and the whole split on the Statistics tab.
  *
  * The amounts are spending, not anybody's balance, so they are plain ink with
  * no sign and no money colour; the bars take the categorical colours above.

@@ -106,7 +106,9 @@ describe("the transfers", () => {
     ]);
 
     expect(screen.getByText("Ravi pays you back")).toBeInTheDocument();
-    expect(screen.getByText("You get back")).toBeInTheDocument();
+    expect(
+      screen.getByText("You get back", { selector: "p" }),
+    ).toBeInTheDocument();
     expect(screen.getByText("Ravi still owes you this")).toBeInTheDocument();
   });
 
@@ -207,7 +209,7 @@ describe("the hero", () => {
       },
     ]);
 
-    expect(screen.getByText("You owe")).toBeInTheDocument();
+    expect(screen.getByText("You owe", { selector: "p" })).toBeInTheDocument();
     // 148.60 and 99.40 are in the plan; only the first is the reader's.
     expect(screen.getAllByText("€148.60")).toHaveLength(2);
     expect(screen.queryByText("€248.00")).toBeNull();
@@ -405,7 +407,7 @@ describe("the header", () => {
     ]);
 
     expect(
-      screen.getByText("2 repayments clear the group"),
+      screen.getByText("2 repayments clear the group", { selector: "p" }),
     ).toBeInTheDocument();
   });
 
@@ -446,9 +448,9 @@ describe("the header", () => {
 });
 
 /**
- * A desk window, from `lg`: one column per currency, so a debt in francs is
- * never below the fold of a credit in euros. jsdom applies no stylesheet, so
- * what is checked is the structure the breakpoint classes act on.
+ * A desk window, from `lg`: each repayment on one line, and no title said
+ * twice. jsdom applies no stylesheet, so what is checked is the structure and
+ * the classes the breakpoints act on.
  */
 describe("on a desk", () => {
   const ravi = transfer({
@@ -462,23 +464,45 @@ describe("on a desk", () => {
     toIsSelf: true,
   });
 
-  it("stands the first currency beside the rest, in the order a phone reads them", () => {
-    const { container } = render({}, [
-      { currency: "EUR", yours: [transfer()], others: [] },
-      { currency: "CHF", yours: [ravi], others: [] },
+  it("leaves the title to a screen reader, the lit button saying it", () => {
+    render();
+
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("lg:sr-only");
+  });
+
+  it("puts a repayment on one line, the filled button last", () => {
+    render({ recipients: [recipient()] }, [
+      {
+        currency: "EUR",
+        yours: [
+          transfer({
+            fromParticipantId: "ravi",
+            fromName: "Ravi",
+            toParticipantId: "seb",
+            toName: "Seb",
+            fromIsSelf: false,
+            toIsSelf: true,
+          }),
+        ],
+        others: [],
+      },
     ]);
 
-    const columns = container.querySelector(
-      '[data-layout="wide"] > .lg\\:grid-cols-2',
+    const record = screen.getByRole("link", { name: /^I was paid back/ });
+    expect(record).toHaveClass("lg:flex-none");
+    expect(screen.getByRole("button", { name: "Remind Ravi" })).toHaveClass(
+      "lg:order-first",
     );
-    expect(columns).not.toBeNull();
-    const [left, right] = Array.from(columns?.children ?? []);
-    expect(
-      within(left as HTMLElement).getByRole("heading", { name: "EUR" }),
-    ).toBeInTheDocument();
-    expect(
-      within(right as HTMLElement).getByRole("heading", { name: "CHF" }),
-    ).toBeInTheDocument();
+    expect(record.parentElement?.parentElement).toHaveClass("lg:flex-row");
+  });
+
+  it("says which way each figure runs, in a word beside it", () => {
+    render({}, [{ currency: "EUR", yours: [transfer()], others: [] }]);
+
+    expect(screen.getByText("You owe", { selector: "p > span" })).toHaveClass(
+      "hidden",
+      "lg:inline",
+    );
   });
 
   it("heads each column with its currency where a phone only reads it out", () => {
@@ -495,7 +519,7 @@ describe("on a desk", () => {
       { currency: "CHF", yours: [ravi], others: [] },
     ]);
 
-    // Without a total: each column still counts only its own repayments.
+    // Without a total: each card still counts only its own repayments.
     expect(
       screen.getByText("Each currency is settled on its own"),
     ).toBeInTheDocument();
@@ -505,12 +529,25 @@ describe("on a desk", () => {
     expect(screen.queryByText(/clear the group/)).toBeNull();
   });
 
-  it("says nothing of the kind for a group with one currency", () => {
+  it("counts one currency's plan above its card instead", () => {
     render();
 
     expect(
       screen.queryByText("Each currency is settled on its own"),
     ).toBeNull();
+    // Twice in the document, once on any one screen: the card's copy is the
+    // phone's.
+    const [meta, inCard] = screen.getAllByText(/clears? the group/);
+    expect(meta).not.toHaveClass("lg:hidden");
+    expect(inCard).toHaveClass("lg:hidden");
+  });
+
+  it("stands the note beside the cards only where there is room", () => {
+    render();
+
+    const columns = screen.getByRole("region", { name: "EUR" }).parentElement!;
+    expect(columns.parentElement).toHaveClass("lg:@min-[64rem]:grid");
+    expect(screen.getAllByText(/^A repayment moves balances/)).toHaveLength(1);
   });
 
   const theirs = transfer({
@@ -519,47 +556,6 @@ describe("on a desk", () => {
     toParticipantId: "lena",
     toName: "Lena",
     fromIsSelf: false,
-  });
-
-  it("splits one currency between the reader's part and everybody else's", () => {
-    const { container } = render({}, [
-      { currency: "EUR", yours: [transfer()], others: [theirs] },
-    ]);
-
-    const section = screen.getByRole("region", { name: "EUR" });
-    expect(section).toHaveClass("lg:grid-cols-2");
-    expect(container.querySelector('[data-layout="wide"]')).not.toBeNull();
-    const [left, right] = Array.from(section.children) as HTMLElement[];
-    expect(within(left!).getByText("Pay Amélie back")).toBeInTheDocument();
-    expect(within(right!).getByText("Ravi pays Lena")).toBeInTheDocument();
-    expect(
-      within(right!).getByText(/^A repayment moves balances/),
-    ).toBeInTheDocument();
-  });
-
-  it("puts the note under the hero when the reader has nothing to pay", () => {
-    render({}, [{ currency: "EUR", yours: [], others: [theirs] }]);
-
-    const [left] = Array.from(
-      screen.getByRole("region", { name: "EUR" }).children,
-    ) as HTMLElement[];
-    expect(
-      within(left!).getByText(/^A repayment moves balances/),
-    ).toBeInTheDocument();
-  });
-
-  it("keeps the readable column when there is nothing to put beside it", () => {
-    const { container } = render();
-
-    // Wide like the group's other screens, so its header does not move; the
-    // plan itself is held to the readable measure.
-    expect(container.querySelector('[data-layout="wide"]')).toHaveClass(
-      "lg:max-w-3xl",
-    );
-    expect(screen.getByRole("region", { name: "EUR" })).not.toHaveClass(
-      "lg:grid-cols-2",
-    );
-    expect(screen.getAllByText(/^A repayment moves balances/)).toHaveLength(1);
   });
 
   it("names a row between others by what it shows", () => {

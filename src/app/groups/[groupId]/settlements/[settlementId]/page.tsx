@@ -55,6 +55,9 @@ import { titleAccess } from "../../title-access";
  * repayment — whether it finished the job. So the card under the amount is not
  * a split; it is the two balances the payment moved, before and after.
  *
+ * From `lg` the header states the day it was made and how, so the card drops
+ * both and sets the amount against who paid whom.
+ *
  * Both figures are the group's real balances, in whichever currency this
  * repayment is settled in, and "before" is that balance with this repayment
  * taken back out. Nothing here is a snapshot of a past moment: the balance
@@ -201,6 +204,7 @@ export default async function SettlementDetailPage({
           who paid whom a line under it. */}
       <PageHeader
         title={description}
+        underGroup
         back={{
           href: backTo,
           label: tCommon("backToTransactions"),
@@ -239,14 +243,18 @@ export default async function SettlementDetailPage({
 
       <EntryEditors entity="settlement" id={settlementId} />
 
-      <DetailCard className="flex flex-col gap-3.5 p-4">
-        <div className="flex flex-wrap items-center gap-1.5">
+      <DetailCard className="flex flex-col gap-3.5 p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:px-5 lg:py-4.5">
+        <div className="flex flex-wrap items-center gap-1.5 lg:w-full">
           <TypeChip
             tone="settlement"
             icon={ArrowLeftRight}
             label={t("types.settlement")}
           />
-          {methodLabel && <MetaChip icon={MethodGlyph}>{methodLabel}</MetaChip>}
+          {methodLabel && (
+            <div className="contents lg:hidden">
+              <MetaChip icon={MethodGlyph}>{methodLabel}</MetaChip>
+            </div>
+          )}
         </div>
 
         <BigAmount
@@ -255,13 +263,13 @@ export default async function SettlementDetailPage({
           locale={locale}
         />
 
-        <MetaStrip className="flex flex-wrap items-center gap-x-2.5 gap-y-3">
-          <MetaField label={t("date")}>
+        <MetaStrip className="flex flex-wrap items-center gap-x-2.5 gap-y-3 lg:flex-col lg:items-end lg:border-0 lg:pt-0">
+          <MetaField label={t("date")} className="lg:hidden">
             {dates.plain(settlement.settledOn)}
           </MetaField>
           <MetaField
             label={t("fromTo")}
-            className="ml-1.5 flex-1 border-l border-border pl-4"
+            className="ml-1.5 flex-1 border-l border-border pl-4 lg:ml-0 lg:flex-none lg:items-end lg:border-0 lg:pl-0"
           >
             <PersonAvatar
               name={settlement.fromName}
@@ -285,7 +293,7 @@ export default async function SettlementDetailPage({
               label={t("inGroupCurrency", {
                 currency: settlement.convertedCurrency as string,
               })}
-              className="ml-1.5 w-full border-l border-border pl-4"
+              className="ml-1.5 w-full border-l border-border pl-4 lg:ml-0 lg:w-auto lg:items-end lg:border-0 lg:pl-0"
             >
               <Amount
                 minorUnits={(settlement.convertedAmount as bigint).toString()}

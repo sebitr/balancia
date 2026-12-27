@@ -144,6 +144,48 @@ describe("windows and buckets", () => {
   });
 });
 
+/*
+ * The chart's first bar is the group's first entry, on a person's screen as on
+ * the group's, so the two share an axis.
+ */
+describe("where a member's chart starts", () => {
+  const starts = (facts: readonly StatsEntryFact[], key = "1y") =>
+    computeMemberStats(input({ facts }))
+      .ranges.find((range) => range.key === key)!
+      .currencies[0].buckets.map((bucket) => bucket.start);
+  /** An entry of the group's that Nora is no part of. */
+  const without = (expenseDate: string) =>
+    entry({
+      expenseDate,
+      payers: [{ participantId: "ines", amount: 500n }],
+      shares: [{ participantId: "ines", amount: 500n }],
+    });
+
+  it("opens on the group's first entry, not on this person's", () => {
+    expect(
+      starts([
+        without("2026-06-10"),
+        split(300n, { expenseDate: "2026-08-05" }),
+      ]),
+    ).toEqual(["2026-06-01", "2026-07-01", "2026-08-01"]);
+  });
+
+  it("draws the whole window for a group older than it", () => {
+    const year = starts([
+      without("2024-02-01"),
+      split(300n, { expenseDate: "2026-08-05" }),
+    ]);
+    expect(year).toHaveLength(13);
+    expect(year[0]).toBe("2025-08-01");
+  });
+
+  it("opens all time on the first entry there is", () => {
+    expect(starts([split(300n, { expenseDate: "2026-07-05" })], "all")).toEqual(
+      ["2026-07-01", "2026-08-01"],
+    );
+  });
+});
+
 describe("what a member put in against what was theirs", () => {
   it("separates paid from share, and counts the entries", () => {
     const stats = computeMemberStats(

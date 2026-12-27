@@ -72,7 +72,16 @@ export function SettleActions({
   recipients,
   payoutHints,
   now,
-}: SettleActionsShared & { transfer: SettleUpTransferView }) {
+  inline = false,
+}: SettleActionsShared & {
+  transfer: SettleUpTransferView;
+  /**
+   * The settle-up screen's rows: from `lg` the buttons stand at the end of the
+   * payment's own line, at their own width, with the filled one last. A
+   * person's page keeps them the card's width.
+   */
+  inline?: boolean;
+}) {
   const t = useTranslations("settleUp");
 
   // Shown only on a row the reader is the one paying: it answers "where do I
@@ -151,6 +160,9 @@ export function SettleActions({
       className={cn(
         "w-full font-semibold",
         tall ? "h-[50px] rounded-[16px] text-sm" : "h-[46px] rounded-[14px]",
+        // At the foot of a payment panel the button keeps to the panel's end.
+        inline &&
+          "lg:ml-auto lg:flex lg:h-9 lg:w-fit lg:rounded-[10px] lg:px-4",
       )}
     >
       {t("iPaid", { name: transfer.toName })}
@@ -188,13 +200,21 @@ export function SettleActions({
        min-content width, so instead of shrinking the second button runs off
        the side of the screen with its label cut mid-word. Wrapping puts it on
        its own line, where `flex-1` gives it the full width. */
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div
+      className={cn(
+        "flex flex-wrap items-center gap-2.5",
+        inline && "lg:shrink-0 lg:flex-nowrap",
+      )}
+    >
       <Button
         render={
           <Link href={recordHref} aria-label={recordName(t("iWasPaid"))} />
         }
         size="lg"
-        className="h-[46px] flex-1 rounded-[14px] font-semibold"
+        className={cn(
+          "h-[46px] flex-1 rounded-[14px] font-semibold",
+          inline && "lg:h-9 lg:flex-none lg:rounded-[10px] lg:px-4",
+        )}
       >
         {t("iWasPaid")}
       </Button>
@@ -213,7 +233,10 @@ export function SettleActions({
           // of a screen with three of these — it would not.
           ariaLabel={t("remindPerson", { name: transfer.fromName })}
           variant="outline"
-          className="h-[46px] rounded-[14px] px-4 font-medium"
+          className={cn(
+            "h-[46px] rounded-[14px] px-4 font-medium",
+            inline && "lg:order-first lg:h-9 lg:rounded-[10px]",
+          )}
         />
       )}
     </div>

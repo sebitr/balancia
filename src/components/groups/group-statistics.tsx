@@ -155,7 +155,6 @@ export interface GroupRecordsView {
 
 export interface GroupStatsView {
   readonly currencies: readonly string[];
-  readonly firstEntry: string | null;
   readonly memberCount: number;
   readonly ranges: readonly GroupRangeStatsView[];
   readonly records: readonly GroupRecordsView[];
@@ -286,7 +285,6 @@ export function GroupStatistics({ stats }: { stats: GroupStatsView }) {
               onMetric={setMetric}
               net={net}
               onNet={() => setNet((on) => !on)}
-              firstEntry={stats.firstEntry}
               showCurrency={selected.currencies.length > 1}
             />
           ))
@@ -315,7 +313,6 @@ function CurrencyBlock({
   onMetric,
   net,
   onNet,
-  firstEntry,
   showCurrency,
 }: {
   entry: GroupCurrencyStatsView;
@@ -324,7 +321,6 @@ function CurrencyBlock({
   onMetric: (metric: Metric) => void;
   net: boolean;
   onNet: () => void;
-  firstEntry: string | null;
   showCurrency: boolean;
 }) {
   const t = useTranslations("groupStats");
@@ -362,7 +358,7 @@ function CurrencyBlock({
       )}
       <StatStrip entry={entry} net={net} />
       <Flows entry={entry} net={net} onNet={onNet} />
-      <SpendChart entry={entry} range={range} firstEntry={firstEntry} />
+      <SpendChart entry={entry} range={range} />
       <WhoCarries entry={entry} metric={metric} onMetric={onMetric} />
       <Categories entry={entry} />
       <Rhythm entry={entry} />
@@ -630,11 +626,9 @@ function Flows({
 function SpendChart({
   entry,
   range,
-  firstEntry,
 }: {
   entry: GroupCurrencyStatsView;
   range: GroupRangeStatsView;
-  firstEntry: string | null;
 }) {
   const t = useTranslations("groupStats");
   const labels = useBucketLabels(range.granularity);
@@ -663,15 +657,6 @@ function SpendChart({
   );
 
   const trend = entry.trendPercent;
-
-  // The bucket the group's first entry fell in. The average is not of the
-  // months before it, so its line does not run across them.
-  const meanFrom = Math.max(
-    0,
-    entry.buckets.findLastIndex(
-      (bucket) => firstEntry !== null && bucket.start <= firstEntry,
-    ),
-  );
 
   return (
     <div className={CARD}>
@@ -721,12 +706,8 @@ function SpendChart({
           <span
             aria-hidden="true"
             data-slot="mean-line"
-            className="absolute right-0 h-px bg-[color-mix(in_oklch,var(--foreground)_28%,transparent)]"
-            style={{
-              bottom: `${heightOf(entry.bucketMean)}%`,
-              // A bar and its 3px gap, once per bar skipped.
-              left: `calc((100% + 3px) * ${meanFrom / entry.buckets.length})`,
-            }}
+            className="absolute inset-x-0 h-px bg-[color-mix(in_oklch,var(--foreground)_28%,transparent)]"
+            style={{ bottom: `${heightOf(entry.bucketMean)}%` }}
           />
           {entry.buckets.map((bucket, position) => (
             <span
@@ -734,10 +715,12 @@ function SpendChart({
               aria-hidden="true"
               onPointerEnter={() => setHovered(position)}
               onClick={() => setHovered(position === hovered ? null : position)}
-              className="flex h-full flex-1 cursor-default items-end"
+              className="flex h-full flex-1 cursor-default items-end justify-center"
             >
               <span
-                className="w-full rounded-t-[3px]"
+                // A young group has one or two buckets, and a bar half a card
+                // wide reads as a panel rather than as an amount.
+                className="w-full max-w-14 rounded-t-[3px]"
                 style={{
                   height: `${Math.max(heightOf(bucket.amount), BigInt(bucket.amount) > 0n ? 2 : 0)}%`,
                   background:
@@ -764,7 +747,13 @@ function SpendChart({
         ))}
       </ul>
 
-      <div className="flex justify-between text-2xs text-muted-foreground">
+      <div
+        className={cn(
+          "flex text-2xs text-muted-foreground",
+          // With one or two bars the edges are nowhere near them.
+          entry.buckets.length < 3 ? "justify-around" : "justify-between",
+        )}
+      >
         {axis.map((position) => (
           <span key={position}>
             {entry.buckets[position]

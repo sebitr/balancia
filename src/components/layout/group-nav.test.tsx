@@ -157,8 +157,9 @@ describe("GroupNav", () => {
  *
  * They are the same navigation drawn across the top, so what is pinned here
  * is that they say the same things: one landmark under the same name, the
- * four places under the same names, the current one marked the same way, and
- * the same motion on every tap. Add is not among them: from `lg` up it is the
+ * bar's places under the same names, the current one marked the same way, and
+ * the same motion on every tap. They add the two places the bar has no room
+ * for, Statistics and Activity. Add is not among them: from `lg` up it is the
  * sidebar's filled button.
  */
 describe("GroupTabs", () => {
@@ -169,7 +170,7 @@ describe("GroupTabs", () => {
     return screen.getByRole("navigation", { name: "Group sections" });
   }
 
-  it("is one landmark holding the four places, with where you are marked", () => {
+  it("is one landmark holding the six places, with where you are marked", () => {
     const tabs = renderTabs("/groups/g1/members");
 
     const links = within(tabs).getAllByRole("link");
@@ -177,6 +178,8 @@ describe("GroupTabs", () => {
       "Overview",
       "Transactions",
       "People",
+      "Statistics",
+      "Activity",
       "Settings",
     ]);
     expect(links.filter((link) => link.hasAttribute("aria-current"))).toEqual([
@@ -205,6 +208,65 @@ describe("GroupTabs", () => {
           directionFrom(pathname, tab),
         );
       }
+    }
+  });
+
+  function litOn(pathname: string): (string | null)[] {
+    return within(renderTabs(pathname))
+      .getAllByRole("link")
+      .filter((link) => link.hasAttribute("aria-current"))
+      .map((link) => link.textContent);
+  }
+
+  it.each([
+    ["", "Overview"],
+    ["/expenses", "Transactions"],
+    ["/expenses/e1", "Transactions"],
+    ["/settlements/s1", "Transactions"],
+    ["/recurring", "Transactions"],
+    ["/members/p1", "People"],
+    ["/stats", "Statistics"],
+    ["/activity", "Activity"],
+    ["/settings", "Settings"],
+  ])("lights one tab, and the right one, on %s", (path, tab) => {
+    expect(litOn(`/groups/g1${path}`)).toEqual([tab]);
+  });
+
+  it("lights none on Settle up, which lights its own button", () => {
+    expect(litOn("/groups/g1/settle")).toEqual([]);
+  });
+
+  it("counts Statistics and Activity as places along the row", () => {
+    const from = (pathname: string, tab: string) =>
+      within(renderTabs(pathname))
+        .getByRole("link", { name: tab })
+        .getAttribute("data-transition");
+    expect(from("/groups/g1/members", "Statistics")).toBe("switch-forward");
+    expect(from("/groups/g1/settings", "Activity")).toBe("switch-back");
+    expect(from("/groups/g1/stats", "Settings")).toBe("switch-forward");
+  });
+
+  /**
+   * The bar has no Statistics, no Activity and no claim on Recurring, so on a
+   * phone those stay screens off the bar, and every tab is the way back out.
+   */
+  it("leaves the phone's bar as it was", () => {
+    for (const path of ["/stats", "/activity", "/recurring"]) {
+      cleanup();
+      nav.pathname = `/groups/g1${path}`;
+      renderWithIntl(<GroupNav groupId="g1" />);
+      const links = screen.getAllByRole("link");
+      expect(links.map((link) => link.textContent)).toEqual([
+        "Overview",
+        "Transactions",
+        "Add",
+        "People",
+        "Settings",
+      ]);
+      expect(links.filter((link) => link.hasAttribute("aria-current"))).toEqual(
+        [],
+      );
+      expect(directionFrom(`/groups/g1${path}`, "Overview")).toBe("pop");
     }
   });
 });
@@ -289,16 +351,37 @@ describe("the bar and the tabs together", () => {
   );
 
   /**
-   * One thing inside the group opens on its own way back, as it does on a
-   * phone, so the header and its tabs are not drawn there at all. The bar is
-   * untouched by this: below `lg` it is still on every screen of the group.
+   * One thing inside the group keeps the group's header at the desk, above
+   * its own way back. On a phone the bar is on every screen of the group, as
+   * it always was.
    */
-  it("drops the header and its tabs on a screen reached by a push", () => {
+  it("keeps the header and its tabs over one thing inside the group", () => {
     for (const pathname of [
       "/groups/g1/expenses/e1",
       "/groups/g1/settlements/s1",
-      "/groups/g1/recurring/r1",
       "/groups/g1/members/p1",
+    ]) {
+      for (const css of [DESK, PHONE]) {
+        const done = renderGroup(pathname, css);
+        try {
+          expect(
+            screen.getAllByRole("navigation", { name: "Group sections" }),
+            pathname,
+          ).toHaveLength(1);
+        } finally {
+          done();
+        }
+      }
+    }
+  });
+
+  it("drops the header over a form opened at its own address", () => {
+    for (const pathname of [
+      "/groups/g1/expenses/new",
+      "/groups/g1/expenses/e1/edit",
+      "/groups/g1/recurring/r1/edit",
+      "/groups/g1/import",
+      "/groups/g1/merge",
     ]) {
       const done = renderGroup(pathname, DESK);
       try {
@@ -306,53 +389,49 @@ describe("the bar and the tabs together", () => {
           document.querySelector("[data-slot=group-header]"),
           pathname,
         ).toBeNull();
-        expect(
-          screen.queryAllByRole("navigation", { name: "Group sections" }),
-          pathname,
-        ).toHaveLength(0);
       } finally {
         done();
-      }
-
-      const phone = renderGroup(pathname, PHONE);
-      try {
-        expect(
-          screen.getAllByRole("navigation", { name: "Group sections" }),
-          pathname,
-        ).toHaveLength(1);
-      } finally {
-        phone();
       }
     }
   });
 
   /**
-   * Settle up and its like are about the whole group, so a desk keeps the
-   * header there. None of the four places is where the reader is, so none is
-   * lit — not even by the entry drawer, whose address is under Transactions.
+   * Settle up is a button, not a tab: lit on its own screen, where no tab is,
+   * and absent over the overview, whose card holds the same one. The entry
+   * drawer opened there changes neither, its address being under Transactions.
    */
-  it.each(["settle", "stats", "activity", "recurring"])(
-    "keeps the header on %s with no tab lit",
-    (screenName) => {
-      cleanup();
-      nav.pathname = `/groups/g1/${screenName}`;
-      const group = () => (
-        <GroupHeader groupId="g1">
-          <p>Lisbon, March</p>
-        </GroupHeader>
-      );
-      const { rerender } = renderWithIntl(group());
-      const lit = () =>
-        within(screen.getByRole("navigation", { name: "Group sections" }))
-          .getAllByRole("link")
-          .filter((link) => link.hasAttribute("aria-current"));
-      expect(lit()).toEqual([]);
+  it("offers Settle up from everywhere but the overview", () => {
+    cleanup();
+    nav.pathname = "/groups/g1/settle";
+    const group = () => (
+      <GroupHeader groupId="g1">
+        <p>Lisbon, March</p>
+      </GroupHeader>
+    );
+    const { rerender } = renderWithIntl(group());
+    const lit = () =>
+      screen
+        .getAllByRole("link")
+        .filter((link) => link.hasAttribute("aria-current"))
+        .map((link) => link.textContent);
+    expect(lit()).toEqual(["Settle up"]);
 
-      nav.pathname = "/groups/g1/expenses/new";
-      rerender(group());
-      expect(lit()).toEqual([]);
-    },
-  );
+    nav.pathname = "/groups/g1/expenses/new";
+    rerender(group());
+    expect(lit()).toEqual(["Settle up"]);
+
+    nav.pathname = "/groups/g1/members/p1";
+    rerender(group());
+    expect(lit()).toEqual(["People"]);
+    expect(screen.getByRole("link", { name: "Settle up" })).toHaveAttribute(
+      "href",
+      "/groups/g1/settle",
+    );
+
+    nav.pathname = "/groups/g1";
+    rerender(group());
+    expect(screen.queryByRole("link", { name: "Settle up" })).toBeNull();
+  });
 
   /**
    * The entry drawer opens over the screen it was opened from, and the

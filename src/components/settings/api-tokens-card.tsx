@@ -279,7 +279,7 @@ export function ApiTokensCard({
         {/* No padding on the content itself: the room above the grabber is
             `ui/sheet.tsx`'s and a top padding here would push the pill down.
             The header and footer bring their own. */}
-        <SheetContent side="bottom" className="gap-3.5">
+        <SheetContent side="bottom" desk="sm" className="gap-3.5">
           <SheetHeader className="gap-1.5 pb-0">
             <SheetTitle className="text-base font-semibold">
               {t("mintedTitle")}

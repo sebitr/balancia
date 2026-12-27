@@ -3150,6 +3150,9 @@ export function AddEntryForm({
             <span
               className={cn(
                 "block truncate text-xs",
+                // The date card is in the narrow column there: two lines
+                // say it, one line cuts it off.
+                desk && "xl:whitespace-normal",
                 endsTooSoon ? "text-destructive-ink" : "text-muted-foreground",
               )}
             >
@@ -3335,18 +3338,24 @@ export function AddEntryForm({
        * through the form you were trying to stop filling in.
        *
        * On a desk the tabs join the title's row, which has the width for them.
+       * From `xl` so do scan and voice: a row of their own was the difference
+       * between a three-way split fitting the dialog and scrolling in it. At
+       * `lg` the dialog is 720px, where all of them on one line cut the title
+       * down to its first letters, so there they keep the row.
+       * The title's row turns into `contents` there, so the same elements
+       * are laid out in one line without being moved or remounted.
        */}
       <header
         className={cn(
           "flex shrink-0 flex-col gap-3 border-b border-border px-4 pt-1.5 pb-3",
-          desk && "px-5 pt-3.5",
+          desk && "flex-row flex-wrap items-center px-5 pt-3.5 xl:flex-nowrap",
         )}
       >
-        <div className="flex items-center gap-3">
+        <div className={cn("flex items-center gap-3", desk && "contents")}>
           <SheetTitle
             className={cn(
               "flex-1 truncate text-xl font-semibold tracking-[-0.02em]",
-              desk && "flex-none text-lg",
+              desk && "min-w-0 flex-initial text-lg",
             )}
           >
             {title}
@@ -3358,7 +3367,11 @@ export function AddEntryForm({
             <button
               type="button"
               onClick={onClose}
-              className="tap-target flex size-8 shrink-0 items-center justify-center rounded-full bg-wash-2 text-muted-foreground transition-colors duration-150 hover:bg-wash-4 hover:text-foreground"
+              className={cn(
+                "tap-target flex size-8 shrink-0 items-center justify-center rounded-full bg-wash-2 text-muted-foreground transition-colors duration-150 hover:bg-wash-4 hover:text-foreground",
+                // Last on the line, after scan and voice.
+                desk && "xl:order-last",
+              )}
             >
               <X aria-hidden="true" className="size-4" />
               <span className="sr-only">{t("close")}</span>
@@ -3379,7 +3392,12 @@ export function AddEntryForm({
          * broken.
          */}
         {type === "expense" && !editing && !rule && (
-          <div className="flex gap-2 empty:hidden">
+          <div
+            className={cn(
+              "flex gap-2 empty:hidden",
+              desk && "w-full xl:w-auto xl:shrink-0",
+            )}
+          >
             {/* Nothing to scan into a form a scan has already filled: the
                 entry point would be pressed again on top of the values it
                 produced. Saying it another way still proposes, so voice
@@ -3482,44 +3500,110 @@ export function AddEntryForm({
         {settlePicker}
         {scanBanner}
 
-        {desk ? (
-          <>
-            {/* The amount beside what it was and when, from `xl`; at `lg`
-                the dialog is 720px and they stack, the amount first. */}
-            <div className="grid gap-4 xl:grid-cols-[18.75rem_minmax(0,1fr)]">
-              <div className="flex min-w-0 flex-col gap-3">
+        {/*
+         * From `xl` two columns, as the desktop board draws them: the amount,
+         * the date, the files and Delete on the left, what it was and how it splits
+         * on the right. At `lg` the dialog is 720px and everything stacks.
+         *
+         * Placed by grid rather than nested in a column each, so the markup
+         * keeps the order the form is filled in — amount, description, date,
+         * split — for Tab and a screen reader. The split spans down into a
+         * last row that takes up the slack, so its height never pushes the
+         * date away from the amount.
+         *
+         * The wrapper is there at every width, and is `contents` on a phone,
+         * so that crossing `lg` never remounts the attachments, half-way
+         * through an upload or not.
+         *
+         * A repayment has one line to say what it was, far shorter than the
+         * amount and its two chips beside it, and nothing to put under them.
+         * So there the amount spans the rows and everything else stacks in
+         * the right-hand column.
+         */}
+        <div
+          className={
+            desk
+              ? "flex flex-col gap-4 xl:grid xl:grid-cols-[18.75rem_minmax(0,1fr)] xl:grid-rows-[auto_auto_auto_1fr] xl:items-start xl:gap-x-5"
+              : // Its children are still the body's rows to a phone's layout,
+                // and must not shrink: the body's own rule stops at this box.
+                "contents [&>*]:shrink-0"
+          }
+        >
+          {desk ? (
+            <>
+              <div
+                className={cn(
+                  "flex min-w-0 flex-col gap-3 xl:col-start-1 xl:row-start-1",
+                  isSettle && "xl:row-end-5",
+                )}
+              >
                 {amountCard}
                 {fullOrPart}
               </div>
-              <div className="flex min-w-0 flex-col gap-3">
+              <div className="flex min-w-0 flex-col gap-3 xl:col-start-2 xl:row-start-1">
                 {descriptionCard}
                 {settleNoteCard}
-                {dateCard}
-                {methodRow}
               </div>
-            </div>
-            {duplicateNote}
-            {heardChips}
-            {inlineSplit}
-          </>
-        ) : (
-          <>
-            {amountCard}
-            {duplicateNote}
-            {fullOrPart}
-            {descriptionCard}
-            {settleNoteCard}
-            {splitRow}
-            {heardChips}
-            {dateCard}
-          </>
-        )}
+              <div
+                className={cn(
+                  "min-w-0 xl:row-start-2",
+                  isSettle ? "xl:col-start-2" : "xl:col-start-1",
+                )}
+              >
+                {dateCard}
+              </div>
+              <div
+                className={cn(
+                  "flex min-w-0 flex-col gap-4 empty:hidden xl:col-start-2",
+                  isSettle ? "xl:row-start-3" : "xl:row-span-3 xl:row-start-2",
+                )}
+              >
+                {methodRow}
+                {duplicateNote}
+                {heardChips}
+                {inlineSplit}
+                {receiptItems}
+                {outcomeLine}
+              </div>
+            </>
+          ) : (
+            <>
+              {amountCard}
+              {duplicateNote}
+              {fullOrPart}
+              {descriptionCard}
+              {settleNoteCard}
+              {splitRow}
+              {heardChips}
+              {dateCard}
+              {receiptItems}
+              {methodRow}
+              {outcomeLine}
+            </>
+          )}
 
-        {receiptItems}
-        {!desk && methodRow}
-        {outcomeLine}
-        {attach}
-        {deleteControl}
+          <div
+            className={
+              desk
+                ? "min-w-0 empty:hidden xl:col-start-1 xl:row-start-3"
+                : "contents [&>*]:shrink-0"
+            }
+          >
+            {attach}
+          </div>
+          <div
+            className={
+              desk
+                ? cn(
+                    "min-w-0 empty:hidden xl:row-start-4",
+                    isSettle ? "xl:col-start-2" : "xl:col-start-1",
+                  )
+                : "contents [&>*]:shrink-0"
+            }
+          >
+            {deleteControl}
+          </div>
+        </div>
       </div>
 
       {/*
@@ -3542,7 +3626,8 @@ export function AddEntryForm({
        * (`SheetContent`), carrying the footer along, and the room kept for the
        * home indicator is handed back, the keyboard being over the indicator.
        *
-       * Delete stays where it was, last in the body: it is not the way
+       * Delete stays where it was, last in the body (at the foot of the left
+       * column on a wide desk): it is not the way
        * forward, and pinning it next to the button that is would put the
        * destructive press a slip away from the one pressed every time.
        *

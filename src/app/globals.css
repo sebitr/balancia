@@ -746,6 +746,21 @@
   }
 }
 
+/*
+ * The demo's banner holds at the top of a desktop window (`demo-banner.tsx`),
+ * so whatever else sticks there, or is as tall as the window, takes its height
+ * off with `var(--demo-banner-h, 0px)`: unset, and so nothing, on a real
+ * instance. On the root, so anything can read it, and the banner's own height
+ * is this same figure, so the two cannot disagree. The scroll padding keeps a
+ * focused or scrolled-to row from landing underneath.
+ */
+@media (width >= 64rem) {
+  :root:has([data-slot="demo-banner"]) {
+    --demo-banner-h: 2.0625rem;
+    scroll-padding-top: var(--demo-banner-h);
+  }
+}
+
 /* The marketing page has a fixed art direction and does not inherit the
    signed-in product shell's light/dark theme. Descendant token overrides keep
    the brand bands plum and cream in either system theme. */
@@ -2245,7 +2260,8 @@ tr[data-saved] > :first-child::before {
   /*
    * From `lg` up there is no header to hang under: the sidebar has taken its
    * controls down the left of the window, so the strip sits at the very top
-   * of the column beside the sidebar, at whichever width it is.
+   * of the column beside the sidebar, at whichever width it is — under the
+   * demo banner where there is one.
    *
    * The hero no longer starts where it does on a phone. The header's 64px
    * have gone, but the group's own header stands above the overview instead
@@ -2258,7 +2274,7 @@ tr[data-saved] > :first-child::before {
    */
   @media (width >= 64rem) {
     [data-slot="position-strip"] {
-      top: 0;
+      top: var(--demo-banner-h, 0px);
       inset-inline-start: var(--app-sidebar-w);
       animation-range: 174px 238px;
     }

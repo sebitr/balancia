@@ -85,7 +85,7 @@ export function Screen({
    * centred in the space beside the sidebar rather than stretched across it.
    *
    * Under a group's header — the tile, the name and the tabs, drawn above
-   * this column on the group's four places — the column starts closer, since
+   * this column on the group's own screens — the column starts closer, since
    * the header has already given the screen its top margin, and is as wide as
    * the header whatever it holds, so a placeholder stands where the screen it
    * is waiting for will.

@@ -3,8 +3,10 @@
 import { useId, useMemo, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { ChevronRight, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { Collapse } from "@/components/ui/collapse";
 import { Input } from "@/components/ui/input";
+import { PopoverContent } from "@/components/ui/popover";
 import {
   openOnContent,
   Sheet,
@@ -73,16 +75,17 @@ import {
  * no synchronisation because there is nothing to synchronise — the state lives
  * above all three of them, in the URL.
  *
- * A desktop window opens this same sheet from its More filters button, and
- * draws Category and When as menus beside it. What a choice does to the filter
- * is not decided here: `list-filter.ts` holds the moves — `toggled`,
- * `withCategory`, `withSubcategory`, `withWhen` — and the menus make the same
- * ones, so a period picked in either place is the same period.
+ * A desktop window has no sheet: its More filters button opens `FilterPanel`
+ * under itself, and draws Category and When as menus beside it. The two share
+ * every section (`FilterSections`), so a filter added here is added there.
+ * What a choice does to the filter is not decided here either: `list-filter.ts`
+ * holds the moves — `toggled`, `withCategory`, `withSubcategory`, `withWhen` —
+ * and the menus make the same ones, so a period picked in either place is the
+ * same period.
  */
 
-export interface FilterSheetProps {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
+/** What the sheet and the desk's panel are both handed. */
+export interface FilterDraftProps {
   /** The draft being edited. Owned above, so the count can be honest. */
   draft: ListFilter;
   onDraftChange: (draft: ListFilter) => void;
@@ -108,38 +111,19 @@ export interface FilterSheetProps {
   byAmount: boolean;
 }
 
+export interface FilterSheetProps extends FilterDraftProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
 export function FilterSheet({
   open,
   onOpenChange,
-  draft,
-  onDraftChange,
-  onApply,
-  count,
-  kinds,
-  members,
-  used,
-  counts,
-  firstDate,
-  today,
-  byAmount,
+  ...sections
 }: FilterSheetProps) {
-  const t = useTranslations("expensesList");
   const tf = useTranslations("expensesList.filters");
+  const { draft, onDraftChange, onApply, count } = sections;
   const dirty = filterDimensions(draft) > 0;
-
-  const set = (patch: Partial<ListFilter>) =>
-    onDraftChange({ ...draft, ...patch });
-
-  /** A multi-select section: the value goes in if it is out, and out if it is in. */
-  const toggle = <
-    K extends "kinds" | "payers" | "people" | "positions" | "properties",
-  >(
-    field: K,
-    value: ListFilter[K][number],
-  ) => onDraftChange(toggled(draft, field, value));
-
-  const chooseWhen = (when: WhenChoice) =>
-    onDraftChange(withWhen(draft, when, { firstDate, today }));
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -184,187 +168,7 @@ export function FilterSheet({
         </div>
 
         <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 pb-5">
-          <Section label={tf("when")} single>
-            <Chips>
-              {WHEN_CHOICES.map((when) => (
-                <FilterChip
-                  key={when}
-                  single
-                  selected={draft.when === when}
-                  onClick={() => chooseWhen(when)}
-                >
-                  {tf(`when_${when}`)}
-                </FilterChip>
-              ))}
-            </Chips>
-            {draft.when === "custom" && (
-              <div className="mt-3 flex flex-col gap-2">
-                <DateField
-                  label={tf("from")}
-                  value={draft.from}
-                  min={firstDate}
-                  max={draft.to || today}
-                  onChange={(from) => set({ from })}
-                />
-                <DateField
-                  label={tf("to")}
-                  value={draft.to}
-                  min={draft.from || firstDate}
-                  max={today}
-                  onChange={(to) => set({ to })}
-                />
-              </div>
-            )}
-          </Section>
-
-          {/* The same rule the chip row follows: a section whose every option
-              says what the list already says is a control that can only be
-              switched off. */}
-          {kinds.length > 1 && (
-            <Section label={tf("type")}>
-              <Chips>
-                {KINDS.filter((kind) => kinds.includes(kind)).map((kind) => (
-                  <FilterChip
-                    key={kind}
-                    selected={draft.kinds.includes(kind)}
-                    onClick={() => toggle("kinds", kind)}
-                  >
-                    {t(`kind_${kind}`)}
-                  </FilterChip>
-                ))}
-              </Chips>
-            </Section>
-          )}
-
-          <Section label={tf("amount")}>
-            <div className="flex items-center gap-2">
-              <AmountField
-                label={tf("min")}
-                placeholder={tf("minPlaceholder")}
-                value={draft.min}
-                onChange={(min) => set({ min })}
-              />
-              <span className="shrink-0 text-xs text-muted-foreground">
-                {tf("amountTo")}
-              </span>
-              <AmountField
-                label={tf("max")}
-                placeholder={tf("maxPlaceholder")}
-                value={draft.max}
-                onChange={(max) => set({ max })}
-              />
-            </div>
-          </Section>
-
-          {members.length > 1 && (
-            <Section label={tf("paidBy")} hint={tf("anyOf")}>
-              <Chips>
-                {members.map((member) => {
-                  const on = draft.payers.includes(member.id);
-                  return (
-                    <FilterChip
-                      key={member.id}
-                      selected={on}
-                      onClick={() => toggle("payers", member.id)}
-                      leading={
-                        <MemberAvatar
-                          name={member.displayName}
-                          hueKey={member.id}
-                          selected={on}
-                          className="-ml-1.5 size-5"
-                        />
-                      }
-                    >
-                      {member.displayName}
-                    </FilterChip>
-                  );
-                })}
-              </Chips>
-            </Section>
-          )}
-
-          {/* Anybody on the entry, not only whoever paid: the question a
-              person's page asks when it opens this list on "Entries with
-              Marta", and the section that shows that filter on and can take
-              it off again. */}
-          {members.length > 1 && (
-            <Section label={tf("with")} hint={tf("anyOf")}>
-              <Chips>
-                {members.map((member) => {
-                  const on = draft.people.includes(member.id);
-                  return (
-                    <FilterChip
-                      key={member.id}
-                      selected={on}
-                      onClick={() => toggle("people", member.id)}
-                      leading={
-                        <MemberAvatar
-                          name={member.displayName}
-                          hueKey={member.id}
-                          selected={on}
-                          className="-ml-1.5 size-5"
-                        />
-                      }
-                    >
-                      {member.displayName}
-                    </FilterChip>
-                  );
-                })}
-              </Chips>
-            </Section>
-          )}
-
-          <CategorySection
-            draft={draft}
-            onDraftChange={onDraftChange}
-            used={used}
-            counts={counts}
-          />
-
-          <Section label={tf("position")}>
-            <Chips>
-              {POSITION_CHOICES.map((position) => (
-                <FilterChip
-                  key={position}
-                  selected={draft.positions.includes(position)}
-                  onClick={() => toggle("positions", position)}
-                >
-                  {tf(`position_${position}`)}
-                </FilterChip>
-              ))}
-            </Chips>
-          </Section>
-
-          <Section label={tf("only")}>
-            <Chips>
-              {PROPERTIES.map((property) => (
-                <FilterChip
-                  key={property}
-                  selected={draft.properties.includes(property)}
-                  onClick={() => toggle("properties", property)}
-                >
-                  {tf(`only_${property}`)}
-                </FilterChip>
-              ))}
-            </Chips>
-          </Section>
-
-          <Section label={tf("sort")} single>
-            <Chips>
-              {SORT_CHOICES.filter(
-                (sort) => byAmount || sort !== "largest",
-              ).map((sort) => (
-                <FilterChip
-                  key={sort}
-                  single
-                  selected={draft.sort === sort}
-                  onClick={() => set({ sort: sort as SortChoice })}
-                >
-                  {tf(`sort_${sort}`)}
-                </FilterChip>
-              ))}
-            </Chips>
-          </Section>
+          <FilterSections {...sections} />
         </div>
 
         {/* Pinned, and never scrolled away from: the number on it is the whole
@@ -382,6 +186,324 @@ export function FilterSheet({
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * Every section of the filter, for the sheet and for the desk's panel.
+ *
+ * One component rather than two lists of sections, so that neither can offer a
+ * filter the other forgot. Only the arrangement differs: the panel stands them
+ * in two columns, so that all of them are in view at once, and leads with what
+ * the toolbar beside it cannot ask. What that row also asks is on the right.
+ *
+ * The `lg:` classes in the pieces below are the panel's: from that width up
+ * nothing else draws them.
+ */
+function FilterSections({
+  desk = false,
+  draft,
+  onDraftChange,
+  kinds,
+  members,
+  used,
+  counts,
+  firstDate,
+  today,
+  byAmount,
+}: Omit<FilterDraftProps, "onApply" | "count"> & { desk?: boolean }) {
+  const t = useTranslations("expensesList");
+  const tf = useTranslations("expensesList.filters");
+
+  const set = (patch: Partial<ListFilter>) =>
+    onDraftChange({ ...draft, ...patch });
+
+  /** A multi-select section: the value goes in if it is out, and out if it is in. */
+  const toggle = <
+    K extends "kinds" | "payers" | "people" | "positions" | "properties",
+  >(
+    field: K,
+    value: ListFilter[K][number],
+  ) => onDraftChange(toggled(draft, field, value));
+
+  const chooseWhen = (when: WhenChoice) =>
+    onDraftChange(withWhen(draft, when, { firstDate, today }));
+
+  const when = (
+    <Section label={tf("when")} single>
+      <Chips>
+        {WHEN_CHOICES.map((when) => (
+          <FilterChip
+            key={when}
+            single
+            selected={draft.when === when}
+            onClick={() => chooseWhen(when)}
+          >
+            {tf(`when_${when}`)}
+          </FilterChip>
+        ))}
+      </Chips>
+      {draft.when === "custom" && (
+        <div className="mt-3 flex flex-col gap-2">
+          <DateField
+            label={tf("from")}
+            value={draft.from}
+            min={firstDate}
+            max={draft.to || today}
+            onChange={(from) => set({ from })}
+          />
+          <DateField
+            label={tf("to")}
+            value={draft.to}
+            min={draft.from || firstDate}
+            max={today}
+            onChange={(to) => set({ to })}
+          />
+        </div>
+      )}
+    </Section>
+  );
+
+  // The same rule the chip row follows: a section whose every option says what
+  // the list already says is a control that can only be switched off.
+  const type = kinds.length > 1 && (
+    <Section label={tf("type")}>
+      <Chips>
+        {KINDS.filter((kind) => kinds.includes(kind)).map((kind) => (
+          <FilterChip
+            key={kind}
+            selected={draft.kinds.includes(kind)}
+            onClick={() => toggle("kinds", kind)}
+          >
+            {t(`kind_${kind}`)}
+          </FilterChip>
+        ))}
+      </Chips>
+    </Section>
+  );
+
+  const amount = (
+    <Section label={tf("amount")}>
+      <div className="flex items-center gap-2">
+        <AmountField
+          label={tf("min")}
+          placeholder={tf("minPlaceholder")}
+          value={draft.min}
+          onChange={(min) => set({ min })}
+        />
+        <span className="shrink-0 text-xs text-muted-foreground">
+          {tf("amountTo")}
+        </span>
+        <AmountField
+          label={tf("max")}
+          placeholder={tf("maxPlaceholder")}
+          value={draft.max}
+          onChange={(max) => set({ max })}
+        />
+      </div>
+    </Section>
+  );
+
+  const paidBy = members.length > 1 && (
+    <Section label={tf("paidBy")} hint={tf("anyOf")}>
+      <Chips>
+        {members.map((member) => {
+          const on = draft.payers.includes(member.id);
+          return (
+            <FilterChip
+              key={member.id}
+              selected={on}
+              onClick={() => toggle("payers", member.id)}
+              leading={
+                <MemberAvatar
+                  name={member.displayName}
+                  hueKey={member.id}
+                  selected={on}
+                  className="-ml-1.5 size-5"
+                />
+              }
+            >
+              {member.displayName}
+            </FilterChip>
+          );
+        })}
+      </Chips>
+    </Section>
+  );
+
+  // Anybody on the entry, not only whoever paid: the question a person's page
+  // asks when it opens this list on "Entries with Marta", and the section that
+  // shows that filter on and can take it off again.
+  const people = members.length > 1 && (
+    <Section label={tf("with")} hint={tf("anyOf")}>
+      <Chips>
+        {members.map((member) => {
+          const on = draft.people.includes(member.id);
+          return (
+            <FilterChip
+              key={member.id}
+              selected={on}
+              onClick={() => toggle("people", member.id)}
+              leading={
+                <MemberAvatar
+                  name={member.displayName}
+                  hueKey={member.id}
+                  selected={on}
+                  className="-ml-1.5 size-5"
+                />
+              }
+            >
+              {member.displayName}
+            </FilterChip>
+          );
+        })}
+      </Chips>
+    </Section>
+  );
+
+  const category = (
+    <CategorySection
+      desk={desk}
+      draft={draft}
+      onDraftChange={onDraftChange}
+      used={used}
+      counts={counts}
+    />
+  );
+
+  const position = (
+    <Section label={tf("position")}>
+      <Chips>
+        {POSITION_CHOICES.map((position) => (
+          <FilterChip
+            key={position}
+            selected={draft.positions.includes(position)}
+            onClick={() => toggle("positions", position)}
+          >
+            {tf(`position_${position}`)}
+          </FilterChip>
+        ))}
+      </Chips>
+    </Section>
+  );
+
+  const only = (
+    <Section label={tf("only")}>
+      <Chips>
+        {PROPERTIES.map((property) => (
+          <FilterChip
+            key={property}
+            selected={draft.properties.includes(property)}
+            onClick={() => toggle("properties", property)}
+          >
+            {tf(`only_${property}`)}
+          </FilterChip>
+        ))}
+      </Chips>
+    </Section>
+  );
+
+  const sort = (
+    <Section label={tf("sort")} single>
+      <Chips>
+        {SORT_CHOICES.filter((sort) => byAmount || sort !== "largest").map(
+          (sort) => (
+            <FilterChip
+              key={sort}
+              single
+              selected={draft.sort === sort}
+              onClick={() => set({ sort: sort as SortChoice })}
+            >
+              {tf(`sort_${sort}`)}
+            </FilterChip>
+          ),
+        )}
+      </Chips>
+    </Section>
+  );
+
+  return desk ? (
+    <>
+      <div className="space-y-4">
+        {paidBy}
+        {people}
+        {amount}
+        {position}
+        {only}
+        {sort}
+      </div>
+      <div className="space-y-4">
+        {when}
+        {type}
+        {category}
+      </div>
+    </>
+  ) : (
+    <>
+      {when}
+      {type}
+      {amount}
+      {paidBy}
+      {people}
+      {category}
+      {position}
+      {only}
+      {sort}
+    </>
+  );
+}
+
+/**
+ * The sheet's desk form: a panel that hangs under More filters.
+ *
+ * The same draft and the same promise on its button, without the parts that
+ * only a thumb needs — no handle to drag, no close button, since a press
+ * outside or Escape closes it, and no words about tapping. The button's place
+ * in the toolbar says what this is, so it carries a name and no heading.
+ *
+ * Draws the content only: the `Popover` and its trigger belong to `FilterRow`,
+ * which owns the button it hangs from.
+ */
+export function FilterPanel(props: FilterDraftProps) {
+  const tf = useTranslations("expensesList.filters");
+  const { draft, onDraftChange, onApply, count } = props;
+
+  return (
+    <PopoverContent
+      aria-label={tf("more")}
+      align="end"
+      sideOffset={8}
+      collisionPadding={12}
+      // On the panel rather than on its first chip, which would open it with
+      // one choice already ringed.
+      openOn={openOnContent}
+      // Never taller than the room under the button: the footer stays put and,
+      // on a short window, the sections scroll.
+      className="max-h-(--available-height) w-[min(760px,calc(100vw-1.5rem))] gap-0 overflow-hidden rounded-2xl p-0"
+    >
+      <div className="grid min-h-0 flex-1 grid-cols-2 items-start gap-x-6 overflow-y-auto px-5 py-4">
+        <FilterSections {...props} desk />
+      </div>
+      <div className="flex shrink-0 items-center justify-between border-t px-5 py-3">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => onDraftChange(clearedFilter(draft))}
+          disabled={filterDimensions(draft) === 0}
+          className="-mx-2.5 font-semibold"
+        >
+          {tf("reset")}
+        </Button>
+        <Button
+          type="button"
+          size="lg"
+          onClick={onApply}
+          className="rounded-xl px-3.5 font-semibold"
+        >
+          {count === null ? tf("applyUncounted") : tf("apply", { count })}
+        </Button>
+      </div>
+    </PopoverContent>
   );
 }
 
@@ -504,7 +626,7 @@ function DateField({
   onChange: (value: string) => void;
 }) {
   return (
-    <label className="flex h-12 items-center gap-3 rounded-xl border border-input px-3">
+    <label className="flex h-12 items-center gap-3 rounded-xl border border-input px-3 lg:h-9">
       <span className="w-9 shrink-0 text-xs text-muted-foreground">
         {label}
       </span>
@@ -542,7 +664,7 @@ function AmountField({
       aria-label={label}
       placeholder={placeholder}
       onChange={(event) => onChange(event.target.value)}
-      className="h-12 flex-1 rounded-xl"
+      className="h-12 flex-1 rounded-xl lg:h-9"
     />
   );
 }
@@ -562,11 +684,13 @@ function AmountField({
  * it is a different filter from Home itself and must not look like it.
  */
 function CategorySection({
+  desk,
   draft,
   onDraftChange,
   used,
   counts,
 }: {
+  desk: boolean;
   draft: ListFilter;
   onDraftChange: (draft: ListFilter) => void;
   used: readonly ExpenseCategory[];
@@ -597,7 +721,11 @@ function CategorySection({
     onDraftChange(withSubcategory(draft, category, leaf));
 
   return (
-    <Section label={tf("category")} hint={tf("categoryHint")}>
+    <Section
+      label={tf("category")}
+      // Nobody taps on a desk, and the carets say what opens.
+      hint={desk ? undefined : tf("categoryHint")}
+    >
       {/* A group that has filed nothing under a category yet gets the link and
           no empty box above it — a bordered rectangle with nothing in it is
           not a list of no categories, it is a mistake. */}
@@ -720,7 +848,7 @@ function CategoryRow({
           // the count are separate blocks on screen and a screen reader would
           // otherwise run them together into "Lodging2 transactions".
           aria-label={`${label}, ${meta}`}
-          className="flex min-h-[60px] flex-1 items-center gap-3 py-2.5 pl-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:-outline-offset-2 focus-visible:outline-none motion-reduce:transition-none"
+          className="flex min-h-[60px] min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 text-left transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:-outline-offset-2 focus-visible:outline-none motion-reduce:transition-none lg:min-h-12 lg:py-1.5"
         >
           {/* Fill for the whole category, a ring for some of it: two states
               that must not look like one, since they are different filters. */}

@@ -85,6 +85,8 @@ test("a scrollbar coming and going moves nothing sideways", async ({
   const scrolls = new Set<boolean>();
   for (const [name, path] of [
     ["Settings", "/settings"],
+    ["Activity", "/activity"],
+    ["Statistics", "/stats"],
     ["People", "/members"],
     ["Transactions", "/expenses"],
     ["Overview", ""],

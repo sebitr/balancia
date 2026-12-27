@@ -2423,7 +2423,7 @@ a[aria-current="page"] .nav-icon--primary {
 }
 .settings-panes {
   display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-columns: 17.5rem minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
@@ -3126,26 +3126,6 @@ a[aria-current="page"] .nav-icon--primary {
           </svg>
           More filters
         </button>
-        <span style="margin-left: auto">
-          <button
-            class="btn btn--default"
-            type="button"
-            style="height: 2.25rem; border-radius: 0.75rem; font-weight: 600"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2.2"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14" />
-              <path d="M12 5v14" />
-            </svg>
-            Add an expense
-          </button>
-        </span>
       </div>
 
       <div class="tbl-box">
@@ -3212,9 +3192,8 @@ a[aria-current="page"] .nav-icon--primary {
               <td style="color: var(--muted-foreground)">11 Aug</td>
               <td>
                 <a class="tbl-link" href="#">Jonas paid Amélie</a>
-                <span class="badge badge--outline">Repayment</span>
               </td>
-              <td></td>
+              <td><span class="badge badge--outline">Repayment</span></td>
               <td>
                 <span class="row" style="gap: 0.5rem"
                   ><span class="avatar">J</span>Jonas</span
@@ -3340,10 +3319,12 @@ a[aria-current="page"] .nav-icon--primary {
       <dt>columns</dt>
       <dd>
         Date · Description · Category · Paid by · Split · Amount · For you.
-        Decided by the table's own box: under 60rem the middle three fold into
+        Decided by the table's own box: under 56rem the middle three fold into
         the description's second line and the reader's line sits under the
         amount; For you stands alone from 68rem. The description keeps about
-        290px either side of each step.
+        290px either side of each step. A repayment has no category, so its
+        badge stands in the Category column at width; under 56rem it stays
+        beside the title.
       </dd>
       <dt>date</dt>
       <dd>
@@ -3378,9 +3359,11 @@ a[aria-current="page"] .nav-icon--primary {
         The kind chips stay chips — several may be on, which a segmented control
         would say cannot happen. Category and When are menus that apply as they
         are used; a month is written as the custom range the sheet's date fields
-        then show. More filters opens the phone's sheet for the rest, its badge
-        counting only what the row cannot show. The category spine is not drawn
-        at width: the Category column says the same thing row by row.
+        then show. More filters opens a panel under its own button, with every
+        group of filters in view, rather than a sheet; its badge counts only
+        what the row cannot show. The row has no Add button: the sidebar's is on
+        every screen. The category spine is not drawn at width: the Category
+        column says the same thing row by row.
       </dd>
     </dl>
   </section>

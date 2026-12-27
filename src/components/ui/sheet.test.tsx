@@ -549,7 +549,13 @@ describe("the grabber", () => {
         // The whole opening tag, `cn` branches and all — a padding hidden in a
         // ternary spaces the sheet just as wrongly as one spelled plainly.
         for (const tag of openingTags(source)) {
-          if (/\b(?:pt|py|p)-(?!0\b)/.test(tag)) {
+          // A sheet that is a dialog from `lg` has no grabber there, so room
+          // above its title at that width spaces no pill. Only from `lg`, and
+          // only on a sheet that is one: a plain padding is still caught.
+          const phone = /\bdesk=/.test(tag)
+            ? tag.replace(/\blg:(?:pt|py|p)-[\w.-]+/g, "")
+            : tag;
+          if (/\b(?:pt|py|p)-(?!0\b)/.test(phone)) {
             offenders.push(path.relative(process.cwd(), full));
           }
         }
