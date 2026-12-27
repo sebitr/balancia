@@ -52,6 +52,11 @@ export function trackInputModality(): () => void {
   };
 }
 
+/** What the reader last acted with, for a change that depends on which. */
+export function inputModality(): InputModality {
+  return modality;
+}
+
 /** Whether a change should be animated at all, asked at the moment of it. */
 export function shouldAnimate(): boolean {
   return (

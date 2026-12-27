@@ -28,6 +28,13 @@ import {
   useCommandPaletteAvailable,
 } from "./command-palette";
 import { SidebarTip, useSidebar } from "./sidebar-context";
+import {
+  Tide,
+  TideHeading,
+  TideLabel,
+  TidePicture,
+  TideRow,
+} from "./tide/tide";
 import { useKnownGroups } from "./known-groups";
 import { UserMenu } from "./user-menu";
 
@@ -48,11 +55,17 @@ import { UserMenu } from "./user-menu";
  * balance, which is the reason the sidebar is on Home and Notifications as
  * well as inside a group — it is where the reader chooses where to go.
  *
- * Folded (`collapsed`), it is a 4rem column of 44px targets. Every label
- * stays in the document as the control's name and comes back as a tip on
- * hover or focus; a group's tile carries its name and balance the same way,
- * and never a colour that would stand for the money. The choice is kept per
- * device — see `sidebar-state.ts`.
+ * It is a body of the reader's accent, and the page flows into it around the
+ * place they are at (`tide/tide.tsx`). The accent is a ground here and never
+ * an ink: a balance in the menu is green or red as it is anywhere, in the
+ * lighter pair that reads on it (`.on-tide` in `globals.css`).
+ *
+ * Folded (`collapsed`), it is a 4.5rem column of icons. Every label stays in
+ * the document as the control's name; a place pours its name and balance out
+ * over the page on hover or focus, and the rest have a tip. The choice is
+ * kept per device — see `sidebar-state.ts`. The button that makes it stands
+ * on the page, just past the menu's edge and level with the page's title, and
+ * it is in this element so that it goes with that edge.
  *
  * A guest has no account: the sidebar searches only their group and keeps no
  * Notifications, and what it has instead is the case for an account and the
@@ -110,193 +123,168 @@ export function AppSidebar({
   const toggleLabel = collapsed ? t("sidebarExpand") : t("sidebarCollapse");
   const searchLabel = isGuest ? t("sidebarSearchGroup") : t("sidebarSearch");
 
+  const home = guestRail ? "/groups" : "/dashboard";
+  const homeLabel = guestRail ? t("guestGroups") : t("home");
+
   return (
     <header
       data-slot="app-sidebar"
-      className={cn(
-        "hidden border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:sticky lg:top-0 lg:col-start-1 lg:flex lg:h-dvh lg:flex-col lg:self-start",
-        collapsed ? "lg:items-stretch lg:px-2 lg:py-3" : "lg:p-3",
-      )}
+      // Over the page, because a folded menu pours its names out across it;
+      // under the skip link, and under every layer that opens above a screen.
+      className="hidden select-none lg:sticky lg:top-0 lg:z-30 lg:col-start-1 lg:block lg:h-dvh lg:self-start"
     >
-      <div
-        className={cn(
-          "flex shrink-0",
-          collapsed
-            ? "flex-col items-center gap-1.5"
-            : "h-11 items-center justify-between pr-0.5 pl-1.5",
-        )}
-      >
-        {isGuest && !guestRail ? (
-          // A guest with one group has no Home to go back to: the mark and the group's name,
-          // as the phone's header gives them, and nothing to press.
-          <span className="flex min-w-0 items-center gap-2.5">
-            <BalanciaMark className="size-[26px] shrink-0" />
-            <span
-              className={cn(
-                "truncate text-base font-semibold",
-                collapsed && "sr-only",
+      <Tide
+        open={!collapsed}
+        onOpen={() => setCollapsed(false)}
+        head={
+          <>
+            <div className="flex h-16 items-center pt-1 pl-[22px]">
+              {isGuest && !guestRail ? (
+                // A guest with one group has no Home to go back to: the mark and the group's name,
+                // as the phone's header gives them, and nothing to press.
+                <span className="flex min-w-0 items-center gap-2 pr-4">
+                  <BalanciaMark className="size-7 shrink-0" />
+                  <TideLabel className="truncate text-base font-semibold">
+                    {group?.name}
+                  </TideLabel>
+                </span>
+              ) : (
+                <SidebarTip content={homeLabel}>
+                  <Link
+                    href={home}
+                    aria-label={homeLabel}
+                    transitionTypes={group ? POP : undefined}
+                    className="tap-target inline-flex items-center rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                  >
+                    <SplittingWordmark
+                      className="gap-2"
+                      markClassName="size-7"
+                      wordClassName="text-lg tide-label"
+                    />
+                  </Link>
+                </SidebarTip>
               )}
-            >
-              {group?.name}
-            </span>
-          </span>
-        ) : (
-          <SidebarTip content={guestRail ? t("guestGroups") : t("home")}>
-            <Link
-              href={guestRail ? "/groups" : "/dashboard"}
-              aria-label={guestRail ? t("guestGroups") : t("home")}
-              transitionTypes={group ? POP : undefined}
-              className={cn(
-                "tap-target inline-flex items-center rounded-lg focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-                collapsed && "size-11 justify-center",
-              )}
-            >
-              <SplittingWordmark
-                className="gap-2"
-                markClassName="size-[26px]"
-                wordClassName={cn("text-lg", collapsed && "sr-only")}
-              />
-            </Link>
-          </SidebarTip>
-        )}
-
-        <SidebarTip content={toggleLabel}>
-          <button
-            type="button"
-            aria-label={toggleLabel}
-            // ⌘\ (Ctrl \) presses this; the attribute is where the key
-            // looks for it — see `use-shortcuts.ts`.
-            data-shortcut="mod+backslash"
-            onClick={() => setCollapsed(!collapsed)}
-            className="tap-target inline-flex size-8 shrink-0 items-center justify-center rounded-[9px] text-muted-foreground transition-colors hover:bg-wash-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
-          >
-            {collapsed ? (
-              <PanelLeftOpen aria-hidden="true" className="size-[18px]" />
-            ) : (
-              <PanelLeftClose aria-hidden="true" className="size-[18px]" />
-            )}
-          </button>
-        </SidebarTip>
-      </div>
-
-      {collapsed && <Rule />}
-
-      <SidebarTip content={searchLabel}>
-        <button
-          type="button"
-          onClick={openCommandPalette}
-          disabled={!canSearch}
-          aria-haspopup="dialog"
-          // The palette opens on ⌘K (Ctrl K) from anywhere too; see
-          // `use-shortcuts.ts`.
-          data-shortcut="mod+k"
-          aria-label={collapsed ? searchLabel : undefined}
-          className={cn(
-            "tap-target flex shrink-0 items-center rounded-[10px] text-sm text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-default motion-reduce:transition-none",
-            collapsed
-              ? "mx-auto size-11 justify-center enabled:hover:bg-wash-2"
-              : "mt-1.5 mb-0.5 h-9 w-full gap-2 border border-input bg-card pr-1.5 pl-2.5 text-left enabled:hover:text-foreground",
-          )}
-        >
-          <Search aria-hidden="true" className="size-4 shrink-0" />
-          {!collapsed && (
-            <>
-              <span className="min-w-0 flex-1 truncate">{searchLabel}</span>
-              <ShortcutHint />
-            </>
-          )}
-        </button>
-      </SidebarTip>
-
-      {add ?? <ChooseGroupAdd />}
-
-      {!isGuest && (
-        <nav aria-label="Balancia" className="flex shrink-0 flex-col gap-0.5">
-          <SidebarLink
-            href="/dashboard"
-            icon={<House aria-hidden="true" className="size-[18px] shrink-0" />}
-            label={t("sidebarHome")}
-            // Out of a group is back up a level; from Notifications it is a
-            // peer, and goes nowhere in particular.
-            transitionTypes={group ? POP : undefined}
-          />
-          {notifications}
-        </nav>
-      )}
-
-      {!isGuest && (
-        <div className="mt-3.5 flex min-h-0 flex-1 flex-col">
-          {collapsed ? <Rule /> : <SectionHead label={t("sidebarGroups")} />}
-          {/* Scrolls on its own, so a long list never pushes the account off
-              the foot of the window. */}
-          <nav
-            aria-label={t("yourGroups")}
-            className={cn(
-              "-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2",
-              collapsed && "[scrollbar-width:none]",
-            )}
-          >
-            {groups}
-          </nav>
-        </div>
-      )}
-
-      {guestRail && (
-        <>
-          <nav aria-label="Balancia" className="flex shrink-0 flex-col gap-0.5">
-            <SidebarLink
-              href="/groups"
-              icon={
-                <House aria-hidden="true" className="size-[18px] shrink-0" />
-              }
-              label={t("sidebarHome")}
-              transitionTypes={group ? POP : undefined}
-            />
-          </nav>
-          <div className="mt-3.5 flex min-h-0 flex-1 flex-col">
-            {collapsed ? (
-              <Rule />
-            ) : (
-              <span className="flex h-[30px] shrink-0 items-center pl-2.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                {t("sidebarOnThisDevice")}
-              </span>
-            )}
-            <nav
-              aria-label={t("sidebarOnThisDevice")}
-              className={cn(
-                "-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 pb-2",
-                collapsed && "[scrollbar-width:none]",
-              )}
-            >
-              {deviceGroups.map((one) => (
-                <DeviceGroupRow
-                  key={one.id}
-                  group={one}
-                  isCurrent={one.id === group?.id}
+            </div>
+            <div className="flex flex-col gap-2 px-3.5 pb-2">
+              <SidebarTip content={searchLabel}>
+                <button
+                  type="button"
+                  onClick={openCommandPalette}
+                  disabled={!canSearch}
+                  aria-haspopup="dialog"
+                  // The palette opens on ⌘K (Ctrl K) from anywhere too; see
+                  // `use-shortcuts.ts`.
+                  data-shortcut="mod+k"
+                  className={cn(
+                    controlClass(collapsed),
+                    "bg-accent pr-2 text-left enabled:hover:bg-wash-4 disabled:cursor-default",
+                  )}
+                >
+                  <span className="tide-wiggle flex shrink-0">
+                    <Search aria-hidden="true" className="size-[18px]" />
+                  </span>
+                  <TideLabel className="min-w-0 flex-1 truncate">
+                    {searchLabel}
+                  </TideLabel>
+                  <ShortcutHint />
+                </button>
+              </SidebarTip>
+              {add ?? <ChooseGroupAdd />}
+            </div>
+          </>
+        }
+        places={
+          <div className="pt-2 pb-3">
+            {(!isGuest || guestRail) && (
+              <nav aria-label="Balancia">
+                <SidebarLink
+                  href={home}
+                  icon={<House aria-hidden="true" className="size-[18px]" />}
+                  label={t("sidebarHome")}
+                  // Out of a group is back up a level; from Notifications it is
+                  // a peer, and goes nowhere in particular.
+                  transitionTypes={group ? POP : undefined}
                 />
-              ))}
-            </nav>
+                {notifications}
+              </nav>
+            )}
+            {!isGuest && (
+              <>
+                <SectionHead label={t("sidebarGroups")} canAdd />
+                <nav aria-label={t("yourGroups")}>{groups}</nav>
+              </>
+            )}
+            {guestRail && (
+              <>
+                <SectionHead label={t("sidebarOnThisDevice")} />
+                <nav aria-label={t("sidebarOnThisDevice")}>
+                  {deviceGroups.map((one) => (
+                    <DeviceGroupRow
+                      key={one.id}
+                      group={one}
+                      isCurrent={one.id === group?.id}
+                    />
+                  ))}
+                </nav>
+              </>
+            )}
           </div>
-        </>
-      )}
-
-      {isGuest && !collapsed && guestCard}
-
-      <div
-        className={cn(
-          "flex shrink-0 items-center border-t border-sidebar-border",
-          isGuest && !guestRail && "mt-auto",
-          collapsed
-            ? "-mx-2 flex-col gap-1 px-2 pt-2.5"
-            : "-mx-3 gap-1 px-3 pt-2.5",
-        )}
-      >
-        <UserMenu label={actor.label} isGuest={isGuest} variant="sidebar" />
-        {/* The theme lives in Settings › Appearance for anyone with an
-            account. A guest has no settings, and this is where they change
-            it — as the header gives it to them on a phone. */}
-        {isGuest && <ThemeToggle />}
-      </div>
+        }
+        foot={
+          <>
+            {isGuest && !collapsed && guestCard && (
+              <div className="px-3.5">{guestCard}</div>
+            )}
+            <div
+              className={cn(
+                "on-tide flex shrink-0 gap-1 px-3.5 py-3",
+                collapsed
+                  ? "w-(--app-sidebar-w-collapsed) flex-col items-center"
+                  : "items-center",
+              )}
+            >
+              <UserMenu
+                label={actor.label}
+                isGuest={isGuest}
+                variant="sidebar"
+              />
+              {/* The theme lives in Settings › Appearance for anyone with an
+                  account. A guest has no settings, and this is where they
+                  change it — as the header gives it to them on a phone. */}
+              {isGuest && <ThemeToggle />}
+            </div>
+          </>
+        }
+        toggle={
+          <SidebarTip content={toggleLabel}>
+            <button
+              type="button"
+              aria-label={toggleLabel}
+              // ⌘\ (Ctrl \) presses this; the attribute is where the key
+              // looks for it — see `use-shortcuts.ts`.
+              data-shortcut="mod+backslash"
+              data-tide-toggle=""
+              onClick={() => setCollapsed(!collapsed)}
+              // In the page's gutter, on the line of its title; `Screen` and
+              // `GroupHeader` leave the gutter wide enough for it.
+              className="tide-control tap-target absolute top-8 left-[calc(100%+6px)] inline-flex size-8 items-center justify-center rounded-[9px] text-muted-foreground transition-colors hover:bg-wash-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+            >
+              <span className="flex">
+                <span className="tide-wiggle flex">
+                  {collapsed ? (
+                    <PanelLeftOpen aria-hidden="true" className="size-[18px]" />
+                  ) : (
+                    <PanelLeftClose
+                      aria-hidden="true"
+                      className="size-[18px]"
+                    />
+                  )}
+                </span>
+              </span>
+            </button>
+          </SidebarTip>
+        }
+      />
     </header>
   );
 }
@@ -321,49 +309,71 @@ function DeviceGroupRow({
   group: GuestDeviceGroup;
   isCurrent: boolean;
 }) {
-  const { collapsed } = useSidebar();
-
   return (
-    <SidebarTip content={group.name}>
-      <Link
-        href={`/groups/${group.id}`}
-        aria-current={isCurrent ? "page" : undefined}
-        transitionTypes={PUSH}
-        className={cn(
-          "tap-target flex items-center rounded-[10px] text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
-          collapsed
-            ? "mx-auto size-11 justify-center"
-            : "h-10 gap-2.5 pr-2 pl-1.5",
-          isCurrent
-            ? "bg-sidebar-accent text-sidebar-accent-foreground"
-            : "text-foreground hover:bg-wash-2",
-        )}
-      >
-        <GroupIconTile
-          icon={group.icon}
-          color={group.iconColor}
-          name={group.name}
-          className={cn(
-            "rounded-[9px] bg-accent text-2xs font-semibold text-accent-foreground",
-            collapsed ? "size-8 rounded-[10px]" : "size-7",
-          )}
-          iconClassName="size-[15px]"
+    <TideRow
+      id={group.id}
+      poured={group.name}
+      className="h-11 font-medium"
+      control={(row) => (
+        <Link
+          href={`/groups/${group.id}`}
+          aria-current={isCurrent ? "page" : undefined}
+          transitionTypes={PUSH}
+          {...row}
         />
-        <span className={cn("min-w-0 flex-1 truncate", collapsed && "sr-only")}>
-          {group.name}
-        </span>
-      </Link>
-    </SidebarTip>
+      )}
+    >
+      <TidePicture>
+        <MenuGroupTile
+          {...group}
+          color={group.iconColor}
+          isCurrent={isCurrent}
+        />
+      </TidePicture>
+      <TideLabel className="tide-name ml-[9px] w-44 shrink-0 truncate">
+        {group.name}
+      </TideLabel>
+    </TideRow>
+  );
+}
+
+/**
+ * A group's tile in the menu, without the colour its icon was given: those
+ * seven were chosen to be read on the page, not on another colour.
+ */
+export function MenuGroupTile({
+  icon,
+  color,
+  name,
+  isCurrent,
+}: {
+  icon: GroupIcon | null;
+  color: GroupIconColor | null;
+  name: string;
+  isCurrent: boolean;
+}) {
+  return (
+    <GroupIconTile
+      icon={icon}
+      color={color}
+      name={name}
+      muted
+      className={cn(
+        "size-7 rounded-[9px] text-2xs font-semibold",
+        isCurrent
+          ? "bg-primary text-primary-foreground"
+          : "bg-accent text-accent-foreground",
+      )}
+      iconClassName="size-[15px]"
+    />
   );
 }
 
 /**
  * A place in the sidebar: an icon and a name, and a count where there is one.
  *
- * Lit with the sidebar's own wash where the reader is, and marked
- * `aria-current="page"` — two cues, neither of them a colour that means
- * money. 40px tall at the desk, with the app's 44px hit area; folded, a 44px
- * square whose name is a tip and whose count sits on its corner.
+ * Marked `aria-current="page"` where the reader is, which is also what the
+ * page flows in around. Folded, the count is a dot on the icon.
  */
 export function SidebarLink({
   href,
@@ -382,44 +392,51 @@ export function SidebarLink({
   transitionTypes?: string[];
 }) {
   const pathname = usePathname();
-  const { collapsed } = useSidebar();
   const isCurrent = pathname === href;
+  const hasCount = count !== undefined && count > 0;
 
   return (
-    <SidebarTip content={accessibleName ?? label}>
-      <Link
-        href={href}
-        aria-current={isCurrent ? "page" : undefined}
-        aria-label={accessibleName}
-        transitionTypes={transitionTypes}
-        className={cn(
-          "tap-target relative flex items-center rounded-[10px] text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
-          collapsed
-            ? "mx-auto size-11 justify-center"
-            : "h-10 gap-2.5 pr-2 pl-2.5",
-          isCurrent
-            ? "bg-sidebar-accent text-sidebar-accent-foreground"
-            : "text-muted-foreground hover:bg-wash-2 hover:text-foreground",
-        )}
-      >
-        {icon}
-        <span className={cn("min-w-0 flex-1 truncate", collapsed && "sr-only")}>
-          {label}
-        </span>
-        {count !== undefined && count > 0 && (
+    <TideRow
+      id={href}
+      poured={accessibleName ?? label}
+      className="h-10 font-medium"
+      control={(row) => (
+        <Link
+          href={href}
+          aria-current={isCurrent ? "page" : undefined}
+          aria-label={accessibleName}
+          transitionTypes={transitionTypes}
+          {...row}
+        />
+      )}
+    >
+      <TidePicture>{icon}</TidePicture>
+      <TideLabel className="tide-name ml-[9px] w-36 shrink-0 truncate">
+        {label}
+      </TideLabel>
+      {hasCount && (
+        <>
           <span
             aria-hidden="true"
-            className={cn(
-              "flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-2xs font-semibold text-primary-foreground tabular-nums",
-              collapsed &&
-                "absolute top-0.5 right-0 h-[18px] min-w-[18px] px-1",
-            )}
+            className="tide-label ml-2 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-2xs font-semibold text-primary-foreground tabular-nums"
           >
             {count > 99 ? "99+" : count}
           </span>
-        )}
-      </Link>
-    </SidebarTip>
+          <span
+            aria-hidden="true"
+            className="tide-dot absolute top-2 left-[42px] size-2 rounded-full bg-current"
+          />
+        </>
+      )}
+    </TideRow>
+  );
+}
+
+/** Search and Add: as wide as the menu, and a square of it when it folds. */
+function controlClass(collapsed: boolean): string {
+  return cn(
+    "tide-control tap-target flex h-10 shrink-0 items-center gap-2.5 overflow-hidden rounded-xl pl-[13px] text-sm whitespace-nowrap transition-[width,background-color] duration-300 ease-(--ease-screen) focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+    collapsed ? "w-11" : "w-full",
   );
 }
 
@@ -429,31 +446,25 @@ export function SidebarLink({
  */
 export function addControlClass(collapsed: boolean): string {
   return cn(
-    "tap-target flex shrink-0 items-center rounded-xl bg-primary font-semibold text-primary-foreground transition-colors hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar focus-visible:outline-none motion-reduce:transition-none",
-    collapsed
-      ? "mx-auto my-1 size-11 justify-center"
-      : "mt-2 mb-2.5 h-10 w-full gap-2 pr-2 pl-3 text-sm",
+    controlClass(collapsed),
+    "bg-primary font-semibold text-primary-foreground hover:bg-white focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar",
   );
 }
 
-/** A plus and the words, which fold away into the control's name. */
+/** A plus and the words, which fade as the menu folds and stay its name. */
 export function AddControlContent({ label }: { label: string }) {
-  const { collapsed } = useSidebar();
   return (
     <>
-      <Plus
-        aria-hidden="true"
-        strokeWidth={2.2}
-        className="size-[18px] shrink-0"
-      />
-      <span
-        className={cn(
-          "min-w-0 flex-1 truncate text-left",
-          collapsed && "sr-only",
-        )}
-      >
-        {label}
+      <span className="tide-wiggle flex shrink-0">
+        <Plus
+          aria-hidden="true"
+          strokeWidth={2.2}
+          className="size-[18px] shrink-0"
+        />
       </span>
+      <TideLabel className="min-w-0 flex-1 truncate text-left">
+        {label}
+      </TideLabel>
     </>
   );
 }
@@ -522,36 +533,42 @@ function ChooseGroupAdd() {
   );
 }
 
-function SectionHead({ label }: { label: string }) {
+function SectionHead({ label, canAdd }: { label: string; canAdd?: boolean }) {
   const t = useTranslations("dashboard");
+  const { collapsed } = useSidebar();
   return (
-    <div className="flex h-[30px] shrink-0 items-center justify-between pr-0.5 pl-2.5">
-      <span className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+    <TideHeading className="mt-2 flex h-[34px] items-center justify-between pr-4 pl-[27px]">
+      <TideLabel className="text-2xs font-semibold tracking-[0.08em] uppercase">
         {label}
-      </span>
-      <Link
-        href="/dashboard?new"
-        aria-label={t("newGroup")}
-        className="tap-target inline-flex size-7 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-wash-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
-      >
-        <Plus aria-hidden="true" className="size-4" />
-      </Link>
-    </div>
-  );
-}
-
-/** The hairline the folded sidebar draws between its groups of icons. */
-function Rule() {
-  return (
-    <span
-      aria-hidden="true"
-      className="mx-auto my-2.5 block h-px w-8 shrink-0 bg-sidebar-border"
-    />
+      </TideLabel>
+      {canAdd && (
+        <Link
+          href="/dashboard?new"
+          aria-label={t("newGroup")}
+          className={cn(
+            "tide-control tap-target tide-label inline-flex size-7 items-center justify-center rounded-lg hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            // Past the folded menu's edge: out of sight, so out of reach too.
+            collapsed && "invisible",
+          )}
+        >
+          <span className="tide-wiggle flex">
+            <Plus aria-hidden="true" className="size-4" />
+          </span>
+        </Link>
+      )}
+    </TideHeading>
   );
 }
 
 /** The platform's spelling of ⌘K: a Mac's command key, everyone else's Ctrl. */
 function ShortcutHint() {
   const modifier = useModifierKey();
-  return <Kbd aria-hidden="true">{modifier === "⌘" ? "⌘K" : "Ctrl K"}</Kbd>;
+  return (
+    <Kbd
+      aria-hidden="true"
+      className="tide-label bg-transparent text-foreground shadow-none"
+    >
+      {modifier === "⌘" ? "⌘K" : "Ctrl K"}
+    </Kbd>
+  );
 }

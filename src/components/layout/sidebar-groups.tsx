@@ -1,10 +1,10 @@
 "use client";
 
-import { Fragment, useEffect, useId, useState } from "react";
+import { Fragment, useEffect, useId } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Check, ChevronRight, Ellipsis } from "lucide-react";
+import { Check, ChevronRight } from "lucide-react";
 import { GroupIconTile } from "@/components/groups/group-icon";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 import { PUSH, SWITCH_FORWARD } from "@/components/motion/transitions";
@@ -18,7 +18,9 @@ import {
   useKnownGroups,
   useKnownGroupsOwner,
 } from "./known-groups";
-import { SidebarTip, useSidebar } from "./sidebar-context";
+import { MenuGroupTile } from "./app-sidebar";
+import { useSidebar } from "./sidebar-context";
+import { TideLabel, TideNote, TidePicture, TideRow } from "./tide/tide";
 
 /**
  * Every group and where the reader stands in it: the sidebar's list on a
@@ -130,15 +132,13 @@ export function GroupRow({
   href: string;
   /**
    * `switcher` is a row of the phone's panel, ruled off from the next;
-   * `sidebar` a rounded row of the desktop column, which folds to its tile.
+   * `sidebar` a place in the desktop menu, which folds to its tile.
    */
   variant: "switcher" | "sidebar";
   transitionTypes: string[];
 }) {
   const t = useTranslations("nav");
   const lines = usePositionLines(group);
-  const { collapsed } = useSidebar();
-  const folded = variant === "sidebar" && collapsed;
 
   /*
    * The row's lines are only told apart on screen by being stacked, so the
@@ -153,23 +153,6 @@ export function GroupRow({
       : lines.map((line) => line.text)),
   ].join(", ");
 
-  const tile = (
-    <GroupIconTile
-      icon={group.icon}
-      color={group.iconColor}
-      name={group.name}
-      muted={isCurrent}
-      className={cn(
-        "rounded-[9px] text-2xs font-semibold",
-        folded ? "size-8 rounded-[10px]" : "size-7",
-        isCurrent
-          ? "bg-primary text-primary-foreground"
-          : "bg-accent text-accent-foreground",
-      )}
-      iconClassName="size-[15px]"
-    />
-  );
-
   if (variant === "switcher") {
     return (
       <Link
@@ -182,7 +165,19 @@ export function GroupRow({
           isCurrent && "bg-wash-2",
         )}
       >
-        {tile}
+        <GroupIconTile
+          icon={group.icon}
+          color={group.iconColor}
+          name={group.name}
+          muted={isCurrent}
+          className={cn(
+            "size-7 rounded-[9px] text-2xs font-semibold",
+            isCurrent
+              ? "bg-primary text-primary-foreground"
+              : "bg-accent text-accent-foreground",
+          )}
+          iconClassName="size-[15px]"
+        />
         <span className="flex min-w-0 flex-1 flex-col">
           <span className="truncate text-sm font-medium">{group.name}</span>{" "}
           {/* The panel is for leaving: the group already open is marked
@@ -233,44 +228,36 @@ export function GroupRow({
   );
 
   return (
-    <SidebarTip card content={words}>
-      <Link
-        href={href}
-        transitionTypes={transitionTypes}
-        /*
-         * The group being read is lit, and the tile takes the accent's fill —
-         * never a money colour, and never on the figures, which keep their
-         * own ink. What it is lit with is the card, raised off the sidebar
-         * as the desk's current tab is, and not the sidebar's plum wash: the
-         * figures sit on whatever lights the row, and the wash took every
-         * one of them under 4.5:1 in the light theme — "Settled" in the
-         * neutral ink came to 4.0:1, and the money colours do not move to
-         * make room. In the dark themes the card is the sidebar's own
-         * colour, so the wash stays, and there the inks clear it.
-         */
-        aria-current={isCurrent ? "true" : undefined}
-        aria-label={spoken}
-        className={cn(
-          "flex items-center rounded-[10px] transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
-          folded
-            ? "mx-auto size-11 justify-center"
-            : "min-h-12 gap-2.5 px-2 py-1.5",
-          isCurrent
-            ? "bg-card shadow-card ring-1 ring-sidebar-border dark:bg-sidebar-accent dark:shadow-none dark:ring-0"
-            : "hover:bg-wash-2",
-        )}
-      >
-        {tile}
-        {/* Folded, the words leave the screen and the link keeps its name:
-            the tile alone would be a colour standing for a group, and its tip
-            is only there for a pointer. */}
-        <span
-          className={cn("flex min-w-0 flex-1 flex-col", folded && "sr-only")}
-        >
-          {words}
-        </span>
-      </Link>
-    </SidebarTip>
+    <TideRow
+      id={group.id}
+      poured={words}
+      className="min-h-12 py-1.5"
+      control={(row) => (
+        <Link
+          href={href}
+          transitionTypes={transitionTypes}
+          // What the page flows in around, so the group being read is on the
+          // page's own colour and its figures in their ordinary ink.
+          aria-current={isCurrent ? "true" : undefined}
+          aria-label={spoken}
+          {...row}
+        />
+      )}
+    >
+      <TidePicture>
+        <MenuGroupTile
+          icon={group.icon}
+          color={group.iconColor}
+          name={group.name}
+          isCurrent={isCurrent}
+        />
+      </TidePicture>
+      {/* Folded, the words fade and stay the link's own: the tile alone would
+          be a colour standing for a group. */}
+      <TideLabel className="tide-name ml-[9px] flex w-44 shrink-0 flex-col leading-tight">
+        {words}
+      </TideLabel>
+    </TideRow>
   );
 }
 
@@ -326,35 +313,38 @@ function GroupList({
   const tDashboard = useTranslations("dashboard");
   const pathname = usePathname();
   const router = useRouter();
-  const { collapsed } = useSidebar();
-  const [settledOpen, setSettledOpen] = useState(false);
+  const { collapsed, settledOpen, setSettledOpen } = useSidebar();
   const foldId = useId();
 
   if (failed) {
     return (
-      <button
-        type="button"
-        onClick={() => router.refresh()}
-        className={cn(
-          "rounded-[10px] px-2.5 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-          collapsed && "sr-only",
-        )}
-      >
-        {t("switcherRetry")}
-      </button>
+      <TideNote>
+        <button
+          type="button"
+          onClick={() => router.refresh()}
+          className={cn(
+            "mx-3.5 rounded-[10px] px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            collapsed && "sr-only",
+          )}
+        >
+          {t("switcherRetry")}
+        </button>
+      </TideNote>
     );
   }
 
   if (groups.length === 0) {
     return (
-      <p
-        className={cn(
-          "px-2.5 py-2 text-xs text-pretty text-muted-foreground",
-          collapsed && "sr-only",
-        )}
-      >
-        {t("sidebarNoGroups")}
-      </p>
+      <TideNote>
+        <p
+          className={cn(
+            "px-[27px] py-2 text-xs text-pretty text-muted-foreground",
+            collapsed && "sr-only",
+          )}
+        >
+          {t("sidebarNoGroups")}
+        </p>
+      </TideNote>
     );
   }
 
@@ -383,42 +373,36 @@ function GroupList({
   const foldLabel = tDashboard("sectionSettled", { count: folded.length });
 
   return (
-    <ul className="flex flex-col gap-0.5">
+    <ul>
       {shown.map(row)}
       {folded.length > 0 && (
         <li>
-          <SidebarTip content={foldLabel}>
-            <button
-              type="button"
-              aria-expanded={settledOpen}
-              aria-controls={foldId}
-              onClick={() => setSettledOpen(!settledOpen)}
-              className={cn(
-                "flex items-center rounded-[10px] text-xs font-medium text-muted-foreground transition-colors hover:bg-wash-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
-                collapsed
-                  ? "mx-auto size-11 justify-center"
-                  : "tap-target h-9 w-full gap-2 px-2.5",
-              )}
-            >
-              {collapsed ? (
-                <Ellipsis aria-hidden="true" className="size-4" />
-              ) : (
-                <ChevronRight
-                  aria-hidden="true"
-                  className={cn(
-                    "size-3.5 transition-transform motion-reduce:transition-none",
-                    settledOpen && "rotate-90",
-                  )}
-                />
-              )}
-              <span className={cn(collapsed && "sr-only")}>{foldLabel}</span>
-            </button>
-          </SidebarTip>
-          <ul
-            id={foldId}
-            hidden={!settledOpen}
-            className="mt-0.5 flex flex-col gap-0.5"
+          <TideRow
+            id="settled"
+            poured={foldLabel}
+            className="h-10 text-xs font-medium"
+            control={(control) => (
+              <button
+                type="button"
+                aria-expanded={settledOpen}
+                aria-controls={foldId}
+                onClick={() => setSettledOpen(!settledOpen)}
+                {...control}
+              />
+            )}
           >
+            <TidePicture>
+              <ChevronRight
+                aria-hidden="true"
+                className={cn(
+                  "size-4 transition-transform motion-reduce:transition-none",
+                  settledOpen && "rotate-90",
+                )}
+              />
+            </TidePicture>
+            <TideLabel className="tide-name ml-[9px]">{foldLabel}</TideLabel>
+          </TideRow>
+          <ul id={foldId} hidden={!settledOpen}>
             {folded.map(row)}
           </ul>
         </li>
@@ -428,33 +412,19 @@ function GroupList({
 }
 
 function LoadingRows() {
-  const { collapsed } = useSidebar();
   return (
-    <div aria-hidden="true" className="flex flex-col gap-0.5">
-      {[0, 1, 2].map((row) => (
-        <div
-          key={row}
-          className={cn(
-            "flex items-center",
-            collapsed
-              ? "mx-auto size-11 justify-center"
-              : "min-h-12 gap-2.5 px-2",
-          )}
-        >
-          <Skeleton
-            className={cn(
-              "rounded-[9px]",
-              collapsed ? "size-8 rounded-[10px]" : "size-7",
-            )}
-          />
-          {!collapsed && (
-            <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+    <TideNote>
+      <div aria-hidden="true">
+        {[0, 1, 2].map((row) => (
+          <div key={row} className="flex h-12 items-center pl-[22px]">
+            <Skeleton className="size-7 shrink-0 rounded-[9px]" />
+            <TideLabel className="ml-[9px] flex w-44 flex-col gap-1.5">
               <Skeleton className="h-3 w-3/5" />
               <Skeleton className="h-2.5 w-2/5" />
-            </div>
-          )}
-        </div>
-      ))}
-    </div>
+            </TideLabel>
+          </div>
+        ))}
+      </div>
+    </TideNote>
   );
 }

@@ -257,6 +257,9 @@ describe("AppShell sidebar, from lg", () => {
       ),
     ]
       .filter((element) => !header().contains(element))
+      // The menu draws its list again for the page to flow over, and nothing
+      // in those copies can be reached; see `tide/tide.tsx`.
+      .filter((element) => element.closest("[inert]") === null)
       .map(
         (element) =>
           element.getAttribute("aria-label") ?? element.textContent?.trim(),
@@ -265,7 +268,6 @@ describe("AppShell sidebar, from lg", () => {
     expect(order).toEqual([
       "Skip to content",
       "Balancia home",
-      "Collapse the sidebar",
       // Pressable now the shell mounts the palette it opens; its key hint
       // is part of its text and hidden from a screen reader.
       expect.stringContaining("Search or jump to"),
@@ -275,6 +277,8 @@ describe("AppShell sidebar, from lg", () => {
       "New group",
       "Lisbon, March",
       expect.stringContaining("Ada"),
+      // It stands on the page, beside the title.
+      "Collapse the sidebar",
       "Overview",
       "An expense on the screen",
     ]);
@@ -283,7 +287,7 @@ describe("AppShell sidebar, from lg", () => {
 
 /**
  * Both chromes are in the document at every width, and CSS shows one: the
- * header is `lg:hidden`, the sidebar `hidden lg:flex`. jsdom applies no
+ * header is `lg:hidden`, the sidebar `hidden lg:block`. jsdom applies no
  * Tailwind and no media queries, so each width is stood in for by the rules
  * Tailwind emits there.
  */
@@ -292,7 +296,7 @@ describe("the header and the sidebar together", () => {
     ["a phone", ".hidden { display: none; }", "app-header"],
     [
       "a desktop",
-      ".hidden { display: none; } .lg\\:flex { display: flex; } .lg\\:hidden { display: none; }",
+      ".hidden { display: none; } .lg\\:block { display: block; } .lg\\:hidden { display: none; }",
       "app-sidebar",
     ],
   ] as const;

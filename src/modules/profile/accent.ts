@@ -1,5 +1,6 @@
 import {
   blend,
+  fitChroma,
   formatOklch,
   oklchToHex,
   walkUntilReadable,
@@ -220,6 +221,32 @@ export interface AccentPalette {
   readonly ink: Record<Theme, Oklch>;
   /** The same at 7:1, for the increased-contrast setting. */
   readonly inkMore: Record<Theme, Oklch>;
+  /** The desktop menu's own colour, per theme; `--sidebar`. */
+  readonly menu: Record<Theme, Oklch>;
+  /** The same for the increased-contrast setting, in either theme. */
+  readonly menuMore: Oklch;
+}
+
+/**
+ * How deep the desktop menu's colour sits, per theme.
+ *
+ * A lightness of its own rather than the seed's: six of the seven seeds are
+ * light enough to carry dark text, and a column of the window in raw coral
+ * would be louder than anything on the page beside it. Taken down to here all
+ * seven weigh the same, cream reads on every one of them, and so do the two
+ * inks a balance is written in there (`--sidebar-positive-ink` and its red).
+ */
+const MENU_LIGHTNESS: Record<Theme, number> = { light: 0.4, dark: 0.34 };
+const MENU_LIGHTNESS_MORE = 0.3;
+/** Past this a deep colour stops reading as a ground and starts to glow. */
+const MENU_CHROMA = 0.1;
+
+function menuColour(seed: Oklch, lightness: number): Oklch {
+  return fitChroma({
+    l: lightness,
+    c: Math.min(seed.c, MENU_CHROMA),
+    h: seed.h,
+  });
 }
 
 const THEMES: readonly Theme[] = ["light", "dark"];
@@ -229,7 +256,8 @@ const palettes = new Map<AccentColor, AccentPalette>();
 /**
  * Everything the accent owns, derived once per name.
  *
- * Which is now only its own two inks: the seed walked down (or up) in
+ * Which is its own two inks and the colour of the desktop menu
+ * (`MENU_LIGHTNESS`). The inks are the seed walked down (or up) in
  * lightness until it reads at 4.5:1 on the worst of the surfaces it lands
  * on, which is the method the coral inks in `globals.css` were tuned by hand
  * to. `accent.test.ts` holds the arithmetic to a table.
@@ -265,6 +293,11 @@ export function accentPalette(accent: AccentColor): AccentPalette {
     foreground: ACCENT_FOREGROUNDS[accent],
     ink: { light: own.light.ink, dark: own.dark.ink },
     inkMore: { light: own.light.inkMore, dark: own.dark.inkMore },
+    menu: {
+      light: menuColour(seed, MENU_LIGHTNESS.light),
+      dark: menuColour(seed, MENU_LIGHTNESS.dark),
+    },
+    menuMore: menuColour(seed, MENU_LIGHTNESS_MORE),
   };
   palettes.set(accent, palette);
   return palette;
@@ -276,10 +309,11 @@ export function accentCss(accent: AccentColor): string {
 }
 
 /**
- * The variables the accent actually lives in — seven.
+ * The variables the accent actually lives in — ten.
  *
  * `--primary` and the text on it, `--primary-foreground` and the sidebar's
- * copy of it, plus the two inks in each theme. The focus ring is not painted
+ * copy of it, the two inks in each theme, and the desktop menu's colour in
+ * each theme and under increased contrast. The focus ring is not painted
  * here any more: `globals.css` points `--ring` at `--primary-ink`, because the
  * fill is a graphical object that owes only itself and a ring owes the page
  * 3:1 (WCAG 2.2 1.4.11), which plum's fill never gave. The ink is already held
@@ -311,6 +345,8 @@ export function accentTokens(accent: AccentColor): Record<string, string> {
   for (const theme of THEMES) {
     tokens[`--accent-ink-${theme}`] = formatOklch(palette.ink[theme]);
     tokens[`--accent-ink-more-${theme}`] = formatOklch(palette.inkMore[theme]);
+    tokens[`--accent-menu-${theme}`] = formatOklch(palette.menu[theme]);
   }
+  tokens["--accent-menu-more"] = formatOklch(palette.menuMore);
   return tokens;
 }

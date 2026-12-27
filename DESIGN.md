@@ -98,8 +98,8 @@ spacing:
   section: "1.5rem"
   tap-target: "44px"
   app-header: "4rem"
-  sidebar: "15rem"
-  sidebar-collapsed: "4rem"
+  sidebar: "16rem"
+  sidebar-collapsed: "4.5rem"
   content-max: "75rem"
 components:
   button-primary:
@@ -215,10 +215,10 @@ Fixed literals, identical on every account and under every accent. Each comes as
 - **Aubergine Ink** (`aubergine-ink`): the text colour on cream, the label on every accent fill, and the dark theme's ground itself. Plum, never black.
 - **Cream Paper** (`cream-paper`): the page. There is no light-surface choice; the light palette is cream.
 - **White Card** (`white-card`): a card or popover, one step up from the paper.
-- **Plum Night Raised** (`plum-night-raised`): the dark card, dialog and sidebar surface.
+- **Plum Night Raised** (`plum-night-raised`): the dark card and dialog surface.
 - **Midnight** (`midnight`) and **Midnight Raised** (`midnight-raised`): the optional dark surface for OLED panels, applied with `data-dark="midnight"`; it restates only the tokens that differ.
 - **Linen Muted** (`linen-muted`): a muted ground, an avatar fallback, a settled chip.
-- **Lilac Secondary** (`lilac-secondary`, ink `lilac-secondary-ink`): the secondary button and badge, and the sidebar's active row.
+- **Lilac Secondary** (`lilac-secondary`, ink `lilac-secondary-ink`): the secondary button and badge, and the command palette's lit row.
 - **Quiet Plum Text** (`quiet-plum-text`): secondary text and metadata, darkened further under increased contrast.
 - **Hairline** (`hairline`) and **Field Line** (`field-line`): borders and form-field strokes. In the dark theme they are white at 12% and 16% (10% and 14% on Midnight), and both are strengthened to 38% and 42% when the system asks for more contrast.
 
@@ -273,7 +273,7 @@ Phone first, one readable column. The app is drawn for a 390pt screen and a desk
 
 - **Below `md` (768px): the phone.** A sticky header (4rem, hairline beneath) and a bottom bar, one column, 1rem gutters, 1.5rem between sections, `max-w-3xl` content cap. Main content keeps `pb-28` plus the safe-area inset so the last row clears the bar and the home indicator.
 - **`md` to `lg` (768 to 1023px): a tablet held upright.** The desk type scale, still the bar and the header. Bottom sheets stop at a phone's width from here.
-- **`lg` up (1024px): the desk.** One sidebar (15rem, collapsible to 4rem) replaces the header and bar on every signed-in screen. A group's places become tabs under its name; the overview becomes two columns (money on the left, context on the right, in that document order so a screen reader reads the money first). Settings stays a surface of its own without the sidebar.
+- **`lg` up (1024px): the desk.** One sidebar (16rem, collapsible to 4.5rem) replaces the header and bar on every signed-in screen. A group's places become tabs under its name; the overview becomes two columns (money on the left, context on the right, in that document order so a screen reader reads the money first). Settings stays a surface of its own without the sidebar.
 - **`xl` up (1280px):** 40px gutters and the group tile at 48px. From 1536px the wide column stops at 75rem and centres.
 - **Rhythm:** 0.75rem inside rows and between sibling controls; 1rem card padding and mobile gutter (0.75rem at `size="sm"`); 1.25rem between fields in a form group; 1.5rem between page sections. Stack related rows inside one bordered, divided container rather than as separate cards.
 - **Tap targets:** every control owes a finger 44px. Where there is room, it grows (`Button` default is 44px high on a phone, 32px from `md`); where there isn't, the box stays and `tap-target` grows an invisible 44px target underneath.
@@ -349,7 +349,7 @@ Soft, tactile and certain. A control is rounded, answers a press at once, and is
 ### Navigation
 
 - **Phone:** a sticky 4rem header carrying the wordmark and an avatar link to the account, with a hairline beneath, and a bottom bar of a group's destinations (74px a tab, safe-area aware). There is no hamburger.
-- **Desk (`lg` up):** one sidebar with brand, search ("Search or jump to"), the Add action, Home, Notifications, and groups as tiles with a live position line ("you are owed €248.00", "you owe CHF 62.20"), then the account. A group's header carries its tile, name, meta and a row of tabs (Overview, Transactions, People, Settings), drawn as a segmented tray on `linen-muted` whose active segment lifts to a White Card with a hairline and the lightest shadow. The highlight slides from the old choice to the new one, here and in every other tray.
+- **Desk (`lg` up):** one sidebar with brand, search ("Search or jump to"), the Add action, Home, Notifications, and groups as tiles with a live position line ("you are owed €248.00", "you owe CHF 62.20"), then the account. It is a deep shade of the chosen accent with cream on it, and the page flows into it around the place being read; the balances in it are a lighter green and red, the same on every accent. Folded, it keeps its icons, and pointing at a place pours its name and balance out over the page. The button that folds it stands in the page's gutter, level with the title. A group's header carries its tile, name, meta and a row of tabs (Overview, Transactions, People, Settings), drawn as a segmented tray on `linen-muted` whose active segment lifts to a White Card with a hairline and the lightest shadow. The highlight slides from the old choice to the new one, here and in every other tray.
 - **Chrome does not travel:** the header, bar, sidebar and toaster are held still during a page transition.
 
 ### Motion

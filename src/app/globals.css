@@ -158,15 +158,16 @@
  *
  * The reader picks an accent (src/modules/profile/accent.ts), and the server
  * paints it inline on <html>, where it outranks both blocks below. It paints
- * seven variables and no more: --primary and the text on it as literals, and the accent
- * as *text* in each theme, because an inline declaration cannot know which
- * theme it is in and the two need different lightness. So --primary-ink is
- * written once per block as `var(--accent-ink-…, <coral>)`, falling back to
- * the palette as drawn for a document nobody painted (a test). It is the only
- * var() indirection left in this file besides the ring, which is an alias of
- * that ink — a focus ring owes the page 3:1, and the fill never gave it. The
- * sidebar stays literal or aliased: several parsers read a bare oklch() out of here and none of
- * them needs to learn var().
+ * ten variables and no more: --primary and the text on it as literals, the
+ * accent as *text* in each theme, and the desktop menu's colour in each
+ * theme, because an inline declaration cannot know which theme it is in and
+ * the two need different lightness. So --primary-ink and --sidebar are
+ * written once per block as `var(--accent-…, <coral>)`, falling back to the
+ * palette as drawn for a document nobody painted (a test). They are the only
+ * var() indirections left in this file besides the ring, which is an alias of
+ * that ink — a focus ring owes the page 3:1, and the fill never gave it.
+ * Everything else about the sidebar stays literal or aliased: several parsers
+ * read a bare oklch() out of here and none of them needs to learn var().
  *
  * The palette as drawn is coral, and it is the brand's: the emails, the app
  * icon and the share image are derived from --primary below. It is not the
@@ -262,8 +263,15 @@
   --chart-4: oklch(0.62 0.05 250);
   --chart-5: oklch(0.82 0.04 319);
   --radius: 0.75rem;
-  --sidebar: oklch(0.96 0.01 85);
-  --sidebar-foreground: oklch(0.226 0.072 319);
+  /* The desktop menu: the accent's hue taken deep, and what is written on
+     it. The balances' green and red are lighter there than on a card,
+     because no ink dark enough for cream reads on it, and they are literals
+     as every money colour is: the same two on all seven menus. */
+  --sidebar: var(--accent-menu-light, oklch(0.4 0.1 30));
+  --sidebar-foreground: oklch(0.977 0.007 85);
+  --sidebar-positive-ink: oklch(0.87 0.12 167);
+  --sidebar-negative-ink: oklch(0.83 0.095 25);
+  --sidebar-neutral-ink: oklch(0.9 0.015 85);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: oklch(0.226 0.072 319);
   --sidebar-accent: oklch(0.9 0.018 319);
@@ -362,8 +370,15 @@
   --chart-3: oklch(0.84 0.08 205);
   --chart-4: oklch(0.86 0.06 267);
   --chart-5: oklch(0.4 0.08 319);
-  --sidebar: oklch(0.27 0.068 319);
+  /* The desktop menu: the accent's hue taken deep, and what is written on
+     it. The balances' green and red are lighter there than on a card,
+     because no ink dark enough for cream reads on it, and they are literals
+     as every money colour is: the same two on all seven menus. */
+  --sidebar: var(--accent-menu-dark, oklch(0.34 0.1 30));
   --sidebar-foreground: oklch(0.977 0.007 85);
+  --sidebar-positive-ink: oklch(0.87 0.12 167);
+  --sidebar-negative-ink: oklch(0.83 0.095 25);
+  --sidebar-neutral-ink: oklch(0.9 0.015 85);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: oklch(0.226 0.072 319);
   --sidebar-accent: oklch(0.33 0.06 319);
@@ -416,7 +431,6 @@
   --accent: oklch(0.26 0.04 319);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
-  --sidebar: oklch(0.2 0.035 319);
   --sidebar-accent: oklch(0.26 0.04 319);
   --sidebar-border: oklch(1 0 0 / 10%);
 }
@@ -426,6 +440,8 @@
     --muted-foreground: oklch(0.4 0.035 319);
     --border: oklch(0.62 0.02 82);
     --input: oklch(0.58 0.02 82);
+    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
+    --sidebar-negative-ink: oklch(0.87 0.07 25);
     --sidebar-border: oklch(0.62 0.02 82);
     --primary-ink: var(--accent-ink-more-light, oklch(0.442 0.168 30));
     --positive-ink: oklch(0.409 0.084 167);
@@ -440,6 +456,8 @@
     --muted-foreground: oklch(0.84 0.03 319);
     --border: oklch(1 0 0 / 38%);
     --input: oklch(1 0 0 / 42%);
+    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
+    --sidebar-negative-ink: oklch(0.87 0.07 25);
     --sidebar-border: oklch(1 0 0 / 38%);
     --primary-ink: var(--accent-ink-more-dark, oklch(0.847 0.084 30));
     --positive-ink: oklch(0.83 0.13 167);
@@ -644,16 +662,17 @@
    * them at once without any of them being told. Below `lg` there is no
    * sidebar, and nothing reads them.
    *
-   * 15rem holds a group's name and "you are owed €1,248.00" on one line at
-   * the desk's type size; 4rem is a 44px target and its gutters.
+   * 16rem holds a group's name and "you are owed €1,248.00" on one line at
+   * the desk's type size, clear of the menu's edge as it leans; 4.5rem is a
+   * 44px target and its gutters.
    */
-  --app-sidebar-w-expanded: 15rem;
-  --app-sidebar-w-collapsed: 4rem;
+  --app-sidebar-w-expanded: 16rem;
+  --app-sidebar-w-collapsed: 4.5rem;
   --app-sidebar-w: var(--app-sidebar-w-expanded);
 
   /*
    * How wide a screen that asks for the width may grow beside the sidebar —
-   * the overview's two columns — gutters included. At 1440px the expanded
+   * the overview's two columns — gutters included. At 1456px the expanded
    * sidebar leaves exactly this; past it, or folded, the column centres.
    */
   --app-content-max: 75rem;
@@ -1465,6 +1484,200 @@ tr[data-saved] > :first-child::before {
 @keyframes saved-draw {
   from {
     scale: 1 0;
+  }
+}
+
+/* ---- The desktop menu ---------------------------------------------------- *
+ *
+ *  `components/layout/tide/`. `tide-motion.ts` moves it by writing clip paths
+ *  and widths; these are the parts that only fade, and what the menu looks
+ *  like before that script has run: the current row lit in place, and no bay.
+ * -------------------------------------------------------------------------- */
+
+/* What is written on the menu's colour. The tokens are re-pointed rather than
+   every control in the menu restyled, so a button there is still `bg-primary`
+   and a balance still takes its ink from `TONE`: cream for the accent, and the
+   menu's own literals for the money. */
+.on-tide {
+  --foreground: var(--sidebar-foreground);
+  --muted-foreground: var(--sidebar-foreground);
+  --primary: var(--sidebar-foreground);
+  --primary-foreground: oklch(0.226 0.072 319);
+  --primary-ink: var(--sidebar-foreground);
+  --ring: var(--sidebar-foreground);
+  --accent: oklch(1 0 0 / 14%);
+  --accent-foreground: var(--sidebar-foreground);
+  --border: oklch(1 0 0 / 18%);
+  --muted: oklch(1 0 0 / 14%);
+  --wash-1: oklch(1 0 0 / 8%);
+  --wash-2: oklch(1 0 0 / 12%);
+  --wash-3: oklch(1 0 0 / 16%);
+  --wash-4: oklch(1 0 0 / 22%);
+  --positive-ink: var(--sidebar-positive-ink);
+  --negative-ink: var(--sidebar-negative-ink);
+  --neutral-balance-ink: var(--sidebar-neutral-ink);
+  color: var(--foreground);
+}
+
+.tide-shape {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  /* Room for the longest name a folded menu pours out. */
+  width: 40rem;
+  clip-path: inset(0 100% 0 0);
+  pointer-events: none;
+}
+
+/* No scrollbar: it would run down the shoreline and be cut in two by the bay.
+   The rows fade out at whichever end has more of them. */
+.tide-list {
+  scrollbar-width: none;
+  scroll-padding-block: 28px;
+  mask-image: linear-gradient(
+    transparent,
+    #000 var(--tide-fade-top, 0px),
+    #000 calc(100% - var(--tide-fade-bottom, 0px)),
+    transparent
+  );
+}
+.tide-list::-webkit-scrollbar {
+  display: none;
+}
+
+/* Darkened rather than lightened, so no ink on it loses contrast. */
+.tide:not([data-ready]) [data-tide-row][aria-current]::before {
+  content: "";
+  position: absolute;
+  inset: 0 10px;
+  z-index: -1;
+  border-radius: 11px;
+  background: oklch(0 0 0 / 20%);
+}
+.tide-list [data-tide-row] {
+  isolation: isolate;
+}
+/* A row is as wide as the menu shows it; its words are laid out past that, so
+   that they are covered by the folding edge rather than moved by it. */
+.tide[data-open="false"] [data-tide-row] {
+  width: var(--app-sidebar-w-collapsed);
+}
+
+.tide-icon {
+  transform: translateX(calc(var(--tide-lift, 0) * 1px))
+    scale(calc(1 + var(--tide-lift, 0) * 0.05));
+}
+.tide-name {
+  transform: translateX(calc(var(--tide-lift, 0) * 3px));
+}
+
+/* Folding, the words are gone before the edge reaches them; opening, they
+   follow it. */
+.tide-label {
+  opacity: 0;
+  transition: opacity 80ms var(--ease-exit);
+}
+.tide[data-open="true"] .tide-label {
+  opacity: 1;
+  transition: opacity 220ms var(--ease-enter) 60ms;
+}
+
+/* Folded, a hairline keeps the groups apart from the places, and a dot says
+   there is a count where there is no room for one. */
+.tide-heading::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 27px;
+  width: 18px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.5;
+  transition: opacity 160ms 120ms;
+}
+.tide-dot {
+  box-shadow: 0 0 0 2px var(--sidebar);
+  transition: opacity 160ms 120ms;
+}
+[data-tide-ink] .tide-dot {
+  box-shadow: 0 0 0 2px var(--background);
+}
+.tide[data-open="true"] .tide-dot {
+  opacity: 0;
+  transition: opacity 60ms;
+}
+.tide[data-open="true"] .tide-heading::after {
+  opacity: 0;
+  transition: opacity 60ms;
+}
+
+.tide-poured {
+  position: absolute;
+  left: calc(var(--app-sidebar-w-collapsed) + 0.75rem);
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.5rem;
+  translate: 0 -50%;
+  font-size: var(--text-sm);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.tide-ring {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 10px;
+  opacity: 0;
+  pointer-events: none;
+  box-shadow: 0 0 0 2px var(--sidebar-foreground);
+}
+.tide-ring[data-visible="true"] {
+  opacity: 1;
+}
+.tide-ring[data-on-water="true"] {
+  box-shadow: 0 0 0 2px var(--ring);
+}
+
+/* The picture of what is pointed at gives a small shake, once. A row is marked
+   by script, since the copy of it that is seen may not be the one that is
+   under the pointer; everything else in the menu is its own copy. */
+@keyframes tide-wiggle {
+  20% {
+    rotate: -12deg;
+  }
+  40% {
+    rotate: 10deg;
+  }
+  60% {
+    rotate: -8deg;
+  }
+  80% {
+    rotate: 6deg;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-tide-hover] .tide-wiggle {
+    animation: tide-wiggle 360ms ease-in-out;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .tide-control:hover .tide-wiggle {
+      animation: tide-wiggle 360ms ease-in-out;
+    }
+  }
+}
+
+:root[data-input="keyboard"]
+  :is(.tide-label, .tide-dot, .tide-heading, .tide-control),
+:root[data-input="keyboard"] .tide-heading::after {
+  transition: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tide-label,
+  .tide-dot,
+  .tide-control,
+  .tide-heading::after {
+    transition: none !important;
   }
 }
 
