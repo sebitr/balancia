@@ -1440,6 +1440,62 @@
     opacity 120ms ease;
 }
 
+/* A section opening to the height of what it holds, and shutting: see
+   `collapse.tsx`. A grid row is the one height that can be animated without
+   being measured. It moves what is below it, on purpose: that is what the
+   reader asked for by pressing the header, and it is the only thing here that
+   does. */
+@utility motion-collapse {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: 0fr;
+  transition: grid-template-rows 200ms var(--ease-screen);
+  & > * {
+    min-height: 0;
+    opacity: 0;
+    transition: opacity 120ms ease-out;
+  }
+  /* Up and down only: a focus ring reaches past the sides. */
+  & > [data-clipped] {
+    overflow-y: clip;
+  }
+  &[data-state="open"] {
+    grid-template-rows: 1fr;
+    transition-duration: 260ms;
+  }
+  &[data-state="open"] > * {
+    opacity: 1;
+    transition-duration: 200ms;
+  }
+}
+
+/* A placeholder for what is loading: a faint light runs across it. A screenful
+   of them blinking in time is louder than anything it stands in for. */
+@utility motion-shimmer {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      color-mix(in oklch, var(--muted-foreground) 9%, transparent) 50%,
+      transparent
+    );
+    animation: motion-shimmer 1.8s ease-in-out infinite;
+  }
+}
+@keyframes motion-shimmer {
+  from {
+    translate: -100% 0;
+  }
+  to {
+    translate: 100% 0;
+  }
+}
+
 /* In a tray whose highlight slides (`sliding-tray.tsx`), the choice gives up
    the ground it would have painted itself. Its focus ring stays. */
 [data-sliding] [data-chosen] {
@@ -1697,7 +1753,8 @@ tr[data-saved] > :first-child::before {
   ) {
   animation-duration: 1ms !important;
 }
-:root[data-input="keyboard"] :is(.motion-press, .motion-settle) {
+:root[data-input="keyboard"]
+  :is(.motion-press, .motion-settle, .motion-collapse, .motion-collapse > *) {
   transition-duration: 0s !important;
 }
 /* The line beside a saved row is there and then it is not. */
@@ -2044,12 +2101,18 @@ tr[data-saved] > :first-child::before {
     animation-delay: 0s !important;
   }
   .motion-press,
-  .motion-settle {
+  .motion-settle,
+  .motion-collapse,
+  .motion-collapse > * {
     transition-duration: 0s !important;
   }
   /* The line beside a saved row is there and then it is not. */
   [data-saved]:not(tr)::before,
   tr[data-saved] > :first-child::before {
     animation: none;
+  }
+  /* The shape says what is coming; the light only says it is on its way. */
+  .motion-shimmer::after {
+    content: none;
   }
 }

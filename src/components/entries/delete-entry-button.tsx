@@ -26,6 +26,7 @@ import {
 import { toastUndoable } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { ACTION, ACTION_DESTRUCTIVE } from "./detail-blocks";
+import { markSaved } from "./just-saved";
 import { cn } from "@/lib/utils";
 
 /**
@@ -98,6 +99,7 @@ export function DeleteEntryButton({
       toast.error(result.error ?? t("restoreFailed"));
       return;
     }
+    markSaved(id);
     router.refresh();
     toast.success(t("restored"));
   };

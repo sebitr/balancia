@@ -54,6 +54,7 @@ import { FilterRow } from "./filter-row";
 import { badgeOf, Position, usePayerLine } from "./row-parts";
 import { EmptyArt } from "@/components/ui/empty-art";
 import { useJustSaved } from "@/components/entries/just-saved";
+import { RowMotion } from "@/components/motion/row-motion";
 import { SwipeToDelete } from "./swipe-to-delete";
 import { TransactionsTable } from "./transactions-table";
 import { forgetPlace, readPlace, rememberPlace } from "./list-place";
@@ -635,6 +636,8 @@ export function Transactions({
    * for its own sake.
    */
   const signature = filterParams({ ...applied, query: "" }).toString() || "all";
+  /** Which list this is, down to the search: a row moves within one only. */
+  const listKey = filterParams(applied).toString();
 
   return (
     // `data-layout="wide"` asks the screen around this for the room a table
@@ -892,7 +895,11 @@ export function Transactions({
               </p>
             </div>
           ) : (
-            <div className="mt-4 flex flex-col gap-5 lg:hidden">
+            <RowMotion
+              list={listKey}
+              arrived={saved}
+              className="mt-4 flex flex-col gap-5 lg:hidden"
+            >
               {days.map((rows) => {
                 const first = rows[0];
                 if (!first) return null;
@@ -905,6 +912,7 @@ export function Transactions({
                     {rows.map((row, index) => (
                       <li
                         key={`${row.kind}-${row.id}-${signature}`}
+                        data-row-id={row.id}
                         data-saved={row.id === saved || undefined}
                         // Capped, so the last row of a long list is not still
                         // arriving when the reader has started scrolling.
@@ -942,6 +950,7 @@ export function Transactions({
                 return byDay ? (
                   <section
                     key={`${first.date}-${signature}`}
+                    data-row-group={first.date}
                     className="flex flex-col gap-2"
                   >
                     <h2 className="px-1 text-xs font-semibold text-muted-foreground">
@@ -953,11 +962,15 @@ export function Transactions({
                   <div key={`all-${signature}`}>{list}</div>
                 );
               })}
-            </div>
+            </RowMotion>
           )}
 
           {showTable && (
-            <div className="hidden lg:block">
+            <RowMotion
+              list={listKey}
+              arrived={saved}
+              className="hidden lg:block"
+            >
               <TransactionsTable
                 rows={shown}
                 saved={saved}
@@ -975,7 +988,7 @@ export function Transactions({
                 more={unread !== null}
                 nameOf={nameOf}
               />
-            </div>
+            </RowMotion>
           )}
 
           {/* Always mounted, so the observer watching it never has to be

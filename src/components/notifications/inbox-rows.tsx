@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
   ArrowRight,
@@ -20,6 +20,7 @@ import {
   Combine,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Collapse } from "@/components/ui/collapse";
 import { TONE } from "@/components/money/balance-tone";
 import { useDateFormatter } from "@/i18n/format-context";
 import type { NotificationType } from "@/modules/notifications/types";
@@ -400,6 +401,7 @@ export function BurstRow({
   const first = rows[0]!;
   const unread = rows.some((row) => !row.read);
   const sentence = burstSentence(t, rows);
+  const listId = useId();
 
   return (
     <>
@@ -407,6 +409,7 @@ export function BurstRow({
         type="button"
         onClick={onToggle}
         aria-expanded={open}
+        aria-controls={listId}
         aria-label={spoken([sentence, unread && t("unread")])}
         className={cn(ROW_GRID, ROW_FOCUS)}
       >
@@ -424,7 +427,7 @@ export function BurstRow({
         </Trailing>
       </button>
 
-      {open && (
+      <Collapse id={listId} open={open}>
         <ul>
           {rows.map((row) => {
             const Icon = EVENT_ICONS[row.type];
@@ -449,7 +452,7 @@ export function BurstRow({
             );
           })}
         </ul>
-      )}
+      </Collapse>
     </>
   );
 }
@@ -478,6 +481,7 @@ export function ImportDigest({
   const first = rows[0]!;
   const many = rows.length > 1;
   const sentence = digestSentence(t, rows);
+  const listId = useId();
   const { short } = useAge(first.createdAt, now);
 
   return (
@@ -486,6 +490,7 @@ export function ImportDigest({
         type="button"
         onClick={many ? onToggle : () => onOpen(first)}
         aria-expanded={many ? open : undefined}
+        aria-controls={many ? listId : undefined}
         aria-label={spoken([sentence, short])}
         className={cn(ROW_GRID, ROW_FOCUS)}
       >
@@ -512,27 +517,29 @@ export function ImportDigest({
         </Trailing>
       </button>
 
-      {many && open && (
-        <ul>
-          {rows.map((row) => (
-            <li key={row.id}>
-              <button
-                type="button"
-                onClick={() => onOpen(row)}
-                aria-label={row.sentence}
-                className={cn(
-                  "grid w-full grid-cols-[1fr_auto] items-center gap-2.5 py-[7px] pr-0.5 pl-[52px] text-left lg:pr-4 lg:pl-[74px]",
-                  ROW_FOCUS,
-                )}
-              >
-                <span className="text-xs text-muted-foreground">
-                  {row.sentence}
-                </span>
-                <Age value={row.createdAt} now={now} />
-              </button>
-            </li>
-          ))}
-        </ul>
+      {many && (
+        <Collapse id={listId} open={open}>
+          <ul>
+            {rows.map((row) => (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  onClick={() => onOpen(row)}
+                  aria-label={row.sentence}
+                  className={cn(
+                    "grid w-full grid-cols-[1fr_auto] items-center gap-2.5 py-[7px] pr-0.5 pl-[52px] text-left lg:pr-4 lg:pl-[74px]",
+                    ROW_FOCUS,
+                  )}
+                >
+                  <span className="text-xs text-muted-foreground">
+                    {row.sentence}
+                  </span>
+                  <Age value={row.createdAt} now={now} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Collapse>
       )}
     </>
   );
