@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createFormatter } from "next-intl";
 import { getDb } from "@/lib/db/client";
 import { groupMembers, participants } from "@/lib/db/schema";
 import {
@@ -67,6 +68,7 @@ vi.mock("next-intl/server", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   getTranslations: async () => (key: string) => key,
   getLocale: async () => "en",
+  getFormatter: async () => createFormatter({ locale: "en" }),
 }));
 
 const groupRoute = await import("@/app/api/groups/[groupId]/route");
