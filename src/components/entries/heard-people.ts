@@ -1,4 +1,4 @@
-import { foldText } from "@/modules/categorization";
+import { foldText } from "@/modules/categorization/normalize";
 
 /**
  * Who a dictated sentence named, when it named anybody.

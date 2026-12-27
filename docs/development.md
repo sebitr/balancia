@@ -426,6 +426,18 @@ otherwise; `renderWithIntl(ui, { area: "group" })` (`tests/helpers/intl.tsx`)
 hands it only what that area carries, so a string missing from the list shows
 up as its key in the test and not only in the browser.
 
+**A component imports the part of `modules/categorization` it uses.** The index
+brings the classifier and its keyword list, 29 kB compressed, with it. Only the
+entry form guesses a category, so everything else names `taxonomy`,
+`confidence` or `normalize`, and
+`src/modules/categorization/keyword-list-reach.test.ts` says so when one does
+not.
+
+**A formatter is made once.** `dateTimeFormat` and `numberFormat` in
+`src/lib/intl.ts` hand back the `Intl` formatter already made for the same
+locale and options. Making one costs some twenty times what using it does, so
+nothing that runs once per row should call `new Intl.…` itself.
+
 **The service worker** never caches authentication endpoints, receipts or
 mutations, and there is no offline data entry. That is deliberate: queueing
 financial writes would need conflict resolution this product does not have.

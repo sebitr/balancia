@@ -14,13 +14,7 @@ import { useTranslations } from "next-intl";
 import { useDateFormatter } from "@/i18n/format-context";
 import { useNumberLocale } from "@/i18n/format-context";
 // Aliased: `ListFilter` is also the name of the object it opens.
-import {
-  ChevronRight,
-  ListFilter as FilterGlyph,
-  Search,
-  X,
-} from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { ChevronRight, ListFilter as FilterGlyph } from "lucide-react";
 import { useDeskWidth } from "@/components/ui/use-desk-width";
 import { Amount } from "@/components/money/amount";
 import { RANKED_BANDS, UNCATEGORISED } from "@/modules/expenses/spread";
@@ -32,7 +26,7 @@ import {
   TYPE_GLYPHS,
 } from "@/components/expenses/category-icon";
 import type { EntryMember } from "@/components/entries/pills";
-import type { ExpenseCategory } from "@/modules/categorization";
+import type { ExpenseCategory } from "@/modules/categorization/taxonomy";
 import { PUSH } from "@/components/motion/transitions";
 import { cn } from "@/lib/utils";
 import { listQuery, withQuery } from "./list-query";
@@ -51,6 +45,7 @@ import {
 } from "./list-filter";
 import { FilterSheet } from "./filter-sheet";
 import { FilterRow } from "./filter-row";
+import { SearchField } from "./search-field";
 import { badgeOf, Position, usePayerLine } from "./row-parts";
 import { EmptyArt } from "@/components/ui/empty-art";
 import { useJustSaved } from "@/components/entries/just-saved";
@@ -356,7 +351,7 @@ export function Transactions({
   const hasSelection = (band: BandView) =>
     band.categories.some((category) => selected.has(category));
 
-  const write = (next: ListFilter) => {
+  const show = (next: ListFilter) => {
     const search = filterParams(
       next,
       new URLSearchParams(searchParams),
@@ -366,6 +361,17 @@ export function Transactions({
       "",
       search ? `?${search}` : window.location.pathname,
     );
+  };
+
+  /*
+   * Every control but the search field, none of which has a say in the search.
+   * The field runs ahead of the list (see `SearchField`), so `applied` can be
+   * a letter or two behind the address, and a chip pressed just then would
+   * write the old search back over what the reader has typed.
+   */
+  const write = (next: ListFilter) => {
+    const { query } = readFilter(new URLSearchParams(window.location.search));
+    show({ ...next, query });
   };
 
   /*
@@ -416,7 +422,7 @@ export function Transactions({
     });
   };
 
-  const setQuery = (value: string) => write({ ...applied, query: value });
+  const setQuery = (query: string) => show({ ...applied, query });
 
   const nameOf = (category: string): string =>
     category === UNCATEGORISED
@@ -818,32 +824,7 @@ export function Transactions({
               button that opens a sheet is not one of them. */}
           {showList && (
             <div className="flex items-center gap-2 lg:hidden">
-              <div className="relative min-w-0 flex-1">
-                <Search
-                  aria-hidden="true"
-                  className="pointer-events-none absolute top-1/2 left-2.5 size-[15px] -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                  type="search"
-                  value={applied.query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  aria-label={t("searchLabel")}
-                  placeholder={t("searchPlaceholder")}
-                  // The platform's own clear affordance is hidden: it sits where
-                  // ours does and only one of them tells the URL about it.
-                  className="h-[34px] rounded-xl pr-9 pl-[34px] text-base md:text-xs [&::-webkit-search-cancel-button]:hidden"
-                />
-                {applied.query !== "" && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery("")}
-                    aria-label={t("clearSearch")}
-                    className="tap-target absolute top-1/2 right-2.5 flex size-5 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
-                  >
-                    <X aria-hidden="true" className="size-[11px]" />
-                  </button>
-                )}
-              </div>
+              <SearchField query={applied.query} onSearch={setQuery} />
               <FilterButton
                 count={filterDimensions(applied)}
                 // The draft starts as what is already applied, so the sheet
@@ -858,6 +839,7 @@ export function Transactions({
               className="hidden lg:flex"
               applied={applied}
               onChange={write}
+              onSearch={setQuery}
               present={present}
               onToggleKind={toggleKind}
               used={used}

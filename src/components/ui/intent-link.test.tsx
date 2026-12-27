@@ -38,7 +38,7 @@ afterEach(() => {
 });
 
 describe("IntentLink", () => {
-  it("waits for the pointer where there is one that hovers", () => {
+  it("waits for the pointer, rather than for being in view", () => {
     pointer(true);
     const entered = vi.fn();
     render(
@@ -61,10 +61,37 @@ describe("IntentLink", () => {
     expect(link()).toBe("null");
   });
 
-  it("prefetches in view on a touch screen, which gives no warning", () => {
+  it("takes a finger coming down on it, before the tap has ended", () => {
     pointer(false);
-    render(<IntentLink href="/groups/lisbon">Lisbon</IntentLink>);
+    const touched = vi.fn();
+    render(
+      <IntentLink href="/groups/lisbon" onTouchStart={touched}>
+        Lisbon
+      </IntentLink>,
+    );
+    expect(link()).toBe("false");
 
+    fireEvent.touchStart(screen.getByRole("link"));
     expect(link()).toBe("null");
+    expect(touched).toHaveBeenCalledTimes(1);
+  });
+
+  it("fetches a likely one in view, on a touch screen and nowhere else", () => {
+    pointer(false);
+    const { unmount } = render(
+      <IntentLink href="/groups/lisbon" likely>
+        Lisbon
+      </IntentLink>,
+    );
+    expect(link()).toBe("null");
+    unmount();
+
+    pointer(true);
+    render(
+      <IntentLink href="/groups/lisbon" likely>
+        Lisbon
+      </IntentLink>,
+    );
+    expect(link()).toBe("false");
   });
 });

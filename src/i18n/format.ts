@@ -1,3 +1,4 @@
+import { dateTimeFormat, numberFormat } from "@/lib/intl";
 import { type AppLocale, rankLanguageTags } from "./locales";
 
 /**
@@ -153,7 +154,7 @@ function calendarFields(
 ): { year: string; month: string; day: string } {
   // A fixed locale, since only the digits are read back — never the order the
   // locale would have put them in, which is what the preference decides.
-  const parts = new Intl.DateTimeFormat("en-US", {
+  const parts = dateTimeFormat("en-US", {
     timeZone,
     year: "numeric",
     month: "2-digit",
@@ -209,7 +210,7 @@ export interface DateFormatOptions {
 export function formatDate(date: Date, options: DateFormatOptions): string {
   const { dateFormat, locale, timeZone, style = "medium", time } = options;
   if (dateFormat === "auto") {
-    return new Intl.DateTimeFormat(locale, {
+    return dateTimeFormat(locale, {
       ...AUTO_STYLES[style],
       ...(time ? { timeStyle: time } : {}),
       timeZone,
@@ -219,7 +220,7 @@ export function formatDate(date: Date, options: DateFormatOptions): string {
   if (!time) return day;
   // The locale still writes the clock — a 12- or 24-hour day is not something
   // the date notation decides.
-  const clock = new Intl.DateTimeFormat(locale, {
+  const clock = dateTimeFormat(locale, {
     timeStyle: time,
     timeZone,
   }).format(date);
@@ -280,7 +281,7 @@ export function createDateFormatter(preferences: {
         time: options.time,
       }),
     clock: (value, zone) =>
-      new Intl.DateTimeFormat(formatLocale, {
+      dateTimeFormat(formatLocale, {
         timeStyle: "short",
         timeZone: zone ?? timeZone,
       }).format(value instanceof Date ? value : new Date(value)),
@@ -313,7 +314,7 @@ export function numberFormatSample(
   format: NumberFormat,
   formatLocale: string,
 ): string {
-  return new Intl.NumberFormat(numberLocale(format, formatLocale), {
+  return numberFormat(numberLocale(format, formatLocale), {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   }).format(SAMPLE_NUMBER);

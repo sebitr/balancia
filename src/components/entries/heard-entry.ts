@@ -1,4 +1,4 @@
-import { foldText } from "@/modules/categorization";
+import { foldText } from "@/modules/categorization/normalize";
 import { SUPPORTED_CURRENCY_CODES } from "@/modules/currencies/iso-4217";
 import type { HeardSpan } from "./heard-people";
 
