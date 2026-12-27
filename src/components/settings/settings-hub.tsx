@@ -132,7 +132,7 @@ export const loadSettingsHub = cache(async (userId: string) => {
     getPreferences(userId),
     getUserPreferredCurrency(userId),
     resolveFormatPreferences(),
-    listPayoutMethods(userId),
+    listPayoutMethods({ userId }),
     getAvatarVersion(userId),
     // Null, not zero, where the operator has switched agent access off: the row
     // is not drawn at all, and "None" would claim there was somewhere to go.

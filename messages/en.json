@@ -996,7 +996,8 @@
         "removed": "removed someone from the group",
         "restored": "put someone back in the group",
         "merged": "merged two places into one",
-        "merge_undone": "undid a merge of two places"
+        "merge_undone": "undid a merge of two places",
+        "payouts_updated": "changed how they are paid back"
       },
       "guest_link": {
         "created": "sent someone a personal link",
@@ -1160,7 +1161,8 @@
           "created": "added someone to the group",
           "updated": "updated someone's details",
           "removed": "removed someone from the group",
-          "restored": "put someone back in the group"
+          "restored": "put someone back in the group",
+          "payouts_updated": "changed how you are paid back"
         },
         "guest_link": {
           "created": "sent someone a personal link",
@@ -2516,8 +2518,9 @@
     "title": "You are in {group} as a guest",
     "bodyPlain": "This browser is the only place your access lives. An account keeps {group} and everything you do in it.",
     "bodyOwe": "This browser is the only place your access lives. An account keeps {group}, the <balance></balance> you owe and {count, plural, =0 {everything you add} one {the expense you added} other {the # expenses you added}}.",
-    "bodyGetBack": "This browser is the only place your access lives. An account keeps {group}, the <balance></balance> you get back and {count, plural, =0 {everything you add} one {the expense you added} other {the # expenses you added}}, and lets you say how to be paid.",
-    "cta": "Create your account"
+    "bodyGetBack": "This browser is the only place your access lives. An account keeps {group}, the <balance></balance> you get back and {count, plural, =0 {everything you add} one {the expense you added} other {the # expenses you added}}.",
+    "cta": "Create your account",
+    "payouts": "Say how to be paid back"
   },
   "guestDevice": {
     "metaTitle": "Your groups on this device",
@@ -4478,7 +4481,9 @@
     "qrScanTitle": "Open {method} on your phone",
     "qrScanNote": "Point your phone's camera here to open {method} with the payment ready.",
     "openAppWithAmount": "Opens with {amount} already filled in",
-    "openAppNoAmount": "Opens on their account — you type the amount"
+    "openAppNoAmount": "Opens on their account — you type the amount",
+    "guestLinkNote": "Anyone with your personal link can change this. The group's activity says when it changes, never what it says.",
+    "guestPrompt": "Say how, and whoever owes you sees it here."
   },
   "countries": {
     "CH": "Switzerland",

@@ -146,13 +146,24 @@ export function SettleUpScreen({
   currencies,
   transferCount,
   lastSettled,
+  ownPayoutsHref = null,
   ...shared
 }: Shared & {
   currencies: readonly SettleUpCurrencyView[];
   transferCount: number;
   lastSettled: readonly SettledRepaymentView[];
+  /**
+   * Where a guest says how to be paid back. An account has its settings for
+   * this and gets null; a guest has no settings, and this is the screen they
+   * are on when somebody owes them.
+   */
+  ownPayoutsHref?: string | null;
 }) {
   const t = useTranslations("settleUp");
+  const tPayouts = useTranslations("payouts");
+  const isOwed = currencies.some((entry) =>
+    entry.yours.some((transfer) => transfer.toIsSelf),
+  );
 
   /* Which sentence counts the plan. One currency is the whole of it and says
      so; several can only ever be counted apart, because there is no number
@@ -211,6 +222,24 @@ export function SettleUpScreen({
             : undefined
         }
       />
+
+      {ownPayoutsHref && isOwed && (
+        <Link
+          href={ownPayoutsHref}
+          className="mt-4 flex min-h-14 items-center gap-3 rounded-[18px] bg-card px-4 py-3 ring-1 ring-border transition-colors hover:bg-wash-1 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <span className="flex min-w-0 flex-1 flex-col">
+            <span className="text-sm font-medium">{tPayouts("title")}</span>
+            <span className="text-xs text-pretty text-muted-foreground">
+              {tPayouts("guestPrompt")}
+            </span>
+          </span>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+        </Link>
+      )}
 
       {transferCount === 0 ? (
         <NothingToSettle groupId={shared.groupId} lastSettled={lastSettled} />

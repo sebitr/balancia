@@ -45,6 +45,7 @@ import {
   retireMergeRequestNotifications,
   retireSeatRequestNotifications,
 } from "@/modules/notifications/events";
+import { dropSeatPayouts } from "@/modules/payouts/seat";
 import { dispatchNotifications } from "@/modules/notifications/service";
 import { combinedAllocations, combineSplitInput } from "./merge-split";
 
@@ -936,6 +937,9 @@ async function moveRows(
     tx,
     revoked.map((row) => row.id),
   );
+  // Not carried over: the kept place has an account, and that says how it is
+  // paid back. Undo brings the place back without its link, and without these.
+  await dropSeatPayouts(tx, mergedId);
 
   await tx
     .update(participants)

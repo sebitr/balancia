@@ -214,6 +214,25 @@ Who that someone can be:
 - **An API key** sees none of it, at any scope. The settle-up route answers a
   key with the transfers and an empty `payoutHints`.
 
+**A guest can say how to be paid back too.** They have no settings, so the same
+list is a page of the group, `/groups/:id/payouts`, reached from Settle up when
+somebody owes them and from the account card on the group's page. It is kept on
+their place in that one group: a guest with places in two groups writes it
+twice, even one who was picked from the first group into the second, because a
+personal link opens one group and nothing typed behind it should appear in
+another.
+
+Whoever has the guest's link can change these details, so each change is a line
+in the group's Activity. The line says that they changed, never what they say.
+They are deleted when the link is revoked, when the guest is removed, and when
+the place is merged or claimed. Replacing the link keeps them. If the guest
+claims the place from the browser that holds it, and the account has no payment
+methods yet, they move to the account; if it has some, the account's stay as
+they are.
+
+An archived group takes no changes, so the page is not offered there. Details
+are written on the web only: `/api/profile/payouts` is the account's.
+
 The postal address is never sent as a field, to anybody. The Swiss QR-bill
 cannot be built without the creditor's address, so it is inside that code —
 and a banking app that scans it will show it, as the standard intends — but
