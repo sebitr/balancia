@@ -54,6 +54,12 @@ import { FilterRow } from "./filter-row";
 import { badgeOf, Position, usePayerLine } from "./row-parts";
 import { EmptyArt } from "@/components/ui/empty-art";
 import { useJustSaved } from "@/components/entries/just-saved";
+import {
+  EditorOnIcon,
+  RowEditors,
+  useEditors,
+} from "@/components/live/editing";
+import type { LivePerson } from "@/modules/live/entry-shape";
 import { RowMotion } from "@/components/motion/row-motion";
 import { SwipeToDelete } from "./swipe-to-delete";
 import { TransactionsTable } from "./transactions-table";
@@ -622,6 +628,7 @@ export function Transactions({
   const position = new Map(shown.map((row, index) => [row, index]));
   const saved = useJustSaved(shown);
   const payerLine = usePayerLine(self);
+  const editorsOf = useEditors();
   const dayLabel = (date: string): string =>
     date.slice(0, 4) === today.slice(0, 4)
       ? dates.plain(date, "dayMonth")
@@ -938,6 +945,7 @@ export function Transactions({
                             }
                             date={byDay ? null : dayLabel(row.date)}
                             payerLine={payerLine}
+                            editors={editorsOf(row.kind, row.id)}
                             divided={index > 0}
                             query={filterQuery}
                             onOpen={remember}
@@ -1500,6 +1508,7 @@ function Row({
   name,
   date,
   payerLine,
+  editors,
   divided,
   query,
   onOpen,
@@ -1512,6 +1521,8 @@ function Row({
   /** The row's own date, when the list is not grouped under days. */
   date: string | null;
   payerLine: (row: RowView) => string | null;
+  /** Who else has it open to change it, which takes the place of who paid. */
+  editors: readonly LivePerson[];
   /** Not the first in its card, so a hairline parts it from the one above. */
   divided: boolean;
   /** The list's filters, so the screen this opens can hand them back. */
@@ -1567,11 +1578,12 @@ function Row({
       <span
         aria-hidden="true"
         className={cn(
-          "flex size-10 shrink-0 items-center justify-center rounded-xl text-foreground",
+          "relative flex size-10 shrink-0 items-center justify-center rounded-xl text-foreground",
           repayment ? "bg-muted" : tile,
         )}
       >
         <Glyph className="size-5" />
+        {editors.length > 0 && <EditorOnIcon who={editors[0]!} />}
       </span>
       {/* The category is named for a screen reader; a sighted reader has the
           glyph, and the tile's tint matching the band it came from. */}
@@ -1599,10 +1611,10 @@ function Row({
             )}
           />
         </span>
-        {(sub || row.position !== null) && (
+        {(sub || editors.length > 0 || row.position !== null) && (
           <span className="flex items-baseline gap-3">
             <span className="min-w-0 flex-1 text-xs break-words text-muted-foreground">
-              {sub}
+              {editors.length > 0 ? <RowEditors editors={editors} /> : sub}
             </span>
             {row.position !== null && (
               <Position

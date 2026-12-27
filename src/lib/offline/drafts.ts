@@ -35,8 +35,8 @@ export interface EntryDraft {
   readonly groupId: string;
   /**
    * Who was typing it. A draft is offered back to them and to nobody else —
-   * a half-typed amount is as private to the next person on the phone as it
-   * is to the rest of the group. See `owner.ts`.
+   * what somebody set aside is as private to the next person on the phone as
+   * it is to the rest of the group. See `owner.ts`.
    */
   readonly owner: EntryOwner | null;
   /** When it was set aside. Used only to expire it. */

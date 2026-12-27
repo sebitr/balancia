@@ -184,6 +184,12 @@ import {
   addParticipantAction,
   setGroupSplitDefaultAction,
 } from "@/modules/groups/actions";
+import {
+  EditingNote,
+  MatchNote,
+  useLiveMatch,
+} from "@/components/live/form-notes";
+import { useShareEntry } from "@/components/live/use-share-entry";
 import { findDuplicate, type RecentEntry } from "./duplicate-note";
 import { useDebounced } from "./use-debounced";
 import type { EntryMember } from "./pills";
@@ -390,6 +396,9 @@ interface Outcome {
    */
   readonly recordedSettlementId?: string;
 }
+
+/** As much of a description as the others are shown while it is typed. */
+const SHARED_DESCRIPTION = 200;
 
 /**
  * The expense an action just created, if it created one.
@@ -1722,6 +1731,70 @@ export function AddEntryForm({
     recentEntries,
   ]);
 
+  /*
+   * The same question about what is not saved yet: somebody else in the group
+   * may be typing this very entry, or have saved it since this form opened.
+   */
+  const settledMinor = parseAmountToMinor(settledAmount || "0", currency);
+  const liveMatch = useLiveMatch(
+    editing || rule
+      ? null
+      : {
+          type,
+          amountMinor: settledMinor.ok ? settledMinor.value : null,
+          currency,
+          description: settledDescription,
+          category: effectiveCategory,
+          fromId: settleFrom,
+          toId: settleTo,
+        },
+  );
+
+  /*
+   * And the other way round: what the others are told of this form.
+   *
+   * An entry being edited is only named. What is being changed about it stays
+   * here until it is saved. A rule is no entry, and a repayment opens with a
+   * debt filled in for whoever came to look, so it is one once it is touched.
+   */
+  const typed = totalMinor.ok && totalMinor.value > 0n;
+  const endShare = useShareEntry(
+    rule || (isSettle && work === openedOn)
+      ? null
+      : editing
+        ? {
+            state: "editing",
+            entity: editing.kind === "settlement" ? "settlement" : "expense",
+            entityId: editing.id,
+          }
+        : {
+            state: "adding",
+            details:
+              typed || description.trim() !== "" || isSettle
+                ? {
+                    type,
+                    description: isSettle
+                      ? ""
+                      : description.trim().slice(0, SHARED_DESCRIPTION),
+                    amount: typed ? totalMinor.value.toString() : null,
+                    currency,
+                    category: isSettle ? "" : effectiveCategory,
+                    payerIds: isSettle
+                      ? settleFrom
+                        ? [settleFrom]
+                        : []
+                      : payerContributions().map(
+                          (payer) => payer.participantId,
+                        ),
+                    toId: isSettle ? settleTo : null,
+                    splitMethod: method,
+                    includedIds: isSettle ? [] : [...effectiveIncluded],
+                  }
+                : null,
+          },
+    `${work} ${JSON.stringify(payerAmounts)}`,
+  );
+
   /**
    * The debt behind the Full chip, with the money it is held in.
    *
@@ -1965,6 +2038,14 @@ export function AddEntryForm({
       const savedId =
         createdExpenseId(result) ?? recordedSettlementId ?? editing?.id;
       if (savedId) markSaved(savedId);
+      // Those who were watching it being typed see it land. A conversion is a
+      // different entry by now, and a rule may have added none.
+      if (savedId && !converting && !rule) {
+        endShare({
+          entity: isSettle ? "settlement" : "expense",
+          entityId: savedId,
+        });
+      }
       /*
        * A new repayment can be taken back from its confirmation.
        *
@@ -2758,7 +2839,9 @@ export function AddEntryForm({
    * happen — so this never blocks and never pre-empts saving. It is a
    * reassurance with one tap out of it.
    */
-  const duplicateNote = duplicate && (
+  const duplicateNote = liveMatch ? (
+    <MatchNote groupId={groupId} match={liveMatch} />
+  ) : duplicate ? (
     <p className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 px-1 text-xs text-muted-foreground">
       <RotateCcw aria-hidden="true" className="size-3.5 shrink-0" />
       <span>
@@ -2779,7 +2862,7 @@ export function AddEntryForm({
         {t("duplicate.view")}
       </Link>
     </p>
-  );
+  ) : null;
 
   /*
    * The two things somebody does with a debt: clear it, or pay some of
@@ -3393,6 +3476,12 @@ export function AddEntryForm({
         )}
       >
         {errorAlert}
+        {editing && (
+          <EditingNote
+            entity={editing.kind === "settlement" ? "settlement" : "expense"}
+            entityId={editing.id}
+          />
+        )}
         {settlePicker}
         {scanBanner}
 

@@ -7,8 +7,10 @@ import { AvatarCard } from "@/components/settings/avatar-card";
 import { DisplayNameForm } from "@/components/settings/display-name-form";
 import { EmailCard } from "@/components/settings/email-card";
 import { DangerCard } from "@/components/settings/danger-card";
+import { LiveSharingSwitch } from "@/components/settings/live-sharing-switch";
 import { getEnv } from "@/lib/env";
 import { getCurrentUser } from "@/lib/security/actor";
+import { sharesLiveEntries } from "@/modules/live/entries";
 import { getAvatarVersion } from "@/modules/profile/avatar";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,8 +35,9 @@ export default async function AccountSettingsPage({
   const tEmail = await getTranslations("emailChange");
   const mailEnabled = getEnv().smtpEnabled;
 
-  const [photo, { emailChange }] = await Promise.all([
+  const [photo, sharing, { emailChange }] = await Promise.all([
     getAvatarVersion(user.userId),
+    sharesLiveEntries(user.userId),
     searchParams,
   ]);
 
@@ -82,6 +85,9 @@ export default async function AccountSettingsPage({
           </div>
         </SettingsCard>
       )}
+
+      {/* A demo has nobody else in it to see anything. */}
+      {!getEnv().DEMO_MODE && <LiveSharingSwitch initialOn={sharing} />}
 
       <DangerCard email={user.email} demo={getEnv().DEMO_MODE} />
     </SettingsScreen>

@@ -2,6 +2,8 @@ import "server-only";
 import { logger } from "@/lib/logger";
 import { resolveHeldActor, type HeldCookies } from "@/lib/security/actor";
 import { authorizeGroup, type GroupAccess } from "@/lib/security/authorization";
+import { readLiveEntries } from "./entries";
+import type { LiveEntry } from "./entry-shape";
 import { NoticeListener } from "./listener";
 import {
   countChangesSince,
@@ -15,14 +17,19 @@ import type { LiveState, LiveStream } from "./state";
 /**
  * The open pages this process is keeping up to date.
  *
- * Each stream says one thing, over and over: how many changes by other people
- * the page it belongs to does not show. It is said when the stream opens, when
- * PostgreSQL passes on that the group changed, and on every beat. One message
- * with one meaning is what makes the rest simple — the beat keeps proxies from
+ * Each stream answers the same two questions, over and over: how many changes
+ * by other people the page it belongs to does not show, and which entries other
+ * people are adding or editing at this moment (`entries.ts`). It answers when
+ * the stream opens, when PostgreSQL passes on that something happened in the
+ * group, and on every beat. Always the whole answer and never what changed in
+ * it, which is what makes the rest simple — the beat keeps proxies from
  * dropping a silent connection, checks that the reader may still be here, and
- * repairs whatever was missed while nobody was listening, all by asking the
- * same question again. It is also why this works, some seconds later, behind a
- * pooler that swallows `LISTEN`.
+ * repairs whatever was missed while nobody was listening, all by asking again.
+ * It is also why this works, some seconds later, behind a pooler that swallows
+ * `LISTEN`.
+ *
+ * A screen that shows no figures of its own to fall behind, such as an open
+ * form, has no mark and hears only of the entries.
  *
  * Nothing here is needed for anything else to work. See `docs/live-updates.md`.
  */
@@ -86,6 +93,7 @@ export type OpenedStream =
  */
 export async function openLiveStream(input: {
   readonly groupId: string;
+  /** Null for a screen that asks only who is adding or editing. */
   readonly mark: string | null;
   readonly held: HeldCookies;
   readonly signal?: AbortSignal;
@@ -97,13 +105,13 @@ export async function openLiveStream(input: {
   const limits = input.limits ?? LIVE_LIMITS;
 
   const mark = parseGroupMark(input.mark);
-  if (!mark) return { ok: false, reason: "badMark" };
+  if (!mark && input.mark !== null) return { ok: false, reason: "badMark" };
 
   const access = await accessOf(held, groupId);
   const readerId = readerIdOf(access.actor);
   // The page was somebody else's. It says nothing more until it is rendered
   // for whoever is here now, which a reload or the next screen does.
-  if (mark.reader !== readerTag(access))
+  if (mark && mark.reader !== readerTag(access))
     return { ok: false, reason: "badMark" };
 
   const state = live();
@@ -130,7 +138,7 @@ export async function openLiveStream(input: {
   signal?.addEventListener("abort", stream.close, { once: true });
   if (signal?.aborted) stream.close();
   try {
-    stream.say(await countChangesSince(access, mark));
+    await stream.answer(access);
   } catch (error) {
     stream.close();
     throw error;
@@ -155,7 +163,7 @@ function createStream({
   groupId: string;
   readerId: string;
   held: HeldCookies;
-  mark: GroupMark;
+  mark: GroupMark | null;
   timing: LiveTiming;
 }) {
   const encoder = new TextEncoder();
@@ -179,8 +187,30 @@ function createStream({
     }
   };
 
-  const say = (count: number) => {
-    controller?.enqueue(encoder.encode(`data: ${count}\n\n`));
+  const write = (message: string) => {
+    controller?.enqueue(encoder.encode(message));
+  };
+
+  let saidEntries = false;
+  const sayEntries = (entries: readonly LiveEntry[]) => {
+    // Nobody adding anything is the ordinary state, and goes without saying
+    // until it has been otherwise.
+    if (entries.length === 0 && !saidEntries) return false;
+    saidEntries = entries.length > 0;
+    write(`event: entries\ndata: ${JSON.stringify(entries)}\n\n`);
+    return true;
+  };
+
+  const answer = async (access: GroupAccess) => {
+    const [count, entries] = await Promise.all([
+      mark && countChangesSince(access, mark),
+      readLiveEntries(access),
+    ]);
+    const said = sayEntries(entries);
+    if (count !== null) write(`data: ${count}\n\n`);
+    // Something has to be said on every beat, or a proxy hangs up, and the
+    // page takes the silence for a stream that died.
+    else if (!said) write("event: beat\ndata: -\n\n");
   };
 
   const ask = async () => {
@@ -197,7 +227,7 @@ function createStream({
         // is somebody else reading: whose changes are "their own" is not the
         // same, and nor is the page.
         if (readerIdOf(access.actor) !== readerId) return close();
-        say(await countChangesSince(access, mark));
+        await answer(access);
       }
     } catch (error) {
       // No longer allowed to read the group, or it could not be checked.
@@ -226,7 +256,7 @@ function createStream({
     groupId,
     readerId,
     body,
-    say,
+    answer,
     close,
     nudge: () => {
       settling ??= setTimeout(() => {

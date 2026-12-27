@@ -34,6 +34,7 @@ import {
 import { DeleteEntryButton } from "@/components/entries/delete-entry-button";
 import { Button } from "@/components/ui/button";
 import { requireGroupAccess } from "@/lib/actions";
+import { EditorsClearance, EntryEditors } from "@/components/live/editing";
 import { getSettlement } from "@/modules/settlements/service";
 import { findPaymentMethod } from "@/modules/settlements/payment-methods";
 import { REPAYMENT_TITLE, repaymentSide } from "@/modules/settlements/side";
@@ -235,6 +236,13 @@ export default async function SettlementDetailPage({
         }
       />
 
+      {/* A phone reads this in the bar with Edit in it. */}
+      <EntryEditors
+        entity="settlement"
+        id={settlementId}
+        className="hidden lg:not-empty:block"
+      />
+
       <DetailCard className="flex flex-col gap-3.5 p-4">
         <div className="flex flex-wrap items-center gap-1.5">
           <TypeChip
@@ -336,7 +344,16 @@ export default async function SettlementDetailPage({
       {/* No files section: an attachment belongs to an expense — the
           `attachments` table has no settlement to hang one on. */}
 
-      <ActionBar>
+      <EditorsClearance entity="settlement" id={settlementId} />
+      <ActionBar
+        above={
+          <EntryEditors
+            entity="settlement"
+            id={settlementId}
+            className="mx-auto w-full max-w-3xl px-4 pt-2.5"
+          />
+        }
+      >
         <Link
           href={editHref}
           transitionTypes={PUSH}

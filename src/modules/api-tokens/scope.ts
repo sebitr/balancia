@@ -105,7 +105,8 @@ type RouteEntry = RouteRule | Readonly<Record<string, RouteRule>>;
  * **`page`** — the live stream. It answers how many changes the page it was
  * opened from has not shown, which is a question only a page can ask, and it
  * holds a connection for as long as somebody looks at the screen. A script
- * that wants to know what changed reads `/activity`.
+ * that wants to know what changed reads `/activity`. So is what an open entry
+ * form says about itself while somebody fills it in.
  *
  * **`anonymous`** — health, metrics, telemetry and the onboarding counter
  * resolve no actor at all. They are here so the table is provably complete,
@@ -186,6 +187,8 @@ export const API_ROUTES = {
   "/api/groups/[groupId]/expenses/[expenseId]/comments": "page",
   "/api/groups/[groupId]/expenses/[expenseId]/restore": "open",
   "/api/groups/[groupId]/live": "page",
+  // What an open form says about itself. A key has no form.
+  "/api/groups/[groupId]/live/entries": "page",
   "/api/groups/[groupId]/mute": "open",
   "/api/groups/[groupId]/receipt-scan": "open",
   "/api/groups/[groupId]/recurring": "open",

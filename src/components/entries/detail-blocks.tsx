@@ -826,9 +826,17 @@ export const ACTION_NEUTRAL =
 export const ACTION_DESTRUCTIVE =
   "size-[46px] bg-destructive/12 text-destructive active:bg-destructive/20";
 
-export function ActionBar({ children }: { children: React.ReactNode }) {
+export function ActionBar({
+  above,
+  children,
+}: {
+  /** What has to be read before either is pressed. */
+  above?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
     <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 bg-background lg:hidden">
+      {above}
       <div className="mx-auto flex w-full max-w-3xl gap-2 px-4 pt-2.5 pb-3.5">
         {children}
       </div>

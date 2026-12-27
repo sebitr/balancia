@@ -12,6 +12,10 @@ class FakeSource {
   onmessage: ((event: { data: string }) => void) | null = null;
   onerror: (() => void) | null = null;
   closed = false;
+  readonly named = new Map<string, (event: { data: string }) => void>();
+  addEventListener(name: string, hear: (event: { data: string }) => void) {
+    this.named.set(name, hear);
+  }
   constructor(readonly url: string) {
     FakeSource.all.push(this);
   }
@@ -236,6 +240,39 @@ describe("listening to a group", () => {
       last().onmessage?.({ data });
     }
     expect(onCount).not.toHaveBeenCalled();
+  });
+
+  it("passes on who is adding what, and nothing that is not that", () => {
+    const onEntries = vi.fn();
+    stop = listenToGroup({ groupId: "g1", mark: null, onEntries });
+    vi.advanceTimersByTime(2_000);
+    expect(last().url).toBe("/api/groups/g1/live");
+    const say = (data: string) => last().named.get("entries")!({ data });
+    const entry = {
+      id: "e1",
+      state: "adding",
+      who: { id: "p1", name: "Grace" },
+      ttl: 60,
+    };
+    say(JSON.stringify([entry]));
+    expect(onEntries).toHaveBeenLastCalledWith([entry]);
+    say("[]");
+    expect(onEntries).toHaveBeenLastCalledWith([]);
+    onEntries.mockClear();
+    for (const data of ["", "{", "4", "null", "<html>"]) say(data);
+    expect(onEntries).not.toHaveBeenCalled();
+    say(JSON.stringify([null, 3, { id: "e2" }, entry]));
+    expect(onEntries).toHaveBeenLastCalledWith([entry]);
+  });
+
+  it("takes a beat for a sign of life", () => {
+    stop = listenToGroup({ groupId: "g1", mark: null });
+    vi.advanceTimersByTime(2_000);
+    for (let minute = 0; minute < 5; minute += 1) {
+      last().named.get("beat")!({ data: "-" });
+      vi.advanceTimersByTime(50_000);
+    }
+    expect(FakeSource.all).toHaveLength(1);
   });
 
   it("does nothing in a browser without the means", () => {

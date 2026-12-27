@@ -9,8 +9,9 @@ import { openLiveStream } from "@/modules/live/streams";
 const ROUTE = "/api/groups/[groupId]/live";
 
 /**
- * How many changes the page that asks does not show, for as long as it is
- * looked at. Server-sent events; `?since=` is the page's mark.
+ * How many changes the page that asks does not show, and who in the group is
+ * adding or editing an entry, for as long as it is looked at. Server-sent
+ * events; `?since=` is the page's mark, and without one only the second.
  *
  * Timed until the stream opens and not until it ends: `trackRoute` measures
  * the handler, which answers as soon as the first count is known. A stream

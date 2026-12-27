@@ -1,8 +1,9 @@
+import type { LiveEntry } from "@/modules/live/entry-shape";
 import { livePath } from "./live-path";
 
 /**
- * Hearing how many changes a page does not show, for as long as it is looked
- * at.
+ * Hearing how many changes a page does not show, and who is adding or editing
+ * an entry, for as long as it is looked at.
  *
  * `EventSource` for the transport, and nothing of its reconnecting: it tries
  * again every few seconds for ever, and gives up for good on a refusal. Here
@@ -43,15 +44,38 @@ export function forgetFailures(): void {
   notBefore = 0;
 }
 
+/** Null for what no version of the server says. */
+function parseEntries(data: unknown): LiveEntry[] | null {
+  try {
+    const entries: unknown = JSON.parse(String(data));
+    if (!Array.isArray(entries)) return null;
+    return entries.filter(
+      (entry: Partial<LiveEntry> | null): entry is LiveEntry =>
+        typeof entry?.id === "string" &&
+        typeof entry.state === "string" &&
+        typeof entry.who?.name === "string" &&
+        typeof entry.ttl === "number",
+    );
+  } catch {
+    return null;
+  }
+}
+
 export function listenToGroup({
   groupId,
   mark,
   onCount,
+  onEntries,
 }: {
   readonly groupId: string;
-  /** What the page was rendered from; see `readGroupMark`. */
-  readonly mark: string;
-  readonly onCount: (count: number) => void;
+  /**
+   * What the page was rendered from; see `readGroupMark`. Null on a screen
+   * that only asks who else is adding or editing, and is told no count.
+   */
+  readonly mark: string | null;
+  readonly onCount?: (count: number) => void;
+  /** Everybody else's open forms, all of them, each time any of it changes. */
+  readonly onEntries?: (entries: readonly LiveEntry[]) => void;
 }): () => void {
   if (typeof EventSource === "undefined") return () => {};
 
@@ -97,14 +121,24 @@ export function listenToGroup({
     openedAt = Date.now();
     worked = false;
     source = new EventSource(livePath(groupId, mark));
-    source.onmessage = ({ data }) => {
+    const heard = () => {
       expectWord(SILENCE_MS);
       if (Date.now() - openedAt >= WORKED_MS) {
         worked = true;
         failures = 0;
       }
-      if (/^\d{1,9}$/.test(String(data))) onCount(Number(data));
     };
+    source.onmessage = ({ data }) => {
+      heard();
+      if (/^\d{1,9}$/.test(String(data))) onCount?.(Number(data));
+    };
+    source.addEventListener("entries", ({ data }) => {
+      heard();
+      const entries = parseEntries(data);
+      if (entries) onEntries?.(entries);
+    });
+    // Nothing to say, said so that the silence is not taken for a failure.
+    source.addEventListener("beat", heard);
     source.onerror = end;
     expectWord(FIRST_WORD_MS);
   };
