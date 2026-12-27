@@ -588,7 +588,7 @@ export function PersonPanel({
           {nameMissing && (
             <span
               id={`${nameId}-error`}
-              className="px-1.5 text-xs text-destructive"
+              className="px-1.5 text-xs text-destructive-ink"
             >
               {t("nameRequired")}
             </span>
@@ -596,7 +596,7 @@ export function PersonPanel({
           {emailWrong && (
             <span
               id={`${emailId}-error`}
-              className="px-1.5 text-xs text-destructive"
+              className="px-1.5 text-xs text-destructive-ink"
             >
               {t("emailInvalid")}
             </span>

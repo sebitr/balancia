@@ -117,7 +117,7 @@ export function EmailCard({ currentEmail }: { currentEmail: string }) {
             {...form.register("email")}
           />
           {emailError && (
-            <p id={`${fieldId}-error`} className="text-xs text-destructive">
+            <p id={`${fieldId}-error`} className="text-xs text-destructive-ink">
               {tValidation("email")}
             </p>
           )}

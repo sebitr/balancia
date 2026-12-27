@@ -7,6 +7,7 @@ import { PUSH } from "@/components/motion/transitions";
 import {
   Age,
   Avatar,
+  Named,
   spoken,
   useAge,
 } from "@/components/notifications/inbox-rows";
@@ -96,25 +97,26 @@ function RecentItem({ row, now }: { row: RecentRow; now: string }) {
       <Link
         href={row.url}
         transitionTypes={PUSH}
-        aria-label={spoken([row.sentence, row.amount, row.groupName, short])}
         className="flex items-start gap-3 py-3 transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
       >
-        <Avatar row={row} onCard={false} />
-        <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <span className="text-sm text-pretty">{row.sentence}</span>
-          <span className="truncate text-xs text-muted-foreground">
-            {row.groupName}
-            {" · "}
-            <Age value={row.createdAt} now={now} className="text-xs" />
+        <Named name={spoken([row.sentence, row.amount, row.groupName, short])}>
+          <Avatar row={row} onCard={false} />
+          <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <span className="text-sm text-pretty">{row.sentence}</span>
+            <span className="truncate text-xs text-muted-foreground">
+              {row.groupName}
+              {" · "}
+              <Age value={row.createdAt} now={now} className="text-xs" />
+            </span>
           </span>
-        </span>
-        {/* What the entry was for, as the inbox prints it: a plain figure,
+          {/* What the entry was for, as the inbox prints it: a plain figure,
             not a balance, so it takes no tone and no word. */}
-        {row.amount && (
-          <span className="shrink-0 text-sm font-medium tabular-nums">
-            {row.amount}
-          </span>
-        )}
+          {row.amount && (
+            <span className="shrink-0 text-sm font-medium tabular-nums">
+              {row.amount}
+            </span>
+          )}
+        </Named>
       </Link>
     </li>
   );

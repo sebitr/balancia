@@ -432,7 +432,7 @@ export function ManagePanel({
         <button
           type="button"
           onClick={() => setRemoving(true)}
-          className={`${ROW} border-t border-border text-destructive`}
+          className={`${ROW} border-t border-border text-destructive-ink`}
         >
           <Unplug
             aria-hidden="true"

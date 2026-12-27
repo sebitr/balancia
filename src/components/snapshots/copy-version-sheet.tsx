@@ -266,7 +266,7 @@ export function CopyVersionSheet({
         )}
 
         {problem && (
-          <p role="alert" className="text-xs text-pretty text-destructive">
+          <p role="alert" className="text-xs text-pretty text-destructive-ink">
             {problemText(problem)}
           </p>
         )}

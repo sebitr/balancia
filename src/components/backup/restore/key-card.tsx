@@ -79,7 +79,7 @@ export function KeyCard({
             {problem && (
               <p
                 id={errorId}
-                className="flex items-start gap-1.5 text-xs text-pretty text-destructive"
+                className="flex items-start gap-1.5 text-xs text-pretty text-destructive-ink"
               >
                 <CircleAlert
                   aria-hidden="true"

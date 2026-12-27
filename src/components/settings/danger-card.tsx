@@ -136,7 +136,7 @@ function DangerRow({
         "transition-colors hover:bg-wash-1 focus-visible:ring-3 focus-visible:ring-ring",
         "focus-visible:-outline-offset-2 focus-visible:outline-none",
         "not-first:border-t not-first:border-border",
-        destructive && "text-destructive",
+        destructive && "text-destructive-ink",
       )}
     >
       <Icon aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.9} />

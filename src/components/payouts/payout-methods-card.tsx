@@ -366,7 +366,7 @@ export function PayoutMethodsCard({
                   {error && (
                     <p
                       id={`payout-${entry.method}-error`}
-                      className="text-2xs text-destructive"
+                      className="text-2xs text-destructive-ink"
                     >
                       {error}
                     </p>
@@ -400,7 +400,7 @@ export function PayoutMethodsCard({
       </section>
 
       {errors.form && (
-        <p className="shrink-0 px-1.5 text-xs text-destructive">
+        <p className="shrink-0 px-1.5 text-xs text-destructive-ink">
           {errors.form}
         </p>
       )}
@@ -612,7 +612,7 @@ function SwissAddress({
         })}
       </div>
 
-      {error && <p className="text-2xs text-destructive">{error}</p>}
+      {error && <p className="text-2xs text-destructive-ink">{error}</p>}
     </section>
   );
 }

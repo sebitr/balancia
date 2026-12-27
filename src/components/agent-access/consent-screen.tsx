@@ -120,7 +120,7 @@ export async function ConsentScreen({
           role="alert"
           className="space-y-1 rounded-xl bg-destructive/10 p-3.5 ring-1 ring-destructive/30"
         >
-          <h2 className="text-sm font-semibold text-destructive">
+          <h2 className="text-sm font-semibold text-destructive-ink">
             {t("impersonationTitle", { vendor: claim.claims })}
           </h2>
           <p className="text-xs text-pretty break-words">

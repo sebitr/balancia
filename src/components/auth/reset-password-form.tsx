@@ -137,7 +137,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
             {t("passwordHint")}
           </p>
           {fieldError("password") && (
-            <p id="password-error" className="text-sm text-destructive">
+            <p id="password-error" className="text-sm text-destructive-ink">
               {fieldError("password")}
             </p>
           )}
@@ -158,7 +158,10 @@ export function ResetPasswordForm({ token }: { token: string }) {
             {...form.register("confirmPassword")}
           />
           {fieldError("confirmPassword") && (
-            <p id="confirmPassword-error" className="text-sm text-destructive">
+            <p
+              id="confirmPassword-error"
+              className="text-sm text-destructive-ink"
+            >
               {fieldError("confirmPassword")}
             </p>
           )}

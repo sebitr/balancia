@@ -3275,7 +3275,7 @@ export function AddEntryForm({
         render={
           <button
             type="button"
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-card text-sm font-semibold text-destructive shadow-hairline transition-colors active:bg-destructive/10 disabled:opacity-50"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-card text-sm font-semibold text-destructive-ink shadow-hairline transition-colors active:bg-destructive/10 disabled:opacity-50"
           />
         }
       >

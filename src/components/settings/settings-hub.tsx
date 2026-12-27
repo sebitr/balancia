@@ -288,7 +288,7 @@ export function SettingsHub({
             // lean on the colour alone.
             trailing={
               hub.backup.state === "attention" ? (
-                <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2 text-2xs font-semibold text-destructive">
+                <span className="inline-flex h-5 shrink-0 items-center gap-1 rounded-full bg-destructive/10 px-2 text-2xs font-semibold text-destructive-ink">
                   <CircleAlert
                     aria-hidden="true"
                     className="size-3"

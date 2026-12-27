@@ -90,7 +90,7 @@ export default async function DataSettingsPage() {
                   className={cn(
                     "shrink-0 text-xs font-medium",
                     run.status === "completed" && "text-positive-ink",
-                    run.status === "failed" && "text-destructive",
+                    run.status === "failed" && "text-destructive-ink",
                     run.status !== "completed" &&
                       run.status !== "failed" &&
                       "text-muted-foreground",

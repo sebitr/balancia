@@ -120,7 +120,7 @@ export function ForgotPasswordForm() {
             {...form.register("email")}
           />
           {emailError && (
-            <p id="email-error" className="text-sm text-destructive">
+            <p id="email-error" className="text-sm text-destructive-ink">
               {tValidation("email")}
             </p>
           )}

@@ -581,7 +581,6 @@ export function NotificationList({
                       <button
                         type="button"
                         onClick={() => router.push(row.url)}
-                        aria-label={`${row.groupName}, ${row.sentence}`}
                         className="grid w-full grid-cols-[1fr_auto] items-start gap-2.5 py-2 pr-0.5 pl-6 text-left text-xs text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                       >
                         <span>

@@ -135,7 +135,7 @@ export function ImportWizard({ groupId }: { groupId: string }) {
             <li>{t.rich("imported", { b: () => bold(report.imported) })}</li>
             <li>{t.rich("skipped", { b: () => bold(report.skipped) })}</li>
             {report.failed > 0 && (
-              <li className="text-destructive">
+              <li className="text-destructive-ink">
                 {t.rich("failed", { b: () => bold(report.failed) })}
               </li>
             )}

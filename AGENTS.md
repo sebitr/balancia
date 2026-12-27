@@ -221,7 +221,9 @@ ring, the link, the "you" pill and the "you" series in a chart. An amount, a
 balance bar or the chip above a figure takes its tone from `TONE`, never from
 `--primary` — and a token that ends in `-ink` is text, the one without the
 suffix is a fill, and putting a fill on text is how a 2.6:1 figure gets back
-in.
+in. The same split holds for the red of a refusal:
+`src/components/ui/destructive-ink.test.ts` fails the build on words written in
+`text-destructive`.
 
 **The desktop menu is the accent as a ground, and has two money inks of its
 own.** `--sidebar` is the accent's hue taken deep, and no ink made for a card
