@@ -31,6 +31,7 @@ import { startDemoAction } from "@/modules/demo/actions";
 import {
   armPasskeyAutofill,
   cancelPasskeyCeremony,
+  passkeyServerMessage,
   signInWithPasskey,
   supportsPasskeyAutofill,
   upgradeToPasskey,
@@ -327,8 +328,7 @@ export function SignInForm({
     // A cancelled prompt is not an error worth shouting about.
     error instanceof Error && error.name === "NotAllowedError"
       ? tErrors("passkeyCancelled")
-      : (error instanceof Error ? error.message : "") ||
-        tErrors("passkeyFailed");
+      : passkeyServerMessage(error) || tErrors("passkeyFailed");
 
   const onPasskey = async () => {
     setFormError(null);

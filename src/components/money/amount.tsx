@@ -1,6 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import { BalanceArrow } from "@/components/money/balance-arrow";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 import { cn } from "@/lib/utils";
 import { useNumberLocale } from "@/i18n/format-context";
@@ -25,12 +26,13 @@ import { formatMoney, money } from "@/modules/currencies/money";
  */
 
 /**
- * The sign a figure carries, in the app's own hand rather than Intl's.
+ * The sign a bare figure carries — one with no arrow and word of its own — in
+ * the app's own hand rather than Intl's.
  *
  * Intl writes "-CHF 961": an ASCII hyphen, flush against the code. Every
- * balance the app draws itself — the dashboard rows, the entry detail, the
- * settle screen — writes "− CHF 961": a real minus, then a space, then the
- * figure, with a matching "+" on the other side. Both stood on one screen,
+ * signed figure the app draws itself writes "− CHF 961": a real minus, then a
+ * space, then the figure, with a matching "+" on the other side. Both stood on
+ * one screen,
  * the hero in one hand and the list under it in the other, so the sign is
  * decided here for every figure that asks for one, and Intl only ever sees
  * the magnitude.
@@ -94,7 +96,8 @@ export function Amount({
 
 /**
  * A participant balance rendered with all three redundant cues: wording,
- * icon and colour.
+ * icon and colour. The figure is the magnitude, unsigned: the arrow and the
+ * word say which way it runs.
  */
 export function BalanceAmount({
   minorUnits,
@@ -121,7 +124,6 @@ export function BalanceAmount({
   const locale = useNumberLocale();
   const t = useTranslations("money");
   const tone = toneFor(minorUnits);
-  const sign = TONE[tone].sign;
   const label = t(TONE[tone].labelKey);
   const magnitude =
     BigInt(minorUnits) < 0n ? -BigInt(minorUnits) : BigInt(minorUnits);
@@ -140,12 +142,16 @@ export function BalanceAmount({
         className,
       )}
     >
-      <span
-        aria-hidden="true"
-        className="w-4 shrink-0 text-center leading-none font-semibold"
-      >
-        {sign}
-      </span>
+      {/* One column width per size, so lists line up. A
+          direct child, so a call site's `[&>svg]` can size it. */}
+      <BalanceArrow
+        tone={tone}
+        className={cn(
+          "h-4 w-4",
+          size === "large" && "size-5",
+          size === "small" && "h-3.5",
+        )}
+      />
       <span className="tabular-nums">
         {approximate ? t("approximately", { amount: figure }) : figure}
       </span>

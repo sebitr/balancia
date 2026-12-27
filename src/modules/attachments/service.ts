@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import { randomBytes } from "node:crypto";
 import { and, eq, inArray, isNotNull, isNull, lt, sql } from "drizzle-orm";
 import { fileTypeFromBuffer } from "file-type";
@@ -463,6 +464,9 @@ export async function listAttachmentsForExpense(
   expenseId: string,
   options: { db?: Database } = {},
 ): Promise<AttachmentSummary[]> {
+  // A malformed id names no expense, so it has no attachments. Checked before
+  // the query, which PostgreSQL would refuse (22P02) rather than find nothing.
+  if (!z.uuid().safeParse(expenseId).success) return [];
   const db = options.db ?? getDb();
   return db
     .select({

@@ -33,7 +33,7 @@ describe("MarketingLanguageSwitcher", () => {
     });
 
     expect(
-      screen.getByRole("button", { name: "Langue: Français" }),
+      screen.getByRole("button", { name: "FR – Langue: Français" }),
     ).toHaveTextContent("🇫🇷FR");
   });
 
@@ -43,9 +43,11 @@ describe("MarketingLanguageSwitcher", () => {
       locale: "en",
     });
 
-    await user.click(screen.getByRole("button", { name: "Language: English" }));
+    await user.click(
+      screen.getByRole("button", { name: "EN – Language: English" }),
+    );
 
-    const menu = screen.getByRole("menu", { name: "Language: English" });
+    const menu = screen.getByRole("menu", { name: "EN – Language: English" });
     expect(
       within(menu).getByText("English").closest("[role=menuitem]"),
     ).toHaveAttribute("aria-current", "true");
@@ -70,7 +72,9 @@ describe("MarketingLanguageSwitcher", () => {
       locale: "fr",
     });
 
-    await user.click(screen.getByRole("button", { name: "Langue: Français" }));
+    await user.click(
+      screen.getByRole("button", { name: "FR – Langue: Français" }),
+    );
     await user.click(screen.getByRole("menuitem", { name: /English/ }));
 
     await waitFor(() => expect(loadDocument).toHaveBeenCalledWith("/"));
@@ -88,7 +92,9 @@ describe("MarketingLanguageSwitcher", () => {
       locale: "en",
     });
 
-    await user.click(screen.getByRole("button", { name: "Language: English" }));
+    await user.click(
+      screen.getByRole("button", { name: "EN – Language: English" }),
+    );
     await user.click(screen.getByRole("menuitem", { name: /Français/ }));
 
     await waitFor(() => expect(loadDocument).toHaveBeenCalledWith("/fr"));
@@ -101,7 +107,9 @@ describe("MarketingLanguageSwitcher", () => {
       locale: "en",
     });
 
-    await user.click(screen.getByRole("button", { name: "Language: English" }));
+    await user.click(
+      screen.getByRole("button", { name: "EN – Language: English" }),
+    );
     await user.click(screen.getByRole("menuitem", { name: /English/ }));
 
     expect(localeAction.set).not.toHaveBeenCalled();

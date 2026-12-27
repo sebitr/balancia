@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import {
   and,
   asc,
@@ -100,6 +101,9 @@ async function requireExpense(
   access: GroupAccess,
   expenseId: string,
 ): Promise<{ readonly description: string }> {
+  // Refused as an unknown expense is, and before a query PostgreSQL would
+  // answer with an error (22P02) rather than a miss.
+  if (!z.uuid().safeParse(expenseId).success) throw notInGroup();
   const [expense] = await db
     .select({ description: expenses.description })
     .from(expenses)

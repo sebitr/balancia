@@ -41,10 +41,10 @@ import { PUSH } from "@/components/motion/transitions";
  * The same row, as the desktop board "01 · Home" draws it. The meta line
  * counts the people as well as showing them — "6 people · 2 hours ago" — and
  * each figure is said in words beside it, one line per currency: "€248 you
- * are owed" over "≈ CHF 62 you owe", in the tone's ink. With the word on the
- * screen the figure drops its sign, as money.html asks of any figure that has
- * one beside it. The row stays one link, still flat on the page, and its
- * figures still whole units: the width is room for words, not for centimes.
+ * are owed" over "≈ CHF 62 you owe", in the tone's ink, each figure with its
+ * direction arrow and no sign. The row stays one link, still flat on the page,
+ * and its figures still whole units: the width is room for words, not for
+ * centimes.
  *
  * The board's hover preview — a group's last three expenses, with Settle up
  * and Add expense — is not drawn. This screen loads balances, not entries,
@@ -92,9 +92,9 @@ export function Section({
 }) {
   return (
     <section>
-      <h3 className="pb-2.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+      <h2 className="pb-2.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
         {label}
-      </h3>
+      </h2>
       {children}
     </section>
   );
@@ -156,18 +156,14 @@ export function GroupList({
               {group.amounts.map((amount) => (
                 <span
                   key={amount.currency}
-                  className="flex flex-col items-end gap-0 lg:flex-row lg:items-baseline lg:gap-1.5"
+                  className="flex flex-col items-end gap-0 lg:flex-row lg:items-center lg:gap-1.5"
                 >
-                  {/* From `lg` the figure loses its sign — the child
-                      `BalanceAmount` hides from assistive technology, which
-                      is the sign and only the sign — and the word beside it
-                      takes over saying which way it runs. */}
                   <BalanceAmount
                     minorUnits={amount.minorUnits}
                     currency={amount.currency}
                     {...rowFigure(amount.minorUnits, amount.currency)}
                     showLabel={false}
-                    className="text-base lg:text-sm lg:font-semibold lg:[&>[aria-hidden=true]]:hidden [&>svg]:size-[15px]"
+                    className="text-base lg:text-sm lg:font-semibold [&>svg]:size-[15px]"
                   />
                   <RowWord minorUnits={amount.minorUnits} />
                 </span>

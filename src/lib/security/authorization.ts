@@ -1,6 +1,7 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import type { Messages } from "next-intl";
+import { z } from "zod";
 import { getDb, type Database } from "@/lib/db/client";
 import { groupMembers, groups } from "@/lib/db/schema";
 
@@ -314,6 +315,12 @@ export async function authorizeGroup(
 ): Promise<GroupAccess> {
   if (!actor) {
     throw new AuthenticationRequiredError();
+  }
+  // Postgres refuses a malformed uuid with an error (22P02), which surfaces as
+  // a 500. A malformed id names no group, so it is refused here, before any
+  // query, with the same answer a well-formed id of an unseen group gets.
+  if (!z.uuid().safeParse(groupId).success) {
+    throw new AuthorizationError();
   }
   const db = options.db ?? getDb();
 

@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowDownLeft, ArrowUpRight, Check, Pause, Play } from "lucide-react";
-import { AnimatePresence, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, useInView } from "motion/react";
 import * as m from "motion/react-m";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
@@ -22,6 +22,7 @@ import {
   type SceneEntry,
   type SceneId,
 } from "./assistant-scenes";
+import { useReducedMotion } from "./use-reduced-motion";
 
 /**
  * The hero: somebody tells their assistant what they paid, and the group's
@@ -225,7 +226,7 @@ export function AssistantStage() {
                   type="button"
                   onClick={() => setPaused((value) => !value)}
                   aria-label={paused ? t("play") : t("pause")}
-                  className="tap-target inline-flex size-7 items-center justify-center rounded-full border border-white/18 text-marketing-cream transition-colors hover:bg-white/8"
+                  className="tap-target inline-flex size-7 items-center justify-center rounded-full border border-white/18 text-marketing-cream transition-colors hover:bg-white/8 motion-reduce:hidden"
                 >
                   {paused ? (
                     <Play aria-hidden="true" className="size-3" />

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Loader2, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import {
@@ -25,17 +25,20 @@ import {
 } from "@/modules/expenses/actions";
 import { toastUndoable } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
-import { ACTION, ACTION_DESTRUCTIVE } from "./detail-blocks";
+import {
+  HEADER_ACTION,
+  HEADER_ACTION_ICON,
+  HEADER_ACTION_LABEL,
+} from "./detail-blocks";
 import { markSaved } from "./just-saved";
 import { cn } from "@/lib/utils";
 
 /**
  * Removing the entry the detail screen is showing.
  *
- * Destructive, so it always asks first and names what it will remove. The
- * dialog says it in words because the button itself cannot: a 46px square with
- * a bin in it is the handoff's shape, and the only place the entry's own
- * description can be read out is the confirmation.
+ * Destructive, so it always asks first and names what it will remove: the
+ * button is a bin or one word, and the confirmation is where the entry's own
+ * description is read out.
  *
  * Both tables land here rather than in two near-identical buttons — what
  * differs between removing an expense and removing a repayment is one action
@@ -54,20 +57,12 @@ export function DeleteEntryButton({
   id,
   description,
   backTo,
-  placement = "dock",
 }: {
   groupId: string;
   kind: "expense" | "settlement";
   id: string;
   /** What the confirmation names, so nobody deletes the wrong one. */
   description: string;
-  /**
-   * Which of the screen's two homes for it this one is: the 46px square in the
-   * phone's docked `ActionBar`, or a labelled button in the header from `lg`
-   * up, where there is room for the word beside the bin. Only the trigger
-   * differs; the question it asks and the Undo after it are the same.
-   */
-  placement?: "dock" | "header";
   /**
    * The list to land on, filters and all.
    *
@@ -143,29 +138,25 @@ export function DeleteEntryButton({
   return (
     <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
       <AlertDialogTrigger asChild>
-        {placement === "header" ? (
-          <Button variant="destructive" size="lg" disabled={pending}>
-            <BusyLabel busy={pending} icon={<Trash2 aria-hidden="true" />}>
-              {t("trigger")}
-            </BusyLabel>
-          </Button>
-        ) : (
-          <button
-            type="button"
-            disabled={pending}
-            aria-label={t("trigger")}
-            className={cn(ACTION, ACTION_DESTRUCTIVE, "disabled:opacity-50")}
+        {/* Below `lg` the outlined square beside Edit's, its bin in the
+            destructive ink; the tinted, labelled button from there up. */}
+        <Button
+          variant="destructive"
+          size="lg"
+          disabled={pending}
+          className={cn(
+            HEADER_ACTION,
+            "max-lg:border-border max-lg:bg-background dark:max-lg:border-input dark:max-lg:bg-input/30",
+          )}
+        >
+          <BusyLabel
+            busy={pending}
+            icon={<Trash2 aria-hidden="true" className={HEADER_ACTION_ICON} />}
+            spinnerClassName={HEADER_ACTION_ICON}
           >
-            {pending ? (
-              <Loader2
-                aria-hidden="true"
-                className="size-[17px] animate-spin"
-              />
-            ) : (
-              <Trash2 aria-hidden="true" className="size-[17px]" />
-            )}
-          </button>
-        )}
+            <span className={HEADER_ACTION_LABEL}>{t("trigger")}</span>
+          </BusyLabel>
+        </Button>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

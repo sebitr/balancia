@@ -5,6 +5,7 @@ import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { Bell, Check, ChevronRight, HandCoins, Minus } from "lucide-react";
 import { Amount } from "@/components/money/amount";
+import { BalanceArrow } from "@/components/money/balance-arrow";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 import { RemindButton } from "@/components/reminders/remind-button";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ export type { PositionView as PositionCardView } from "./position-breakdown";
  * this is calculated", beside the ledgers it is about.
  *
  * The figures still cannot be added up, and the layout no longer invites it:
- * each is its own line, in its own colour, with its own sign, the way the
+ * each is its own line, in its own colour, with its own arrow, the way the
  * home screen stacks them.
  */
 export function PositionCard({
@@ -70,7 +71,7 @@ export function PositionCard({
   const outgoing = open.every((position) => BigInt(position.minorUnits) < 0n);
 
   // One word for the lot when the figures agree on a side. When they do not,
-  // the word rides with each figure instead, and the signs already differ.
+  // the word rides with each figure instead, and the arrows already differ.
   const direction = settled
     ? null
     : incoming
@@ -248,11 +249,11 @@ export function PositionCard({
 }
 
 /**
- * One currency the reader is not square in, as a signed figure.
+ * One currency the reader is not square in: arrow, then the unsigned figure.
  *
- * The sign is the app's own — a real plus or minus, then the figure — and the
- * colour follows it, so the direction survives greyscale. The word sits beside
- * the figure whenever the card has not already said it once for every figure.
+ * The arrow and the colour follow the balance, so the direction survives
+ * greyscale. The word sits beside the figure whenever the card has not already
+ * said it once for every figure.
  */
 function PositionFigure({
   position,
@@ -271,19 +272,22 @@ function PositionFigure({
   const size = count <= 2 ? "text-[2.125rem]" : "text-[1.625rem]";
 
   return (
-    <li className="flex flex-wrap items-baseline gap-x-2">
+    <li className={cn("flex flex-wrap items-baseline gap-x-2", size)}>
+      <BalanceArrow
+        tone={tone}
+        className={cn("size-[0.7em] self-center", TONE[tone].ink)}
+      />
       <Amount
         minorUnits={position.minorUnits}
         currency={position.currency}
-        signDisplay="exceptZero"
+        signDisplay="never"
         className={cn(
-          size,
           "leading-none font-semibold tracking-[-0.035em]",
           TONE[tone].ink,
         )}
       />
       {/* Seen, not only heard: a card that is owed in one currency and owes
-          in another has no single word under it, and a sign and a colour
+          in another has no single word under it, and an arrow and a colour
           alone are what AGENTS.md rules out. */}
       {worded && (
         <span className={cn("text-xs font-medium", TONE[tone].ink)}>

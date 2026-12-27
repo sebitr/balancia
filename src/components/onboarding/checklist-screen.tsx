@@ -10,7 +10,10 @@ import { isKnownPayoutMethod } from "@/modules/payouts/fields";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { usePasskeySupport } from "@/components/auth/use-passkey-support";
-import { registerPasskey } from "@/modules/auth/passkey-client";
+import {
+  passkeyServerMessage,
+  registerPasskey,
+} from "@/modules/auth/passkey-client";
 import {
   checklistProgress,
   checklistRows,
@@ -25,7 +28,7 @@ import {
   SettleUpSheet,
   type PayoutEntry,
 } from "./sheets";
-import { PRIMARY, YourBalance } from "./screens";
+import { PRIMARY, Spacer, YourBalance } from "./screens";
 import type { OnboardingGroupView, OnboardingProfileView } from "./types";
 
 /**
@@ -109,9 +112,7 @@ export function ChecklistScreen({
     } catch (error) {
       // Dismissing the system sheet is a decision, not a failure.
       if (error instanceof Error && error.name === "NotAllowedError") return;
-      toast.error(
-        (error instanceof Error ? error.message : "") || t("passkeyFailed"),
-      );
+      toast.error(passkeyServerMessage(error) || t("passkeyFailed"));
     } finally {
       setRegistering(false);
     }
@@ -268,7 +269,7 @@ export function ChecklistScreen({
         </ul>
       </section>
 
-      <div className="flex-1" />
+      <Spacer />
 
       <Button size="lg" className={PRIMARY} onClick={onLeave}>
         {t("continue")}

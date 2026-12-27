@@ -48,7 +48,7 @@ vi.mock("next/link", () => ({
 
 const { SettlementList } = await import("./settlement-list");
 
-/** Somebody else's debt: the row that opens the sheet rather than the drawer. */
+/** Somebody else's debt: counted in the last row, never written out. */
 const BLAISE_OWES_ADA: SettlementSuggestionView = {
   fromParticipantId: "p-blaise",
   fromName: "Blaise",
@@ -64,14 +64,14 @@ async function openDetailSheet() {
   const user = userEvent.setup();
   renderWithIntl(
     <SettlementList
-      suggestions={[BLAISE_OWES_ADA]}
+      suggestions={[SAM_OWES_ADA]}
       groupId="g1"
       groupName="Lisbon trip"
       senderName="Grace"
       recipients={[]}
     />,
   );
-  await user.click(screen.getByRole("button", { name: /Blaise/ }));
+  await user.click(screen.getByRole("button", { name: /Sam/ }));
   expect(screen.getByRole("dialog")).toBeInTheDocument();
   return user;
 }
@@ -117,6 +117,17 @@ function renderList(
 }
 
 /**
+ * A debt between two other people, not the reader's: Blaise owes Marta.
+ * `BLAISE_OWES_ADA` is somebody else's too — the reader here is named by the
+ * flags, not by the name.
+ */
+const BLAISE_OWES_MARTA: SettlementSuggestionView = {
+  ...BLAISE_OWES_ADA,
+  toParticipantId: "p-marta",
+  toName: "Marta",
+};
+
+/**
  * A transfer is a sentence from the reader's side of it. It used to be two
  * faces and an arrow — "Ada → Marta" — which said nothing about which of the
  * two was the reader, even when Ada was the one reading.
@@ -142,28 +153,57 @@ describe("SettlementList's sentences", () => {
     ).toBeVisible();
   });
 
-  it("names both people on a debt between two others", () => {
-    renderList([BLAISE_OWES_ADA]);
+  it("writes out only the reader's own, and counts the rest", () => {
+    renderList([
+      ADA_OWES_MARTA,
+      BLAISE_OWES_MARTA,
+      SAM_OWES_ADA,
+      BLAISE_OWES_ADA,
+    ]);
 
+    expect(screen.queryByText(/Blaise pays/)).toBeNull();
+    expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(
-      screen.getByRole("button", { name: /Blaise pays Ada back/ }),
+      screen.getByRole("link", { name: "2 repayments between others" }),
+    ).toHaveAttribute("href", "/groups/g1/settle");
+  });
+
+  it("keeps the section when every repayment is between others", () => {
+    renderList([BLAISE_OWES_MARTA]);
+
+    expect(screen.getByRole("link", { name: "View all" })).toBeVisible();
+    expect(
+      screen.getByRole("link", { name: "1 repayment between others" }),
     ).toBeVisible();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
+  it("draws nothing with nothing to repay", () => {
+    const { container } = renderList([]);
+
+    expect(container).toBeEmptyDOMElement();
   });
 
   it("puts a chevron on every row, since every row opens something", () => {
-    renderList([ADA_OWES_MARTA, SAM_OWES_ADA, BLAISE_OWES_ADA]);
+    renderList([ADA_OWES_MARTA, SAM_OWES_ADA, BLAISE_OWES_MARTA]);
 
     for (const row of screen.getAllByRole("listitem")) {
       expect(row.querySelector(".lucide-chevron-right")).not.toBeNull();
     }
   });
 
-  it("colours the figure the way the settle-up screen does", () => {
-    renderList([ADA_OWES_MARTA, SAM_OWES_ADA, BLAISE_OWES_ADA]);
+  it("says each figure with its arrow and word, in the tone's ink", () => {
+    renderList([ADA_OWES_MARTA, SAM_OWES_ADA]);
 
-    expect(screen.getByText("CHF 960.84")).toHaveClass("text-negative-ink");
-    expect(screen.getByText("CHF 12.00")).toHaveClass("text-positive-ink");
-    expect(screen.getByText("€125.14")).toHaveClass("text-neutral-balance-ink");
+    const owed = screen.getByText("CHF 960.84").closest('[class*="-ink"]')!;
+    expect(owed).toHaveClass("text-negative-ink");
+    expect(owed).toHaveTextContent("You owe");
+    expect(owed.querySelector(".lucide-arrow-up-right")).not.toBeNull();
+
+    const due = screen.getByText("CHF 12.00").closest('[class*="-ink"]')!;
+    expect(due).toHaveClass("text-positive-ink");
+    expect(due).toHaveTextContent("You get back");
+    expect(due.querySelector(".lucide-arrow-down-left")).not.toBeNull();
   });
 
   it("titles the sheet with the same sentence", async () => {
@@ -193,7 +233,7 @@ describe("SettlementList", () => {
       screen.getByRole("link", { name: "Record repayment" }),
     ).toHaveAttribute(
       "href",
-      "/groups/g1/expenses/new#settleFrom=p-blaise&settleTo=p-ada&settleIn=EUR",
+      "/groups/g1/expenses/new#settleFrom=p-sam&settleTo=p-ada&settleIn=CHF",
     );
   });
 

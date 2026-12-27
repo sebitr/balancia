@@ -134,8 +134,8 @@ export function MentionField({
         aria-autocomplete="list"
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? optionId(active) : undefined}
-        // The margin keeps a phone's docked bars off it when it is scrolled to.
-        className="max-h-60 min-h-11 resize-none scroll-mb-40 rounded-xl px-3 py-2 md:min-h-9.5"
+        // The margin keeps a phone's navigation off it when it is scrolled to.
+        className="max-h-60 min-h-11 resize-none scroll-mb-32 rounded-xl px-3 py-2 md:min-h-9.5"
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
         onSelect={(event) => {

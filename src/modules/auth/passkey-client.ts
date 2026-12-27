@@ -95,6 +95,22 @@ async function readRefusal(
   }
 }
 
+/**
+ * The sentence to show a reader for a passkey error, or "" when there is none
+ * that is ours to show.
+ *
+ * Our routes throw a plain `Error` carrying the translated sentence from the
+ * server, and that sentence is shown as it is. Everything the browser raises
+ * is not: a `DOMException`, a `TypeError` from a failed fetch, a
+ * `SecurityError`, or the `WebAuthnError` from `@simplewebauthn/browser`, which
+ * is named after its code. Their messages are English and written for
+ * developers, so the caller shows its own translated fallback instead. Only a
+ * value named exactly "Error" counts as the server's.
+ */
+export function passkeyServerMessage(error: unknown): string {
+  return error instanceof Error && error.name === "Error" ? error.message : "";
+}
+
 /** What a route hands back so the browser can go and tidy up afterwards. */
 interface SignalPayload {
   rpId?: string;

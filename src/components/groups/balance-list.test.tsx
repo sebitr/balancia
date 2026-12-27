@@ -5,16 +5,9 @@ import { BalanceList, type BalanceRowView } from "./balance-list";
 
 /**
  * The bars are a comparison, and one only reads as such while every bar hangs
- * on the same two lines with its centre in the same place. That is a layout
- * property, not a rendering one, so what these tests hold is the structure it
- * comes from: three columns declared once on the list, every row subgridded
- * onto them, and the gap stated in one place.
- *
- * Rows carrying their own copy of the track list is how this breaks. Each one
- * then fits the amount column to its own amount, and since the amounts differ
- * in length — "−21 661,90 CHF" against "+8 556,57 CHF" — the bars step in and
- * out by a few pixels down the card, which is exactly what a reader compares
- * them by.
+ * on the same two edges. Each sits on a line of its own, the width of the
+ * card, so no name or figure beside it can push it off them — nor can the bar
+ * take the name's room, which is what cut names to "Maximili…" on a phone.
  */
 
 function row(overrides: Partial<BalanceRowView> = {}): BalanceRowView {
@@ -46,84 +39,26 @@ function render(props: Partial<Parameters<typeof BalanceList>[0]> = {}) {
   );
 }
 
-/** Classes as authored, safe for elements whose `className` is not a string. */
-function classesOf(element: Element): string {
-  return element.getAttribute("class") ?? "";
-}
+describe("each row's two lines", () => {
+  it("puts the bar under the name and the figure, the width of the row", () => {
+    const { container } = render();
 
-function personRows(): HTMLElement[] {
-  return screen
-    .getAllByRole("listitem")
-    .filter((item) =>
-      within(item)
-        .getByRole("link")
-        .getAttribute("href")
-        ?.includes("/members/"),
-    );
-}
-
-describe("the comparison bars' alignment", () => {
-  it("declares the columns once, on the list itself", () => {
-    render();
-    const list = screen.getByRole("list");
-
-    expect(classesOf(list)).toMatch(/(^|\s)grid(\s|$)/);
-    expect(classesOf(list)).toMatch(/grid-cols-\[/);
-    // A column gap of the list's own: a subgrid inherits it.
-    expect(classesOf(list)).toMatch(/gap-x-/);
-  });
-
-  it("gives no row a track list of its own", () => {
-    render();
-    const list = screen.getByRole("list");
-
-    const withOwnColumns = [...list.querySelectorAll("*")].filter((element) =>
-      /grid-cols-\[/.test(classesOf(element)),
-    );
-
-    expect(withOwnColumns).toEqual([]);
-  });
-
-  it("subgrids each row, and its link, onto the list's columns", () => {
-    render();
-
-    for (const item of personRows()) {
-      expect(classesOf(item)).toContain("grid-cols-subgrid");
-      expect(classesOf(item)).toContain("col-span-3");
-
-      const link = within(item).getByRole("link");
-      expect(classesOf(link)).toContain("grid-cols-subgrid");
-      expect(classesOf(link)).toContain("col-span-3");
-    }
-  });
-
-  it("leaves the inherited gap alone in every subgrid", () => {
-    render();
-    const list = screen.getByRole("list");
-
-    const restated = [...list.querySelectorAll("*")].filter(
-      (element) =>
-        classesOf(element).includes("grid-cols-subgrid") &&
-        /(^|\s)gap(-x)?-/.test(classesOf(element)),
-    );
-
-    expect(restated).toEqual([]);
-  });
-
-  it("runs the row of last resort across all three columns", () => {
-    render({ limit: 2, participantCount: 3 });
-
-    const item = screen
-      .getAllByRole("listitem")
-      .find((candidate) =>
-        within(candidate)
-          .getByRole("link")
-          .getAttribute("href")
-          ?.endsWith("/members"),
+    for (const link of screen.getAllByRole("link")) {
+      const bar = link.querySelector(
+        ":scope > [aria-hidden='true']:last-child",
       );
+      expect(bar).toHaveClass("w-full");
+      expect(bar).not.toContainElement(link.querySelector(".tabular-nums"));
+    }
+    expect(container.querySelector("[class*='grid-cols']")).toBeNull();
+  });
 
-    expect(item).toBeDefined();
-    expect(classesOf(item!)).toContain("col-span-3");
+  it("wraps a long name to two lines before cutting it", () => {
+    render({ rows: [row({ name: "Maximilian Oberhofer" })] });
+
+    const name = screen.getByText("Maximilian Oberhofer");
+    expect(name).toHaveClass("line-clamp-2");
+    expect(name).not.toHaveClass("truncate");
   });
 });
 
@@ -143,7 +78,7 @@ describe("the words beside each balance", () => {
       )!;
   }
 
-  it("says who owes and who gets back, under their names", () => {
+  it("says who owes and who gets back, beside the figure", () => {
     render();
 
     const cyril = within(rowOf("p1"));
@@ -155,16 +90,23 @@ describe("the words beside each balance", () => {
     expect(herve.getByText("gets back")).toBeVisible();
   });
 
-  it("calls the reader You, whatever their name is", () => {
+  it("marks the reader's row You, and speaks to them", () => {
     render();
 
     const self = within(rowOf("p3"));
-    expect(self.getByText("You")).toBeVisible();
-    expect(self.getByText("get back")).toBeVisible();
-    expect(self.queryByText("Seb")).toBeNull();
+    expect(self.getByText("Seb")).toBeVisible();
+    expect(self.getByText("you")).toBeVisible();
+    expect(self.getByText("You get back")).toBeVisible();
   });
 
-  it("drops the sign once the word has said which way it goes", () => {
+  it("draws the arrow for the way each balance runs", () => {
+    render();
+
+    expect(rowOf("p1").querySelector(".lucide-arrow-up-right")).not.toBeNull();
+    expect(rowOf("p2").querySelector(".lucide-arrow-down-left")).not.toBeNull();
+  });
+
+  it("leaves the figure unsigned, the arrow and word saying which way", () => {
     render();
 
     for (const id of ["p1", "p2", "p3"]) {
@@ -181,10 +123,10 @@ describe("the words beside each balance", () => {
       "tabular-nums",
     );
     expect(
-      within(rowOf("p1")).getByText("CHF 21,661.90").parentElement,
+      within(rowOf("p1")).getByText("CHF 21,661.90").closest('[class*="-ink"]'),
     ).toHaveClass("text-negative-ink");
     expect(
-      within(rowOf("p2")).getByText("CHF 8,556.57").parentElement,
+      within(rowOf("p2")).getByText("CHF 8,556.57").closest('[class*="-ink"]'),
     ).toHaveClass("text-positive-ink");
   });
 
@@ -201,15 +143,13 @@ describe("the words beside each balance", () => {
     expect(settled).not.toHaveTextContent("0.00");
   });
 
-  it("says it in French as whole sentences, never Toi with a verb", () => {
+  it("says the reader's words in French as whole messages", () => {
     renderWithIntl(<BalanceList rows={ROWS} groupId="g1" limit={5} />, {
       locale: "fr",
     });
 
     const self = within(rowOf("p3"));
-    expect(self.getByText("Tu")).toBeVisible();
-    expect(self.getByText("récupères")).toBeVisible();
-    expect(rowOf("p3")).not.toHaveTextContent("Toi");
+    expect(self.getByText("Tu récupères")).toBeVisible();
     expect(within(rowOf("p1")).getByText("doit")).toBeVisible();
   });
 });

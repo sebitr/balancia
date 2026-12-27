@@ -41,12 +41,10 @@ import { readGroupMark } from "@/modules/live/mark";
  * this pair by `groupTransfers` from the same pass, so "You owe Marta
  * CHF 960.84" here and "Pay Marta back · CHF 960.84" there cannot disagree.
  *
- * From `lg` up the screen is two columns: what is between you, what to do
- * about it and the entries behind it on the left, the statistics on the
- * right. The left comes first in the document, as it does on a phone, so the
- * order a screen reader and a keyboard follow does not change with the width.
- * Below `lg` the two columns are `display: contents` — not boxes at all — and
- * the screen is the one column it always was.
+ * From `lg` up what is between you, and the entries behind it, take the full
+ * width, and the statistics follow in two columns of their own: beside the
+ * short half they made one column many times the other. The
+ * document's order is the phone's at every width.
  */
 
 export async function generateMetadata({
@@ -215,7 +213,7 @@ export default async function MemberStatsPage({
       : access.actor.name;
 
   return (
-    <div data-layout="wide" className="flex flex-col gap-3.5">
+    <div data-layout="wide" className="flex flex-col gap-3.5 lg:gap-5">
       <LiveChanges
         groupId={groupId}
         mark={mark}
@@ -252,41 +250,45 @@ export default async function MemberStatsPage({
         </p>
       </div>
 
-      <div className="contents lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-        <div
-          data-slot="member-primary"
-          className="contents lg:flex lg:min-w-0 lg:flex-col lg:gap-3.5"
-        >
-          {positions.map(({ view, pair }) => (
-            <MemberPosition
-              key={view.currency}
-              position={view}
-              name={name}
-              // Three readers, three headlines: your own row is your net, somebody
-              // else's is the one figure between the two of you, and a reader
-              // with no participant row of their own has no "between" to show.
-              mode={viewingSelf ? "self" : self ? "between" : "member"}
-              actions={
-                pair.length > 0
-                  ? pair.map((transfer) => (
-                      <SettleActions
-                        key={`${transfer.fromParticipantId}-${transfer.toParticipantId}`}
-                        transfer={toView(transfer)}
-                        groupId={groupId}
-                        groupName={access.group.name}
-                        senderName={senderName}
-                        recipients={recipients}
-                        payoutHints={payoutHints}
-                        now={new Date().toISOString()}
-                      />
-                    ))
-                  : null
-              }
-            />
-          ))}
+      {/* `contents` below `lg`: not a box, so the phone's one column is
+          untouched. */}
+      <div
+        data-slot="member-primary"
+        className="contents lg:grid lg:grid-cols-2 lg:gap-6 lg:*:min-w-0"
+      >
+        {positions.map(({ view, pair }, index) => (
+          <MemberPosition
+            key={view.currency}
+            position={view}
+            name={name}
+            // The one with nobody beside it takes the row.
+            wide={positions.length % 2 === 1 && index === positions.length - 1}
+            // Three readers, three headlines: your own row is your net, somebody
+            // else's is the one figure between the two of you, and a reader
+            // with no participant row of their own has no "between" to show.
+            mode={viewingSelf ? "self" : self ? "between" : "member"}
+            actions={
+              pair.length > 0
+                ? pair.map((transfer) => (
+                    <SettleActions
+                      key={`${transfer.fromParticipantId}-${transfer.toParticipantId}`}
+                      transfer={toView(transfer)}
+                      groupId={groupId}
+                      groupName={access.group.name}
+                      senderName={senderName}
+                      recipients={recipients}
+                      payoutHints={payoutHints}
+                      now={new Date().toISOString()}
+                    />
+                  ))
+                : null
+            }
+          />
+        ))}
 
-          {/* The entries behind the number, for whoever wants to know why it is
-          what it is. */}
+        {/* The entries behind the number, for whoever wants to know why it is
+            what it is. */}
+        <div className="contents lg:col-span-2 lg:block">
           <EntriesWithRow
             groupId={groupId}
             participantId={participantId}
@@ -294,91 +296,88 @@ export default async function MemberStatsPage({
             viewingSelf={viewingSelf}
           />
         </div>
+      </div>
 
-        <div
-          data-slot="member-secondary"
-          className="contents lg:block lg:min-w-0"
-        >
-          <MemberStatistics
-            name={name}
-            viewingSelf={viewingSelf}
-            stats={{
-              currencies: [...stats.currencies],
-              firstEntry: stats.firstEntry,
-              ranges: stats.ranges.map((range) => ({
-                key: range.key,
-                granularity: range.granularity,
-                months: range.months,
-                currencies: range.currencies.map((entry) => ({
+      <div data-slot="member-secondary" className="contents lg:block">
+        <MemberStatistics
+          name={name}
+          viewingSelf={viewingSelf}
+          stats={{
+            currencies: [...stats.currencies],
+            firstEntry: stats.firstEntry,
+            ranges: stats.ranges.map((range) => ({
+              key: range.key,
+              granularity: range.granularity,
+              months: range.months,
+              currencies: range.currencies.map((entry) => ({
+                currency: entry.currency,
+                paid: entry.paid.toString(),
+                share: entry.share.toString(),
+                entryCount: entry.entryCount,
+                groupSpent: entry.groupSpent.toString(),
+                payerIndex: entry.payerIndex,
+                sharePercent: entry.sharePercent,
+                rank: entry.rank,
+                evenPercent: entry.evenPercent,
+                members: entry.members.map((member) => ({
+                  participantId: member.participantId,
+                  name: member.name,
+                  percent: member.percent,
+                  isSubject: member.isSubject,
+                })),
+                buckets: entry.buckets.map((bucket) => ({
+                  start: bucket.start,
+                  paid: bucket.paid.toString(),
+                  share: bucket.share.toString(),
+                })),
+                categories: entry.categories.map((slice) => ({
+                  category: slice.category,
+                  amount: slice.amount.toString(),
+                  percent: slice.percent,
+                })),
+                partners: entry.partners.map((partner) => ({
+                  participantId: partner.participantId,
+                  name: partner.name,
+                  entryCount: partner.entryCount,
+                  amount: partner.amount.toString(),
+                })),
+                topPartnerPercent: entry.topPartnerPercent,
+              })),
+            })),
+            activity: {
+              longestRun: stats.activity.longestRun,
+              currentRun: stats.activity.currentRun,
+              days: stats.activity.days.map((day) => ({
+                date: day.date,
+                count: day.count,
+                amounts: day.amounts.map((entry) => ({
                   currency: entry.currency,
-                  paid: entry.paid.toString(),
-                  share: entry.share.toString(),
-                  entryCount: entry.entryCount,
-                  groupSpent: entry.groupSpent.toString(),
-                  payerIndex: entry.payerIndex,
-                  sharePercent: entry.sharePercent,
-                  rank: entry.rank,
-                  evenPercent: entry.evenPercent,
-                  members: entry.members.map((member) => ({
-                    participantId: member.participantId,
-                    name: member.name,
-                    percent: member.percent,
-                    isSubject: member.isSubject,
-                  })),
-                  buckets: entry.buckets.map((bucket) => ({
-                    start: bucket.start,
-                    paid: bucket.paid.toString(),
-                    share: bucket.share.toString(),
-                  })),
-                  categories: entry.categories.map((slice) => ({
-                    category: slice.category,
-                    amount: slice.amount.toString(),
-                    percent: slice.percent,
-                  })),
-                  partners: entry.partners.map((partner) => ({
-                    participantId: partner.participantId,
-                    name: partner.name,
-                    entryCount: partner.entryCount,
-                    amount: partner.amount.toString(),
-                  })),
-                  topPartnerPercent: entry.topPartnerPercent,
+                  amount: entry.amount.toString(),
                 })),
               })),
-              activity: {
-                longestRun: stats.activity.longestRun,
-                currentRun: stats.activity.currentRun,
-                days: stats.activity.days.map((day) => ({
-                  date: day.date,
-                  count: day.count,
-                  amounts: day.amounts.map((entry) => ({
-                    currency: entry.currency,
-                    amount: entry.amount.toString(),
-                  })),
-                })),
-              },
-              records: stats.records.map((record) => ({
-                currency: record.currency,
-                biggestBill: record.biggestBill
-                  ? {
-                      description: record.biggestBill.description,
-                      category: record.biggestBill.category,
-                      date: record.biggestBill.date,
-                      amount: record.biggestBill.amount.toString(),
-                    }
-                  : null,
-                longestDebt: record.longestDebt,
-                fastestSettle: record.fastestSettle,
-                quietestMonth: record.quietestMonth
-                  ? {
-                      month: record.quietestMonth.month,
-                      entryCount: record.quietestMonth.entryCount,
-                      amount: record.quietestMonth.amount.toString(),
-                    }
-                  : null,
-              })),
-            }}
-          />
-        </div>
+            },
+            records: stats.records.map((record) => ({
+              currency: record.currency,
+              biggestBill: record.biggestBill
+                ? {
+                    description: record.biggestBill.description,
+                    category: record.biggestBill.category,
+                    date: record.biggestBill.date,
+                    amount: record.biggestBill.amount.toString(),
+                  }
+                : null,
+              longestDebt: record.longestDebt,
+              fastestSettle: record.fastestSettle,
+              quietestMonth: record.quietestMonth
+                ? {
+                    month: record.quietestMonth.month,
+                    entryCount: record.quietestMonth.entryCount,
+                    amount: record.quietestMonth.amount.toString(),
+                  }
+                : null,
+            })),
+          }}
+        />
       </div>
     </div>
   );

@@ -56,7 +56,9 @@ export default async function GroupActivityPage({
   ]);
 
   return (
-    <div className="flex flex-col gap-4">
+    // The width every other screen of the group has, so that its header stands
+    // still between them; the lines themselves keep a readable measure.
+    <div data-layout="wide" className="flex flex-col gap-4 lg:*:max-w-3xl">
       <LiveChanges
         groupId={groupId}
         mark={mark}
@@ -64,7 +66,12 @@ export default async function GroupActivityPage({
       />
       <PageHeader
         title={t("activityTitle")}
-        back={{ href: `/groups/${groupId}`, label: tCommon("backToGroup") }}
+        back={{
+          href: `/groups/${groupId}`,
+          label: tCommon("backToGroup"),
+          // The group's tabs are above the screen from there up.
+          until: "lg",
+        }}
       />
       <ActivityFeed
         entries={entries}

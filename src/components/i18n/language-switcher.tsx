@@ -79,7 +79,9 @@ export function MarketingLanguageSwitcher({
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={`${t("language")}: ${activeLabel}`}
+        // Begins with the code the button shows, so that somebody speaking to
+        // their computer can name what they see (WCAG 2.5.3).
+        aria-label={`${activeLocale.toUpperCase()} – ${t("language")}: ${activeLabel}`}
         className="tap-target group inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-input px-2.5 text-sm font-semibold text-marketing-cream transition-colors hover:bg-wash-3 data-open:bg-wash-3"
       >
         <span aria-hidden="true" className="text-sm leading-none">
@@ -116,7 +118,7 @@ export function MarketingLanguageSwitcher({
               </span>
               <Check
                 aria-hidden="true"
-                className={`ml-auto size-4 text-primary-ink ${isActive ? "opacity-100" : "opacity-0"}`}
+                className={`ml-auto size-4 text-marketing-link ${isActive ? "opacity-100" : "opacity-0"}`}
               />
             </DropdownMenuItem>
           );

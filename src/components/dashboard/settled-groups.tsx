@@ -97,9 +97,9 @@ export function SettledGroups({
           says "finished", and nothing here has started. */}
       {unstarted.length > 0 && (
         <section>
-          <h3 className="pb-2.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+          <h2 className="pb-2.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
             {t("sectionNoExpenses")}
-          </h3>
+          </h2>
           <ul>
             {unstarted.map((group) => (
               <QuietRow
@@ -117,9 +117,9 @@ export function SettledGroups({
       {settled.length > 0 && (
         <section>
           <div className="flex items-center justify-between gap-3 pb-2.5">
-            <h3 className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+            <h2 className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
               {t("sectionSettled", { count: settled.length })}
-            </h3>
+            </h2>
             {!searchOpen && (
               // The fill is what makes this an affordance: a bare icon out
               // here read as decoration and was missed.

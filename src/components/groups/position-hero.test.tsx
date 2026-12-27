@@ -394,3 +394,35 @@ describe("the hero's lines and reminder", () => {
     expect(screen.getByText("Reminded")).toBeVisible();
   });
 });
+
+/** One balance form: the arrow and the amount, as written everywhere else. */
+describe("the headline figure", () => {
+  function hero(minorUnits: string) {
+    const { container } = renderWithIntl(
+      <PositionHero
+        positions={[{ ...CHALET, minorUnits }]}
+        groupId="g1"
+        groupName="Chalet"
+        senderName="Seb"
+        recipients={[]}
+        canArchive={false}
+      />,
+    );
+    return container.querySelector("section p")!;
+  }
+
+  it("is the arrow and the whole amount, with no second arrow under it", () => {
+    const figure = hero("-28190");
+
+    expect(figure).toHaveTextContent("CHF 281.90");
+    expect(figure.querySelector(".lucide-arrow-up-right")).not.toBeNull();
+    expect(
+      figure.closest("section")!.querySelectorAll(".lucide-arrow-up-right"),
+    ).toHaveLength(1);
+  });
+
+  it("steps down as the amount grows", () => {
+    expect(hero("-28190")).toHaveClass("text-[2.5rem]");
+    expect(hero("-123456789")).toHaveClass("max-[359px]:text-2xl");
+  });
+});

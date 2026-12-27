@@ -15,12 +15,12 @@ import { getDateFormatter, getNumberLocale } from "@/i18n/preferences";
 import { Amount } from "@/components/money/amount";
 import { PageHeader } from "@/components/ui/page-header";
 import {
-  ACTION,
-  ACTION_NEUTRAL,
-  ActionBar,
   BigAmount,
   ChangeRow,
   DetailCard,
+  HEADER_ACTION,
+  HEADER_ACTION_ICON,
+  HEADER_ACTION_LABEL,
   HeaderActions,
   MetaChip,
   MetaField,
@@ -34,7 +34,7 @@ import {
 import { DeleteEntryButton } from "@/components/entries/delete-entry-button";
 import { Button } from "@/components/ui/button";
 import { requireGroupAccess } from "@/lib/actions";
-import { EditorsClearance, EntryEditors } from "@/components/live/editing";
+import { EntryEditors } from "@/components/live/editing";
 import { getSettlement } from "@/modules/settlements/service";
 import { findPaymentMethod } from "@/modules/settlements/payment-methods";
 import { REPAYMENT_TITLE, repaymentSide } from "@/modules/settlements/side";
@@ -196,8 +196,7 @@ export default async function SettlementDetailPage({
     : null;
 
   return (
-    // From `lg` the actions are in the header and there is no bar to clear.
-    <div className="flex flex-col gap-3 pb-[4.5rem] lg:gap-4 lg:pb-0">
+    <div className="flex flex-col gap-3 lg:gap-4">
       {/* Named above, so the card opens on the figure rather than repeating
           who paid whom a line under it. */}
       <PageHeader
@@ -207,7 +206,7 @@ export default async function SettlementDetailPage({
           label: tCommon("backToTransactions"),
         }}
         // The expense screen's desk header, for a repayment: the day it was
-        // made and how, then its two actions where a phone docks them below.
+        // made and how.
         meta={
           <MetaLine
             items={[
@@ -218,10 +217,15 @@ export default async function SettlementDetailPage({
         }
         trailing={
           <HeaderActions>
-            <Button asChild variant="outline" size="lg">
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className={HEADER_ACTION}
+            >
               <Link href={editHref} transitionTypes={PUSH}>
-                <Pencil aria-hidden="true" />
-                {t("edit")}
+                <Pencil aria-hidden="true" className={HEADER_ACTION_ICON} />
+                <span className={HEADER_ACTION_LABEL}>{t("edit")}</span>
               </Link>
             </Button>
             <DeleteEntryButton
@@ -230,18 +234,12 @@ export default async function SettlementDetailPage({
               id={settlementId}
               description={description}
               backTo={backTo}
-              placement="header"
             />
           </HeaderActions>
         }
       />
 
-      {/* A phone reads this in the bar with Edit in it. */}
-      <EntryEditors
-        entity="settlement"
-        id={settlementId}
-        className="hidden lg:not-empty:block"
-      />
+      <EntryEditors entity="settlement" id={settlementId} />
 
       <DetailCard className="flex flex-col gap-3.5 p-4">
         <div className="flex flex-wrap items-center gap-1.5">
@@ -343,33 +341,6 @@ export default async function SettlementDetailPage({
 
       {/* No files section: an attachment belongs to an expense — the
           `attachments` table has no settlement to hang one on. */}
-
-      <EditorsClearance entity="settlement" id={settlementId} />
-      <ActionBar
-        above={
-          <EntryEditors
-            entity="settlement"
-            id={settlementId}
-            className="mx-auto w-full max-w-3xl px-4 pt-2.5"
-          />
-        }
-      >
-        <Link
-          href={editHref}
-          transitionTypes={PUSH}
-          className={`${ACTION} ${ACTION_NEUTRAL}`}
-        >
-          <Pencil aria-hidden="true" className="size-4" />
-          {t("edit")}
-        </Link>
-        <DeleteEntryButton
-          groupId={groupId}
-          kind="settlement"
-          id={settlementId}
-          description={description}
-          backTo={backTo}
-        />
-      </ActionBar>
     </div>
   );
 }

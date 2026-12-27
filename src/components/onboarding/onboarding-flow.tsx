@@ -125,7 +125,7 @@ export function OnboardingFlow({
   /**
    * This browser is already holding a guest session for the group below.
    *
-   * They came here to stop being a guest, so the third option is not offered —
+   * They came here to stop being a guest, so the guest option is not offered —
    * it is what they already have, and a button that changes nothing is worse
    * than no button.
    */
@@ -651,7 +651,7 @@ export function OnboardingFlow({
       <main
         key={screen}
         className={cn(
-          "flex flex-1 flex-col pt-2",
+          "flex flex-1 flex-col pt-2 lg:pt-10",
           "motion-safe:animate-in motion-safe:duration-200 motion-safe:fade-in motion-safe:slide-in-from-bottom-1.5",
           sideBySide &&
             "lg:grid lg:grid-cols-2 lg:items-start lg:gap-8 lg:pt-6",

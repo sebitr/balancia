@@ -472,3 +472,49 @@ describe.each(CASCADES)("$name", ({ theme, selectors, more }) => {
     );
   });
 });
+
+/*
+ * The public pages keep one art direction in either system theme: cream, deep
+ * cream and white grounds, with coral words on them. The accent's own fill is
+ * about 2.5:1 there, so the words wear darker corals of their own.
+ */
+describe("the public pages", () => {
+  const tokens = cascade([":root"]);
+  const page = block(".marketing-page");
+  const hex = (name: string): string => oklchToHex(resolve(tokens, name).color);
+  const grounds = {
+    cream: hex("marketing-cream"),
+    "deep cream": hex("marketing-cream-deep"),
+    soft: hex("marketing-soft"),
+    white: oklchToHex(resolve(page, "card").color),
+  };
+
+  it.each([
+    ["marketing-link", AA_TEXT],
+    ["marketing-link-hover", AA_TEXT],
+    ["marketing-label", AA_TEXT],
+    ["marketing-display", AA_GRAPHIC],
+  ] as const)("--%s reads on every light ground at %s:1", (token, floor) => {
+    for (const [ground, fill] of Object.entries(grounds)) {
+      expect(
+        contrastRatio(hex(token), fill),
+        `--${token} on ${ground}`,
+      ).toBeGreaterThanOrEqual(floor);
+    }
+  });
+
+  it("darkens a link under the pointer", () => {
+    expect(
+      contrastRatio(hex("marketing-link-hover"), "#ffffff"),
+    ).toBeGreaterThan(contrastRatio(hex("marketing-link"), "#ffffff"));
+  });
+
+  it.each([
+    "positive-ink",
+    "negative-ink",
+    "neutral-balance-ink",
+    "destructive-ink",
+  ])("keeps the light --%s on its cards when the system is dark", (ink) => {
+    expect(block(".dark .marketing-page").get(ink)).toBe(tokens.get(ink));
+  });
+});

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Camera, Check, ChevronRight, Loader2, Lock } from "lucide-react";
@@ -45,15 +45,21 @@ import type { JoinMemberView, OnboardingGroupView } from "./types";
  * zooming the page in the moment a field takes focus.
  */
 
-/** 54px. The one action next, at the bottom of the screen. */
+/** 54px. The one action next, at the bottom of a phone's screen. */
 const PRIMARY = "h-[3.375rem] w-full text-base";
 
 /** 50px. */
 const SECONDARY = "h-[3.125rem] w-full text-base";
 
-/** Pins the primary to the bottom however short the content above it is. */
+/**
+ * Pins the actions within thumb reach however short the content above is.
+ *
+ * From `lg` there is no thumb to reach for, and a full-height column left a
+ * void between the fields and their button: the spacer collapses, and its
+ * margin takes back part of the two gaps around it, leaving 28px.
+ */
 function Spacer() {
-  return <div className="flex-1" />;
+  return <div className="flex-1 lg:-mt-3 lg:flex-none" />;
 }
 
 function Headline({
@@ -120,45 +126,43 @@ function GroupCard({ group }: { group: OnboardingGroupView }) {
 }
 
 /**
- * The guest option, which is a proposition rather than a button.
+ * The guest way in: the filled button, first, wherever it is offered.
  *
- * Two lines inside one control, and a dashed border because what it offers is
- * provisional. The `aria-label` is not decoration: stacked lines run together
- * into one word for a screen reader — and in jsdom — so the accessible name is
- * stated rather than inferred.
+ * "Useful before an account" (PRODUCT.md): nobody should have to register to
+ * take part, so what an invitation leads with is taking part. The account
+ * doors follow under "or".
  */
 function GuestChoice({
-  busy = false,
+  disabled = false,
   note,
   onSelect,
 }: {
-  busy?: boolean;
-  note?: string;
+  disabled?: boolean;
+  /** What being a guest means here, read with the button. */
+  note: string;
   onSelect: () => void;
 }) {
   const t = useTranslations("onboarding.welcome");
-  const title = t("guest");
-  const detail = note ?? t("guestNote");
+  const noteId = useId();
 
   return (
-    <button
-      type="button"
-      onClick={onSelect}
-      disabled={busy}
-      aria-label={`${title} — ${detail}`}
-      className="flex min-h-[3.375rem] w-full items-center gap-3 rounded-xl border border-dashed border-input bg-card px-4 py-3 text-left transition-colors hover:bg-muted disabled:opacity-60"
-    >
-      <span className="min-w-0 flex-1">
-        <span className="block text-sm font-medium">{title}</span>
-        <span className="block text-xs text-pretty text-muted-foreground">
-          {detail}
-        </span>
-      </span>
-      <ChevronRight
-        aria-hidden="true"
-        className="size-4 shrink-0 text-muted-foreground"
-      />
-    </button>
+    <div className="flex flex-col gap-2">
+      <Button
+        size="lg"
+        className={PRIMARY}
+        disabled={disabled}
+        aria-describedby={noteId}
+        onClick={onSelect}
+      >
+        {t("guest")}
+      </Button>
+      <p
+        id={noteId}
+        className="text-center text-xs text-pretty text-muted-foreground"
+      >
+        {note}
+      </p>
+    </div>
   );
 }
 
@@ -209,29 +213,34 @@ export function WelcomeScreen({
       <Spacer />
 
       <div className="flex flex-col gap-2.5">
-        {registrationAllowed && (
-          <Button
-            size="lg"
-            className={PRIMARY}
-            onClick={() => onChoose("account")}
-          >
-            {t("createAccount")}
-          </Button>
-        )}
-        <Button
-          size="lg"
-          variant="outline"
-          className={SECONDARY}
-          onClick={() => onChoose("signin")}
-        >
-          {t("haveAccount")}
-        </Button>
-
-        {/* The third door: the guest session the invitation minted. */}
-        {guestOffered && (
+        {/* The guest session the invitation minted. */}
+        {guestOffered ? (
+          <AnonymousChoices
+            note={t("guestNote")}
+            signInLabel={t("haveAccount")}
+            registrationAllowed={registrationAllowed}
+            onChoose={onChoose}
+          />
+        ) : (
           <>
-            <Divider label={t("or")} />
-            <GuestChoice onSelect={() => onChoose("guest")} />
+            {registrationAllowed && (
+              <Button
+                size="lg"
+                className={PRIMARY}
+                onClick={() => onChoose("account")}
+              >
+                {t("createAccount")}
+              </Button>
+            )}
+            {/* Filled where it is the only door left. */}
+            <Button
+              size="lg"
+              variant={registrationAllowed ? "outline" : "default"}
+              className={registrationAllowed ? SECONDARY : PRIMARY}
+              onClick={() => onChoose("signin")}
+            >
+              {t("haveAccount")}
+            </Button>
           </>
         )}
       </div>
@@ -239,7 +248,58 @@ export function WelcomeScreen({
   );
 }
 
-/** A rule with a word in it, between the account doors and the guest one. */
+/**
+ * The three ways in for somebody signed out, in the order both linked
+ * arrivals offer them: guest, a new account, an existing one.
+ */
+function AnonymousChoices({
+  disabled = false,
+  note,
+  signInLabel,
+  registrationAllowed,
+  onChoose,
+}: {
+  disabled?: boolean;
+  note: string;
+  signInLabel: string;
+  registrationAllowed: boolean;
+  onChoose: (intent: Intent) => void;
+}) {
+  const t = useTranslations("onboarding.welcome");
+
+  return (
+    <>
+      <GuestChoice
+        disabled={disabled}
+        note={note}
+        onSelect={() => onChoose("guest")}
+      />
+      <Divider label={t("or")} />
+      {registrationAllowed && (
+        <Button
+          size="lg"
+          variant="outline"
+          className={SECONDARY}
+          disabled={disabled}
+          onClick={() => onChoose("account")}
+        >
+          {t("createAccount")}
+        </Button>
+      )}
+      <Button
+        size="lg"
+        variant="ghost"
+        className="h-11 w-full text-sm text-primary-ink md:h-11"
+        disabled={disabled}
+        onClick={() => onChoose("signin")}
+      >
+        {signInLabel}
+      </Button>
+    </>
+  );
+}
+
+/** A rule with a word in it, between the guest door and the account ones. */
 function Divider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 py-1">
@@ -444,7 +504,7 @@ function MemberRow({
  *
  * Three shapes, from two facts:
  *
- *  - Signed out: an account, a sign-in, or a guest. The guest option is the
+ *  - Signed out: a guest, an account, or a sign-in. The guest option is the
  *    join itself — there is no screen after it to carry the work — so these
  *    can be in flight, and a refusal lands here.
  *  - Signed in: one button, which is the join. The account is named above it
@@ -551,32 +611,13 @@ export function KeepItScreen({
             <BusyLabel busy={busy}>{t("join", { group: groupName })}</BusyLabel>
           </Button>
         ) : (
-          <>
-            {registrationAllowed && (
-              <Button
-                size="lg"
-                className={PRIMARY}
-                disabled={!ready}
-                onClick={() => onChoose("account")}
-              >
-                {t("createAccount")}
-              </Button>
-            )}
-            <Button
-              size="lg"
-              variant="outline"
-              className={SECONDARY}
-              disabled={!ready}
-              onClick={() => onChoose("signin")}
-            >
-              {t("haveAccount")}
-            </Button>
-            <GuestChoice
-              busy={!ready}
-              note={t("guestNote")}
-              onSelect={() => onChoose("guest")}
-            />
-          </>
+          <AnonymousChoices
+            disabled={!ready}
+            note={t("guestNote")}
+            signInLabel={t("haveAccount")}
+            registrationAllowed={registrationAllowed}
+            onChoose={onChoose}
+          />
         )}
 
         <Button

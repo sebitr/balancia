@@ -139,20 +139,33 @@ export function TypeBadge({ kind }: { kind: BadgeKind }) {
  * starts with the words, so it starts with a capital — the expense's own
  * screen writes its outcomes the same way, and the two should read alike.
  *
- * The colour stays, from `TONE`, so the eye can still sort a column of them at
- * a glance. A repayment stays neutral: it closes a position rather than
- * opening one. A row the reader is not in has no position and says nothing.
+ * This is one entry and not a balance. Somebody else paying for dinner does
+ * not put the reader in debt — the group may be settled to the cent — so a
+ * negative position is never red: red is kept for real balances, and a list
+ * that printed "You owe" in it on every row somebody else paid was crying
+ * wolf. Where they paid nothing towards an expense the figure is exactly their
+ * share, and is called that. Where they paid part of it the figure is only the
+ * rest, and on income it is money they collected for others: neither is a
+ * share, so both keep "You owe", in the neutral ink.
+ *
+ * Getting money back keeps the positive colour, from `TONE`, so the eye can
+ * still pick those rows out. A repayment stays neutral: it closes a position
+ * rather than opening one. A row the reader is not in has no position and says
+ * nothing.
  */
 export function Position({
   minorUnits,
   currency,
   kind,
+  selfPaid,
   className,
 }: {
   minorUnits: string;
   currency: string;
   /** A repayment's position is which way the money went, not a debt. */
   kind: EntryKind;
+  /** The reader is among the row's payers. */
+  selfPaid: boolean;
   className?: string;
 }) {
   const t = useTranslations("expensesList");
@@ -160,7 +173,8 @@ export function Position({
   const signed = BigInt(minorUnits);
   const direction = toneFor(signed);
   const repayment = kind === "settlement";
-  const tone: BalanceTone = repayment ? "neutral" : direction;
+  const tone: BalanceTone =
+    !repayment && direction === "positive" ? "positive" : "neutral";
   const amount = formatMoney(money(signed < 0n ? -signed : signed, currency), {
     locale,
   });
@@ -174,7 +188,9 @@ export function Position({
           : t("positionYouPaid", { amount })
         : direction === "positive"
           ? t("positionYouGetBack", { amount })
-          : t("positionYouOwe", { amount });
+          : kind === "expense" && !selfPaid
+            ? t("positionYourShare", { amount })
+            : t("positionYouOwe", { amount });
 
   return (
     // A sentence, so the caption size rather than the label floor; and on one

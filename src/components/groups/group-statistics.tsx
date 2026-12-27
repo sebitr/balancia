@@ -286,6 +286,7 @@ export function GroupStatistics({ stats }: { stats: GroupStatsView }) {
               onMetric={setMetric}
               net={net}
               onNet={() => setNet((on) => !on)}
+              firstEntry={stats.firstEntry}
               showCurrency={selected.currencies.length > 1}
             />
           ))
@@ -314,6 +315,7 @@ function CurrencyBlock({
   onMetric,
   net,
   onNet,
+  firstEntry,
   showCurrency,
 }: {
   entry: GroupCurrencyStatsView;
@@ -322,6 +324,7 @@ function CurrencyBlock({
   onMetric: (metric: Metric) => void;
   net: boolean;
   onNet: () => void;
+  firstEntry: string | null;
   showCurrency: boolean;
 }) {
   const t = useTranslations("groupStats");
@@ -359,7 +362,7 @@ function CurrencyBlock({
       )}
       <StatStrip entry={entry} net={net} />
       <Flows entry={entry} net={net} onNet={onNet} />
-      <SpendChart entry={entry} range={range} />
+      <SpendChart entry={entry} range={range} firstEntry={firstEntry} />
       <WhoCarries entry={entry} metric={metric} onMetric={onMetric} />
       <Categories entry={entry} />
       <Rhythm entry={entry} />
@@ -405,7 +408,9 @@ function Pill({
       {...keys}
       onClick={onClick}
       className={cn(
-        "rounded-full px-2.5 py-1 text-xs font-semibold transition-colors active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0",
+        // 36px drawn, 44px to a finger; the minimum width keeps a short
+        // label's target from reaching over its neighbour.
+        "tap-target h-9 min-w-11 rounded-full px-2.5 text-xs font-semibold transition-colors active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0",
         grow && "flex-1",
         active
           ? "bg-card text-foreground shadow-[0_1px_2px_color-mix(in_oklch,var(--foreground)_12%,transparent)]"
@@ -559,7 +564,7 @@ function Flows({
           aria-pressed={net}
           onClick={onNet}
           className={cn(
-            "shrink-0 rounded-full px-2.5 py-1 text-2xs font-semibold transition-colors motion-reduce:transition-none",
+            "tap-target h-9 shrink-0 rounded-full px-3 text-2xs font-semibold transition-colors motion-reduce:transition-none",
             net
               ? "bg-accent text-accent-foreground"
               : "text-muted-foreground shadow-[inset_0_0_0_1px_var(--border)]",
@@ -571,24 +576,36 @@ function Flows({
 
       <dl className="flex flex-col divide-y divide-border">
         {rows.map((row) => (
-          <div key={row.key} className="flex items-center gap-2.5 py-2">
-            <span
-              aria-hidden="true"
-              className={cn(
-                "grid size-6.5 shrink-0 place-items-center rounded-full",
-                row.chip,
-              )}
-            >
-              <row.icon className="size-3.5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <dt className="text-sm font-medium">{t(row.key)}</dt>
-              <dd className="truncate text-xs text-muted-foreground">
-                {row.sub}
-              </dd>
-            </div>
+          // The terms and values sit directly in the row's group, as a `dl`
+          // requires; the grid puts the amount back beside both lines.
+          <div
+            key={row.key}
+            className="relative grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2.5 py-2 pl-9"
+          >
+            <dt className="col-start-1 text-sm font-medium">
+              {/* Inside the term, where a `dl` allows it, and hung in the
+                  row's left padding. */}
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "absolute top-1/2 left-0 grid size-6.5 -translate-y-1/2 place-items-center rounded-full",
+                  row.chip,
+                )}
+              >
+                <row.icon className="size-3.5" />
+              </span>
+              {t(row.key)}
+            </dt>
+            <dd className="col-start-1 truncate text-xs text-muted-foreground">
+              {row.sub}
+            </dd>
             {row.key === "flowRevenue" && nothingCame ? null : (
-              <span className={cn("shrink-0 text-sm font-semibold", row.tone)}>
+              <dd
+                className={cn(
+                  "col-start-2 row-span-2 row-start-1 text-sm font-semibold",
+                  row.tone,
+                )}
+              >
                 <Amount
                   minorUnits={row.minorUnits}
                   currency={entry.currency}
@@ -596,7 +613,7 @@ function Flows({
                     row.key === "flowSettlements" ? "auto" : "exceptZero"
                   }
                 />
-              </span>
+              </dd>
             )}
           </div>
         ))}
@@ -613,9 +630,11 @@ function Flows({
 function SpendChart({
   entry,
   range,
+  firstEntry,
 }: {
   entry: GroupCurrencyStatsView;
   range: GroupRangeStatsView;
+  firstEntry: string | null;
 }) {
   const t = useTranslations("groupStats");
   const labels = useBucketLabels(range.granularity);
@@ -644,6 +663,15 @@ function SpendChart({
   );
 
   const trend = entry.trendPercent;
+
+  // The bucket the group's first entry fell in. The average is not of the
+  // months before it, so its line does not run across them.
+  const meanFrom = Math.max(
+    0,
+    entry.buckets.findLastIndex(
+      (bucket) => firstEntry !== null && bucket.start <= firstEntry,
+    ),
+  );
 
   return (
     <div className={CARD}>
@@ -692,8 +720,13 @@ function SpendChart({
               figure itself is already in the caption above. */}
           <span
             aria-hidden="true"
-            className="absolute inset-x-0 h-px bg-[color-mix(in_oklch,var(--foreground)_28%,transparent)]"
-            style={{ bottom: `${heightOf(entry.bucketMean)}%` }}
+            data-slot="mean-line"
+            className="absolute right-0 h-px bg-[color-mix(in_oklch,var(--foreground)_28%,transparent)]"
+            style={{
+              bottom: `${heightOf(entry.bucketMean)}%`,
+              // A bar and its 3px gap, once per bar skipped.
+              left: `calc((100% + 3px) * ${meanFrom / entry.buckets.length})`,
+            }}
           />
           {entry.buckets.map((bucket, position) => (
             <span
@@ -961,7 +994,8 @@ function Categories({ entry }: { entry: GroupCurrencyStatsView }) {
         </span>
       </div>
 
-      <ul className="flex flex-col gap-2.5">
+      {/* No gap: the room inside each button is what spaces the rows. */}
+      <ul className="flex flex-col">
         {entry.categories.map((slice, position) => {
           const key = slice.category ?? "none";
           const colour =
@@ -987,7 +1021,7 @@ function Categories({ entry }: { entry: GroupCurrencyStatsView }) {
                 aria-controls={expandable ? panel : undefined}
                 disabled={!expandable}
                 onClick={() => setOpen(expanded ? null : key)}
-                className="flex w-full items-center gap-2 text-left"
+                className="flex min-h-11 w-full items-center gap-2 text-left md:min-h-9"
               >
                 <span
                   aria-hidden="true"
@@ -1020,7 +1054,8 @@ function Categories({ entry }: { entry: GroupCurrencyStatsView }) {
 
               <span
                 aria-hidden="true"
-                className="mt-1.5 block h-1 overflow-hidden rounded-full bg-wash-2"
+                // Drawn up into the button's foot, and lets a tap through.
+                className="pointer-events-none -mt-2 block h-1 overflow-hidden rounded-full bg-wash-2 md:-mt-1"
               >
                 <span
                   className="block h-full rounded-full"
@@ -1312,20 +1347,18 @@ function RecordsCard({
           <div
             key={row.key}
             className={cn(
-              "flex items-center gap-3 py-2",
+              "grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2",
               index > 0 && "border-t border-border",
               index === 1 && "lg:border-t-0",
             )}
           >
-            <div className="min-w-0 flex-1">
-              <dt className="text-sm font-medium">{row.label}</dt>
-              <dd className="truncate text-xs text-muted-foreground">
-                {row.sub}
-              </dd>
-            </div>
-            <span className="shrink-0 text-sm font-semibold tabular-nums">
+            <dt className="col-start-1 text-sm font-medium">{row.label}</dt>
+            <dd className="col-start-1 truncate text-xs text-muted-foreground">
+              {row.sub}
+            </dd>
+            <dd className="col-start-2 row-span-2 row-start-1 text-sm font-semibold tabular-nums">
               {row.value}
-            </span>
+            </dd>
           </div>
         ))}
       </dl>

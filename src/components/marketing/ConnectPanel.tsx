@@ -71,7 +71,10 @@ export function ConnectPanel({ address }: { address: string }) {
           {t("addressLabel")}
         </p>
         <div className="mt-2.5 flex items-center gap-2 rounded-[14px] bg-marketing-soft py-1.5 pr-1.5 pl-4">
-          <code className="marketing-command-scroll min-w-0 flex-1 overflow-x-auto font-mono text-[14.5px] whitespace-nowrap">
+          <code
+            tabIndex={0}
+            className="marketing-command-scroll min-w-0 flex-1 overflow-x-auto font-mono text-[14.5px] whitespace-nowrap"
+          >
             {address}
           </code>
           <button
@@ -154,7 +157,10 @@ export function ConnectPanel({ address }: { address: string }) {
                 ))}
               </ol>
               {snippet && (
-                <code className="marketing-command-scroll mt-4 block overflow-x-auto rounded-xl bg-marketing-plum px-4 py-3 font-mono text-[13px] whitespace-nowrap text-marketing-cream">
+                <code
+                  tabIndex={0}
+                  className="marketing-command-scroll mt-4 block overflow-x-auto rounded-xl bg-marketing-plum px-4 py-3 font-mono text-[13px] whitespace-nowrap text-marketing-cream"
+                >
                   {snippet}
                 </code>
               )}

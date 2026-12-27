@@ -75,12 +75,15 @@ export default async function GroupStatsPage({
         back={{
           href: `/groups/${groupId}`,
           label: tCommon("backToGroup"),
+          // The group's tabs are above the screen from there up.
+          until: "lg",
         }}
       />
 
       {/* The screen is named above; this is which group it is about, which is
-          why it is a heading under that one rather than the page's own. */}
-      <div className="flex flex-col gap-1.5">
+          why it is a heading under that one rather than the page's own. From
+          `lg` the group's header above says all of it. */}
+      <div className="flex flex-col gap-1.5 lg:hidden">
         <h2 className="text-2xl font-semibold tracking-[-0.025em]">
           {access.group.name}
         </h2>

@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import {
   and,
   count,
@@ -906,6 +907,9 @@ export async function getSettlement(
 ): Promise<
   (SettlementSummary & { paymentMethod: string | null; version: string }) | null
 > {
+  // A malformed id names no settlement, and the column would answer it with an
+  // error (22P02) rather than a miss, so it is a miss here, before any query.
+  if (!z.uuid().safeParse(settlementId).success) return null;
   const db = options.db ?? getDb();
   const [row] = await db
     .select({

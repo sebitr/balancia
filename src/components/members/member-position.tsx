@@ -1,8 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { Amount } from "@/components/money/amount";
+import { BalanceArrow } from "@/components/money/balance-arrow";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 import { cn } from "@/lib/utils";
 
@@ -88,11 +88,17 @@ export function MemberPosition({
   position,
   name,
   mode,
+  wide = false,
   actions,
 }: {
   position: PositionView;
   name: string;
   mode: PositionMode;
+  /**
+   * From `lg`, takes the whole row of a two-column grid, with the two smaller
+   * figures beside the headline rather than under it.
+   */
+  wide?: boolean;
   /** What the reader can do about the figure: the settle screen's actions. */
   actions?: React.ReactNode;
 }) {
@@ -103,58 +109,71 @@ export function MemberPosition({
   const magnitude = headline < 0n ? -headline : headline;
 
   const sentence = t(SENTENCES[mode][tone], { name });
-  const Arrow = tone === "positive" ? ArrowDownLeft : ArrowUpRight;
 
   return (
-    <section className="flex flex-col gap-3 rounded-[17px] bg-card p-3.5 shadow-[0_0_0_1px_var(--border)]">
-      <h2 className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        {mode === "self"
-          ? t("balanceYou")
-          : mode === "between"
-            ? t("eyebrowBetween")
-            : t("balanceThem", { name })}
-      </h2>
+    <section
+      className={cn(
+        "flex flex-col gap-3 rounded-[17px] bg-card p-3.5 shadow-[0_0_0_1px_var(--border)]",
+        wide && "lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-6",
+      )}
+    >
+      <div className="flex min-w-0 flex-col gap-3">
+        <h2 className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+          {mode === "self"
+            ? t("balanceYou")
+            : mode === "between"
+              ? t("eyebrowBetween")
+              : t("balanceThem", { name })}
+        </h2>
 
-      {tone === "neutral" ? (
-        <p
-          className={cn(
-            "text-xl font-semibold tracking-[-0.02em]",
-            TONE.neutral.ink,
-          )}
-        >
-          {sentence}
-        </p>
-      ) : (
-        <div className="flex flex-col gap-1">
+        {tone === "neutral" ? (
           <p
             className={cn(
-              "flex items-center gap-1.5 text-2xl font-semibold tracking-[-0.02em]",
-              TONE[tone].ink,
+              "text-xl font-semibold tracking-[-0.02em]",
+              TONE.neutral.ink,
             )}
           >
-            <Arrow aria-hidden="true" className="size-5 shrink-0" />
-            <Amount
-              minorUnits={magnitude.toString()}
-              currency={position.currency}
-              className="min-w-0 wrap-anywhere"
-            />
+            {sentence}
           </p>
-          {/* Indented to the figure, past the arrow and its gap, so it reads
+        ) : (
+          <div className="flex flex-col gap-1">
+            <p
+              className={cn(
+                "flex items-center gap-1.5 text-2xl font-semibold tracking-[-0.02em]",
+                TONE[tone].ink,
+              )}
+            >
+              <BalanceArrow tone={tone} className="size-5" />
+              <Amount
+                minorUnits={magnitude.toString()}
+                currency={position.currency}
+                className="min-w-0 wrap-anywhere"
+              />
+            </p>
+            {/* Indented to the figure, past the arrow and its gap, so it reads
               as the figure's caption rather than as a line of its own. */}
-          <p className="pl-[26px] text-sm font-medium">{sentence}</p>
-        </div>
-      )}
+            <p className={cn("pl-[26px] text-sm font-medium", TONE[tone].ink)}>
+              {sentence}
+            </p>
+          </div>
+        )}
 
-      {actions}
+        {actions}
+      </div>
 
-      <dl className="grid grid-cols-2 gap-3 border-t border-border pt-3">
+      <dl
+        className={cn(
+          "grid grid-cols-2 gap-3 border-t border-border pt-3",
+          wide && "lg:content-center lg:border-t-0 lg:border-l lg:pt-0 lg:pl-6",
+        )}
+      >
         {mode === "between" ? (
           <>
             <SubCell
               label={t("balanceThem", { name })}
               minorUnits={position.net}
               currency={position.currency}
-              tone="signed"
+              tone="balance"
             />
             <SubCell
               label={t("openWith", { count: position.openCount })}
@@ -197,11 +216,11 @@ export function MemberPosition({
 /**
  * One of the two figures under the headline.
  *
- * `signed` is for a value whose own sign says which way it goes — a net
- * position — and shows it. The other two are magnitudes with the direction
- * already stated in the label above them, so they carry the colour and no
- * sign. Either way a zero goes grey rather than green or red: nothing
- * outstanding is not a good or a bad thing, it is the absence of one.
+ * `balance` is for a net position, whose label does not say which way it goes,
+ * so a word follows the figure. The other toned two are magnitudes whose
+ * label already does. Each takes the arrow and no sign, and a zero goes grey
+ * rather than green or red: nothing outstanding is not a good or a bad thing,
+ * it is the absence of one.
  */
 function SubCell({
   label,
@@ -212,14 +231,13 @@ function SubCell({
   label: string;
   minorUnits: string;
   currency: string;
-  tone: "positive" | "negative" | "signed" | null;
+  tone: "positive" | "negative" | "balance" | null;
 }) {
-  const signed = tone === "signed";
-  const resolved = signed
-    ? toneFor(minorUnits)
-    : BigInt(minorUnits) === 0n
-      ? "neutral"
-      : tone;
+  const tMoney = useTranslations("money");
+  const value = BigInt(minorUnits);
+  const resolved =
+    tone === "balance" ? toneFor(value) : value === 0n ? "neutral" : tone;
+  const magnitude = value < 0n ? -value : value;
 
   return (
     // Neither half is truncated: a label wraps onto a second line, and a
@@ -233,11 +251,21 @@ function SubCell({
           resolved && TONE[resolved].ink,
         )}
       >
-        <Amount
-          minorUnits={minorUnits}
-          currency={currency}
-          signDisplay={signed ? "exceptZero" : undefined}
-        />
+        {(resolved === "positive" || resolved === "negative") && (
+          <BalanceArrow
+            tone={resolved}
+            className="mr-1 inline size-3.5 align-[-2px]"
+          />
+        )}
+        <Amount minorUnits={magnitude.toString()} currency={currency} />
+        {tone === "balance" && resolved && (
+          <>
+            {" "}
+            <span className="text-xs font-medium">
+              {tMoney(TONE[resolved].labelKey)}
+            </span>
+          </>
+        )}
       </dd>
     </div>
   );

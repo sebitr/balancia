@@ -36,9 +36,18 @@ export const DARK_OUTLINE_BUTTON =
 export const TEXT_LINK =
   "inline-flex items-center gap-1.5 font-semibold text-marketing-link no-underline transition-colors hover:text-marketing-link-hover";
 
-export function Eyebrow({ children }: { children: ReactNode }) {
+/** `onPlum` for the dark bands: the label coral is too dark to read there. */
+export function Eyebrow({
+  children,
+  onPlum = false,
+}: {
+  children: ReactNode;
+  onPlum?: boolean;
+}) {
   return (
-    <p className="text-xs font-semibold tracking-[0.1em] text-primary uppercase">
+    <p
+      className={`text-xs font-semibold tracking-[0.1em] uppercase ${onPlum ? "text-primary" : "text-marketing-label"}`}
+    >
       {children}
     </p>
   );

@@ -254,7 +254,7 @@ describe("CurrencyBalances", () => {
     expect(within(body("USD")).getByText("You pay Hervé back")).toBeVisible();
 
     await user.click(row("EUR"));
-    expect(within(body("EUR")).getByText("Hervé pays Vera back")).toBeVisible();
+    expect(within(body("EUR")).queryByText(/pays Vera/)).toBeNull();
   });
 
   it("phrases a settled currency instead of printing a zero", () => {
@@ -304,25 +304,25 @@ describe("CurrencyBalances", () => {
   });
 
   /**
-   * Reminding on someone else's behalf is deliberately absent from this app,
-   * and paying their debt is not the reader's to do — so a transfer between
-   * two other people carries no action at all.
+   * A debt between two others is not the reader's to act on, so it is not
+   * written out: the row counts it and leads to the screen that does.
    */
-  it("attaches no action to a debt between two other people", () => {
+  it("counts a debt between two other people instead of listing it", () => {
     renderList([EUR], "EUR");
 
-    // Named twice: once as a balance, once in the sentence of the transfer.
     const opened = body("EUR");
     expect(within(opened).getByText("Hervé")).toBeInTheDocument();
+    expect(within(opened).queryByText(/pays/)).toBeNull();
     expect(
-      within(opened).getByText("Hervé pays Vera back"),
-    ).toBeInTheDocument();
+      within(opened).getByRole("link", {
+        name: "1 repayment between others",
+      }),
+    ).toHaveAttribute("href", "/groups/g1/settle");
     expect(within(opened).queryByRole("button", { name: "Remind" })).toBeNull();
     expect(within(opened).queryByRole("link", { name: "Pay" })).toBeNull();
 
     // The reader is square here even though the currency is not, so the row
-    // shows their position as settled, stays a disclosure, and the body still
-    // lists the debt.
+    // shows their position as settled and stays a disclosure.
     expect(within(row("EUR")).getByText("Settled up")).toBeInTheDocument();
     expect(row("EUR")).toHaveAttribute("aria-expanded", "true");
   });

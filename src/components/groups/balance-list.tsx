@@ -7,12 +7,15 @@ import {
   type BalanceTone,
 } from "@/components/money/balance-tone";
 import { Amount } from "@/components/money/amount";
+import { BalanceArrow } from "@/components/money/balance-arrow";
 import { PUSH } from "@/components/motion/transitions";
 import { cn } from "@/lib/utils";
 
 /**
- * Everyone's net position, most negative first. The centred comparison bar is
- * deliberately secondary to the amount and the word under each name: it makes
+ * Everyone's net position, most negative first. Each row is two lines: the
+ * name and the balance, then the centred comparison bar across the whole card.
+ * As a column between the two it cost the name its room, and a phone showed
+ * "Maximili…". The bar stays secondary to the figure and its word: it makes
  * the group's shape glanceable without turning a precise debt into a chart
  * guess.
  */
@@ -40,6 +43,8 @@ export function BalanceList({
   participantCount?: number;
 }) {
   const t = useTranslations("group");
+  const tMoney = useTranslations("money");
+  const tTable = useTranslations("membersPage.table");
   const grouped = new Map<
     string,
     {
@@ -78,44 +83,94 @@ export function BalanceList({
         {t("everyoneBalances")}
       </h2>
 
-      {/* The three columns belong to the list, and every row subgrids onto
-          them. A row that sized its own columns would fit the amount column
-          to its own amount, and since the amounts differ in length the bars
-          would start and end a few pixels apart down the card. The column
-          gap is set here alone: a subgrid inherits it, and restating it on a
-          row is what pulls the tracks back out of line. */}
-      <ul className="grid grid-cols-[minmax(0,1fr)_minmax(68px,0.85fr)_auto] gap-x-2.5 overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-        {shown.map((person) => (
-          <li
-            key={person.participantId}
-            className="col-span-3 grid grid-cols-subgrid border-t first:border-t-0"
-          >
-            <Link
-              // The row's own person, not the list they came from: somebody
-              // tapping a balance is asking about that balance, and the People
-              // screen answers a different question entirely.
-              href={`/groups/${groupId}/members/${person.participantId}`}
-              transitionTypes={PUSH}
-              className="col-span-3 grid min-h-[52px] grid-cols-subgrid items-center px-3 py-2.5 transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0"
+      <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+        {shown.map((person) => {
+          // A settled name is quieter; one owed in one currency and owing in
+          // another is not settled.
+          const settled = person.balances.every(
+            (balance) => toneFor(balance.minorUnits) === "neutral",
+          );
+          return (
+            <li
+              key={person.participantId}
+              className="border-t first:border-t-0"
             >
-              <span className="flex min-w-0 items-center gap-2.5">
-                <Avatar className="size-7 shrink-0">
-                  <AvatarFallback
-                    hueKey={person.isSelf ? undefined : person.participantId}
-                    className={cn(
-                      "text-2xs font-semibold",
-                      person.isSelf
-                        ? "bg-primary/15 text-primary-ink"
-                        : "bg-accent text-accent-foreground",
-                    )}
-                  >
-                    {person.name.trim().charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <Who person={person} />
-              </span>
+              <Link
+                // The row's own person, not the list they came from: somebody
+                // tapping a balance is asking about that balance, and the
+                // People screen answers a different question entirely.
+                href={`/groups/${groupId}/members/${person.participantId}`}
+                transitionTypes={PUSH}
+                className="flex min-h-[52px] flex-col justify-center gap-2 px-3 py-2.5 transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0"
+              >
+                <span className="flex items-center gap-2">
+                  <Avatar className="size-7 shrink-0">
+                    <AvatarFallback
+                      hueKey={person.isSelf ? undefined : person.participantId}
+                      className={cn(
+                        "text-2xs font-semibold",
+                        person.isSelf
+                          ? "bg-primary/15 text-primary-ink"
+                          : "bg-accent text-accent-foreground",
+                      )}
+                    >
+                      {person.name.trim().charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  {/* The balance drops to a line of its own, at the right,
+                      before the name is squeezed under 7rem. */}
+                  <span className="flex min-w-0 flex-1 flex-wrap items-center gap-x-2 gap-y-1">
+                    <span className="flex min-w-0 flex-[1_1_7rem] items-center gap-1.5">
+                      <span
+                        className={cn(
+                          "line-clamp-2 min-w-0 text-sm font-medium wrap-anywhere",
+                          settled && "text-muted-foreground",
+                        )}
+                      >
+                        {person.name}
+                      </span>
+                      {person.isSelf && (
+                        <span className="shrink-0 rounded-full bg-primary/15 px-1.5 text-2xs font-semibold text-primary-ink">
+                          {tTable("you")}
+                        </span>
+                      )}
+                    </span>
+                    <span className="ml-auto flex shrink-0 flex-col items-end gap-1">
+                      {person.balances.map((balance) => {
+                        const tone = toneFor(balance.minorUnits);
+                        return tone === "neutral" ? (
+                          <span
+                            key={balance.currency}
+                            className={cn(
+                              "text-xs font-medium",
+                              TONE.neutral.ink,
+                            )}
+                          >
+                            {t("settledUpRow")}
+                          </span>
+                        ) : (
+                          <WordedBalance
+                            key={balance.currency}
+                            stacked
+                            tone={tone}
+                            minorUnits={balance.minorUnits}
+                            currency={balance.currency}
+                            word={
+                              person.isSelf
+                                ? t(
+                                    tone === "positive"
+                                      ? "youGetBack"
+                                      : "youOwe",
+                                  )
+                                : tMoney(TONE[tone].labelKey)
+                            }
+                          />
+                        );
+                      })}
+                    </span>
+                  </span>
+                </span>
 
-              <span className="flex flex-col gap-2">
                 {person.balances.map((balance) => (
                   <ComparisonBar
                     key={balance.currency}
@@ -123,23 +178,13 @@ export function BalanceList({
                     largest={largestByCurrency.get(balance.currency) ?? 0n}
                   />
                 ))}
-              </span>
-
-              <span className="flex shrink-0 flex-col gap-1 text-right text-sm font-semibold tabular-nums">
-                {person.balances.map((balance) => (
-                  <BalanceValue
-                    key={balance.currency}
-                    row={balance}
-                    worded={sideOf(person.balances) !== null}
-                  />
-                ))}
-              </span>
-            </Link>
-          </li>
-        ))}
+              </Link>
+            </li>
+          );
+        })}
 
         {people > limit && (
-          <li className="col-span-3 border-t">
+          <li className="border-t">
             {/* People, not a balances screen of its own: the rows above
                 already lead to one person each, and the only thing this row
                 adds is the rest of them. */}
@@ -158,111 +203,41 @@ export function BalanceList({
 }
 
 /**
- * The one direction a person's balances agree on, or null when they do not.
- *
- * In practice a person here has one balance — this list is the overview of a
- * group that keeps one currency, and a group with several gets
- * `CurrencyBalances` instead — but the rows are typed for several, and a
- * person owed in one currency and owing in another has no single word.
+ * A balance in the app's one form: arrow, unsigned figure, word, all in the
+ * tone's ink. The spaces are for the accessible name; flex does not draw them.
  */
-function sideOf(balances: readonly BalanceRowView[]): BalanceTone | null {
-  const tones = new Set(balances.map((balance) => toneFor(balance.minorUnits)));
-  return tones.size === 1 ? [...tones][0] : null;
-}
-
-/**
- * Who the row is about, and which way their money goes, in words.
- *
- * Two lines: the name, then the verb under it in the small muted style the
- * per-currency list uses. The verb used to be read out to a screen reader and
- * kept from everyone else, so a sighted reader had a sign and a colour to go
- * on — and the reader's own row printed their own name, cut short, where
- * every other screen says "You".
- *
- * One message per sentence, with the two lines as tags inside it, so "You /
- * get back" is translated as "Tu / récupères" rather than assembled as
- * "Toi / récupères". A settled person needs no verb: the amount column says
- * "Settled up" for them, the way the per-currency list does.
- */
-function Who({
-  person,
+export function WordedBalance({
+  tone,
+  minorUnits,
+  currency,
+  word,
+  stacked = false,
 }: {
-  person: { name: string; isSelf: boolean; balances: BalanceRowView[] };
+  tone: BalanceTone;
+  minorUnits: string;
+  currency: string;
+  word: string;
+  /** On a phone, the word goes under the figure and its width to the name. */
+  stacked?: boolean;
 }) {
-  const t = useTranslations("group");
-  const side = sideOf(person.balances);
-
-  const nameLine = (chunks: React.ReactNode) => (
-    <span className="truncate text-sm font-medium">{chunks}</span>
-  );
-  const verbLine = (chunks: React.ReactNode) => (
-    <span className="truncate text-2xs text-muted-foreground">{chunks}</span>
-  );
-
-  if (side === null || side === "neutral") {
-    return (
-      <span
-        className={cn(
-          "truncate text-sm font-medium",
-          side === "neutral" && "text-muted-foreground",
-        )}
-      >
-        {person.isSelf ? t("you") : person.name}
-      </span>
-    );
-  }
-
-  const tags = { person: nameLine, verb: verbLine };
   return (
-    <span className="flex min-w-0 flex-col">
-      {person.isSelf
-        ? t.rich(side === "positive" ? "rowYouGetBack" : "rowYouOwe", tags)
-        : t.rich(side === "positive" ? "rowGetsBack" : "rowOwes", {
-            ...tags,
-            name: person.name,
-          })}
-    </span>
-  );
-}
-
-/**
- * One balance's figure.
- *
- * Unsigned once the word beside the name has said which way it goes — a
- * minus under "owes" would say it twice and read as a typo — and phrased
- * rather than printed as a zero when there is nothing to say. Only a person
- * whose balances disagree, which this list does not produce in practice,
- * keeps a sign, with the word for a screen reader.
- */
-function BalanceValue({
-  row,
-  worded,
-}: {
-  row: BalanceRowView;
-  worded: boolean;
-}) {
-  const t = useTranslations("group");
-  const tMoney = useTranslations("money");
-  const tone = toneFor(row.minorUnits);
-
-  if (tone === "neutral") {
-    return (
-      <span className={cn("text-xs font-medium", TONE.neutral.ink)}>
-        {t("settledUpRow")}
-      </span>
-    );
-  }
-
-  return (
-    <span className={TONE[tone].ink}>
-      <Amount
-        minorUnits={row.minorUnits}
-        currency={row.currency}
-        signDisplay={worded ? "never" : "exceptZero"}
-      />
-      {!worded && (
-        <span className="sr-only"> {tMoney(TONE[tone].labelKey)}</span>
+    <span
+      className={cn(
+        "flex items-center gap-x-1 text-sm font-semibold whitespace-nowrap",
+        // At 320px the balance already has a line of its own.
+        stacked && "min-[360px]:max-lg:flex-col min-[360px]:max-lg:items-end",
+        TONE[tone].ink,
       )}
+    >
+      <span className="flex items-center gap-1">
+        <BalanceArrow tone={tone} className="size-3.5" />
+        <Amount
+          minorUnits={minorUnits}
+          currency={currency}
+          signDisplay="never"
+        />
+      </span>{" "}
+      <span className="text-xs font-medium">{word}</span>
     </span>
   );
 }
@@ -281,7 +256,7 @@ function ComparisonBar({
   return (
     <span
       aria-hidden="true"
-      className="relative h-[3px] w-full overflow-hidden rounded-full bg-wash-3"
+      className="relative block h-[3px] w-full overflow-hidden rounded-full bg-wash-3"
     >
       <span className="absolute inset-y-0 left-1/2 w-px bg-foreground/20" />
       {value !== 0n && (
