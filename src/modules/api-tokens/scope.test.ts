@@ -191,6 +191,18 @@ describe("what a key may reach", () => {
     ["/api/profile/avatar", "POST", "account"],
     ["/api/profile/payouts", "GET", "account"],
     ["/api/profile/payouts", "PUT", "account"],
+    ["/api/deleted-groups", "GET", "account"],
+    ["/api/deleted-groups/[deletedGroupId]", "GET", "account"],
+    [
+      "/api/deleted-groups/[deletedGroupId]/versions/[versionId]",
+      "GET",
+      "account",
+    ],
+    [
+      "/api/deleted-groups/[deletedGroupId]/versions/[versionId]/copy",
+      "POST",
+      "account",
+    ],
     ["/api/profile/password", "PUT", "account"],
     ["/api/assistants", "GET", "account"],
     ["/api/assistants/[grantId]", "DELETE", "account"],
@@ -245,6 +257,10 @@ describe("what a key may reach", () => {
 
     // The whole history in one request.
     ["/api/groups/[groupId]/export", "GET", "bulk"],
+    ["/api/groups/[groupId]/versions", "GET", "bulk"],
+    ["/api/groups/[groupId]/versions/[versionId]", "GET", "bulk"],
+    ["/api/groups/[groupId]/versions/[versionId]/copy", "GET", "bulk"],
+    ["/api/groups/[groupId]/versions/[versionId]/copy", "POST", "bulk"],
 
     // What people say to each other about an entry.
     ["/api/groups/[groupId]/expenses/[expenseId]/comments", "GET", "page"],

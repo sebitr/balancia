@@ -100,7 +100,7 @@ type RouteEntry = RouteRule | Readonly<Record<string, RouteRule>>;
  * through every expense in the group. It is that a bearer credential may be
  * forwarded, and a one-request download of a group's entire financial history
  * is a sharper tool in the wrong hands than the same data read a page at a
- * time. That is the same sentence `GUEST_PERMISSIONS` in
+ * time, and an earlier version is the same download of another day. That is the same sentence `GUEST_PERMISSIONS` in
  * `security/authorization.ts` is written under, and for the same reason: an
  * invitation link and an API key are both things somebody can be talked out of.
  *
@@ -146,6 +146,11 @@ export const API_ROUTES = {
   // that could post one would be a key that creates groups in the account's
   // name from data the owner never saw.
   "/api/backup/restore": "account",
+  // The groups the account deleted, held for it alone.
+  "/api/deleted-groups": "account",
+  "/api/deleted-groups/[deletedGroupId]": "account",
+  "/api/deleted-groups/[deletedGroupId]/versions/[versionId]": "account",
+  "/api/deleted-groups/[deletedGroupId]/versions/[versionId]/copy": "account",
   "/api/profile": "account",
   "/api/profile/avatar": "account",
   "/api/profile/password": "account",
@@ -183,6 +188,10 @@ export const API_ROUTES = {
 
   // The whole history in one request.
   "/api/groups/[groupId]/export": "bulk",
+  // And as it stood on one day of the past, or a second group made from that.
+  "/api/groups/[groupId]/versions": "bulk",
+  "/api/groups/[groupId]/versions/[versionId]": "bulk",
+  "/api/groups/[groupId]/versions/[versionId]/copy": "bulk",
 
   // The money, which is what a key is for.
   "/api/groups": "open",
