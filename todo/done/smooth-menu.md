@@ -1,6 +1,6 @@
 # The desktop menu moves cleanly, and the logo splits the bill when pointed at
 
-Branch: `claude/smooth-menu`
+Merged: 2026-12-27 in #637
 
 Folding cut the icons in half on the way, Search and Add shrank at a speed of
 their own, and the page ran a pixel past and shivered back. The flow waited for
