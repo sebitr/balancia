@@ -101,7 +101,7 @@ import {
   scheduleSentence,
   weekdayName,
 } from "@/components/recurring/schedule-sentence";
-import { laterOf } from "@/modules/recurring/schedule";
+import { laterOf } from "@/modules/recurring/occurrences";
 import { isKnownPayoutMethod } from "@/modules/payouts/fields";
 import {
   PAYMENT_METHOD_IDS,

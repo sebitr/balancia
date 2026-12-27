@@ -140,9 +140,8 @@ function flagOf(region: string): string {
 /**
  * One currency's flag, and nothing else about it.
  *
- * A heading that groups figures by currency wants the flag on its own, and
- * `currencyEntry` would build the whole hundred-and-fifty-six-row catalogue to
- * hand it over. Nothing about a flag is localised, so this asks for no locale.
+ * A heading that groups figures by currency wants the flag on its own. Nothing
+ * about a flag is localised, so this asks for no locale and looks up no names.
  */
 export function currencyFlag(code: string): string {
   return FLAGS[code] ?? flagOf((REGIONS[code] ?? [code.slice(0, 2)])[0]!);
@@ -179,14 +178,25 @@ function symbolOf(code: string, locale: string): string {
   }
 }
 
-function buildCatalogue(locale: string): readonly CurrencyEntry[] {
+/**
+ * Describes currencies in one language, each the first time it is asked for.
+ *
+ * A row costs a number formatter of its own, for the symbol, so describing all
+ * hundred and sixty-odd took a slow phone forty milliseconds. The entry form
+ * paid that each time a page first opened it, to show the one currency chosen.
+ */
+function buildDescriber(locale: string): (code: string) => CurrencyEntry {
   const currencyNames = new Intl.DisplayNames([locale], { type: "currency" });
   const regionNames = new Intl.DisplayNames([locale], {
     type: "region",
     fallback: "none",
   });
+  const described = new Map<string, CurrencyEntry>();
 
-  return SUPPORTED_CURRENCIES.map(({ code }) => {
+  return (code) => {
+    const known = described.get(code);
+    if (known) return known;
+
     const regions = REGIONS[code] ?? [code.slice(0, 2)];
     const countries = regions
       .map((region) => {
@@ -202,7 +212,7 @@ function buildCatalogue(locale: string): readonly CurrencyEntry[] {
     // code twice than an empty second line.
     const name = capitalise(currencyNames.of(code) ?? code);
 
-    return {
+    const entry = {
       code,
       name,
       symbol: symbolOf(code, locale),
@@ -211,21 +221,28 @@ function buildCatalogue(locale: string): readonly CurrencyEntry[] {
         [code, name, ...countries, ...(ALIASES[code] ?? [])].join(" "),
       ),
     };
-  });
+    described.set(code, entry);
+    return entry;
+  };
 }
 
-/**
- * Built once per language and kept.
- *
- * A hundred and fifty-six `Intl.DisplayNames` lookups is not free, and the
- * picker rebuilds its list on every keystroke.
- */
+/** One of each per language, kept: the picker asks again on every keystroke. */
+const describers = new Map<string, (code: string) => CurrencyEntry>();
 const catalogues = new Map<string, readonly CurrencyEntry[]>();
+
+function describerFor(locale: string): (code: string) => CurrencyEntry {
+  const known = describers.get(locale);
+  if (known) return known;
+  const built = buildDescriber(locale);
+  describers.set(locale, built);
+  return built;
+}
 
 export function currencyCatalogue(locale: string): readonly CurrencyEntry[] {
   const cached = catalogues.get(locale);
   if (cached) return cached;
-  const built = buildCatalogue(locale);
+  const describe = describerFor(locale);
+  const built = SUPPORTED_CURRENCIES.map(({ code }) => describe(code));
   catalogues.set(locale, built);
   return built;
 }
@@ -235,7 +252,9 @@ export function currencyEntry(
   code: string,
   locale: string,
 ): CurrencyEntry | undefined {
-  return currencyCatalogue(locale).find((entry) => entry.code === code);
+  return SUPPORTED_CURRENCIES.some((currency) => currency.code === code)
+    ? describerFor(locale)(code)
+    : undefined;
 }
 
 /**

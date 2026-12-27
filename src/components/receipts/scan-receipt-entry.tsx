@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isLocalReadingAvailable } from "@/lib/ocr/reader";
+import { isLocalReadingAvailable } from "@/lib/ocr/available";
 import {
   ScanReceiptDialog,
   type CaptureActions,

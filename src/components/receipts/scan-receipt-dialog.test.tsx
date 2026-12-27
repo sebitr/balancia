@@ -18,10 +18,11 @@ const read = vi.fn();
 const dispose = vi.fn();
 const toastError = vi.fn();
 let liveCamera = true;
+let readerArrives = true;
 
 vi.mock("sonner", () => ({ toast: { error: (m: string) => toastError(m) } }));
 
-vi.mock("@/lib/doc-scan/engine", () => ({
+vi.mock("@/lib/doc-scan/support", () => ({
   isLiveCameraSupported: () => liveCamera,
 }));
 
@@ -31,13 +32,13 @@ vi.mock("@/modules/telemetry/actions", () => ({
   recordReceiptScanAction: async () => undefined,
 }));
 
-vi.mock("@/lib/ocr/reader", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/lib/ocr/reader")>();
-  return {
-    ...actual,
-    createReader: () => ({ read, dispose }),
-  };
-});
+vi.mock("@/lib/ocr/reader", () => ({
+  // Read each time, so a test can have the reader fail to arrive.
+  get createReader() {
+    if (!readerArrives) throw new Error("Failed to fetch the reader");
+    return () => ({ read, dispose });
+  },
+}));
 
 /**
  * The live camera, reduced to the three things it can tell the dialog.
@@ -118,6 +119,7 @@ beforeEach(() => {
   dispose.mockReset();
   toastError.mockReset();
   liveCamera = true;
+  readerArrives = true;
 });
 
 describe("ScanReceiptDialog", () => {
@@ -142,7 +144,9 @@ describe("ScanReceiptDialog", () => {
     await user.click(screen.getByRole("button", { name: "Take a photo" }));
     expect(dialog()).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: "cancel camera" }));
+    await user.click(
+      await screen.findByRole("button", { name: "cancel camera" }),
+    );
 
     // Gone entirely — the form behind it is what the reader wanted back.
     await waitFor(() => expect(dialog()).not.toBeInTheDocument());
@@ -157,7 +161,7 @@ describe("ScanReceiptDialog", () => {
     renderScanner();
 
     await user.click(screen.getByRole("button", { name: "Take a photo" }));
-    await user.click(screen.getByRole("button", { name: "shutter" }));
+    await user.click(await screen.findByRole("button", { name: "shutter" }));
 
     await waitFor(() => expect(dialog()).not.toBeInTheDocument());
     expect(toastError).toHaveBeenCalledTimes(1);
@@ -170,10 +174,28 @@ describe("ScanReceiptDialog", () => {
     renderScanner();
 
     await user.click(screen.getByRole("button", { name: "Take a photo" }));
-    await user.click(screen.getByRole("button", { name: "shutter" }));
+    await user.click(await screen.findByRole("button", { name: "shutter" }));
 
     await waitFor(() => expect(dialog()).not.toBeInTheDocument());
     expect(toastError).toHaveBeenCalledTimes(1);
+  });
+
+  it("closes and says so when the reader cannot be fetched", async () => {
+    const user = userEvent.setup();
+    readerArrives = false;
+    renderScanner();
+
+    await user.click(screen.getByRole("button", { name: "Take a photo" }));
+    await user.click(await screen.findByRole("button", { name: "shutter" }));
+
+    // The form underneath is still there, which is what an error thrown into
+    // a render would have cost.
+    await waitFor(() => expect(dialog()).not.toBeInTheDocument());
+    expect(toastError).toHaveBeenCalledTimes(1);
+    expect(read).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole("button", { name: "Take a photo" }),
+    ).toBeInTheDocument();
   });
 
   it("goes on to the review when the scan finds something", async () => {
@@ -182,7 +204,7 @@ describe("ScanReceiptDialog", () => {
     renderScanner();
 
     await user.click(screen.getByRole("button", { name: "Take a photo" }));
-    await user.click(screen.getByRole("button", { name: "shutter" }));
+    await user.click(await screen.findByRole("button", { name: "shutter" }));
 
     await waitFor(() =>
       expect(screen.getByDisplayValue("Casa Italia")).toBeInTheDocument(),
@@ -201,7 +223,7 @@ describe("ScanReceiptDialog", () => {
       renderScanner("America/New_York");
 
       await user.click(screen.getByRole("button", { name: "Take a photo" }));
-      await user.click(screen.getByRole("button", { name: "shutter" }));
+      await user.click(await screen.findByRole("button", { name: "shutter" }));
 
       await waitFor(() =>
         expect(screen.getByLabelText("Date")).toHaveValue("2025-03-14"),
@@ -217,7 +239,7 @@ describe("ScanReceiptDialog", () => {
     renderScanner();
 
     await user.click(screen.getByRole("button", { name: "Take a photo" }));
-    await user.click(screen.getByRole("button", { name: "shutter" }));
+    await user.click(await screen.findByRole("button", { name: "shutter" }));
     await waitFor(() =>
       expect(screen.getByDisplayValue("Casa Italia")).toBeInTheDocument(),
     );
@@ -233,7 +255,7 @@ describe("ScanReceiptDialog", () => {
     renderScanner();
 
     await user.click(screen.getByRole("button", { name: "Take a photo" }));
-    await user.click(screen.getByRole("button", { name: "fall back" }));
+    await user.click(await screen.findByRole("button", { name: "fall back" }));
 
     // The picker is a native surface with nothing behind it worth dimming.
     await waitFor(() => expect(dialog()).not.toBeInTheDocument());

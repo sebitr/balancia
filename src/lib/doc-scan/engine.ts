@@ -34,14 +34,6 @@ export interface DocumentScannerEngine {
   ): HTMLCanvasElement;
 }
 
-/** Whether a live camera preview is even worth attempting here. */
-export function isLiveCameraSupported(): boolean {
-  return (
-    typeof navigator !== "undefined" &&
-    typeof navigator.mediaDevices?.getUserMedia === "function"
-  );
-}
-
 let engine: DocumentScannerEngine | null = null;
 
 /**

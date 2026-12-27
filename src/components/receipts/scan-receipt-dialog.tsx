@@ -1,6 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  lazy,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+} from "react";
 import { useTranslations } from "next-intl";
 import { Camera, ScanLine } from "lucide-react";
 import { BusyLabel } from "@/components/ui/busy-label";
@@ -21,26 +29,62 @@ import {
 import { formatMinorUnits } from "@/components/expenses/expense-form-logic";
 import { uploadReceipt } from "@/components/expenses/upload-receipt";
 import {
-  createReader,
   ScanError,
   type ReaderKind,
   type ReceiptReader,
   type ScanProgress,
-} from "@/lib/ocr/reader";
-import {
-  assignReceipt,
-  type ItemAssignment,
-  type SharedChargeStrategy,
-} from "@/modules/receipts";
-import { isLiveCameraSupported } from "@/lib/doc-scan/engine";
-import { looksLikePdf } from "@/lib/pdf/read-pdf";
+} from "@/lib/ocr/types";
+import type { ItemAssignment, SharedChargeStrategy } from "@/modules/receipts";
+import { isLiveCameraSupported } from "@/lib/doc-scan/support";
 import { todayInZone } from "@/lib/timezones";
 import { recordReceiptScanAction } from "@/modules/telemetry/actions";
-import { ItemAssignmentView, type Participant } from "./item-assignment";
-import { DocumentCamera } from "./document-camera";
-import { ReceiptReview } from "./receipt-review";
+import type { DocumentCameraProps } from "./document-camera";
+import type { Participant } from "./item-assignment";
 import { ScanProgressView } from "./scan-progress";
 import { draftItems, draftTotal, toDraft, type ReceiptDraft } from "./draft";
+
+/*
+ * The camera, the reader and the two screens after it are fetched for a
+ * receipt, not with the form. This dialog is part of the entry form wherever
+ * scanning is on, and most entries never have a receipt: what is imported
+ * above is what the two buttons need.
+ *
+ * None of these may reject inside a render. The nearest error boundary is the
+ * page's, and it would take the half-filled form down with it. So the screens
+ * are fetched with the reader, inside `scan`, which has somewhere to say that
+ * it failed, and a camera that cannot be fetched hands over to the platform's.
+ */
+const loadReview = () => import("./receipt-review");
+const loadAssignment = () => import("./item-assignment");
+
+async function loadReading() {
+  const [{ createReader }, { looksLikePdf }] = await Promise.all([
+    import("@/lib/ocr/reader"),
+    import("@/lib/pdf/read-pdf"),
+    loadReview(),
+    loadAssignment(),
+  ]);
+  return { createReader, looksLikePdf };
+}
+
+const ReceiptReview = lazy(async () => ({
+  default: (await loadReview()).ReceiptReview,
+}));
+const ItemAssignmentView = lazy(async () => ({
+  default: (await loadAssignment()).ItemAssignmentView,
+}));
+const DocumentCamera = lazy<ComponentType<DocumentCameraProps>>(() =>
+  import("./document-camera").then(
+    (module) => ({ default: module.DocumentCamera }),
+    () => ({ default: CameraNotFetched }),
+  ),
+);
+
+function CameraNotFetched({ onFallback }: DocumentCameraProps) {
+  const fallback = useRef(onFallback);
+  useEffect(() => fallback.current(), []);
+  return null;
+}
 
 /**
  * Scan a receipt, correct it, decide who had what, and hand the result to the
@@ -260,9 +304,18 @@ export function ScanReceiptDialog({
 
     fileRef.current = file;
 
+    const reading = await loadReading().catch(() => null);
+    // Closed, or handed another receipt, while that was arriving.
+    if (fileRef.current !== file) return;
+    if (!reading) {
+      giveUp(t("errors.runtime"));
+      void recordScan("failed");
+      return;
+    }
+
     // A PDF has no picture to hold up beside the values, so the review screen
     // is given none rather than an <img> pointed at a document.
-    const pdf = await looksLikePdf(file);
+    const pdf = await reading.looksLikePdf(file);
     setIsPdf(pdf);
     const url = pdf ? null : URL.createObjectURL(file);
     setImageUrl((current) => {
@@ -273,7 +326,7 @@ export function ScanReceiptDialog({
     // A reader is built per scan rather than per dialog: switching between
     // them mid-session has to release whatever the last one was holding.
     readerRef.current?.dispose();
-    readerRef.current = createReader(kind, {
+    readerRef.current = reading.createReader(kind, {
       groupId,
       fallbackCurrency: defaultCurrency,
     });
@@ -316,6 +369,9 @@ export function ScanReceiptDialog({
     void scan(file);
   };
 
+  /** Taking or choosing the picture is long enough to fetch the reader in. */
+  const warmUp = () => void loadReading().catch(() => undefined);
+
   /**
    * The live scanner where it can run; the platform's camera picker where it
    * cannot. Opening the dialog directly on the camera step — not through
@@ -323,6 +379,7 @@ export function ScanReceiptDialog({
    * scan.
    */
   const openCamera = () => {
+    warmUp();
     lastPicker.current = "camera";
     if (isLiveCameraSupported()) {
       setError(null);
@@ -334,6 +391,7 @@ export function ScanReceiptDialog({
   };
 
   const openUpload = () => {
+    warmUp();
     lastPicker.current = "library";
     libraryInput.current?.click();
   };
@@ -375,6 +433,7 @@ export function ScanReceiptDialog({
         }
       }
 
+      const { assignReceipt } = await import("@/modules/receipts");
       const assignment = assignReceipt({
         items: draftItems(draft).map((item) => ({
           id: item.id,
@@ -493,42 +552,46 @@ export function ScanReceiptDialog({
             </RadioGroup>
           )}
 
-          {step === "camera" && (
-            <DocumentCamera
-              onCapture={(file) => void scan(file)}
-              onFallback={() => {
-                // Closing first: the platform picker is what carries on from
-                // here, and it puts the dialog back itself once it has a file.
-                onOpenChange(false);
-                cameraInput.current?.click();
-              }}
-              // Backing out of the camera is backing out of scanning, and what
-              // is behind this dialog is the form they were filling in.
-              onCancel={() => onOpenChange(false)}
-            />
-          )}
+          <Suspense
+            fallback={<ScanProgressView progress={{ stage: "preparing" }} />}
+          >
+            {step === "camera" && (
+              <DocumentCamera
+                onCapture={(file) => void scan(file)}
+                onFallback={() => {
+                  // Closing first: the platform picker is what carries on from
+                  // here, and it puts the dialog back itself once it has a file.
+                  onOpenChange(false);
+                  cameraInput.current?.click();
+                }}
+                // Backing out of the camera is backing out of scanning, and what
+                // is behind this dialog is the form they were filling in.
+                onCancel={() => onOpenChange(false)}
+              />
+            )}
 
-          {step === "scanning" && <ScanProgressView progress={progress} />}
+            {step === "scanning" && <ScanProgressView progress={progress} />}
 
-          {step === "review" && draft && (
-            <ReceiptReview
-              draft={draft}
-              onChange={setDraft}
-              imageUrl={imageUrl ?? undefined}
-            />
-          )}
+            {step === "review" && draft && (
+              <ReceiptReview
+                draft={draft}
+                onChange={setDraft}
+                imageUrl={imageUrl ?? undefined}
+              />
+            )}
 
-          {step === "assign" && draft && total !== null && (
-            <ItemAssignmentView
-              draft={draft}
-              participants={participants}
-              assignments={assignments}
-              onAssignmentsChange={setAssignments}
-              strategy={strategy}
-              onStrategyChange={setStrategy}
-              total={total}
-            />
-          )}
+            {step === "assign" && draft && total !== null && (
+              <ItemAssignmentView
+                draft={draft}
+                participants={participants}
+                assignments={assignments}
+                onAssignmentsChange={setAssignments}
+                strategy={strategy}
+                onStrategyChange={setStrategy}
+                total={total}
+              />
+            )}
+          </Suspense>
 
           {(step === "review" || step === "assign") && (
             <div className="flex items-start gap-2 rounded-lg border p-3">

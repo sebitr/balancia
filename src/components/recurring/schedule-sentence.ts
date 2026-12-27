@@ -1,7 +1,7 @@
 import type {
   RecurrenceFrequency,
   WeekOfMonth,
-} from "@/modules/recurring/schedule";
+} from "@/modules/recurring/occurrences";
 
 /**
  * A schedule in words, said one way wherever one is shown.
