@@ -10,6 +10,7 @@ import {
   RateLimitedError,
 } from "@/lib/security/rate-limit";
 import { signInWithPassword } from "@/modules/auth/service";
+import { signInWithAppCode } from "@/modules/auth/app-sign-in";
 import { signInWithCode } from "@/modules/auth/signup";
 import { normalizeCode } from "@/modules/auth/code-format";
 import { resolveSession, revokeSession } from "@/modules/auth/sessions";
@@ -56,6 +57,11 @@ import { trackRoute } from "@/lib/metrics/http";
  * limit stops is guessing at *one account's* secret, and an attacker changing
  * IP between attempts must not get a fresh allowance for it.
  *
+ * Or, with no address at all, the `appCode` a browser was sent back to the app
+ * with and the `verifier` only that app holds: the end of a sign-in that
+ * happened on this instance's own page (`modules/auth/app-sign-in.ts`). It is
+ * limited by caller, there being no account to name until it has worked.
+ *
  * GET answers "who am I" for app launch; DELETE is sign-out. A guest cookie
  * is reported by GET but never created here — guests come in through the
  * `/join` links, which are already plain HTTP routes.
@@ -71,12 +77,17 @@ const codeSchema = z.object({
   code: z.string().trim().min(1, "Enter the code from the email."),
 });
 
+const appCodeSchema = z.object({
+  appCode: z.string().min(1).max(128),
+  verifier: z.string().min(1).max(128),
+});
+
 /**
- * The password first, so a body carrying both is a password sign-in and a
- * body carrying neither is refused with the sentence about the password —
+ * The password first, so a body carrying several is a password sign-in and a
+ * body carrying none is refused with the sentence about the password —
  * the proof every account may have.
  */
-const signInSchema = z.union([passwordSchema, codeSchema]);
+const signInSchema = z.union([passwordSchema, codeSchema, appCodeSchema]);
 
 export async function POST(request: Request) {
   return trackRoute("/api/auth/session", "POST", () => handlePost(request));
@@ -104,6 +115,12 @@ async function handlePost(request: Request) {
     if ("password" in parsed.data) {
       await enforcePasswordSignInLimits(ipAddress, parsed.data.email);
       result = await signInWithPassword(parsed.data, context);
+    } else if ("appCode" in parsed.data) {
+      const limit = await consumeRateLimit("signIn", ipAddress);
+      if (!limit.allowed) {
+        throw new RateLimitedError(limit.retryAfterSeconds);
+      }
+      result = await signInWithAppCode(parsed.data, context);
     } else {
       const limit = await consumeRateLimit(
         "verifyCode",

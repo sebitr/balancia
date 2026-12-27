@@ -78,7 +78,14 @@ async function probe(): Promise<PasskeyCapabilities> {
           capabilities.passkeyPlatformAuthenticator ??
           capabilities.userVerifyingPlatformAuthenticator ??
           false,
-        conditionalGet: capabilities.conditionalGet ?? false,
+        /*
+         * The library asks the older probe again before it starts, and throws
+         * where that says no, so a yes here has to be a yes to both. Safari
+         * gives one of each on a phone that keeps no passkeys.
+         */
+        conditionalGet:
+          (capabilities.conditionalGet ?? false) &&
+          (await browserSupportsWebAuthnAutofill().catch(() => false)),
         conditionalCreate: capabilities.conditionalCreate ?? false,
       };
     } catch {

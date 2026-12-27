@@ -83,7 +83,9 @@ afterEach(() => {
 /** Presses "Link Apple" while signed in; what Apple would be asked to return. */
 async function beginLink(sessionToken: string): Promise<string> {
   browser.jar.set(SESSION_COOKIE_NAME, sessionToken);
-  const response = await start();
+  const response = await start(
+    new Request("http://localhost/api/auth/apple/start"),
+  );
   // The callback is a cross-site POST, which the session cookie sits out.
   browser.jar.delete(SESSION_COOKIE_NAME);
   return new URL(response.headers.get("location")!).searchParams.get("state")!;
@@ -157,9 +159,43 @@ describe("linking an Apple account", () => {
   });
 });
 
+describe("where signing in with Apple goes", () => {
+  /** Presses "Sign in with Apple", from a sign-in page opened with `next`. */
+  async function begin(next: string): Promise<string> {
+    const address = new URL("http://localhost:3000/api/auth/apple/start");
+    address.searchParams.set("next", next);
+    const response = await start(new Request(address));
+    return new URL(response.headers.get("location")!).searchParams.get(
+      "state",
+    )!;
+  }
+
+  const TO_THE_APP = "/sign-in/app?challenge=abc&state=def";
+
+  it("is back to the screen that signs the iPhone app in", async () => {
+    const landed = await comeBack(await begin(TO_THE_APP));
+    expect(landed.pathname + landed.search).toBe(TO_THE_APP);
+  });
+
+  it("is nowhere else an address asks for", async () => {
+    const landed = await comeBack(await begin("https://evil.example/x"));
+    expect(landed.href).toBe("http://localhost:3000/dashboard");
+  });
+
+  it("is kept for another try when Apple's answer is no good", async () => {
+    await begin(TO_THE_APP);
+    const landed = await comeBack("another-state");
+    expect(landed.pathname).toBe("/sign-in");
+    expect(landed.searchParams.get("error")).toBe("appleExpired");
+    expect(landed.searchParams.get("next")).toBe(TO_THE_APP);
+  });
+});
+
 describe("a name Apple's form carries", () => {
   it("loses a NUL character rather than failing the sign-up", async () => {
-    const response = await start();
+    const response = await start(
+      new Request("http://localhost/api/auth/apple/start"),
+    );
     const state = new URL(response.headers.get("location")!).searchParams.get(
       "state",
     )!;

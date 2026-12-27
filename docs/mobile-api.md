@@ -114,8 +114,9 @@ answered_ below.
 | ------ | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | POST   | `/api/auth/session` | `{email, password}` → `{user}`, sets cookie. 401 on bad credentials, 429 under `signIn`, keyed by client, or `signInEmail`, keyed by the address typed (20 an hour).                                          |
 | POST   | `/api/auth/session` | `{email, code}` — the six digits `POST /api/auth/code` mailed — → `{user}`, sets cookie. 401 on a wrong or expired code, 429 under `verifyCode`, keyed by address.                                            |
+| POST   | `/api/auth/session` | `{appCode, verifier}` — the end of [signing in through the browser](#signing-in-through-the-browser) — → `{user}`, sets cookie. 401 on a code that is spent, lapsed or not this client's, 429 under `signIn`. |
 | POST   | `/api/auth/code`    | `{email}` → `{ok: true}`, always, whether or not the address has an account. Mails a sign-in code under the `signInCode` bucket; 422 on an instance without SMTP.                                             |
-| GET    | `/api/auth/options` | Anonymous: `{password, code, passkey, apple}` — which ways in this instance offers, so a client hides a button before offering one that cannot work.                                                          |
+| GET    | `/api/auth/options` | Anonymous: `{password, code, passkey, apple, browser}` — which ways in this instance offers, so a client hides a button before offering one that cannot work.                                                 |
 | GET    | `/api/auth/session` | Who am I: `{user, guest}` — `guest` names the one group a guest cookie is pinned to; `user.accentColor` is an accent _name_ (see `docs/appearance.md`). 401 signed out, with `code: "signedOut"`.             |
 | DELETE | `/api/auth/session` | Revokes the session and clears the cookie. An optional `{pushEndpoint}` body also forgets that push subscription. Answers `Clear-Site-Data: "cache"`, which a browser acts on and a native client can ignore. |
 
@@ -171,6 +172,37 @@ is false without SMTP, and on the public demo — and, beside it, whether Sign i
 with Apple is configured. The web's page knows these when it renders and hides
 the buttons that cannot work; a native client reads them here before laying out
 its screen, because the instance it is pointed at may be anybody's.
+
+### Signing in through the browser
+
+An app may ask for a saved password or a passkey only for the domains written
+into it when it was signed. The published iPhone app names `balancia.app`; it
+cannot name an instance it has never heard of, so on a self-hosted one a
+password manager finds nothing for the app's own form and a passkey is refused.
+The instance's own sign-in page has neither problem. `browser: true` in
+`GET /api/auth/options` says the server can hand the result to the app; a server
+older than this does not send the field, which reads as no.
+
+1. Make a random `verifier` (43 to 128 unreserved characters) and a random
+   `state` (16 to 128 of `A–Z a–z 0–9 _ -`), and keep both.
+2. Open `/sign-in/app?challenge=<S256 of the verifier>&state=<state>` in
+   `ASWebAuthenticationSession`, waiting on the `balancia` scheme. The person
+   signs in there however they like and is asked whether to sign the app in.
+3. The browser is sent to `balancia://signed-in?state=…` with a `code`, or with
+   `error=denied` if they said no. Drop an answer whose `state` is not yours.
+4. `POST /api/auth/session` with `{"appCode": "…", "verifier": "…"}`.
+
+The code lives two minutes, is spent by the first attempt whether or not that
+attempt was right, and stops working if the browser session that approved it
+ends. The session the app gets is its own: signing out of the browser leaves
+it standing. `/sign-in/app` is a page rather than an API, and it asks every
+time, because another app on the phone could open it too.
+
+Password, passkey, mailed code and Sign in with Apple all come back to that
+page. Registering does not: it ends on the dashboard, and signing in is started
+again from the app.
+
+### Registering
 
 `POST /api/auth/register` is `registerUser` over JSON — `{name, email,
 password}` → 201 `{user, verificationRequired}` under the `signUp` rate

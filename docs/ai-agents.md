@@ -674,9 +674,9 @@ What the sign-in guarantees, and where each is enforced:
   cross-origin POST that names an `Origin` of its own, as it does everywhere. The
   assistants above call from their servers or from a desktop application, and send
   none.
-- **Signing in through Apple, or registering, does not return to the consent
-  screen.** It lands on the dashboard, and the assistant's _Connect_ is pressed
-  again. Password, passkey and email-code sign-in do return.
+- **Registering does not return to the consent screen.** It lands on the
+  dashboard, and the assistant's _Connect_ is pressed again. Every way of
+  signing in does return.
 
 ### Where the code is
 

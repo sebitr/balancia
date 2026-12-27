@@ -4724,6 +4724,18 @@
     "trouble3": "Der Assistent funktioniert nicht mehr: Prüfe die Liste oben. Wenn er dort fehlt, wurde die Verbindung getrennt. Steht dort „Noch nicht verwendet“, hat er noch keine Anfrage gesendet.",
     "fullGuide": "Vollständige Anleitung lesen"
   },
+  "appSignIn": {
+    "metaTitle": "In der App anmelden",
+    "title": "In der Balancia-App anmelden?",
+    "lead": "Die App auf diesem Gerät wird bei diesem Konto angemeldet. Fahre nur fort, wenn du das gerade in der App angefordert hast.",
+    "allow": "Weiter",
+    "deny": "Abbrechen",
+    "handoffTitle": "Zurück zur App …",
+    "handoffHint": "Falls nichts passiert, tippe auf „Weiter“.",
+    "handoffContinue": "Weiter",
+    "problemTitle": "Starte in der App erneut",
+    "problemBody": "Diese Seite ist abgelaufen oder wurde nicht von der Balancia-App geöffnet. Kehre zur App zurück und starte die Anmeldung erneut."
+  },
   "agentConsent": {
     "metaTitle": "Anwendung verbinden",
     "title": "{client} erlauben, dein Konto zu verwenden?",

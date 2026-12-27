@@ -141,7 +141,9 @@ describe("the ways in", () => {
     apple.subject = `001234.${randomUUID()}.0000`;
     apple.email = `${randomUUID()}@example.test`;
     browser.jar.set("balancia_locale", "fr");
-    const started = await startApple();
+    const started = await startApple(
+      new Request("http://localhost/api/auth/apple/start"),
+    );
     const state = new URL(started.headers.get("location")!).searchParams.get(
       "state",
     )!;
