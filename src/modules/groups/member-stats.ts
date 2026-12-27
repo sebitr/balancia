@@ -1,4 +1,5 @@
 import { DateTime } from "luxon";
+import { monthStartOf } from "@/lib/calendar-date";
 import { normalizeLegacyPair } from "@/modules/categorization/taxonomy";
 import { isSpending, type EntryDirection } from "@/modules/expenses/direction";
 
@@ -754,7 +755,6 @@ function quietestMonthOf(
   facts: readonly StatsEntryFact[],
   participantId: string,
   currency: string,
-  timezone: string,
 ): MemberRecords["quietestMonth"] {
   const mine = facts.filter(
     (fact) =>
@@ -766,15 +766,12 @@ function quietestMonthOf(
   if (mine.length === 0) return null;
 
   const counts = new Map<string, { entryCount: number; amount: bigint }>();
-  let first: DateTime | null = null;
-  let last: DateTime | null = null;
+  let first: string | null = null;
+  let last: string | null = null;
   for (const fact of mine) {
-    const at = DateTime.fromISO(fact.expenseDate, { zone: timezone }).startOf(
-      "month",
-    );
-    if (!first || at < first) first = at;
-    if (!last || at > last) last = at;
-    const key = at.toISODate() as string;
+    const key = monthStartOf(fact.expenseDate);
+    if (!first || key < first) first = key;
+    if (!last || key > last) last = key;
     const running = counts.get(key) ?? { entryCount: 0, amount: 0n };
     counts.set(key, {
       entryCount: running.entryCount + 1,
@@ -788,9 +785,10 @@ function quietestMonthOf(
   // would report the quietest month they happened to appear in instead.
   let quietest: { month: string; entryCount: number; amount: bigint } | null =
     null;
-  let cursor = first;
-  for (let step = 0; cursor <= last && step < 600; step += 1) {
+  let cursor = DateTime.fromISO(first, { zone: "utc" });
+  for (let step = 0; step < 600; step += 1) {
     const month = cursor.toISODate() as string;
+    if (month > last) break;
     const entry = counts.get(month) ?? { entryCount: 0, amount: 0n };
     if (!quietest || entry.entryCount < quietest.entryCount) {
       quietest = { month, ...entry };
@@ -832,7 +830,7 @@ function recordsFor(input: MemberStatsInput, currency: string): MemberRecords {
       today,
     ),
     fastestSettle: fastestSettleOf(facts, settlements, participantId, currency),
-    quietestMonth: quietestMonthOf(facts, participantId, currency, timezone),
+    quietestMonth: quietestMonthOf(facts, participantId, currency),
   };
 }
 

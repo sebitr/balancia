@@ -279,24 +279,27 @@ base at face value. The engine guarantees Σ(balances) = 0 per
 currency and produces a deterministic greedy simplification (largest debtor →
 largest creditor) that is presentation-only: it never alters recorded history.
 
-A group's rows are read at most once per server render, through
-`oncePerRender`, however many loaders on the screen ask for its balances — the
-group overview and its reminder list, the settle-up plan and the same list, the
-join screen's summary and its claimable names. Only the pure assembly runs per
-caller. The memo lives exactly as long as one render: the render Next.js runs
-after a Server Action starts from nothing, and the action itself, route
-handlers and the worker run outside any render and read every time. A caller
-passing its own handle (a transaction) always reads for itself. The home screen
-does not read the rows at all: PostgreSQL sums what each person paid and owes
-per currency (`loadBalancesForGroups`), and the engine turns those totals into
-balances, so the cost of the read does not grow with a group's history in this
-process. It skips archived groups, whose figures nothing shows. That overview is itself computed once per render
-(`loadHomeOverviewOnce`), so Home and the sidebar beside it share one; the
-command palette reads only the groups whose name matches
-(`loadPositionsAmong`) and, for transactions, searches the group it is in or,
-from Home, a short page of each open group's; and a device whose window was last below `lg` is drawn
-without the sidebar's list and the group header's counts, which it never shows
-(`src/components/layout/narrow-window.ts`).
+A group's rows are read at most once per server render, through `oncePerRender`,
+however many loaders on the screen ask for its balances — the group overview and
+its reminder list, the settle-up plan and the same list, the join screen's
+summary and its claimable names, a member's position and their statistics. The
+statistics are about the same entries the balances are, so they work from the
+same rows (`loadLedgerRows`), put in the group's currency by the same function
+(`ledgerOf`). Only the pure assembly runs per caller. The memo lives exactly as
+long as one render: the render Next.js runs after a Server Action starts from
+nothing, and the action itself, route handlers and the worker run outside any
+render and read every time. A caller passing its own handle (a transaction)
+always reads for itself. The home screen does not read the rows at all:
+PostgreSQL sums what each person paid and owes per currency
+(`loadBalancesForGroups`), and the engine turns those totals into balances, so
+the cost of the read does not grow with a group's history in this process. It
+skips archived groups, whose figures nothing shows. That overview is itself
+computed once per render (`loadHomeOverviewOnce`), so Home and the sidebar
+beside it share one; the command palette reads only the groups whose name
+matches (`loadPositionsAmong`) and, for transactions, searches the group it is
+in or, from Home, a short page of each open group's; and a device whose window
+was last below `lg` is drawn without the sidebar's list and the group header's
+counts, which it never shows (`src/components/layout/narrow-window.ts`).
 
 A link to a group in the sidebar or on Home is an `IntentLink`
 (`src/components/ui/intent-link.tsx`), which prefetches when the pointer or the

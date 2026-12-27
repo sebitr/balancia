@@ -55,3 +55,32 @@ export function isAcceptedCalendarDate(value: string): boolean {
 export function isStorableDate(value: string): boolean {
   return isCalendarDate(value) && !value.startsWith("0000");
 }
+
+/*
+ * Which weekday, week and month a day is in. Properties of the calendar and
+ * not of a place: the ninth of March is a Monday everywhere, so there is no
+ * zone to pass. A statistic asks this of every entry in a group, several times
+ * over, and through a zoned luxon date each answer cost more than all the
+ * adding up around it.
+ */
+const DAY_MS = 86_400_000;
+
+function utcOf(day: string): number {
+  return Date.parse(`${day}T00:00:00Z`);
+}
+
+/** 1 is Monday, 7 is Sunday — luxon's numbering. */
+export function weekdayOf(day: string): number {
+  return new Date(utcOf(day)).getUTCDay() || 7;
+}
+
+/** The Monday of the week `day` is in. */
+export function weekStartOf(day: string): string {
+  const monday = utcOf(day) - (weekdayOf(day) - 1) * DAY_MS;
+  return new Date(monday).toISOString().slice(0, 10);
+}
+
+/** The first of the month `day` is in. */
+export function monthStartOf(day: string): string {
+  return `${day.slice(0, 7)}-01`;
+}

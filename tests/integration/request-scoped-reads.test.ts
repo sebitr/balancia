@@ -13,6 +13,8 @@ import {
   type GroupBalances,
 } from "@/modules/balances/service";
 import { createExpense } from "@/modules/expenses/service";
+import { loadGroupStats } from "@/modules/groups/group-stats-service";
+import { loadMemberStats } from "@/modules/groups/member-stats-service";
 import { loadGroupOverview } from "@/modules/groups/overview";
 import { removeParticipant, setGroupArchived } from "@/modules/groups/service";
 import { listClaimableMembers, loadJoinSummary } from "@/modules/join/service";
@@ -286,6 +288,36 @@ describe("the ledger, read once per render", () => {
         ]),
       ),
     );
+
+    expect(ledgerReads(statements)).toBe(1);
+  });
+
+  it("serves a member's position and their statistics from one read", async () => {
+    const statements = await statementsDuring(() =>
+      render.inRender(() =>
+        Promise.all([
+          loadGroupBalances(group.access),
+          loadMemberStats(group.access, debtor.participantId),
+        ]),
+      ),
+    );
+
+    expect(ledgerReads(statements)).toBe(1);
+  });
+
+  it("reads a group's statistics once, whoever asks", async () => {
+    // No render here: the API answers this too, and has no memo to lean on.
+    const statements = await statementsDuring(async () => {
+      const stats = await loadGroupStats(group.access);
+      const [allTime] = stats.ranges.filter((range) => range.key === "all");
+      const [euros] = allTime.currencies;
+      expect(euros.totalSpent).toBe(3000n);
+      expect(
+        euros.members.find(
+          (member) => member.participantId === debtor.participantId,
+        )?.open,
+      ).toBe(-1500n);
+    });
 
     expect(ledgerReads(statements)).toBe(1);
   });

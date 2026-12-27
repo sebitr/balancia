@@ -138,6 +138,33 @@ export interface BalanceRows {
 }
 
 /**
+ * One group's rows as `readBalanceRows` reads them: what a balance needs, and
+ * what the statistics report beside it — what an entry was called, and when it
+ * was written.
+ *
+ * They ride along rather than being read again because the statistics are
+ * about the same entries, payers and shares, and those are the group's whole
+ * history. Read separately, that history was fetched and parsed twice for one
+ * screen, from two snapshots.
+ */
+export interface LedgerRows extends BalanceRows {
+  readonly participants: readonly (BalanceRows["participants"][number] & {
+    removedAt: Date | null;
+  })[];
+  readonly expenses: readonly (BalanceRows["expenses"][number] & {
+    category: string | null;
+    subcategory: string | null;
+    description: string;
+    createdAt: Date;
+  })[];
+  readonly settlements: readonly (BalanceRows["settlements"][number] & {
+    settledOn: string;
+    createdAt: Date;
+    betweenOwnPlaces: boolean;
+  })[];
+}
+
+/**
  * One group's balances.
  *
  * A screen often asks this twice in one render without meaning to: the group
@@ -160,13 +187,22 @@ export async function loadGroupBalances(
     contributionsFor?: string | null;
   } = {},
 ): Promise<GroupBalances> {
-  const { groupId, group } = access;
-  const rows =
-    options.db === undefined || options.db === getDb()
-      ? await readBalanceRowsOnce(groupId)
-      : await readBalanceRows(options.db, groupId);
+  const rows = await loadLedgerRows(access.groupId, options);
+  return assembleBalances(access.group, rows, options.contributionsFor ?? null);
+}
 
-  return assembleBalances(group, rows, options.contributionsFor ?? null);
+/**
+ * The rows themselves, for a loader that reports on the history behind the
+ * balances. The same read as theirs, and remembered with it: a screen showing
+ * both pays for one.
+ */
+export async function loadLedgerRows(
+  groupId: string,
+  options: { db?: Database } = {},
+): Promise<LedgerRows> {
+  return options.db === undefined || options.db === getDb()
+    ? readBalanceRowsOnce(groupId)
+    : readBalanceRows(options.db, groupId);
 }
 
 /**
@@ -188,7 +224,7 @@ const readBalanceRowsOnce = oncePerRender((groupId: string) =>
 async function readBalanceRows(
   db: Database,
   groupId: string,
-): Promise<BalanceRows> {
+): Promise<LedgerRows> {
   /*
    * The five reads see one snapshot of the group, or the engine can be handed
    * half an edit.
@@ -210,11 +246,12 @@ async function readBalanceRows(
    * and so reads under whatever that transaction already sees.
    */
   return db.transaction(
-    async (tx): Promise<BalanceRows> => {
+    async (tx): Promise<LedgerRows> => {
       const participantRows = await tx
         .select({
           id: participants.id,
           displayName: participants.displayName,
+          removedAt: participants.removedAt,
         })
         .from(participants)
         .where(eq(participants.groupId, groupId))
@@ -230,6 +267,8 @@ async function readBalanceRows(
           convertedCurrency: expenses.convertedCurrency,
           category: expenses.category,
           subcategory: expenses.subcategory,
+          description: expenses.description,
+          createdAt: expenses.createdAt,
         })
         .from(expenses)
         .where(and(eq(expenses.groupId, groupId), isNull(expenses.deletedAt)));
@@ -265,6 +304,9 @@ async function readBalanceRows(
           currency: settlements.currency,
           convertedAmount: settlements.convertedAmount,
           convertedCurrency: settlements.convertedCurrency,
+          settledOn: settlements.settledOn,
+          createdAt: settlements.createdAt,
+          betweenOwnPlaces: settlements.betweenOwnPlaces,
         })
         .from(settlements)
         .where(
@@ -503,6 +545,82 @@ export async function loadBalancesForGroups(
   return results;
 }
 
+/** An entry or a repayment in the currency the group balances it in. */
+type InLedgerCurrency<Row> = Omit<Row, "amount" | "currency"> & {
+  readonly currency: string;
+};
+
+/** One group's rows, each entry with its two sides, in its ledger currency. */
+export interface Ledger<Rows extends BalanceRows> {
+  readonly entries: readonly (InLedgerCurrency<Rows["expenses"][number]> &
+    BalanceInputExpense)[];
+  readonly settlements: readonly (InLedgerCurrency<
+    Rows["settlements"][number]
+  > &
+    BalanceInputSettlement)[];
+}
+
+/**
+ * Puts one group's rows in the currency it balances them in.
+ *
+ * The one place that decides which amount column counts, so a statistic cannot
+ * be in a different currency from the position above it.
+ */
+export function ledgerOf<Rows extends BalanceRows>(
+  group: GroupCurrencyFacts,
+  rows: Rows,
+): Ledger<Rows> {
+  const converts = group.currencyMode === "converted";
+  if (converts && !group.baseCurrency) {
+    throw new CurrencyConfigurationError(
+      "A converted-currency group must define a base currency",
+    );
+  }
+
+  // An allocation carries a converted amount exactly when its entry does, so
+  // the fallback here is the entry kept in its own money — base or foreign —
+  // and the amount always matches the currency `currencyOf` labels it with.
+  const pick = (original: bigint, converted: bigint | null): bigint =>
+    converts ? (converted ?? original) : original;
+  const currencyOf = (row: {
+    currency: string;
+    convertedCurrency: string | null;
+  }): string => ledgerCurrencyOf(row, group.currencyMode);
+
+  const byExpense = (allocations: BalanceRows["payers"]) => {
+    const lists = new Map<
+      string,
+      { participantId: string; amount: bigint }[]
+    >();
+    for (const row of allocations) {
+      const side = {
+        participantId: row.participantId,
+        amount: pick(row.amount, row.convertedAmount),
+      };
+      const list = lists.get(row.expenseId);
+      if (list) list.push(side);
+      else lists.set(row.expenseId, [side]);
+    }
+    return lists;
+  };
+  const payers = byExpense(rows.payers);
+  const shares = byExpense(rows.shares);
+
+  return {
+    entries: rows.expenses.map((row: Rows["expenses"][number]) => ({
+      ...row,
+      currency: currencyOf(row),
+      payers: payers.get(row.id) ?? [],
+      shares: shares.get(row.id) ?? [],
+    })),
+    settlements: rows.settlements.map((row: Rows["settlements"][number]) => ({
+      ...row,
+      currency: currencyOf(row),
+      amount: pick(row.amount, row.convertedAmount),
+    })),
+  };
+}
+
 /**
  * Turns one group's rows into its balances. Pure: no query, no clock — which
  * is also what makes the currency rules testable without a database.
@@ -514,79 +632,26 @@ export function assembleBalances(
   group: GroupCurrencyFacts,
   rows: BalanceRows,
   contributionsFor: string | null,
+  // For a caller that has worked the ledger out for itself already.
+  ledger: Ledger<BalanceRows> = ledgerOf(group, rows),
 ): GroupBalances {
   const groupId = group.id;
   const converts = group.currencyMode === "converted";
 
-  if (converts && !group.baseCurrency) {
-    throw new CurrencyConfigurationError(
-      "A converted-currency group must define a base currency",
-    );
-  }
-
-  const participantRows = rows.participants;
-  const expenseRows = rows.expenses;
-  const payerRows = rows.payers;
-  const shareRows = rows.shares;
-  const settlementRows = rows.settlements;
-
-  const participantIds = participantRows.map((row) => row.id);
+  const participantIds = rows.participants.map((row) => row.id);
   const participantNames = new Map(
-    participantRows.map((row) => [row.id, row.displayName]),
+    rows.participants.map((row) => [row.id, row.displayName]),
   );
-
-  const payersByExpense = new Map<
-    string,
-    { participantId: string; amount: bigint }[]
-  >();
-  const sharesByExpense = new Map<
-    string,
-    { participantId: string; amount: bigint }[]
-  >();
-
-  // An allocation carries a converted amount exactly when its entry does, so
-  // the fallback here is the entry kept in its own money — base or foreign —
-  // and the amount always matches the currency `ledgerOf` labels it with.
-  const pick = (original: bigint, converted: bigint | null): bigint =>
-    converts ? (converted ?? original) : original;
-  const ledgerOf = (row: {
-    currency: string;
-    convertedCurrency: string | null;
-  }): string => ledgerCurrencyOf(row, group.currencyMode);
-
-  for (const row of payerRows) {
-    const list = payersByExpense.get(row.expenseId) ?? [];
-    list.push({
-      participantId: row.participantId,
-      amount: pick(row.amount, row.convertedAmount),
-    });
-    payersByExpense.set(row.expenseId, list);
-  }
-  for (const row of shareRows) {
-    const list = sharesByExpense.get(row.expenseId) ?? [];
-    list.push({
-      participantId: row.participantId,
-      amount: pick(row.amount, row.convertedAmount),
-    });
-    sharesByExpense.set(row.expenseId, list);
-  }
-
-  const engineExpenses: BalanceInputExpense[] = expenseRows.map((row) => ({
-    id: row.id,
-    direction: row.direction,
-    currency: ledgerOf(row),
-    payers: payersByExpense.get(row.id) ?? [],
-    shares: sharesByExpense.get(row.id) ?? [],
-  }));
-  const spendingFacts = expenseRows.map((row) => ({
-    id: row.id,
-    direction: row.direction,
-    expenseDate: row.expenseDate,
-    category: row.category ?? null,
-    subcategory: row.subcategory ?? null,
-    currency: ledgerOf(row),
-    payers: payersByExpense.get(row.id) ?? [],
-    shares: sharesByExpense.get(row.id) ?? [],
+  const engineExpenses = ledger.entries;
+  const spendingFacts = ledger.entries.map((entry) => ({
+    id: entry.id,
+    direction: entry.direction,
+    expenseDate: entry.expenseDate,
+    category: entry.category ?? null,
+    subcategory: entry.subcategory ?? null,
+    currency: entry.currency,
+    payers: entry.payers,
+    shares: entry.shares,
   }));
 
   /*
@@ -596,15 +661,9 @@ export function assembleBalances(
    * before the engine — which still refuses anyone paying themselves, because
    * only a merge can write one and anything else that does is a fault.
    */
-  const engineSettlements: BalanceInputSettlement[] = settlementRows
-    .filter((row) => row.fromParticipantId !== row.toParticipantId)
-    .map((row) => ({
-      id: row.id,
-      currency: ledgerOf(row),
-      fromParticipantId: row.fromParticipantId,
-      toParticipantId: row.toParticipantId,
-      amount: pick(row.amount, row.convertedAmount),
-    }));
+  const engineSettlements = ledger.settlements.filter(
+    (row) => row.fromParticipantId !== row.toParticipantId,
+  );
 
   const computed = computeBalances({
     participantIds,
