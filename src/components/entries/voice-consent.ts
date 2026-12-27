@@ -59,6 +59,33 @@ export function forgetCloudConsent(): void {
 }
 
 /**
+ * Whether this browser is known to survive being asked.
+ *
+ * `available` comes with Chromium, but the service that answers it comes from
+ * whoever built the browser. Where it was left out the method is still there
+ * and looks whole; calling it makes the browser kill the page's process. That
+ * is not an exception, so no `catch` sees it, and nothing the page can read
+ * gives it away beforehand. Samsung Internet did this to every reader who
+ * opened the add-entry form (#652).
+ *
+ * So the browser is asked who it is instead, and only Chrome is taken at its
+ * word. This is a list of who may be asked, never of who may not: the next
+ * browser with the same hole is one nobody has heard from yet. Being left off
+ * costs a reader the consent question, once; being wrongly on it costs them
+ * the tab.
+ */
+function answersSafely(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const { userAgentData } = navigator as Navigator & {
+    userAgentData?: { brands?: readonly { readonly brand: string }[] };
+  };
+  return (
+    userAgentData?.brands?.some(({ brand }) => brand === "Google Chrome") ??
+    false
+  );
+}
+
+/**
  * Whether this engine can transcribe the language on the device right now.
  *
  * Anything other than a plain "available" is treated as no: a model that is
@@ -70,6 +97,7 @@ export async function canProcessLocally(
   Recognition: LocalCapableRecognition,
   lang: string,
 ): Promise<boolean> {
+  if (!answersSafely()) return false;
   if (typeof Recognition.available !== "function") return false;
   try {
     const status = await Recognition.available({
