@@ -51,6 +51,13 @@ function setUp(current: string | null = null) {
     }
   };
   go(current);
+  const nameList = element(root);
+  const names = rows.map((row) => {
+    const name = nameList.appendChild(document.createElement("span"));
+    name.dataset.tideName = row.dataset.tideRow;
+    Object.defineProperty(name, "offsetWidth", { value: 100 });
+    return name;
+  });
   const page = element();
   const picture = element(root);
   const elements: TideElements = {
@@ -61,7 +68,7 @@ function setUp(current: string | null = null) {
     inkList: element(root),
     overflow: element(root),
     names: element(root),
-    nameList: element(root),
+    nameList,
     ring: element(root),
     getPage: () => page,
     getTogglePicture: () => picture,
@@ -75,7 +82,18 @@ function setUp(current: string | null = null) {
   /** The top of the bay, read back from the outline: its mouth's first bend. */
   const bay = () =>
     Number(elements.water.style.clipPath.match(/Q[\d.-]+ ([\d.-]+)/)?.[1]);
-  return { ...elements, page, picture, rows, tide, fold, go, onOpen, bay };
+  return {
+    ...elements,
+    page,
+    picture,
+    rows,
+    poured: names,
+    tide,
+    fold,
+    go,
+    onOpen,
+    bay,
+  };
 }
 
 beforeEach(() => {
@@ -122,6 +140,27 @@ describe("the page beside the menu", () => {
     expect(page.style.left).toBe("");
     expect(picture.style.translate).toBe("");
     expect(menu.style.width).toBe("72px");
+  });
+
+  /*
+   * It used to run a pixel past and creep back for a third of a second, which
+   * on a page of text is every line of it shivering. In whole pixels for the
+   * same reason: a fraction is rounded by each thing on the page for itself.
+   */
+  it("goes straight there, in whole pixels, and never past", () => {
+    const { page, menu, fold } = setUp();
+    fold(true);
+    fold(false);
+    let before = OPEN;
+    while (frames.length > 0) {
+      nextFrame();
+      const width = Number.parseFloat(menu.style.width);
+      expect(width).toBeGreaterThanOrEqual(FOLDED);
+      expect(width).toBeLessThanOrEqual(before);
+      before = width;
+      const behind = Number(page.style.left.replace("px", ""));
+      expect(Number.isInteger(behind)).toBe(true);
+    }
   });
 
   it("never takes a transform, which would carry off what is fixed in it", () => {
@@ -171,6 +210,39 @@ describe("the bay", () => {
     expect(bay()).toBeLessThan(2 * ROW);
     rest();
     expect(bay()).toBe(2 * ROW);
+  });
+
+  /*
+   * The press is what asked for it. Waiting for the page to arrive first left
+   * the menu standing still for as long as the server took.
+   */
+  it("sets off for the place a press is on its way to", () => {
+    const { fold, go, rows, tide, bay } = setUp("home");
+    fold(true);
+    const underway = rows[2]!.appendChild(document.createElement("i"));
+    underway.dataset.tideUnderway = "";
+    tide.refresh();
+    rest();
+    expect(bay()).toBe(2 * ROW);
+
+    // Arrived: the same place, and nothing left to move.
+    go("flat");
+    underway.remove();
+    tide.refresh();
+    expect(bay()).toBe(2 * ROW);
+  });
+
+  it("comes back when the press led nowhere", () => {
+    const { fold, rows, tide, bay } = setUp("home");
+    fold(true);
+    const underway = rows[2]!.appendChild(document.createElement("i"));
+    underway.dataset.tideUnderway = "";
+    tide.refresh();
+    rest();
+    underway.remove();
+    tide.refresh();
+    rest();
+    expect(bay()).toBe(0);
   });
 
   /*
@@ -232,6 +304,64 @@ describe("the pointer", () => {
     move(rows[2]!);
     expect(rows[1]).not.toHaveAttribute("data-tide-hover");
     expect(rows[2]).toHaveAttribute("data-tide-hover");
+  });
+
+  /** The shore's x at the pointer's height, off the outline. */
+  const shore = (water: HTMLElement) =>
+    Number(water.style.clipPath.match(/L([\d.]+) 60/)?.[1]);
+
+  it("keeps the shoreline leaning when a navigation replaces the menu", () => {
+    const before = withRowsInMenu();
+    move(before.rows[1]!);
+    rest();
+    const leaning = shore(before.water);
+    expect(leaning).toBeLessThan(OPEN - 3);
+    before.tide.destroy();
+
+    const after = setUp("home");
+    after.menu.append(after.list);
+    vi.spyOn(after.menu, "matches").mockReturnValue(true);
+    after.fold(true);
+    expect(shore(after.water)).toBeCloseTo(leaning, 0);
+    rest();
+    expect(shore(after.water)).toBeCloseTo(leaning, 0);
+  });
+
+  it("lets it go when the pointer has left meanwhile", () => {
+    const before = withRowsInMenu();
+    move(before.rows[1]!);
+    rest();
+    before.tide.destroy();
+    const after = withRowsInMenu();
+    rest();
+    expect(shore(after.water)).toBe(OPEN);
+  });
+
+  /*
+   * The names stood each beside its own row and the pour slid past them, so
+   * between two rows it was an empty slab.
+   */
+  it("carries one name, and carries it along between two rows", () => {
+    const { rows, poured, fold } = withRowsInMenu();
+    fold(false);
+    rest();
+    move(rows[1]!);
+    rest();
+    expect(poured[1]).toHaveAttribute("data-poured");
+    expect(poured[1]!.style.translate).toBe("0px calc(-50% + 0px)");
+
+    move(rows[2]!);
+    nextFrame();
+    nextFrame();
+    expect(poured[1]).not.toHaveAttribute("data-poured");
+    expect(poured[2]).toHaveAttribute("data-poured");
+    // Still most of a row away, and the words with it.
+    const away = Number(
+      poured[2]!.style.translate.match(/\+ (-?[\d.]+)px/)?.[1],
+    );
+    expect(away).toBeLessThan(-ROW / 4);
+    rest();
+    expect(poured[2]!.style.translate).toBe("0px calc(-50% + 0px)");
   });
 
   it("marks nothing for a finger, which has no hover to leave", () => {

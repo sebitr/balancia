@@ -43,8 +43,8 @@ export const BAY_INSET = 10;
 const SHORE_STEP = 12;
 const BAY_CORNER = 18;
 const BAY_END_CORNER = 11;
-/** How far under the menu's edge the overflow starts: past the bay's widest corner. */
-const OVERFLOW_BACK = 24;
+/** How far under the menu's edge the overflow starts: enough to leave no seam. */
+const OVERFLOW_BACK = 1;
 
 const clamp = (value: number, low: number, high: number) =>
   Math.max(low, Math.min(high, value));
@@ -83,22 +83,28 @@ export function drawTide(input: TideInput): TideOutline {
   const right = Math.ceil(edge);
 
   /** Points along a shoreline, strictly between two heights. */
-  const follow = (line: (y: number) => number, from: number, to: number) => {
-    let points = "";
+  const pointsOf = (line: (y: number) => number, from: number, to: number) => {
+    const points: string[] = [];
     for (
       let y = (Math.floor(from / SHORE_STEP) + 1) * SHORE_STEP;
       y < to;
       y += SHORE_STEP
     ) {
-      points += `L${at(line(y), y)}`;
+      points.push(`L${at(line(y), y)}`);
     }
     return points;
   };
+  const follow = (line: (y: number) => number, from: number, to: number) =>
+    pointsOf(line, from, to).join("");
+  /** The same from the lower height to the upper, to close a shape. */
+  const followBack = (from: number, to: number) =>
+    pointsOf(back, from, to).reverse().join("");
 
   let water = `M${right} 0L${at(inside(0), 0)}`;
   // Folding, the middle of the shoreline is still out over the page.
   const isTrailing = lag < -0.05;
-  const back = edge - OVERFLOW_BACK;
+  // It is painted over what stands in the menu, so it keeps to the shoreline.
+  const back = (y: number) => inside(y) - OVERFLOW_BACK;
   let overflow = "";
 
   if (bay && hasBay) {
@@ -130,19 +136,24 @@ export function drawTide(input: TideInput): TideOutline {
       follow(inside, to, height);
     if (isTrailing) {
       // Two pieces, one on each side of the bay, turning its corners exactly as
-      // the water does: cut any other way, the join shows as a notch.
+      // the water does: cut any other way, the join shows as a notch. Each goes
+      // back along the water's own line, so all they cover is what it had cut.
+      const [upper, lower] = [back(from), back(to)];
       overflow =
-        `M${at(back, 0)}L${at(shore(0), 0)}${follow(shore, 0, from)}${intoBay(shore(from))}` +
-        `L${at(back, bayTop)}Z` +
-        `M${at(back, bayBottom)}${outOfBay(shore(to))}${follow(shore, to, height)}` +
-        `L${at(shore(height), height)}L${at(back, height)}Z`;
+        `M${at(back(0), 0)}L${at(shore(0), 0)}${follow(shore, 0, from)}${intoBay(shore(from))}` +
+        `L${at(upper - topCorner, bayTop)}Q${at(upper, bayTop)} ${at(upper, from)}` +
+        `${followBack(0, from)}Z` +
+        `M${at(lower - bottomCorner, bayBottom)}${outOfBay(shore(to))}${follow(shore, to, height)}` +
+        `L${at(shore(height), height)}L${at(back(height), height)}` +
+        `${followBack(to, height)}L${at(lower, to)}Q${at(lower, bayBottom)} ${at(lower - bottomCorner, bayBottom)}Z`;
     }
   } else {
     water += follow(inside, 0, height);
     if (isTrailing) {
       overflow =
-        `M${at(back, 0)}L${at(shore(0), 0)}${follow(shore, 0, height)}` +
-        `L${at(shore(height), height)}L${at(back, height)}Z`;
+        `M${at(back(0), 0)}L${at(shore(0), 0)}${follow(shore, 0, height)}` +
+        `L${at(shore(height), height)}L${at(back(height), height)}` +
+        `${followBack(0, height)}Z`;
     }
   }
   water += `L${at(inside(height), height)}L${right} ${round(height)}Z`;

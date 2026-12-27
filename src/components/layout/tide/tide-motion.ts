@@ -17,10 +17,12 @@ import { drawTide } from "./tide-shape";
  * folded menu pours out.
  *
  * Carried over from the owner's webapp-framework (`lib/tide-motion.ts`), with
- * four things this app needs of it. The widths come from the stylesheet, where
+ * six things this app needs of it. The widths come from the stylesheet, where
  * everything else that starts at the menu's edge reads them. The current place
  * is read off the document, since the rows are slots the server fills and
- * streams. The page is moved by `left` and never by a transform. And a menu
+ * streams, and a place is gone to when it is pressed, since its page is fetched
+ * after that. The page is moved by `left` and never by a transform. A poured
+ * name travels with its pour, the rows here being taller than one. And a menu
  * picks up where the one a navigation replaced had got to.
  */
 
@@ -70,12 +72,21 @@ let left: {
   bottom: Spring;
   depth: Spring;
   scrollTop: number;
+  /** The lean under a pointer that a navigation does not move. */
+  swellY: Spring;
+  swell: Spring;
+  lifts: Map<string, Spring>;
 } | null = null;
 
 type Row = {
   key: string;
   button: HTMLElement;
   painted: HTMLElement[];
+  /** What leans towards the pointer: the pictures, and the words. */
+  icons: HTMLElement[];
+  words: HTMLElement[];
+  /** The lean they were last drawn with. */
+  drawnLift: string;
   name: HTMLElement | null;
   center: number;
   height: number;
@@ -107,8 +118,12 @@ export function createTide(elements: TideElements, onOpen: () => void) {
   /** The entry just pressed keeps its name in until the pointer visits another one. */
   let hushedKey: string | null = null;
   let hovered: Row | undefined;
+  /** The entry whose name the pour carries. */
+  let poured: Row | undefined;
 
-  const edge = createSpring(0, 210, 24);
+  // Damped so that it never runs past: the whole page rides on it, and a pixel
+  // too far and back is every line of text on it shivering.
+  const edge = createSpring(0, 300, 36);
   const bayTop = createSpring(0, 300, 27);
   const bayBottom = createSpring(0, 300, 27);
   const bayDepth = createSpring(0, 300, 30);
@@ -154,27 +169,41 @@ export function createTide(elements: TideElements, onOpen: () => void) {
           (element) => [element.getAttribute(attribute) ?? "", element],
         ),
       );
-    activeKey =
-      list.querySelector<HTMLElement>("[data-tide-row][aria-current]")?.dataset
-        .tideRow ?? null;
+    // A press counts from the moment it is made, not from when its page
+    // arrives; if it leads nowhere, the mark goes and the bay comes back.
+    const place =
+      list
+        .querySelector("[data-tide-underway]")
+        ?.closest<HTMLElement>("[data-tide-row]") ??
+      list.querySelector<HTMLElement>("[data-tide-row][aria-current]");
+    activeKey = place?.dataset.tideRow ?? null;
     const ink = byKey("data-tide-ink");
-    const poured = byKey("data-tide-name");
+    const spoken = byKey("data-tide-name");
     rows = Array.from(byKey("data-tide-row"), ([key, button]) => {
       const rect = button.getBoundingClientRect();
       const twin = ink.get(key);
-      const name = poured.get(key) ?? null;
+      const name = spoken.get(key) ?? null;
+      const painted = twin ? [button, twin] : [button];
+      const within = (selector: string) =>
+        painted.flatMap((element) =>
+          Array.from(element.querySelectorAll<HTMLElement>(selector)),
+        );
       const center = rect.top - frameRect.top + rect.height / 2;
       if (name) name.style.top = `${center - listTop + list.scrollTop}px`;
       return {
         key,
         button,
-        painted: twin ? [button, twin] : [button],
+        painted,
+        icons: within(".tide-icon"),
+        words: within(".tide-name"),
+        drawnLift: "",
         name,
         center,
         height: rect.height,
         lift: findRow(key)?.lift ?? createSpring(0, 1500, 120),
       };
     });
+    poured = findRow(poured?.key);
   }
 
   function aimBay() {
@@ -226,6 +255,11 @@ export function createTide(elements: TideElements, onOpen: () => void) {
     const crossesBay =
       active !== undefined &&
       (nameY.x - active.center) * (row.center - active.center) < 0;
+    if (poured !== row) {
+      poured?.name?.removeAttribute("data-poured");
+      row.name.setAttribute("data-poured", "");
+      poured = row;
+    }
     nameY.to = row.center;
     // It glides between neighbours, but never across the bay: past it, it pours afresh.
     if (nameReach.x < 2 || crossesBay) {
@@ -277,6 +311,11 @@ export function createTide(elements: TideElements, onOpen: () => void) {
     water.style.clipPath = outline.water;
     overflow.style.clipPath = outline.overflow;
     names.style.clipPath = outline.name;
+    // The words ride in the pour, so that it is never seen without them.
+    if (poured?.name) {
+      const away = (nameY.x - poured.center).toFixed(1);
+      poured.name.style.translate = `0px calc(-50% + ${Number(away)}px)`;
+    }
 
     const edgeWidth = `${edge.x.toFixed(1)}px`;
     menu.style.width = edgeWidth;
@@ -288,21 +327,32 @@ export function createTide(elements: TideElements, onOpen: () => void) {
      * `left` and never a transform, because an element with a transform is
      * what everything `fixed` inside it hangs from — the actions docked under
      * an entry would leave the foot of the window for as long as it moved.
+     * In whole pixels of the screen: a fraction is rounded by each thing on
+     * the page for itself, and they shift against one another as it slides.
      */
-    const behind = edge.x - edge.to;
+    const pixels = window.devicePixelRatio || 1;
+    const behind = Math.round((edge.x - edge.to) * pixels) / pixels;
     const page = elements.getPage();
-    if (page) page.style.left = behind ? `${behind.toFixed(1)}px` : "";
+    if (page) page.style.left = behind ? `${behind}px` : "";
 
     // The button is at its new place at once and only its picture slides there
     // with the page, so nobody has to press a moving target.
     const picture = elements.getTogglePicture();
-    if (picture)
-      picture.style.translate = behind ? `${behind.toFixed(1)}px` : "";
+    if (picture) picture.style.translate = behind ? `${behind}px` : "";
 
     for (const row of rows) {
-      const lift = row.lift.x.toFixed(3);
-      for (const element of row.painted)
-        element.style.setProperty("--tide-lift", lift);
+      const lift = row.lift.x.toFixed(2);
+      if (lift === row.drawnLift) continue;
+      row.drawnLift = lift;
+      // On the two things that lean, and not as a variable on the row, which
+      // had the browser work out the style of everything in it every frame.
+      const by = Number(lift);
+      for (const icon of row.icons)
+        icon.style.transform = by
+          ? `translateX(${by}px) scale(${1 + by * 0.05})`
+          : "";
+      for (const words of row.words)
+        words.style.transform = by ? `translateX(${by * 3}px)` : "";
     }
   }
 
@@ -478,9 +528,17 @@ export function createTide(elements: TideElements, onOpen: () => void) {
       Object.assign(bayTop, carried.top);
       Object.assign(bayBottom, carried.bottom);
       Object.assign(bayDepth, carried.depth);
+      Object.assign(swellY, carried.swellY);
+      Object.assign(swell, carried.swell);
       list.scrollTop = carried.scrollTop;
     }
     measure();
+    if (carried) {
+      for (const row of rows)
+        Object.assign(row.lift, carried.lifts.get(row.key));
+      pointerInside = menu.matches(":hover");
+      if (!pointerInside) calmPointer();
+    }
     const changedPlace = activeKey !== wasKey;
 
     const row = findRow(activeKey);
@@ -532,6 +590,9 @@ export function createTide(elements: TideElements, onOpen: () => void) {
           bottom: { ...bayBottom },
           depth: { ...bayDepth },
           scrollTop: list.scrollTop,
+          swellY: { ...swellY },
+          swell: { ...swell },
+          lifts: new Map(rows.map((row) => [row.key, { ...row.lift }])),
         };
       }
     },

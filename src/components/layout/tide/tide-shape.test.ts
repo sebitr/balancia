@@ -43,7 +43,32 @@ describe("drawTide", () => {
     expect(Math.max(...xs(overflow))).toBeCloseTo(266, 0);
     // One piece above the bay and one below: a single one would paint across its mouth.
     expect(overflow.match(/M/g)).toHaveLength(2);
-    expect(overflow.match(/Q/g)).toHaveLength(2);
+    // Out along the trailing line and back along the bay's.
+    expect(overflow.match(/Q/g)).toHaveLength(4);
+  });
+
+  /*
+   * It is painted over the menu, and once began 24px inside its edge: while a
+   * fold lasted, that cut every tile, the avatar and the end of Search and Add
+   * clean off.
+   */
+  it("covers nothing of the menu but the bend of the bay's own corners", () => {
+    const folding = { ...atRest, edge: 72, lag: -10 };
+    const straight = drawTide({ ...folding, bay: null }).overflow;
+    expect(Math.min(...xs(straight))).toBe(71);
+
+    // Ends of lines and curves; what a curve bends towards is not on it.
+    const points = (
+      drawTide(folding)
+        .overflow.replace(/Q-?[\d.]+ -?[\d.]+/g, "")
+        .match(/-?[\d.]+/g) ?? []
+    ).map(Number);
+    for (let index = 0; index < points.length; index += 2) {
+      const [x, y] = [points[index]!, points[index + 1]!];
+      expect(x).toBeGreaterThanOrEqual(72 - 18 - 1);
+      // Off the edge only level with the bay, where its corners end.
+      if (x < 71) expect([100, 140]).toContain(y);
+    }
   });
 
   it("pours a name past the edge, and straightens the side that touches the bay", () => {

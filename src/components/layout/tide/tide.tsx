@@ -8,6 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import { useLinkStatus } from "next/link";
 import { cn } from "@/lib/utils";
 import { createTide } from "./tide-motion";
 
@@ -30,6 +31,20 @@ import { createTide } from "./tide-motion";
 type Layer = "menu" | "ink" | "names";
 
 const TideLayer = createContext<Layer>("menu");
+
+/**
+ * Whether this is the copy the bay uncovers. What marks a place as the one the
+ * reader is at belongs there: on the row itself it would show before the bay
+ * has reached it, and stay after it has left.
+ */
+export function useIsTideInk(): boolean {
+  return useContext(TideLayer) === "ink";
+}
+
+/** Says the link around it has been pressed and its page is on the way. */
+function Underway() {
+  return useLinkStatus().pending ? <i hidden data-tide-underway="" /> : null;
+}
 
 /**
  * One place in the menu, in whichever layer it is being drawn.
@@ -82,7 +97,12 @@ export function TideRow({
     // The focus ring is drawn by `.tide-ring`, over the water as well as the
     // menu: a ring on the row itself would be under the bay it stands in.
     className: cn(row, "outline-none"),
-    children,
+    children: (
+      <>
+        {children}
+        <Underway />
+      </>
+    ),
     "data-tide-row": id,
   });
 }
@@ -107,7 +127,7 @@ export function TideLabel({
   return <span className={cn("tide-label", className)} {...props} />;
 }
 
-/** What only the real menu has, and the room it takes in the other two. */
+/** What stands over some of the places. The names have no use for it. */
 export function TideHeading({
   className,
   children,
@@ -118,9 +138,7 @@ export function TideHeading({
   const layer = useContext(TideLayer);
   if (layer === "names") return null;
   return (
-    <div className={cn("tide-heading relative", className)}>
-      {layer === "menu" ? children : null}
-    </div>
+    <div className={cn("tide-heading relative", className)}>{children}</div>
   );
 }
 
@@ -208,7 +226,7 @@ export function Tide({
 
   useLayoutEffect(() => {
     tide.current?.update({ open });
-    // Until this the current row is lit by the stylesheet; see `.tide`.
+    // Until this the bay is drawn by the stylesheet; see `.tide`.
     root.current!.dataset.ready = "";
   }, [open]);
 
@@ -224,13 +242,14 @@ export function Tide({
           !open && "cursor-pointer",
         )}
       >
-        {/* As wide as the open menu whatever the menu's width is now, so
-            folding covers the words and never moves them. */}
-        <div className="flex h-full w-(--app-sidebar-w-expanded) flex-col">
+        {/* The list is as wide as the open menu whatever the menu's width is
+            now, so folding covers the words and never moves them. What stands
+            over it is as wide as the menu is at that moment. */}
+        <div className="flex h-full w-full flex-col">
           <div className="on-tide shrink-0">{head}</div>
           <div
             ref={list}
-            className="on-tide tide-list min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
+            className="on-tide tide-list min-h-0 w-(--app-sidebar-w-expanded) flex-1 overflow-x-hidden overflow-y-auto overscroll-contain"
           >
             <div>
               <TideLayer value="menu">{places}</TideLayer>

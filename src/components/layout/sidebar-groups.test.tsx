@@ -21,6 +21,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({
     href,
     children,
@@ -273,7 +274,7 @@ describe("SidebarGroups", () => {
     );
   });
 
-  it("marks the group being read, and lights its tile alone in the accent", () => {
+  it("marks the group being read, and leaves lighting it to the bay", () => {
     renderList([LISBON, FLAT], { groupId: LISBON.id });
 
     // The page flows in around it, so its figures are on the page's own
@@ -281,7 +282,12 @@ describe("SidebarGroups", () => {
     const lisbon = screen.getByRole("link", { name: /^Lisbon, March/ });
     expect(lisbon).toHaveAttribute("aria-current", "true");
     expect(lisbon.className).not.toMatch(/\bbg-/);
-    expect(lisbon.querySelector("[data-slot=group-icon-tile]")).toHaveClass(
+    /*
+     * The accent is on the copy the bay uncovers (`app-sidebar.test.tsx`) and
+     * not on the row under it, where it lit up the moment the page changed, on the menu's own
+     * colour, with the bay still on its way.
+     */
+    expect(lisbon.querySelector("[data-slot=group-icon-tile]")).not.toHaveClass(
       "bg-primary",
     );
     const flat = screen.getByRole("link", { name: /^Flat 4B/ });

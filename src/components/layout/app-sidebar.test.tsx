@@ -22,6 +22,7 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({
     href,
     children,
@@ -295,6 +296,23 @@ describe("AppSidebar", () => {
     expect(frame).toHaveAttribute("data-sidebar", "expanded");
     expect(document.cookie).not.toContain("balancia_sidebar=collapsed");
     expect(toast.success).not.toHaveBeenCalled();
+  });
+
+  it("lights a group's tile in the copy the bay uncovers", () => {
+    const side = renderSidebar({ group: { id: "g1", name: "Lisbon, March" } });
+    const tile = (row: string) =>
+      side.querySelector(`${row} [data-slot=group-icon-tile]`);
+    expect(tile('[data-tide-ink="g1"]')).toHaveClass("bg-primary");
+    expect(tile('[data-tide-row="g1"]')).not.toHaveClass("bg-primary");
+  });
+
+  it("keeps a heading written while the bay passes over it", () => {
+    const side = renderSidebar();
+    // Once in the menu, once in the ink the bay uncovers.
+    expect(within(side).getAllByText("Groups")).toHaveLength(2);
+    expect(
+      within(side).getAllByRole("link", { name: "New group" }),
+    ).toHaveLength(1);
   });
 
   it("draws folded from the first paint when the device asked for it", () => {

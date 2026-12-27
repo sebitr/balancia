@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Wordmark } from "@/components/brand/wordmark";
+import { BalanciaMark, Wordmark } from "@/components/brand/wordmark";
 
 /**
  * The last share starts 140ms late and runs for 1000ms. Clearing the flag any
@@ -10,9 +10,43 @@ import { Wordmark } from "@/components/brand/wordmark";
 const SPLIT_MS = 1150;
 
 /**
- * The header wordmark, which splits the bill when a pointer comes over it: the
- * dot shrinks away, three shares fall past the rule into the pan, the pan dips
- * to catch them and the dot re-forms. The product in one second.
+ * Whether the mark is splitting now, and where to hang the listener.
+ *
+ * It listens on the link the mark stands in and not on the mark: a link grown
+ * to a finger's size (`tap-target`) lies over everything in it, so the pointer
+ * never comes over the mark itself.
+ */
+function useSplitting() {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [splitting, setSplitting] = useState(false);
+
+  useEffect(() => {
+    const mark = ref.current;
+    if (!mark) return;
+    const target = mark.closest<HTMLElement>("a, button") ?? mark;
+    let timer: ReturnType<typeof setTimeout> | null = null;
+    const start = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || timer) return;
+      setSplitting(true);
+      timer = setTimeout(() => {
+        timer = null;
+        setSplitting(false);
+      }, SPLIT_MS);
+    };
+    target.addEventListener("pointerenter", start);
+    return () => {
+      target.removeEventListener("pointerenter", start);
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  return { ref, "data-splitting": splitting || undefined };
+}
+
+/**
+ * The wordmark, which splits the bill when a pointer comes over it: the dot
+ * shrinks away, three shares fall past the rule into the pan, the pan dips to
+ * catch them and the dot re-forms. The product in one second.
  *
  * It runs once per hover-in and always to the end — leaving early does not cut
  * it short, and coming back while it runs does not restart it. Only a mouse or
@@ -24,30 +58,14 @@ const SPLIT_MS = 1150;
 export function SplittingWordmark(
   props: Omit<React.ComponentProps<typeof Wordmark>, "shares">,
 ) {
-  const [splitting, setSplitting] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  return <Wordmark {...props} shares {...useSplitting()} />;
+}
 
-  useEffect(
-    () => () => {
-      if (timer.current) clearTimeout(timer.current);
-    },
-    [],
-  );
-
+/** The mark alone, doing the same. */
+export function SplittingMark({ className }: { className?: string }) {
   return (
-    <Wordmark
-      {...props}
-      shares
-      data-splitting={splitting || undefined}
-      onPointerEnter={(event) => {
-        props.onPointerEnter?.(event);
-        if (event.pointerType === "touch" || timer.current) return;
-        setSplitting(true);
-        timer.current = setTimeout(() => {
-          timer.current = null;
-          setSplitting(false);
-        }, SPLIT_MS);
-      }}
-    />
+    <span className="flex shrink-0" {...useSplitting()}>
+      <BalanciaMark className={className} shares />
+    </span>
   );
 }
