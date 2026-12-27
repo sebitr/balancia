@@ -290,7 +290,8 @@ guest has no account, so theirs belongs to the one place their link opens.
 - **A guest's details are written only through their own guest session**, for
   their own place. The server takes the place from the session and never from
   the request. An owner or a member cannot read or write them, except by owing
-  the guest money.
+  the guest money. The owner is told that a guest has saved some, because
+  ending that guest's access deletes them.
 - **Whoever holds a guest link can change where that guest's money goes.** It
   follows from a link acting as its participant. So every change writes a line
   in the group's Activity saying that the details changed and who did it, in

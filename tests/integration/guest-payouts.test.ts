@@ -30,6 +30,7 @@ import { claimMember } from "@/modules/join/service";
 import {
   replaceSeatPayoutMethods,
   saveSeatPayoutAddress,
+  seatsWithPayouts,
 } from "@/modules/payouts/seat";
 import {
   getPayoutAddress,
@@ -322,8 +323,16 @@ describe("what becomes of them", () => {
   it("clears them when the link is revoked", async () => {
     const world = await scene();
     await writeGrace(world);
+    // What the owner is asked about first: who, in this group, and no more.
+    expect(await seatsWithPayouts(world.group.groupId)).toEqual(
+      new Set([world.grace.participantId]),
+    );
+    const elsewhere = await createTestGroup(world.ada, { name: "Porto" });
+    expect(await seatsWithPayouts(elsewhere.groupId)).toEqual(new Set());
+
     await revokeInvitation(world.group.access, world.grace.participantId);
     expect(await kept(world.grace.participantId)).toEqual(NOTHING);
+    expect(await seatsWithPayouts(world.group.groupId)).toEqual(new Set());
   });
 
   it("leaves another group's guest alone when an owner names them", async () => {

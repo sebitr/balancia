@@ -141,6 +141,31 @@ export async function saveSeatPayoutAddress(
 }
 
 /**
+ * Which of a group's places have saved how to be paid back: that they have,
+ * and nothing of what it says.
+ *
+ * For whoever can end a guest's access, which deletes it for good and so is
+ * asked about first.
+ */
+export async function seatsWithPayouts(
+  groupId: string,
+  options: { db?: Database } = {},
+): Promise<ReadonlySet<string>> {
+  const db = options.db ?? getDb();
+  const placesIn = (table: typeof payoutMethods | typeof payoutAddresses) =>
+    db
+      .selectDistinct({ id: participants.id })
+      .from(table)
+      .innerJoin(participants, eq(participants.id, table.participantId))
+      .where(eq(participants.groupId, groupId));
+  const [methods, addresses] = await Promise.all([
+    placesIn(payoutMethods),
+    placesIn(payoutAddresses),
+  ]);
+  return new Set([...methods, ...addresses].map((row) => row.id));
+}
+
+/**
  * Forgets how a place was paid back, because it is no longer that guest's.
  *
  * Called inside the caller's transaction, holding the place's row.

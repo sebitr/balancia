@@ -225,7 +225,9 @@ another.
 Whoever has the guest's link can change these details, so each change is a line
 in the group's Activity. The line says that they changed, never what they say.
 They are deleted when the link is revoked, when the guest is removed, and when
-the place is merged or claimed. Replacing the link keeps them. If the guest
+the place is merged or claimed. Replacing the link keeps them. Revoking a
+link asks first when there are details to lose, and only then: any other revoke
+is undone by a new link. If the guest
 claims the place from the browser that holds it, and the account has no payment
 methods yet, they move to the account; if it has some, the account's stay as
 they are.

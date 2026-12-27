@@ -208,6 +208,20 @@ test.describe("payout methods", () => {
     // The address is a guest's; an account has its own screen for this.
     await owner.goto(`/groups/${groupId}/payouts`);
     await expect(owner).toHaveURL(/\/settings\/payouts$/);
+
+    // Revoking the link deletes what Grace saved, so it asks first.
+    await owner.goto(`/groups/${groupId}/members`);
+    await owner
+      .getByRole("button", { name: "Options for Grace", exact: true })
+      .click();
+    await owner.getByRole("button", { name: "Revoke", exact: true }).click();
+    const question = owner.getByRole("alertdialog");
+    await expect(question).toContainText("how they asked to be paid back");
+    await question.getByRole("button", { name: "Revoke" }).click();
+    await expect(question).toBeHidden();
+    await expect(
+      owner.getByRole("button", { name: "Personal link for Grace" }),
+    ).toBeVisible();
     await context.close();
   });
 });
