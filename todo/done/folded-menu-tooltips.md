@@ -1,3 +1,3 @@
 # Folding the menu does not leave tooltips on the page
 
-Branch: `claude/inspiring-dijkstra-8s373b`
+Merged: 2026-12-27 in #651
