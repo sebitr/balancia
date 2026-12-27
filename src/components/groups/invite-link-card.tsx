@@ -212,16 +212,18 @@ export function InviteLinkCard({
         {live && (
           <div className={cn("flex flex-col gap-1.5", !shareableUrl && "pt-1")}>
             <AlertDialog>
-              <AlertDialogTrigger asChild>
-                <Button
-                  type="button"
-                  variant="destructive"
-                  className="h-9 w-fit"
-                  disabled={pending}
-                >
-                  <Ban aria-hidden="true" />
-                  {t("revoke")}
-                </Button>
+              <AlertDialogTrigger
+                render={
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    className="h-9 w-fit"
+                    disabled={pending}
+                  />
+                }
+              >
+                <Ban aria-hidden="true" />
+                {t("revoke")}
               </AlertDialogTrigger>
               <AlertDialogContent>
                 <AlertDialogHeader>

@@ -126,7 +126,7 @@ export function AddExpenseSheet({
         desk="md"
         // The list is the point. Most people have a handful of groups and tap
         // the one they mean; the search is for the person who has thirty.
-        onOpenAutoFocus={openOnContent}
+        openOn={openOnContent}
         onKeyDown={desk ? answerFromKeys : undefined}
         className="gap-4 rounded-t-[22px] bg-card px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-card-foreground lg:top-[7.5rem] lg:pb-0"
       >

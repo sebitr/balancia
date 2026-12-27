@@ -197,7 +197,7 @@ function AccountMenu({
           align={inMenu ? "start" : "end"}
           sideOffset={inMenu ? 8 : 12}
           collisionPadding={12}
-          className="max-h-(--radix-popover-content-available-height) w-80 max-w-[calc(100vw-1.5rem)] gap-0 overflow-y-auto rounded-2xl bg-card p-0 text-card-foreground shadow-raised"
+          className="max-h-(--available-height) w-80 max-w-[calc(100vw-1.5rem)] gap-0 overflow-y-auto rounded-2xl bg-card p-0 text-card-foreground shadow-raised"
         >
           <AccountPanel
             label={label}

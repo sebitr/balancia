@@ -111,13 +111,14 @@ export default async function RecurringPage({
     [REPEAT_PARAM]: "1",
   });
   const addButton = canAdd ? (
-    <Button asChild className="w-full sm:w-auto">
-      {/* No direction, like the bar's own Add: it opens a drawer over this
-          list rather than going anywhere. */}
-      <Link href={addHref}>
-        <Plus aria-hidden="true" />
-        {t("add")}
-      </Link>
+    <Button
+      // No direction, like the bar's own Add: it opens a drawer over this list
+      // rather than going anywhere.
+      render={<Link href={addHref} />}
+      className="w-full sm:w-auto"
+    >
+      <Plus aria-hidden="true" />
+      {t("add")}
     </Button>
   ) : null;
 

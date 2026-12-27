@@ -24,7 +24,7 @@ import { usePwaInstall } from "./use-install-prompt";
  *
  * A bottom sheet rather than a centred dialog: this only ever opens on a phone
  * or in a browser that behaves like one, and it matches the sheet the "add
- * expense" bar already uses. Radix gives it the focus trap, the escape key and
+ * expense" bar already uses. Base UI gives it the focus trap, the escape key and
  * the labelled dialog role.
  */
 export function InstallInstructions() {

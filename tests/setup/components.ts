@@ -7,7 +7,7 @@ afterEach(() => {
 });
 
 // jsdom implements neither ResizeObserver nor pointer capture, both of which
-// Radix's popper-positioned surfaces (dropdown menus, selects) reach for.
+// Base UI's anchored surfaces (dropdown menus, selects) reach for.
 if (typeof globalThis.ResizeObserver === "undefined") {
   globalThis.ResizeObserver = class {
     observe() {}

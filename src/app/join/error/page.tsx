@@ -53,12 +53,10 @@ export default async function JoinErrorPage({
             {t(`reasons.${reason}.body`)}
           </p>
           <div className="flex justify-center gap-3 pt-2">
-            <Button asChild variant="outline">
-              <Link href="/">{t("home")}</Link>
+            <Button render={<Link href="/" />} variant="outline">
+              {t("home")}
             </Button>
-            <Button asChild>
-              <Link href="/sign-in">{t("signIn")}</Link>
-            </Button>
+            <Button render={<Link href="/sign-in" />}>{t("signIn")}</Button>
           </div>
         </div>
       </main>

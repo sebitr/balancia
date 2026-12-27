@@ -105,16 +105,18 @@ export function LeaveGroup({
   return (
     <div className="flex flex-col gap-1.5 border-t border-border pt-3.5">
       <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogTrigger asChild>
-          <Button
-            variant="destructive"
-            className="h-[38px] self-start px-3"
-            disabled={reason !== null}
-            aria-describedby={reasonId}
-          >
-            <LogOut aria-hidden="true" />
-            {t("leaveGroup")}
-          </Button>
+        <AlertDialogTrigger
+          render={
+            <Button
+              variant="destructive"
+              className="h-[38px] self-start px-3"
+              disabled={reason !== null}
+              aria-describedby={reasonId}
+            />
+          }
+        >
+          <LogOut aria-hidden="true" />
+          {t("leaveGroup")}
         </AlertDialogTrigger>
         <AlertDialogContent>
           <AlertDialogHeader>

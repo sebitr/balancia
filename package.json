@@ -52,6 +52,7 @@
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1194.0",
+    "@base-ui/react": "^1.10.0",
     "@electric-sql/pglite": "^0.6.3",
     "@hookform/resolvers": "^7.0.22",
     "@modelcontextprotocol/server": "^2.6.0",
@@ -79,7 +80,6 @@
     "pg": "^8.23.1",
     "pg-boss": "^12.43.0",
     "pino": "^10.4.0",
-    "radix-ui": "^1.9.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "react-hook-form": "^7.94.0",

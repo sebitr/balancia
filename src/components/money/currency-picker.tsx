@@ -36,19 +36,16 @@ import { cn } from "@/lib/utils";
  *
  * It has to be one or the other. Left on the field that opened the sheet, the
  * next keys typed, "eur" to find the euro, went into the description behind
- * it. Pass as the sheet's `onOpenAutoFocus`.
+ * it. Pass as the sheet's `openOn`.
  */
-export function openOnCurrencySearch(event: Event): void {
-  const content = event.currentTarget;
-  if (!(content instanceof HTMLElement)) return;
-  event.preventDefault();
+export function openOnCurrencySearch(sheet: HTMLElement): HTMLElement {
   const fine =
     typeof window.matchMedia === "function" &&
     window.matchMedia("(pointer: fine)").matches;
-  const search = content.querySelector<HTMLInputElement>(
+  const search = sheet.querySelector<HTMLInputElement>(
     "input[data-currency-search]",
   );
-  (fine && search ? search : content).focus();
+  return fine && search ? search : sheet;
 }
 
 export function CurrencyPicker({
@@ -107,7 +104,7 @@ export function CurrencyPicker({
           <ArrowLeft aria-hidden="true" className="size-[18px]" />
           <span className="sr-only">{t("back")}</span>
         </button>
-        {/* A Radix dialog needs a title, and this view is always the content
+        {/* A dialog needs a title, and this view is always the content
             of one — either its own sheet or the second screen of somebody
             else's. Styled here rather than in `SheetTitle`, which the rest of
             the app uses at a smaller size. */}

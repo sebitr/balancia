@@ -468,8 +468,8 @@ afterwards — the layout is left scaled up until the reader pinches out by hand
 So anything typed into or picked from — `<input>`, `<textarea>`, `<select>` —
 carries `text-base`, and its real size comes back at `md:` and up:
 `text-base md:text-sm`. `Input` and `Textarea` already do this, so a call site
-only has to keep it when it overrides the size. Buttons and Radix triggers are
-exempt; the browser only zooms for controls it can put a caret or a picker in.
+only has to keep it when it overrides the size. Buttons, and the triggers drawn as
+them, are exempt; the browser only zooms for controls it can put a caret or a picker in.
 
 Two things now hold that line without anyone remembering it.
 `src/app/globals.css` puts a `font-size: max(1rem, 1em)` floor under every

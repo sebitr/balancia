@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * be told to hold still for the keyboard. The other half is in `globals.css`,
  * where a class that is missing from either "hold still" list would be the one
  * surface that ignores a reader who asked for no motion, or, worse, the one
- * Radix never unmounts.
+ * Base UI never unmounts.
  */
 const SURFACES = {
   "alert-dialog.tsx": ["motion-backdrop", "motion-dialog"],
@@ -70,7 +70,7 @@ describe("every surface that opens", () => {
       expect(keyboard, move).toContain(`.${move}`);
       expect(reduced, move).toContain(`.${move}`);
     }
-    // Cut, never removed: Radix unmounts a surface when its animation ends.
+    // Cut, never removed: Base UI unmounts a surface when its animation ends.
     expect(keyboard).toContain("animation-duration: 1ms");
   });
 

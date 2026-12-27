@@ -88,8 +88,8 @@ export function BackupEmptyState({
 
       <div className="flex shrink-0 flex-col gap-2">
         {ownsGroups ? (
-          <Button asChild className="w-full">
-            <Link href={startHref}>{t("empty.start")}</Link>
+          <Button render={<Link href={startHref} />} className="w-full">
+            {t("empty.start")}
           </Button>
         ) : (
           <>
@@ -109,8 +109,12 @@ export function BackupEmptyState({
             </p>
           </>
         )}
-        <Button asChild variant="link" className="w-full text-xs">
-          <Link href="/settings/backup/restore">{t("empty.restoreLink")}</Link>
+        <Button
+          render={<Link href="/settings/backup/restore" />}
+          variant="link"
+          className="w-full text-xs"
+        >
+          {t("empty.restoreLink")}
         </Button>
       </div>
     </>

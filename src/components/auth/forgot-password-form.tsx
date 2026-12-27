@@ -74,8 +74,12 @@ export function ForgotPasswordForm() {
             ),
           })}
         </p>
-        <Button asChild variant="outline" className="w-full">
-          <Link href="/sign-in">{t("backToSignIn")}</Link>
+        <Button
+          render={<Link href="/sign-in" />}
+          variant="outline"
+          className="w-full"
+        >
+          {t("backToSignIn")}
         </Button>
       </div>
     );

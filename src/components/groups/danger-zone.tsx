@@ -160,11 +160,13 @@ export function DangerZone({
               if (!open) setConfirmName("");
             }}
           >
-            <AlertDialogTrigger asChild>
-              <Button variant="destructive" size="sm" className="shrink-0">
-                <Trash2 aria-hidden="true" />
-                {t("delete")}
-              </Button>
+            <AlertDialogTrigger
+              render={
+                <Button variant="destructive" size="sm" className="shrink-0" />
+              }
+            >
+              <Trash2 aria-hidden="true" />
+              {t("delete")}
             </AlertDialogTrigger>
             <AlertDialogContent>
               <AlertDialogHeader>

@@ -146,10 +146,14 @@ function DeviceGroupCard({
 
       <div className="flex items-center justify-between gap-3 border-t pt-3 md:border-t-0 md:pt-0">
         <Positions positions={group.positions} />
-        <Button asChild variant="outline" size="sm">
-          <Link href={`/groups/${group.groupId}`} transitionTypes={PUSH}>
-            {t("open")}
-          </Link>
+        <Button
+          render={
+            <Link href={`/groups/${group.groupId}`} transitionTypes={PUSH} />
+          }
+          variant="outline"
+          size="sm"
+        >
+          {t("open")}
         </Button>
       </div>
 
@@ -221,17 +225,19 @@ function Options({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label={t("options", { group: group.name })}
-        >
-          <MoreHorizontal aria-hidden="true" />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label={t("options", { group: group.name })}
+          />
+        }
+      >
+        <MoreHorizontal aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
-        <DropdownMenuItem onSelect={onRemove}>{t("remove")}</DropdownMenuItem>
+        <DropdownMenuItem onClick={onRemove}>{t("remove")}</DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   );
@@ -255,12 +261,16 @@ function NoGroups({ registrationAllowed }: { registrationAllowed: boolean }) {
         </p>
       </div>
       <div className="flex flex-col gap-2.5 sm:flex-row">
-        <Button asChild size="lg">
-          <Link href="/sign-in">{t("signIn")}</Link>
+        <Button render={<Link href="/sign-in" />} size="lg">
+          {t("signIn")}
         </Button>
         {registrationAllowed && (
-          <Button asChild size="lg" variant="outline">
-            <Link href="/register">{t("createAccount")}</Link>
+          <Button
+            render={<Link href="/register" />}
+            size="lg"
+            variant="outline"
+          >
+            {t("createAccount")}
           </Button>
         )}
       </div>

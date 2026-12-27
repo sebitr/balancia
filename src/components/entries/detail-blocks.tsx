@@ -21,7 +21,7 @@ import {
  *
  * Everything here is presentational and stays on the server. The only client
  * components in the tree are the leaves that have to be — `Amount`, which reads
- * the reader's number notation from context, and Radix's `Avatar`.
+ * the reader's number notation from context, and Base UI's `Avatar`.
  *
  * Sizes are scale steps. They arrived from the handoff as literals — the
  * screens were drawn at 390pt, so `text-[13px]` was written meaning thirteen

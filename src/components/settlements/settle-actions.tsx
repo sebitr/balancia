@@ -137,23 +137,23 @@ export function SettleActions({
    */
   const record = (tall: boolean) => (
     <Button
-      asChild
+      // First person, and past tense. The button does not move the money —
+      // nothing here does — so it must not read like an instruction that
+      // would. What it records is something the reader has already gone and
+      // done.
+      render={
+        <Link
+          href={recordHref}
+          aria-label={recordName(t("iPaid", { name: transfer.toName }))}
+        />
+      }
       size="lg"
       className={cn(
         "w-full font-semibold",
         tall ? "h-[50px] rounded-[16px] text-sm" : "h-[46px] rounded-[14px]",
       )}
     >
-      {/* First person, and past tense. The button does not move the money —
-          nothing here does — so it must not read like an instruction that
-          would. What it records is something the reader has already gone and
-          done. */}
-      <Link
-        href={recordHref}
-        aria-label={recordName(t("iPaid", { name: transfer.toName }))}
-      >
-        {t("iPaid", { name: transfer.toName })}
-      </Link>
+      {t("iPaid", { name: transfer.toName })}
     </Button>
   );
 
@@ -190,13 +190,13 @@ export function SettleActions({
        its own line, where `flex-1` gives it the full width. */
     <div className="flex flex-wrap items-center gap-2.5">
       <Button
-        asChild
+        render={
+          <Link href={recordHref} aria-label={recordName(t("iWasPaid"))} />
+        }
         size="lg"
         className="h-[46px] flex-1 rounded-[14px] font-semibold"
       >
-        <Link href={recordHref} aria-label={recordName(t("iWasPaid"))}>
-          {t("iWasPaid")}
-        </Link>
+        {t("iWasPaid")}
       </Button>
       {chaseable.length > 0 && (
         <RemindButton

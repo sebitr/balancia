@@ -1,9 +1,10 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
+import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import { BusyLabel } from "@/components/ui/busy-label";
 import { Button } from "@/components/ui/button";
+import { openOnCancel, useOpeningFocus } from "@/components/ui/opening-focus";
 import { cn } from "@/lib/utils";
 
 /**
@@ -71,6 +72,7 @@ export function ConfirmSheet({
   children?: ReactNode;
 }) {
   const [busy, setBusy] = useState(false);
+  const { surfaceRef, initialFocus } = useOpeningFocus(openOnCancel);
 
   const held = holdWhileBusy && busy;
 
@@ -87,17 +89,22 @@ export function ConfirmSheet({
     <AlertDialogPrimitive.Root
       open={open}
       // Every way out the dialog offers comes through here, Escape included.
-      onOpenChange={(next) => {
-        if (!held) onOpenChange?.(next);
+      onOpenChange={(next, change) => {
+        if (held) return change.cancel();
+        onOpenChange?.(next);
       }}
     >
       <AlertDialogPrimitive.Portal>
-        <AlertDialogPrimitive.Overlay
+        <AlertDialogPrimitive.Backdrop
+          data-slot="alert-dialog-overlay"
+          forceRender
           className={cn(
             "fixed inset-0 z-50 motion-backdrop bg-scrim data-closed:pointer-events-none!",
           )}
         />
-        <AlertDialogPrimitive.Content
+        <AlertDialogPrimitive.Popup
+          ref={surfaceRef}
+          initialFocus={initialFocus}
           className={cn(
             "fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-md flex-col gap-4",
             "rounded-t-[22px] bg-card p-4.5 text-card-foreground ring-1 ring-foreground/10",
@@ -120,15 +127,18 @@ export function ConfirmSheet({
               second, under the thumb, because the answer people came to give
               is usually the other one. */}
           <div className="flex flex-col-reverse gap-2">
-            <AlertDialogPrimitive.Cancel asChild>
-              <Button
-                variant="outline"
-                disabled={held}
-                className="h-11 rounded-[14px] text-sm"
-              >
-                {cancelLabel}
-              </Button>
-            </AlertDialogPrimitive.Cancel>
+            <AlertDialogPrimitive.Close
+              data-slot="alert-dialog-cancel"
+              disabled={held}
+              render={
+                <Button
+                  variant="outline"
+                  className="h-11 rounded-[14px] text-sm"
+                />
+              }
+            >
+              {cancelLabel}
+            </AlertDialogPrimitive.Close>
             <Button
               variant={destructive ? "destructive" : "default"}
               disabled={busy || confirmDisabled}
@@ -138,7 +148,7 @@ export function ConfirmSheet({
               <BusyLabel busy={busy}>{confirmLabel}</BusyLabel>
             </Button>
           </div>
-        </AlertDialogPrimitive.Content>
+        </AlertDialogPrimitive.Popup>
       </AlertDialogPrimitive.Portal>
     </AlertDialogPrimitive.Root>
   );

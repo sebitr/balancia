@@ -290,11 +290,14 @@ function SeatRow({
         // Outside the label, which belongs to a checkbox that cannot move:
         // a link inside it would be a second control in one target.
         <div className="-mt-1.5 px-3.5 pb-3.5 pl-[46px] md:px-4 md:pl-[52px]">
-          <Button asChild variant="outline" size="sm" className="h-10">
-            <Link href={`/groups/${seat.groupId}/merge`}>
-              <Combine aria-hidden="true" />
-              {t("alsoMe")}
-            </Link>
+          <Button
+            render={<Link href={`/groups/${seat.groupId}/merge`} />}
+            variant="outline"
+            size="sm"
+            className="h-10"
+          >
+            <Combine aria-hidden="true" />
+            {t("alsoMe")}
           </Button>
         </div>
       )}

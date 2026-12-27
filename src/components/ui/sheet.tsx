@@ -2,10 +2,16 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { Dialog as SheetPrimitive } from "radix-ui";
+import { Dialog as SheetPrimitive } from "@base-ui/react/dialog";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import type { PropsOf } from "@/components/ui/props-of";
+import {
+  openOnContent,
+  useOpeningFocus,
+  type OpenOn,
+} from "@/components/ui/opening-focus";
 import { useKeyboardInset } from "@/components/ui/use-keyboard-inset";
 import { deskDialogClass, type DialogSize } from "@/components/ui/dialog-size";
 import { DESK_QUERY } from "@/components/ui/use-desk-width";
@@ -28,14 +34,14 @@ const HEADROOM = 16;
  * anywhere else it scrolls. Nothing is prevented until the drag has declared
  * itself, so a tap on a control inside the sheet is still a tap.
  *
- * Closing is handed back to Radix — the sheet is animated to the bottom edge
+ * Closing is handed back to Base UI — the sheet is animated to the bottom edge
  * here, then the hidden close is clicked, so state, focus and the overlay all
  * unwind the way they would from any other dismissal.
  *
  * The node arrives in state rather than in a ref, and the effect waits for it.
  * A ref would be read once, on a commit where the sheet does not exist yet:
- * Radix's portal renders nothing until a layout effect has told it the
- * container is there, so the first pass has no content node to bind to. With a
+ * the portal renders nothing until a layout effect has told it the container
+ * is there, so the first pass has no content node to bind to. With a
  * ref the listeners were simply never attached — and whether they were came
  * down to how one commit's effects happened to interleave with the next,
  * which is the sort of thing that works in a test and not on a phone.
@@ -176,57 +182,34 @@ function useSwipeDismiss(enabled: boolean, deskDialog: boolean) {
   return { sheet: setElement, close };
 }
 
-/**
- * Opens a sheet on its content rather than inside its first field.
- *
- * A dialog focuses its first control when it opens. For a sheet that leads
- * with a search field that means the keyboard arrives on top of the very list
- * the sheet was opened to show, and the tap the sheet was built around costs a
- * dismissal first. Searching is how you find one row among many; it is not how
- * you pick from six.
- *
- * Focus is moved rather than merely withheld. Preventing the default alone
- * would leave it on whatever opened the sheet, and an open dialog with focus
- * outside it cannot be tabbed through and does not close on Escape. Radix
- * gives the content `tabIndex={-1}` for exactly this.
- *
- * Pass as `onOpenAutoFocus`.
- */
-export function openOnContent(event: Event): void {
-  event.preventDefault();
-  if (event.currentTarget instanceof HTMLElement) event.currentTarget.focus();
-}
-
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+  return <SheetPrimitive.Root {...props} />;
 }
 
-function SheetTrigger({
-  ...props
-}: React.ComponentProps<typeof SheetPrimitive.Trigger>) {
+function SheetTrigger({ ...props }: PropsOf<typeof SheetPrimitive.Trigger>) {
   return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
 }
 
-function SheetClose({
-  ...props
-}: React.ComponentProps<typeof SheetPrimitive.Close>) {
+function SheetClose({ ...props }: PropsOf<typeof SheetPrimitive.Close>) {
   return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
 }
 
-function SheetPortal({
-  ...props
-}: React.ComponentProps<typeof SheetPrimitive.Portal>) {
+function SheetPortal({ ...props }: PropsOf<typeof SheetPrimitive.Portal>) {
   return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />;
 }
 
-/** Inert once closed, for the reason spelled out in `alert-dialog.tsx`. */
+/**
+ * Inert once closed, and drawn over a sheet as well as over a page, both for
+ * the reasons spelled out in `alert-dialog.tsx`.
+ */
 function SheetOverlay({
   className,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Overlay>) {
+}: PropsOf<typeof SheetPrimitive.Backdrop>) {
   return (
-    <SheetPrimitive.Overlay
+    <SheetPrimitive.Backdrop
       data-slot="sheet-overlay"
+      forceRender
       className={cn(
         "fixed inset-0 z-50 motion-backdrop bg-black/10 supports-backdrop-filter:backdrop-blur-xs data-closed:pointer-events-none!",
         className,
@@ -242,9 +225,10 @@ function SheetContent({
   side = "right",
   showCloseButton = true,
   desk,
+  openOn,
   style,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Content> & {
+}: Omit<PropsOf<typeof SheetPrimitive.Popup>, "ref"> & {
   side?: "top" | "right" | "bottom" | "left";
   showCloseButton?: boolean;
   /**
@@ -260,10 +244,23 @@ function SheetContent({
    * from the same classes.
    */
   desk?: DialogSize;
+  /**
+   * Where the focus goes as it opens; its first control, unless said. See
+   * `openOnContent` for the sheets that lead with a list.
+   */
+  openOn?: OpenOn;
 }) {
   const bottom = side === "bottom";
   const deskDialog = bottom && desk !== undefined;
   const { sheet, close } = useSwipeDismiss(bottom, deskDialog);
+  const { surfaceRef, initialFocus } = useOpeningFocus(openOn);
+  const attach = React.useCallback(
+    (element: HTMLDivElement | null) => {
+      surfaceRef.current = element;
+      sheet(element);
+    },
+    [surfaceRef, sheet],
+  );
   // The close button's name, in the reader's language: an English "Close" was
   // the one word a French screen reader met on every sheet in the app.
   const tCommon = useTranslations("common");
@@ -296,8 +293,9 @@ function SheetContent({
   return (
     <SheetPortal>
       <SheetOverlay />
-      <SheetPrimitive.Content
+      <SheetPrimitive.Popup
         data-slot="sheet-content"
+        initialFocus={initialFocus}
         data-side={side}
         data-keyboard={lifted ? "" : undefined}
         className={cn(
@@ -335,7 +333,7 @@ function SheetContent({
             : style
         }
         {...props}
-        ref={sheet}
+        ref={attach}
       >
         {/*
           The grabber says the sheet can be pushed away before anyone tries.
@@ -362,20 +360,23 @@ function SheetContent({
         )}
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close data-slot="sheet-close" asChild>
-            <Button
-              variant="ghost"
-              className="absolute top-3 right-3"
-              size="icon-sm"
-            >
-              <XIcon />
-              <span className="sr-only">{tCommon("close")}</span>
-            </Button>
+          <SheetPrimitive.Close
+            data-slot="sheet-close"
+            render={
+              <Button
+                variant="ghost"
+                className="absolute top-3 right-3"
+                size="icon-sm"
+              />
+            }
+          >
+            <XIcon />
+            <span className="sr-only">{tCommon("close")}</span>
           </SheetPrimitive.Close>
         )}
-        {/* How the drag hands the dismissal back to Radix. */}
+        {/* How the drag hands the dismissal back to Base UI. */}
         <SheetPrimitive.Close ref={close} className="hidden" tabIndex={-1} />
-      </SheetPrimitive.Content>
+      </SheetPrimitive.Popup>
     </SheetPortal>
   );
 }
@@ -405,7 +406,7 @@ function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
  *
  * A sheet's contents are sometimes laid out somewhere that is not one: the
  * category and currency pickers open as popovers in the entry dialog on a
- * desk. A Radix title there would not title the popover — it would borrow the
+ * desk. A sheet title there would not title the popover — it would borrow the
  * id of the dialog around it, and the page would carry two elements answering
  * to the dialog's name. So inside `SheetTitleAsHeading` a title is a plain
  * heading in the same type, and the component that draws it does not have to
@@ -419,22 +420,22 @@ function SheetTitleAsHeading({ children }: { children: React.ReactNode }) {
 
 function SheetTitle({
   className,
-  asChild,
+  render,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Title>) {
+}: PropsOf<typeof SheetPrimitive.Title>) {
   const plain = React.useContext(PlainTitles);
   const classes = cn(
     "font-heading text-base font-medium text-foreground",
     className,
   );
-  if (plain && !asChild) {
+  if (plain && !render) {
     return <h2 data-slot="sheet-title" className={classes} {...props} />;
   }
   return (
     <SheetPrimitive.Title
       data-slot="sheet-title"
       className={classes}
-      asChild={asChild}
+      render={render}
       {...props}
     />
   );
@@ -443,7 +444,7 @@ function SheetTitle({
 function SheetDescription({
   className,
   ...props
-}: React.ComponentProps<typeof SheetPrimitive.Description>) {
+}: PropsOf<typeof SheetPrimitive.Description>) {
   return (
     <SheetPrimitive.Description
       data-slot="sheet-description"
@@ -453,6 +454,7 @@ function SheetDescription({
   );
 }
 
+export { openOnContent };
 export {
   Sheet,
   SheetTrigger,

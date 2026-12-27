@@ -200,7 +200,7 @@ test("a saved expense is marked in the list, and then it is not", async ({
 });
 
 /**
- * The keyboard animates nothing, and what it closes is really gone: Radix
+ * The keyboard animates nothing, and what it closes is really gone: Base UI
  * takes a closing surface away when its animation ends, so "no animation" that
  * never ends would leave it there for good.
  */

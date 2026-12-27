@@ -149,10 +149,15 @@ export async function EntryScreen({
         title={t("noPeopleTitle")}
         description={t("noPeopleDescription")}
         action={
-          <Button asChild>
-            <Link href={`/groups/${groupId}/members`} transitionTypes={PUSH}>
-              {t("managePeople")}
-            </Link>
+          <Button
+            render={
+              <Link
+                href={`/groups/${groupId}/members`}
+                transitionTypes={PUSH}
+              />
+            }
+          >
+            {t("managePeople")}
           </Button>
         }
       />

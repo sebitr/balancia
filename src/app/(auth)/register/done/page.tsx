@@ -123,10 +123,8 @@ export default async function RegisterDonePage({
         </p>
       </div>
 
-      <Button asChild size="lg">
-        <Link href={`/groups/${access.groupId}`}>
-          {t("goToGroup", { group: access.group.name })}
-        </Link>
+      <Button render={<Link href={`/groups/${access.groupId}`} />} size="lg">
+        {t("goToGroup", { group: access.group.name })}
       </Button>
     </div>
   );

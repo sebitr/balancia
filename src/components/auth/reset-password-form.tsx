@@ -91,8 +91,8 @@ export function ResetPasswordForm({ token }: { token: string }) {
         <p className="text-sm text-pretty text-muted-foreground">
           {t("doneBody")}
         </p>
-        <Button asChild className="w-full">
-          <Link href="/sign-in">{t("goToSignIn")}</Link>
+        <Button render={<Link href="/sign-in" />} className="w-full">
+          {t("goToSignIn")}
         </Button>
       </div>
     );

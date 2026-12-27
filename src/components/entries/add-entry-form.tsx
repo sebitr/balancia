@@ -2368,9 +2368,9 @@ export function AddEntryForm({
         return;
       }
       const removed = editing;
-      // Close before the toast is raised. An open modal puts
-      // `pointer-events: none` on the body, and the toaster hangs off the body
-      // too — an Undo offered underneath one cannot be pressed.
+      // Close before the toast is raised. Everything outside an open modal is
+      // out of reach, and the toaster is outside it — an Undo offered
+      // underneath one cannot be pressed.
       setConfirmDelete(false);
       toastUndoable(t("saved.deleted"), {
         label: tCommon("undo"),
@@ -2809,16 +2809,11 @@ export function AddEntryForm({
                 onOpenChange={(open) => setSheet(open ? "currency" : null)}
                 modal
               >
-                <PopoverTrigger asChild>{chip}</PopoverTrigger>
+                <PopoverTrigger render={chip} />
                 <PopoverContent
                   align="end"
-                  onOpenAutoFocus={(event) => {
-                    event.preventDefault();
-                    if (event.currentTarget instanceof HTMLElement) {
-                      event.currentTarget.querySelector("input")?.focus();
-                    }
-                  }}
-                  className="flex h-[min(32rem,var(--radix-popover-content-available-height))] w-[22rem] flex-col gap-0 p-0"
+                  openOn={(list) => list.querySelector("input")}
+                  className="flex h-[min(32rem,var(--available-height))] w-[22rem] flex-col gap-0 p-0"
                 >
                   <SheetTitleAsHeading>{currencyPicker}</SheetTitleAsHeading>
                 </PopoverContent>
@@ -2982,10 +2977,10 @@ export function AddEntryForm({
           onOpenChange={(open) => setSheet(open ? "category" : null)}
           modal
         >
-          <PopoverTrigger asChild>{categoryRow}</PopoverTrigger>
+          <PopoverTrigger render={categoryRow} />
           <PopoverContent
             align="start"
-            className="flex max-h-[min(32rem,var(--radix-popover-content-available-height))] w-[24rem] flex-col p-4"
+            className="flex max-h-[min(32rem,var(--available-height))] w-[24rem] flex-col p-4"
           >
             <SheetTitleAsHeading>{categoryPicker}</SheetTitleAsHeading>
           </PopoverContent>
@@ -3272,15 +3267,17 @@ export function AddEntryForm({
 
   const deleteControl = editing && (
     <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
-      <AlertDialogTrigger asChild>
-        <button
-          type="button"
-          disabled={pending}
-          className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[17px] bg-card text-sm font-semibold text-destructive shadow-hairline transition-colors active:bg-destructive/10 disabled:opacity-50"
-        >
-          <Trash2 aria-hidden="true" className="size-[18px] shrink-0" />
-          {t("delete.trigger")}
-        </button>
+      <AlertDialogTrigger
+        disabled={pending}
+        render={
+          <button
+            type="button"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[17px] bg-card text-sm font-semibold text-destructive shadow-hairline transition-colors active:bg-destructive/10 disabled:opacity-50"
+          />
+        }
+      >
+        <Trash2 aria-hidden="true" className="size-[18px] shrink-0" />
+        {t("delete.trigger")}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
@@ -3592,7 +3589,7 @@ export function AddEntryForm({
           // Every one of these sheets opens on what it has to show — the
           // category chips, the currency list, who is in the split — and none
           // of them wants a keyboard over it before anybody has asked to type.
-          onOpenAutoFocus={
+          openOn={
             // The currency list is searched: focus goes to its field, or to
             // the sheet on a touch screen. Never left on the field behind.
             sheet === "currency" ? openOnCurrencySearch : openOnContent

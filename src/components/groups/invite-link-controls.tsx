@@ -363,25 +363,27 @@ export function ExpiryRow({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          disabled={disabled || pending}
-          className="flex w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
-        >
-          <Clock
-            aria-hidden="true"
-            className="size-4 shrink-0 text-muted-foreground"
+      <DropdownMenuTrigger
+        render={
+          <button
+            type="button"
+            disabled={disabled || pending}
+            className="flex w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
           />
-          <span className="min-w-0 flex-1 text-sm">{label}</span>
-          <span className="text-sm font-medium">
-            <RemainingLabel expiresAt={value} now={at} />
-          </span>
-          <ChevronRight
-            aria-hidden="true"
-            className="size-3.5 shrink-0 text-muted-foreground"
-          />
-        </button>
+        }
+      >
+        <Clock
+          aria-hidden="true"
+          className="size-4 shrink-0 text-muted-foreground"
+        />
+        <span className="min-w-0 flex-1 text-sm">{label}</span>
+        <span className="text-sm font-medium">
+          <RemainingLabel expiresAt={value} now={at} />
+        </span>
+        <ChevronRight
+          aria-hidden="true"
+          className="size-3.5 shrink-0 text-muted-foreground"
+        />
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end">
         {/*

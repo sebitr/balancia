@@ -34,10 +34,8 @@ export function GoneEntry() {
       description={t("body")}
       action={
         transactions && (
-          <Button asChild>
-            <Link href={transactions} transitionTypes={POP}>
-              {t("action")}
-            </Link>
+          <Button render={<Link href={transactions} transitionTypes={POP} />}>
+            {t("action")}
           </Button>
         )
       }

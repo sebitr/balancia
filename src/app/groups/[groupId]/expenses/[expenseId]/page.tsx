@@ -243,15 +243,13 @@ export default async function TransactionDetailPage({
         trailing={
           <HeaderActions>
             <Button
-              asChild
+              render={<Link href={editHref} transitionTypes={PUSH} />}
               variant="outline"
               size="lg"
               className={HEADER_ACTION}
             >
-              <Link href={editHref} transitionTypes={PUSH}>
-                <Pencil aria-hidden="true" className={HEADER_ACTION_ICON} />
-                <span className={HEADER_ACTION_LABEL}>{t("edit")}</span>
-              </Link>
+              <Pencil aria-hidden="true" className={HEADER_ACTION_ICON} />
+              <span className={HEADER_ACTION_LABEL}>{t("edit")}</span>
             </Button>
             <DeleteEntryButton
               groupId={groupId}

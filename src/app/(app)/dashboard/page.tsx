@@ -435,12 +435,13 @@ function FirstRun({
         <p className="max-w-[260px] text-sm leading-[1.55] text-pretty text-muted-foreground lg:max-w-sm">
           {t("emptyDescription")}
         </p>
-        <Button asChild className="mt-1 h-[38px] rounded-xl lg:h-10">
-          {/* Opens the sheet on this page rather than pushing a screen. */}
-          <Link href="?new" replace scroll={false}>
-            <Plus aria-hidden="true" />
-            {t("createGroup")}
-          </Link>
+        <Button
+          // Opens the sheet on this page rather than pushing a screen.
+          render={<Link href="?new" replace scroll={false} />}
+          className="mt-1 h-[38px] rounded-xl lg:h-10"
+        >
+          <Plus aria-hidden="true" />
+          {t("createGroup")}
         </Button>
       </div>
 

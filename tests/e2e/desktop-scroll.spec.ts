@@ -54,6 +54,9 @@ test("a group screen with little in it does not scroll on a desktop window", asy
   // Settings is longer than the window, and ends where its content does
   // rather than a header's height later.
   await page.goto(`/groups/${groupId}/settings`);
+  await expect(
+    page.locator('[data-slot="screen"] > [role="status"]'),
+  ).toHaveCount(0);
   const tail = await page.evaluate(() => {
     const screen = document.querySelector('[data-slot="screen"]')!;
     const end = Math.max(
@@ -108,7 +111,7 @@ test("a scrollbar coming and going moves nothing sideways", async ({
     await expect(
       page.getByRole("dialog", { name: "Add expense" }),
     ).toBeVisible();
-    await expect(page.locator("body")).toHaveAttribute("data-scroll-locked");
+    await expect(page.locator("body")).toHaveCSS("overflow-y", "hidden");
     const under = await measure(page);
     expect(under.tabs, `tabs under the drawer, ${path}`).toBe(start.tabs);
     expect(under.column, `column under the drawer, ${path}`).toBe(start.column);

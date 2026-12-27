@@ -187,8 +187,12 @@ export function MergeForm({
             <BusyLabel busy={busy === "primary"}>{words.primary}</BusyLabel>
           </Button>
           {secondaryHref ? (
-            <Button asChild variant="outline" className="h-11 font-semibold">
-              <Link href={secondaryHref}>{words.secondary}</Link>
+            <Button
+              render={<Link href={secondaryHref} />}
+              variant="outline"
+              className="h-11 font-semibold"
+            >
+              {words.secondary}
             </Button>
           ) : (
             <Button

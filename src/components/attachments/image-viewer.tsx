@@ -12,7 +12,7 @@ import {
   type ReactNode,
 } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import { Dialog as DialogPrimitive } from "radix-ui";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import {
   ChevronDown,
   ChevronLeft,
@@ -30,6 +30,7 @@ import {
 
 import { cn } from "@/lib/utils";
 import { DialogOverlay } from "@/components/ui/dialog";
+import { useOpeningFocus } from "@/components/ui/opening-focus";
 import { fileKindOf } from "@/components/entries/file-meta";
 import {
   NO_INSETS,
@@ -70,8 +71,8 @@ export interface ImageViewerProps {
  * reason, which is why they are drawn here rather than borrowed from `Button`,
  * whose rings and hovers are tuned for the app's own surfaces.
  *
- * It is a Radix dialog underneath, so the focus trap, Escape, the scroll lock,
- * `aria-modal` and focus going back to whatever opened it all come from there.
+ * It is a Base UI dialog underneath, so the focus trap, Escape, the scroll lock
+ * and focus going back to whatever opened it all come from there.
  * What is added:
  *
  *  - gestures, in `use-pan-zoom.ts`, and their arithmetic in
@@ -113,7 +114,7 @@ export function ImageViewer({
           onIndexChange={onIndexChange}
           onClose={onClose}
           details={details}
-          onCloseAutoFocus={restoreFocus}
+          returnFocusTo={restoreFocus}
         />
       ) : null}
     </DialogPrimitive.Root>
@@ -140,7 +141,7 @@ interface SurfaceProps {
   readonly onIndexChange: (index: number) => void;
   readonly onClose: () => void;
   readonly details?: ReactNode;
-  readonly onCloseAutoFocus: (event: Event) => void;
+  readonly returnFocusTo: () => HTMLElement | true;
 }
 
 type Status = "loading" | "loaded" | "failed";
@@ -151,8 +152,9 @@ function ViewerSurface({
   onIndexChange,
   onClose,
   details,
-  onCloseAutoFocus,
+  returnFocusTo,
 }: SurfaceProps) {
+  const { surfaceRef, initialFocus } = useOpeningFocus();
   const t = useTranslations("attachmentViewer");
   const tCommon = useTranslations("common");
   const format = useFormatter();
@@ -328,11 +330,13 @@ function ViewerSurface({
         )}
         style={{ opacity: view.scrim }}
       />
-      <DialogPrimitive.Content
+      <DialogPrimitive.Popup
+        ref={surfaceRef}
+        initialFocus={initialFocus}
         data-slot="image-viewer"
         data-chrome={chrome ? "shown" : "hidden"}
         onKeyDown={onKeyDown}
-        onCloseAutoFocus={onCloseAutoFocus}
+        finalFocus={returnFocusTo}
         // Somebody tabbing to a control the viewer had faded out sees it come
         // back rather than focusing something invisible.
         onFocusCapture={(event) => {
@@ -708,7 +712,7 @@ function ViewerSurface({
             ) : null}
           </div>
         ) : null}
-      </DialogPrimitive.Content>
+      </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
   );
 }
@@ -800,17 +804,15 @@ function Key({ children }: { children: ReactNode }) {
 /**
  * Focus goes back to whatever opened the viewer.
  *
- * Radix returns focus to a dialog's own `Trigger`, and this dialog has none:
- * it is opened by whichever thumbnail or row the call site draws, and left to
- * itself Radix would drop focus on the body, putting a keyboard reader back
- * at the top of the page. So the element holding focus when it opens is kept,
+ * A dialog returns focus to its own `Trigger`, and this one has none: it is
+ * opened by whichever thumbnail or row the call site draws, and by the time it
+ * closes there is nothing left of it to remember which that was. So the element holding focus when it opens is kept,
  * and handed focus again on the way out.
  *
- * A layout effect, because Radix moves focus into the dialog in an ordinary
- * effect, and every layout effect runs before any of those: this one still
- * sees the opener focused.
+ * A layout effect, because Base UI moves focus into the dialog only once every
+ * one of those has run: this one still sees the opener focused.
  */
-function useFocusReturn(open: boolean): (event: Event) => void {
+function useFocusReturn(open: boolean): () => HTMLElement | true {
   const opener = useRef<HTMLElement | null>(null);
   useLayoutEffect(() => {
     if (!open) return;
@@ -818,12 +820,10 @@ function useFocusReturn(open: boolean): (event: Event) => void {
     opener.current =
       active instanceof HTMLElement && active !== document.body ? active : null;
   }, [open]);
-  return useCallback((event: Event) => {
+  return useCallback(() => {
     const target = opener.current;
     opener.current = null;
-    if (!target?.isConnected) return;
-    event.preventDefault();
-    target.focus();
+    return target?.isConnected ? target : true;
   }, []);
 }
 

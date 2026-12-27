@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { AddExpenseSheet, type PickableGroup } from "./add-expense-sheet";
@@ -100,9 +100,12 @@ describe("opening", () => {
     const search = screen.getByRole("searchbox");
     expect(search).not.toHaveFocus();
     // Still inside the dialog, or nothing can be tabbed and Escape is dead.
-    expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(
-      true,
+    await waitFor(() =>
+      expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(
+        true,
+      ),
     );
+    expect(search).not.toHaveFocus();
 
     // And it is a search field the moment somebody wants one.
     await userEvent.type(search, "berlin");

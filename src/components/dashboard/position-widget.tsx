@@ -533,15 +533,13 @@ export function PositionWidget({
             buttons — the border is deliberately stronger than `--input`, which
             is tuned for form fields at rest. */}
         <Button
-          asChild
+          // Opens the create sheet on this page rather than pushing a screen.
+          render={<Link href="?new" replace scroll={false} />}
           variant="outline"
           className="h-11 grow rounded-xl border-foreground/25 bg-wash-2 px-[13px] py-[5px] text-sm md:h-[34px] md:grow-0 dark:border-foreground/25 dark:bg-wash-2"
         >
-          {/* Opens the create sheet on this page rather than pushing a screen. */}
-          <Link href="?new" replace scroll={false}>
-            <Users aria-hidden="true" className="size-[15px]" />
-            {t("newGroup")}
-          </Link>
+          <Users aria-hidden="true" className="size-[15px]" />
+          {t("newGroup")}
         </Button>
       </div>
 

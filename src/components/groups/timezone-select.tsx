@@ -30,12 +30,10 @@ import { cn } from "@/lib/utils";
  * database need not agree with the browser's.
  *
  * On a phone the search field opens a keyboard over the bottom half of the
- * screen, which is where a popover anchored below its trigger lands. Radix
- * already measures against the *visual* viewport, so it will flip the list
- * above the field and shorten it — but only when something asks it to
- * recompute, and a keyboard appearing fires no event it watches. Hence
- * `updatePositionStrategy="always"`: while the list is open it re-measures
- * every frame, which also keeps it glued as the keyboard slides in.
+ * screen, which is where a popover anchored below its trigger lands. The
+ * popover measures against the *visual* viewport and again whenever that one
+ * changes, so the list flips above the field, or shortens, as the keyboard
+ * slides in.
  */
 
 const NO_OPTIONS: readonly TimezoneOption[] = [];
@@ -151,38 +149,37 @@ export function TimezoneSelect({
     <>
       {name && <input type="hidden" name={name} value={value} />}
       <Popover open={open} onOpenChange={openChanged}>
-        <PopoverTrigger asChild>
-          <button
-            type="button"
-            id={id}
-            // A combobox rather than a button: the field's label names it, and
-            // its content is read as the current value — what a native select
-            // announced before the list grew too long for one.
-            role="combobox"
-            aria-expanded={open}
-            aria-controls={popoverId}
-            aria-haspopup="dialog"
-            className={cn(
-              "tap-target flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-left text-sm shadow-xs ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
-              className,
-            )}
-          >
-            <span className="truncate">{selected.label}</span>
-            <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-              <span className="text-xs tabular-nums">
-                {selected.offsetLabel}
-              </span>
-              <ChevronDown aria-hidden="true" className="size-4" />
-            </span>
-          </button>
+        <PopoverTrigger
+          render={
+            <button
+              type="button"
+              id={id}
+              // A combobox rather than a button: the field's label names it, and
+              // its content is read as the current value — what a native select
+              // announced before the list grew too long for one.
+              role="combobox"
+              aria-expanded={open}
+              aria-controls={popoverId}
+              aria-haspopup="dialog"
+              className={cn(
+                "tap-target flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-left text-sm shadow-xs ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
+                className,
+              )}
+            />
+          }
+        >
+          <span className="truncate">{selected.label}</span>
+          <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
+            <span className="text-xs tabular-nums">{selected.offsetLabel}</span>
+            <ChevronDown aria-hidden="true" className="size-4" />
+          </span>
         </PopoverTrigger>
 
         <PopoverContent
           id={popoverId}
           align="start"
-          updatePositionStrategy="always"
           collisionPadding={8}
-          className="max-h-(--radix-popover-content-available-height) w-(--radix-popover-trigger-width) gap-0 p-0"
+          className="max-h-(--available-height) w-(--anchor-width) gap-0 p-0"
         >
           {/* The row is the field, so the row shows the caret — inside its
               own edge, because it is the popover's top edge as well. */}

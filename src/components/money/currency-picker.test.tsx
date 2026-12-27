@@ -18,7 +18,7 @@ vi.mock("@/modules/profile/actions", () => ({
   setFavoriteCurrenciesAction: vi.fn().mockResolvedValue({ ok: true }),
 }));
 
-// A Radix dialog title outside a dialog would throw; the picker is always the
+// A dialog title outside a dialog would throw; the picker is always the
 // content of one, so the test supplies the cheapest possible host.
 vi.mock("@/components/ui/sheet", () => ({
   SheetTitle: ({

@@ -39,8 +39,8 @@ import { readSingleKeys } from "./single-keys";
  *
  * ## Esc
  *
- * Esc is not here. Every surface that can be closed is a Radix layer, and
- * Radix closes the topmost one only — the menu over the palette, then the
+ * Esc is not here. Every surface that can be closed is a Base UI layer, and
+ * Base UI closes the topmost one only — the menu over the palette, then the
  * palette, then the dialog under it, which is the order the rules board asks
  * for. A second listener here would close the palette under an open menu.
  */
@@ -84,7 +84,7 @@ function bare(event: KeyboardEvent): boolean {
 /**
  * Anything a typed letter belongs to: a field, a select, an editable region,
  * or a widget that answers letters with typeahead — a listbox, a menu, a
- * Radix select's trigger (`combobox`), a tree or a grid.
+ * select's trigger (`combobox`), a tree or a grid.
  */
 const TAKES_LETTERS = [
   "input",
@@ -108,16 +108,16 @@ export function isTyping(target: EventTarget | null): boolean {
 }
 
 /**
- * Something open over the screen: a dialog or a sheet (both `dialog` in
- * Radix), a popover (also `dialog`), a confirmation, a menu or a select's
- * list. A closing one is already `closed`, so a key pressed during its exit
+ * Something open over the screen: a dialog or a sheet (both the role
+ * `dialog`), a popover (also `dialog`), a confirmation, a menu or a select's
+ * list. A closing one is already `data-closed`, so a key pressed during its exit
  * is not held up by it.
  */
 const OPEN_LAYER = [
-  "[role='dialog'][data-state='open']",
-  "[role='alertdialog'][data-state='open']",
-  "[role='menu'][data-state='open']",
-  "[role='listbox'][data-state='open']",
+  "[role='dialog'][data-open]",
+  "[role='alertdialog'][data-open]",
+  "[role='menu'][data-open]",
+  "[data-open] [role='listbox']",
   "dialog[open]",
 ].join(", ");
 

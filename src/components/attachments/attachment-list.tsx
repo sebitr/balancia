@@ -74,7 +74,7 @@ export function AttachmentList({
    * Where focus goes back to when the viewer closes: the row that opened it,
    * whichever photo the reader had swiped on to by then.
    *
-   * Radix's dialog returns focus to whatever was focused when it opened, and
+   * The viewer returns focus to whatever was focused when it opened, and
    * the click focuses the row first so that is this row — Safari does not
    * focus a button on click. The effect is the same promise for a viewer
    * that closes without its dialog having taken focus at all.

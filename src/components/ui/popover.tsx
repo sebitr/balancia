@@ -1,48 +1,81 @@
 "use client";
 
 import * as React from "react";
-import { Popover as PopoverPrimitive } from "radix-ui";
+import { Popover as PopoverPrimitive } from "@base-ui/react/popover";
 
 import { cn } from "@/lib/utils";
+import type { PropsOf } from "@/components/ui/props-of";
+import { useOpeningFocus, type OpenOn } from "@/components/ui/opening-focus";
 
 function Popover({
   ...props
 }: React.ComponentProps<typeof PopoverPrimitive.Root>) {
-  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+  return <PopoverPrimitive.Root {...props} />;
 }
 
 function PopoverTrigger({
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Trigger>) {
+}: PropsOf<typeof PopoverPrimitive.Trigger>) {
   return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
 }
 
 function PopoverContent({
   className,
   align = "center",
+  alignOffset,
+  side,
   sideOffset = 4,
+  collisionPadding = 0,
+  anchor,
+  openOn,
   ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Content>) {
+}: Omit<PropsOf<typeof PopoverPrimitive.Popup>, "ref"> &
+  Pick<
+    React.ComponentProps<typeof PopoverPrimitive.Positioner>,
+    | "align"
+    | "alignOffset"
+    | "side"
+    | "sideOffset"
+    | "collisionPadding"
+    /** What it hangs from, where that is not its trigger. */
+    | "anchor"
+  > & {
+    /** Where the focus goes as it opens; its first control, unless said. */
+    openOn?: OpenOn;
+  }) {
+  const { surfaceRef, initialFocus } = useOpeningFocus(openOn);
+
   return (
-    <PopoverPrimitive.Portal>
-      <PopoverPrimitive.Content
-        data-slot="popover-content"
+    // The layer is the portal's, so that what a modal popover lays over the
+    // page to catch a press outside it lies over a sticky header too.
+    <PopoverPrimitive.Portal className="relative z-50">
+      <PopoverPrimitive.Positioner
         align={align}
+        alignOffset={alignOffset}
+        side={side}
         sideOffset={sideOffset}
-        className={cn(
-          "z-50 flex w-72 origin-(--radix-popover-content-transform-origin) motion-popup flex-col gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden",
-          className,
-        )}
-        {...props}
-      />
+        collisionPadding={collisionPadding}
+        // Above or below, never beside: these are as wide as a phone has room
+        // for, and a tall one scrolls inside `--available-height` instead.
+        collisionAvoidance={{ fallbackAxisSide: "none" }}
+        anchor={anchor}
+        // With the trigger, not with the page: half of these hang from
+        // something in a sheet, which does not move when the page does.
+        positionMethod="fixed"
+      >
+        <PopoverPrimitive.Popup
+          ref={surfaceRef}
+          data-slot="popover-content"
+          initialFocus={initialFocus}
+          className={cn(
+            "flex w-72 origin-(--transform-origin) motion-popup flex-col gap-2.5 rounded-lg bg-popover p-2.5 text-sm text-popover-foreground shadow-md ring-1 ring-foreground/10 outline-hidden",
+            className,
+          )}
+          {...props}
+        />
+      </PopoverPrimitive.Positioner>
     </PopoverPrimitive.Portal>
   );
-}
-
-function PopoverAnchor({
-  ...props
-}: React.ComponentProps<typeof PopoverPrimitive.Anchor>) {
-  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />;
 }
 
 function PopoverHeader({ className, ...props }: React.ComponentProps<"div">) {
@@ -80,7 +113,6 @@ function PopoverDescription({
 
 export {
   Popover,
-  PopoverAnchor,
   PopoverContent,
   PopoverDescription,
   PopoverHeader,

@@ -1,6 +1,7 @@
 "use client";
 
-import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -10,8 +11,8 @@ import { cn } from "@/lib/utils";
  * Drawn as a list of rows with a tick rather than as rows with radio dots. At
  * this size a dot is a 16px target inside a 44px row, and the row is what
  * people actually aim at; the tick says which one is current without pretending
- * to be the control. Radix still provides the control underneath, so arrow keys
- * move through the list and a screen reader hears a radio group.
+ * to be the control. Base UI still provides the control underneath, so arrow
+ * keys move through the list and a screen reader hears a radio group.
  *
  * The tick's slot is always occupied and only its colour changes. Rendering it
  * conditionally would let every label shift sideways as the selection moves,
@@ -65,17 +66,19 @@ export function ChoiceCard<T extends string>({
       >
         {label}
       </h2>
-      <RadioGroupPrimitive.Root
+      <RadioGroup
         aria-labelledby={`${name}-label`}
-        // Radix wants a string; "" matches no item, which is exactly the
-        // "nothing chosen yet" state and keeps the group controlled.
+        // "" matches no item, which is exactly the "nothing chosen yet" state,
+        // and it keeps the group controlled.
         value={value ?? ""}
         disabled={disabled}
         onValueChange={(next) => onChoose(next as T)}
         className="flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10"
       >
         {choices.map((choice, index) => (
-          <RadioGroupPrimitive.Item
+          <Radio.Root
+            nativeButton
+            render={<button />}
             key={choice.value}
             value={choice.value}
             className={cn(
@@ -106,9 +109,9 @@ export function ChoiceCard<T extends string>({
                   : "text-transparent",
               )}
             />
-          </RadioGroupPrimitive.Item>
+          </Radio.Root>
         ))}
-      </RadioGroupPrimitive.Root>
+      </RadioGroup>
     </section>
   );
 }

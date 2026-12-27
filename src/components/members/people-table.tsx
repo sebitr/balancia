@@ -403,21 +403,23 @@ function PersonTableRow({
             )}
             {menu && (
               <Popover open={isOpen} onOpenChange={onOpenChange}>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={tt("options", { name: person.name })}
-                    data-person-menu={person.id}
-                    className="text-muted-foreground aria-expanded:bg-wash-2 aria-expanded:text-foreground"
-                  >
-                    <MoreHorizontal aria-hidden="true" />
-                  </Button>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={tt("options", { name: person.name })}
+                      data-person-menu={person.id}
+                      className="text-muted-foreground aria-expanded:bg-wash-2 aria-expanded:text-foreground"
+                    />
+                  }
+                >
+                  <MoreHorizontal aria-hidden="true" />
                 </PopoverTrigger>
                 <PopoverContent
                   align="end"
                   aria-label={tt("options", { name: person.name })}
-                  className="max-h-(--radix-popover-content-available-height) w-88 gap-0 overflow-y-auto rounded-2xl p-2"
+                  className="max-h-(--available-height) w-88 gap-0 overflow-y-auto rounded-2xl p-2"
                 >
                   <PersonPanel
                     groupId={groupId}

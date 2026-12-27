@@ -59,16 +59,14 @@ export function HomeTitle({
         </p>
       </div>
       <Button
-        asChild
+        // Opens the create sheet on this page, as the widget's does.
+        render={<Link href="?new" replace scroll={false} />}
         variant="outline"
         size="lg"
         className="hidden rounded-xl lg:inline-flex lg:px-3.5"
       >
-        {/* Opens the create sheet on this page, as the widget's does. */}
-        <Link href="?new" replace scroll={false}>
-          <Plus aria-hidden="true" />
-          {t("newGroup")}
-        </Link>
+        <Plus aria-hidden="true" />
+        {t("newGroup")}
       </Button>
     </div>
   );

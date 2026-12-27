@@ -12,6 +12,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLinkItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -104,14 +105,16 @@ export function RecurringRowActions({
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label={t("actionsFor", { description })}
-          >
-            <MoreVertical aria-hidden="true" />
-          </Button>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={t("actionsFor", { description })}
+            />
+          }
+        >
+          <MoreVertical aria-hidden="true" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           {/*
@@ -122,14 +125,18 @@ export function RecurringRowActions({
            * this list; the change is for the entries still to come.
            */}
           {canEdit && (
-            <DropdownMenuItem asChild>
-              <Link href={`/groups/${groupId}/recurring/${templateId}/edit`}>
-                <Pencil aria-hidden="true" />
-                {t("edit")}
-              </Link>
-            </DropdownMenuItem>
+            <DropdownMenuLinkItem
+              render={
+                <Link
+                  href={`/groups/${groupId}/recurring/${templateId}/edit`}
+                />
+              }
+            >
+              <Pencil aria-hidden="true" />
+              {t("edit")}
+            </DropdownMenuLinkItem>
           )}
-          <DropdownMenuItem onSelect={() => void onTogglePause()}>
+          <DropdownMenuItem onClick={() => void onTogglePause()}>
             {paused ? (
               <>
                 <Play aria-hidden="true" />
@@ -142,12 +149,7 @@ export function RecurringRowActions({
               </>
             )}
           </DropdownMenuItem>
-          <DropdownMenuItem
-            onSelect={(event) => {
-              event.preventDefault();
-              setConfirmOpen(true);
-            }}
-          >
+          <DropdownMenuItem onClick={() => setConfirmOpen(true)}>
             <Trash2 aria-hidden="true" />
             {t("delete")}
           </DropdownMenuItem>

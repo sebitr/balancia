@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useRef,
   useState,
   useSyncExternalStore,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -42,6 +41,7 @@ import {
   pressShortcut,
   useShortcuts,
 } from "./use-shortcuts";
+import { useAfterClosing } from "@/components/ui/after-closing";
 
 /**
  * "Search or jump to": the command palette, from `lg` up.
@@ -171,25 +171,21 @@ export function CommandPalette({
    * moment after the new dialog took it. A link closes it plainly, and the
    * focus goes back to where it was before the palette opened.
    */
-  const afterClose = useRef<(() => void) | null>(null);
+  const { afterClosing, finalFocus } = useAfterClosing();
 
-  const closeThen = useCallback((action?: () => void) => {
-    afterClose.current = action ?? null;
-    setPaletteOpen(false);
-  }, []);
+  const closeThen = useCallback(
+    (action?: () => void) => {
+      afterClosing(action);
+      setPaletteOpen(false);
+    },
+    [afterClosing],
+  );
 
   return (
     <Dialog open={open} onOpenChange={setPaletteOpen}>
       <DialogContent
         showCloseButton={false}
-        aria-describedby={undefined}
-        onCloseAutoFocus={(event) => {
-          const action = afterClose.current;
-          if (!action) return;
-          afterClose.current = null;
-          event.preventDefault();
-          action();
-        }}
+        finalFocus={finalFocus}
         // In the upper part of the window and anchored by its top, so the
         // field stays where it is while the list under it grows and shrinks
         // with every key. 640px, as the board draws it.

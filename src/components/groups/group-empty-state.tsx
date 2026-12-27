@@ -87,14 +87,12 @@ export function GroupEmptyState({
         </p>
 
         <Button
-          asChild
+          render={<Link href={`/groups/${groupId}/expenses/new`} />}
           size="lg"
           className="mt-[18px] h-[46px] w-full max-w-[18rem] rounded-[13px] font-semibold"
         >
-          <Link href={`/groups/${groupId}/expenses/new`}>
-            <Plus aria-hidden="true" className="size-4" />
-            {t("addExpense")}
-          </Link>
+          <Plus aria-hidden="true" className="size-4" />
+          {t("addExpense")}
         </Button>
         {/*
           A link rather than a second full-width button. Importing is the
@@ -104,14 +102,14 @@ export function GroupEmptyState({
         */}
         {canImport && (
           <Button
-            asChild
+            render={
+              <Link href={`/groups/${groupId}/import`} transitionTypes={PUSH} />
+            }
             variant="ghost"
             className="h-11 px-3 text-sm font-medium text-muted-foreground"
           >
-            <Link href={`/groups/${groupId}/import`} transitionTypes={PUSH}>
-              <Download aria-hidden="true" className="size-[15px]" />
-              {t("importFromSplitwise")}
-            </Link>
+            <Download aria-hidden="true" className="size-[15px]" />
+            {t("importFromSplitwise")}
           </Button>
         )}
       </section>
@@ -138,15 +136,18 @@ export function GroupEmptyState({
               </span>
             </div>
             <Button
-              asChild
+              render={
+                <Link
+                  href={`/groups/${groupId}/members`}
+                  transitionTypes={PUSH}
+                />
+              }
               variant="outline"
               size="lg"
               className="h-[46px] rounded-[13px] border-primary/45 font-semibold text-primary-ink hover:text-primary-ink"
             >
-              <Link href={`/groups/${groupId}/members`} transitionTypes={PUSH}>
-                <UserPlus aria-hidden="true" className="size-4" />
-                {t("addPeople")}
-              </Link>
+              <UserPlus aria-hidden="true" className="size-4" />
+              {t("addPeople")}
             </Button>
             <p className="text-2xs text-muted-foreground">
               {t("inviteLinkNext")}

@@ -114,7 +114,7 @@ function SheetShell({
 }) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" onOpenAutoFocus={openOnContent}>
+      <SheetContent side="bottom" openOn={openOnContent}>
         <SheetHeader>
           <SheetTitle>{title}</SheetTitle>
           <SheetDescription>{description}</SheetDescription>
@@ -378,7 +378,7 @@ export function SettleUpSheet({
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="bottom" onOpenAutoFocus={openOnContent}>
+      <SheetContent side="bottom" openOn={openOnContent}>
         <SheetHeader>
           <div className="flex items-center gap-3">
             <Avatar size="lg">

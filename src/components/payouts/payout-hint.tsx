@@ -374,16 +374,16 @@ export function PayoutHint({
         {link && (
           <div className="flex flex-col gap-1.5">
             <Button
-              asChild
+              // `noreferrer` because where somebody paid a debt from is not the
+              // payee's business.
+              render={
+                <a href={link.href} target="_blank" rel="noopener noreferrer" />
+              }
               variant="outline"
               className="h-[46px] w-full rounded-[14px] border-border bg-background text-sm font-medium"
             >
-              {/* `noreferrer` because where somebody paid a debt from is not
-                  the payee's business. */}
-              <a href={link.href} target="_blank" rel="noopener noreferrer">
-                <ExternalLink aria-hidden="true" />
-                {t("openApp", { method: label })}
-              </a>
+              <ExternalLink aria-hidden="true" />
+              {t("openApp", { method: label })}
             </Button>
 
             {/* Said out loud, because the difference decides whether the payer
