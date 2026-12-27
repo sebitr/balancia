@@ -7,7 +7,12 @@ import {
   resolveApp,
   type OAuthKind,
 } from "./oauth";
-import { ttlExpiry, type PendingConnection } from "./oauth-state";
+import {
+  mintState,
+  ttlExpiry,
+  type PendingConnection,
+  type TripDoor,
+} from "./oauth-state";
 import type { OwnOAuthApp } from "./providers";
 import {
   BackupInputError,
@@ -20,9 +25,10 @@ import {
  * Setting out for the provider: which app to act as, and where to send the
  * person.
  *
- * Two doors lead here — the start route, a plain link followed by a browser,
- * and an action, called with the details a person pasted — and they must not
- * differ in what they check or what they remember, so both ask this.
+ * Three ways lead here — the start route, a plain link followed by a browser;
+ * an action, called with the details a person pasted; and the iPhone app's
+ * route — and they must not differ in what they check or what they remember,
+ * so all of them ask this.
  *
  * It returns the address to go to and what the way back must recognise; it
  * sets nothing. Writing the cookie needs a request, and the domain does not
@@ -38,6 +44,8 @@ export async function beginConnection(
   input: {
     readonly userId: string;
     readonly kind: OAuthKind;
+    /** Where the trip begins, and so where it must end. The web unless said. */
+    readonly door?: TripDoor;
     /** The app the person pasted. Without one, a reconnect keeps its own and a new connection uses the operator's. */
     readonly app?: OwnOAuthApp;
     /** Re-authorise this destination instead of adding one. */
@@ -64,7 +72,7 @@ export async function beginConnection(
     throw new BackupError("app", `There is no ${input.kind} app to use.`);
   }
 
-  const state = randomToken();
+  const state = mintState(input.door ?? "web");
   const verifier = randomToken(48);
   const pending: PendingConnection = {
     kind: input.kind,

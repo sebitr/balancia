@@ -5,30 +5,34 @@ import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import { actionError, runAction, type ActionResult } from "@/lib/actions";
 import { getCurrentUser } from "@/lib/security/actor";
-import {
-  consumeRateLimit,
-  RateLimitedError,
-  type RateLimitBucket,
-} from "@/lib/security/rate-limit";
 import { setPendingConnection } from "@/app/api/backup/oauth/cookie";
-import { isStillSignedIn } from "@/modules/auth/cookies";
-import { MAX_RECIPIENT_LENGTH } from "./age";
-import { beginConnection } from "./begin";
 import { BackupError, type BackupErrorCode } from "./errors";
-import { RETENTION_MODES } from "./naming";
 import { KIND_OF } from "./oauth";
-import { BACKUP_PROVIDERS, oauthAppSchema, PROVIDERS } from "./providers";
 import { estimateReceipts } from "./receipts";
 import {
+  addDestination,
+  completeSetup,
+  giveNewDetails,
+  previewCount,
+  runNow,
+  setOut,
+  tryDestination,
+} from "./requests";
+import {
+  choicesSchema,
+  createSchema,
+  credentialsSchema,
+  groupIdsSchema,
+  keepLastSchema,
+  pastedAppSchema,
+  patchSchema,
+  recipientSchema,
+  testSchema,
+} from "./schemas";
+import {
   BackupInputError,
-  countRetentionPreview,
-  createDestination,
   deleteDestination,
-  finishSetup,
-  replaceCredentials,
-  requestRun,
   saveBackupKey,
-  testDestination,
   updateDestination,
   type BackupInputCode,
 } from "./service";
@@ -76,25 +80,13 @@ async function attempt<T>(body: () => Promise<T>): Promise<BackupOutcome<T>> {
   }
 }
 
-async function spend(bucket: RateLimitBucket, userId: string): Promise<void> {
-  const limit = await consumeRateLimit(bucket, userId);
-  if (!limit.allowed) throw new RateLimitedError(limit.retryAfterSeconds);
-}
-
 /** Refreshes the settings hub (its row summarises this) and the screen itself. */
 function refresh(): void {
   revalidatePath("/settings");
   revalidatePath("/settings/backup");
 }
 
-const frequency = z.enum(["daily", "weekly"]);
-const keepLast = z.number().int().min(1).max(100);
-const retention = z.enum(RETENTION_MODES);
-const groupIds = z.array(z.uuid()).max(500);
 const destinationId = z.uuid();
-
-/** Credentials are validated by the provider's own schema, in the service. */
-const credentials = z.record(z.string(), z.unknown());
 
 async function requireUser() {
   const user = await getCurrentUser();
@@ -121,16 +113,12 @@ export async function saveRecoveryKeyAction(
 ): Promise<ActionResult<BackupOutcome<{ fingerprint: string }>>> {
   const { user, refusal } = await requireUser();
   if (!user) return refusal;
-  if (
-    typeof recipient !== "string" ||
-    recipient.length > MAX_RECIPIENT_LENGTH
-  ) {
-    return malformed();
-  }
+  const parsed = recipientSchema.safeParse(recipient);
+  if (!parsed.success) return malformed();
 
   return runAction("saveBackupKey", async () => {
     const outcome = await attempt(async () => {
-      const saved = await saveBackupKey(user.userId, recipient);
+      const saved = await saveBackupKey(user.userId, parsed.data);
       return { fingerprint: saved.fingerprint };
     });
     if (outcome.ok) refresh();
@@ -146,28 +134,17 @@ export async function testDestinationAction(
   if (!user) return refusal;
   const parsed = testSchema.safeParse(input);
   if (!parsed.success) return malformed();
-  const { provider, credentials: details } = parsed.data;
-  // The OAuth providers are connected by the redirect, never by typed details.
-  if (PROVIDERS[provider].kind !== "credentials") return malformed();
 
   return runAction("testBackupDestination", async () => {
-    await spend("backupTest", user.userId);
     return attempt(async () => {
-      await testDestination(provider, details);
+      await tryDestination(user.userId, parsed.data);
       return null;
     });
   });
 }
 
-const testSchema = z.object({
-  provider: z.enum(BACKUP_PROVIDERS),
-  credentials,
-});
-
-const ownAppSchema = z.object({
+const ownAppSchema = pastedAppSchema.extend({
   provider: z.enum(["google_drive", "dropbox", "onedrive"]),
-  clientId: z.string().max(1000),
-  clientSecret: z.string().max(2000),
 });
 
 /**
@@ -192,19 +169,14 @@ export async function beginOwnAppConnectionAction(
   const parsed = ownAppSchema.safeParse(input);
   if (!parsed.success) return malformed();
 
-  const app = oauthAppSchema.safeParse({
-    clientId: parsed.data.clientId,
-    clientSecret: parsed.data.clientSecret,
-  });
+  const { provider, ...app } = parsed.data;
 
   return runAction("beginBackupConnection", async () => {
-    await spend("backupTest", user.userId);
     return attempt(async () => {
-      if (!app.success) throw new BackupInputError("invalidDetails");
-      const { pending, url } = await beginConnection({
-        userId: user.userId,
-        kind: KIND_OF[parsed.data.provider],
-        app: app.data,
+      const { pending, url } = await setOut(user.userId, {
+        kind: KIND_OF[provider],
+        door: "web",
+        app,
       });
       await setPendingConnection(pending);
       return { url: url.toString() };
@@ -212,49 +184,7 @@ export async function beginOwnAppConnectionAction(
   });
 }
 
-/** What step 4 of the wizard decides, whichever way the destination was connected. */
-const choicesSchema = z.object({
-  frequency,
-  keepLast,
-  retention,
-  excludedGroupIds: groupIds,
-  includeReceipts: z.boolean(),
-  /**
-   * A destination this one stands in for ("Where to back up → Change"). It is
-   * forgotten once the new one is in place; what it already wrote to its cloud
-   * stays there.
-   */
-  replaces: destinationId.optional(),
-});
-
-const createSchema = choicesSchema.extend({
-  provider: z.enum(BACKUP_PROVIDERS),
-  credentials,
-});
-
-/** Forgets the destination a new one replaces, if the person has one in mind. */
-async function forgetReplaced(
-  userId: string,
-  replaces: string | undefined,
-  keep: string,
-): Promise<void> {
-  if (replaces && replaces !== keep) {
-    await deleteDestination(userId, replaces);
-  }
-}
-
-/**
- * Keeps a destination made of typed details, and starts its first backup.
- *
- * For the providers that are connected by typing — a bucket, a WebDAV server,
- * Proton Drive. The ones connected by a trip to the provider are made by the
- * OAuth return and finished by `finishSetupAction`, because the page that held
- * the wizard's choices is gone by then.
- *
- * The first run is the real proof that it works end to end, so it is queued at
- * once instead of waiting for the night. A queue that is down only delays it:
- * the schedule picks the destination up within minutes.
- */
+/** Keeps a destination made of typed details, and starts its first backup. */
 export async function createDestinationAction(
   input: z.input<typeof createSchema>,
 ): Promise<ActionResult<BackupOutcome<{ id: string }>>> {
@@ -262,21 +192,11 @@ export async function createDestinationAction(
   if (!user) return refusal;
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) return malformed();
-  if (PROVIDERS[parsed.data.provider].kind !== "credentials") {
-    return malformed();
-  }
 
   return runAction("createBackupDestination", async () => {
-    await spend("backupTest", user.userId);
-    const { replaces, ...rest } = parsed.data;
-    const outcome = await attempt(async () => {
-      const { id } = await createDestination(user.userId, rest, {
-        stillSignedIn: () => isStillSignedIn(user.userId),
-      });
-      await forgetReplaced(user.userId, replaces, id);
-      await requestRun(user.userId, id).catch(() => undefined);
-      return { id };
-    });
+    const outcome = await attempt(() =>
+      addDestination(user.userId, parsed.data),
+    );
     if (outcome.ok) refresh();
     return outcome;
   });
@@ -297,13 +217,10 @@ export async function finishSetupAction(
   if (!parsed.success) return malformed();
 
   return runAction("finishBackupSetup", async () => {
-    const { id, replaces, ...choices } = parsed.data;
-    const outcome = await attempt(async () => {
-      await finishSetup(user.userId, id, choices);
-      await forgetReplaced(user.userId, replaces, id);
-      await requestRun(user.userId, id).catch(() => undefined);
-      return { id };
-    });
+    const { id, ...choices } = parsed.data;
+    const outcome = await attempt(() =>
+      completeSetup(user.userId, id, choices),
+    );
     if (outcome.ok) refresh();
     return outcome;
   });
@@ -320,24 +237,13 @@ export async function estimateReceiptsAction(
 ): Promise<ActionResult<{ count: number; bytes: number }>> {
   const { user, refusal } = await requireUser();
   if (!user) return refusal;
-  const parsed = groupIds.safeParse(excludedGroupIds);
+  const parsed = groupIdsSchema.safeParse(excludedGroupIds);
   if (!parsed.success) return malformed();
 
   return runAction("estimateBackupReceipts", async () => {
     return estimateReceipts(user.userId, { excluding: parsed.data });
   });
 }
-
-const patchSchema = z
-  .object({
-    frequency,
-    keepLast,
-    retention,
-    excludedGroupIds: groupIds,
-    includeReceipts: z.boolean(),
-    paused: z.boolean(),
-  })
-  .partial();
 
 export async function updateDestinationAction(
   id: string,
@@ -359,14 +265,7 @@ export async function updateDestinationAction(
   });
 }
 
-/**
- * How many of a destination's backups going back to a count of `keep` would
- * delete, for the question Manage asks before it switches tiers off.
- *
- * It lists the cloud folder, so it spends from the same allowance as the
- * restore screen's listing. A refusal from the cloud comes back as a code like
- * any other, and the screen then asks without a number.
- */
+/** What going back to a count of `keep` would delete, for Manage to ask first. */
 export async function previewCountRetentionAction(
   id: string,
   keep: number,
@@ -374,13 +273,12 @@ export async function previewCountRetentionAction(
   const { user, refusal } = await requireUser();
   if (!user) return refusal;
   const parsedId = destinationId.safeParse(id);
-  const parsedKeep = keepLast.safeParse(keep);
+  const parsedKeep = keepLastSchema.safeParse(keep);
   if (!parsedId.success || !parsedKeep.success) return malformed();
 
   return runAction("previewBackupRetention", async () => {
-    await spend("backupDownload", user.userId);
     return attempt(() =>
-      countRetentionPreview(user.userId, parsedId.data, parsedKeep.data),
+      previewCount(user.userId, parsedId.data, parsedKeep.data),
     );
   });
 }
@@ -393,15 +291,12 @@ export async function replaceCredentialsAction(
   const { user, refusal } = await requireUser();
   if (!user) return refusal;
   const parsedId = destinationId.safeParse(id);
-  const parsed = credentials.safeParse(details);
+  const parsed = credentialsSchema.safeParse(details);
   if (!parsedId.success || !parsed.success) return malformed();
 
   return runAction("replaceBackupCredentials", async () => {
-    await spend("backupTest", user.userId);
     const outcome = await attempt(async () => {
-      await replaceCredentials(user.userId, parsedId.data, parsed.data, {
-        stillSignedIn: () => isStillSignedIn(user.userId),
-      });
+      await giveNewDetails(user.userId, parsedId.data, parsed.data);
       return null;
     });
     if (outcome.ok) refresh();
@@ -442,11 +337,7 @@ export async function runBackupNowAction(
   if (!parsedId.success) return malformed();
 
   return runAction("runBackupNow", async () => {
-    await spend("backupRun", user.userId);
-    const outcome = await attempt(async () => {
-      const result = await requestRun(user.userId, parsedId.data);
-      return { started: result.status === "queued" };
-    });
+    const outcome = await attempt(() => runNow(user.userId, parsedId.data));
     if (outcome.ok) refresh();
     return outcome;
   });
