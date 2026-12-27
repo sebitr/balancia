@@ -56,7 +56,7 @@ async function fill(
   const db = getDb();
   const converts = group.access.group.currencyMode === "converted";
   for (let index = 0; index < entries; index += 1) {
-    const currency = ["EUR", "USD", "JPY"][pick(3)]!;
+    const currency = ["EUR", "USD", "JPY", "KWD"][pick(4)]!;
     const amount = BigInt(100 + pick(100_000));
     // An import writes a foreign row with no conversion, and the engine then
     // leaves it in its own currency; both kinds have to come out right.
