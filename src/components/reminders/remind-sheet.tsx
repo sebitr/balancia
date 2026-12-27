@@ -107,7 +107,7 @@ const UNPICKED = "border-border text-muted-foreground hover:bg-muted/60";
 
 /** The one action a step ends on: full width, 52px, coral. */
 const CTA =
-  "h-[52px] w-full rounded-2xl text-base font-semibold [&_svg:not([class*='size-'])]:size-[19px]";
+  "h-[52px] w-full rounded-xl text-base font-semibold [&_svg:not([class*='size-'])]:size-[19px]";
 
 export function RemindSheet({
   groupId,
@@ -496,7 +496,7 @@ export function RemindSheet({
               <label
                 key={recipient.participantId}
                 className={cn(
-                  "flex items-center gap-3 rounded-[14px] border p-3 transition-all duration-150",
+                  "flex items-center gap-3 rounded-lg border p-3 transition-all duration-150",
                   recipient.locked
                     ? "border-border opacity-55"
                     : "cursor-pointer",
@@ -654,7 +654,7 @@ export function RemindSheet({
         ))}
       </div>
 
-      <div className="mb-3.5 rounded-2xl bg-card px-3.5 pt-3.5 pb-2.5 ring-1 ring-[color-mix(in_oklch,var(--foreground)_10%,transparent)]">
+      <div className="mb-3.5 rounded-xl bg-card px-3.5 pt-3.5 pb-2.5 ring-1 ring-[color-mix(in_oklch,var(--foreground)_10%,transparent)]">
         <Textarea
           value={current ? bodyFor(current) : ""}
           aria-label={t("messageLabel")}
@@ -712,7 +712,7 @@ export function RemindSheet({
              * is the only way to be sure which account it is.
              */}
             {chosenPay && (
-              <p className="flex items-center gap-2 rounded-[10px] bg-muted px-2.5 py-2 text-xs text-muted-foreground">
+              <p className="flex items-center gap-2 rounded-md bg-muted px-2.5 py-2 text-xs text-muted-foreground">
                 <PayKindIcon kind={chosenPay.kind} />
                 <span className="truncate">
                   {t("payWithLine", {
@@ -737,7 +737,7 @@ export function RemindSheet({
              * first is the group's page rather than a second "link".
              */}
             {current && (
-              <p className="flex items-center gap-2 rounded-[10px] bg-muted px-2.5 py-2 text-xs text-muted-foreground">
+              <p className="flex items-center gap-2 rounded-md bg-muted px-2.5 py-2 text-xs text-muted-foreground">
                 <LinkIcon aria-hidden="true" className="size-3.5 shrink-0" />
                 <span className="sr-only">
                   {current.link.kind === "invite"
@@ -757,7 +757,7 @@ export function RemindSheet({
             variant="ghost"
             size="sm"
             onClick={shuffle}
-            className="h-7 rounded-[10px] px-2.5 text-xs font-medium text-primary-ink hover:bg-primary/10 hover:text-primary-ink [&_svg:not([class*='size-'])]:size-3.5"
+            className="h-7 rounded-md px-2.5 text-xs font-medium text-primary-ink hover:bg-primary/10 hover:text-primary-ink [&_svg:not([class*='size-'])]:size-3.5"
           >
             <Shuffle aria-hidden="true" />
             {t("shuffle")}
@@ -795,7 +795,7 @@ export function RemindSheet({
        * choice about this send, carried by the button below, so it is not one
        * of the settings that save on the press.
        */}
-      <div className="mb-4 flex items-center gap-3 rounded-[14px] border border-border px-3 py-2.5">
+      <div className="mb-4 flex items-center gap-3 rounded-lg border border-border px-3 py-2.5">
         <Clock
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground"

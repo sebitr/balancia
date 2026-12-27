@@ -172,7 +172,7 @@ export function GroupRow({
           name={group.name}
           muted={isCurrent}
           className={cn(
-            "size-7 rounded-[9px] text-2xs font-semibold",
+            "size-7 rounded-md text-2xs font-semibold",
             isCurrent
               ? "bg-primary text-primary-foreground"
               : "bg-accent text-accent-foreground",
@@ -323,7 +323,7 @@ function GroupList({
           type="button"
           onClick={() => router.refresh()}
           className={cn(
-            "mx-3.5 rounded-[10px] px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+            "mx-3.5 rounded-md px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
             collapsed && "sr-only",
           )}
         >
@@ -417,7 +417,7 @@ function LoadingRows() {
       <div aria-hidden="true">
         {[0, 1, 2].map((row) => (
           <div key={row} className="flex h-12 items-center pl-[22px]">
-            <Skeleton className="size-7 shrink-0 rounded-[9px]" />
+            <Skeleton className="size-7 shrink-0 rounded-md" />
             <TideLabel className="ml-[9px] flex w-44 flex-col gap-1.5">
               <Skeleton className="h-3 w-3/5" />
               <Skeleton className="h-2.5 w-2/5" />

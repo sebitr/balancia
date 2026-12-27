@@ -73,8 +73,8 @@ export default async function GroupActivityPage({
 
   return (
     // The width every other screen of the group has, so that its header stands
-    // still between them; the lines themselves keep a readable measure.
-    <div data-layout="wide" className="flex flex-col gap-4 lg:*:max-w-3xl">
+    // still between them.
+    <div data-layout="wide" className="flex flex-col gap-4 lg:gap-6">
       <LiveChanges
         groupId={groupId}
         mark={mark}

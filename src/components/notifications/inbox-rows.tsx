@@ -584,7 +584,7 @@ export function ReminderCard({
   const action = "lg:h-9 lg:px-3.5 lg:text-sm";
 
   return (
-    <div className="my-2 rounded-xl border border-primary/30 bg-card p-3.5 lg:my-0 lg:overflow-hidden lg:rounded-2xl lg:border-negative/35 lg:p-0">
+    <div className="my-2 rounded-xl border border-primary/30 bg-card p-3.5 lg:my-0 lg:overflow-hidden lg:rounded-xl lg:border-negative/35 lg:p-0">
       <div className="lg:grid lg:grid-cols-[10px_44px_minmax(0,1fr)_auto] lg:items-center lg:gap-3.5 lg:py-4 lg:pr-5 lg:pl-2.5">
         <UnreadDot unread={!row.read} className="hidden lg:block" />
         <span

@@ -19,10 +19,11 @@ const ABOUT_THE_GROUP = [
   "/settings",
   "/settle",
   "/recurring",
+  "/versions",
 ] as const;
 
-/** One thing inside the group: an expense, a repayment, a person. */
-const ONE_THING = /^\/(?:expenses|settlements|members)\/([^/]+)$/;
+/** One thing inside the group: an expense, a repayment, a person, a kept day. */
+const ONE_THING = /^\/(?:expenses|settlements|members|versions)\/([^/]+)$/;
 
 /**
  * Whether this path, under the group, is a screen the group's header stands

@@ -147,7 +147,7 @@ function PasswordForm({
         disabled={
           busy || (hasPassword && current.length === 0) || next.length < 10
         }
-        className="h-10 w-full rounded-xl text-sm"
+        className="h-10 w-full rounded-xl text-sm lg:w-fit"
       >
         <BusyLabel busy={busy}>
           {t(hasPassword ? "passwordSave" : "passwordSaveFirst")}

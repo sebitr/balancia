@@ -21,6 +21,7 @@ import { parsePlainDate } from "@/i18n/format";
 import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 import type { Granularity, StatsRange } from "@/modules/groups/member-stats";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * The statistics half of a member's screen.
@@ -143,7 +144,7 @@ const RANGES: readonly StatsRange[] = ["3m", "1y", "all"];
 
 /** Every card here: one surface, one hairline, one radius. */
 const CARD =
-  "flex flex-col gap-3 rounded-[17px] bg-card p-3.5 shadow-[0_0_0_1px_var(--border)]";
+  "flex flex-col gap-3 rounded-xl bg-card p-3.5 shadow-[0_0_0_1px_var(--border)] lg:p-4";
 
 /**
  * The colours a category split runs through, richest first.
@@ -166,7 +167,7 @@ const SLICE_COLOURS = [
   "var(--chart-3)",
   "var(--chart-4)",
   "var(--chart-5)",
-  "color-mix(in oklch, var(--foreground) 25%, transparent)",
+  "color-mix(in oklch, var(--foreground) 60%, transparent)",
 ] as const;
 
 /** Rows the category card shows before folding the tail into one. */
@@ -200,10 +201,7 @@ export function MemberStatistics({
       className="flex flex-col gap-3.5"
     >
       <div className="flex items-center justify-between gap-3">
-        <h2
-          id="member-statistics"
-          className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
-        >
+        <h2 id="member-statistics" className={SECTION_HEADING}>
           {t("statistics")}
         </h2>
 
@@ -352,7 +350,7 @@ function StatStrip({
 }) {
   const t = useTranslations("memberStats");
   return (
-    <dl className="flex flex-col divide-y divide-border overflow-hidden rounded-xl ring-1 ring-border">
+    <dl className="flex flex-col divide-y divide-border overflow-hidden rounded-xl ring-1 ring-border lg:bg-card">
       <Row label={t("statPaid")}>
         <Amount minorUnits={entry.paid} currency={entry.currency} />
       </Row>
@@ -372,7 +370,7 @@ function Row({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex items-baseline justify-between gap-3 px-3 py-2.5">
+    <div className="flex items-baseline justify-between gap-3 px-3 py-2.5 lg:px-4">
       <dt className="text-sm text-muted-foreground">{label}</dt>
       <dd className="min-w-0 text-right text-sm font-semibold wrap-anywhere tabular-nums">
         {children}
@@ -626,7 +624,7 @@ function Tip({
       {/* Wraps rather than truncating: it carries two amounts, and at 360px
           the sentence is wider than the card. A second line over the top of
           the bars for as long as a finger is on one is the lesser cost. */}
-      <span className="max-w-full rounded-[0.6rem] bg-foreground px-2 py-1 text-2xs font-medium text-pretty text-background tabular-nums">
+      <span className="max-w-full rounded-md bg-foreground px-2 py-1 text-2xs font-medium text-pretty text-background tabular-nums">
         {children}
       </span>
     </span>

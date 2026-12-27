@@ -14,6 +14,7 @@ import {
   undoDeclineSeatRequestAction,
 } from "@/modules/join/actions";
 import { Age } from "./inbox-rows";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /** One request, as the inbox draws it. No account id: see `SeatRequest`. */
 export interface SeatRequestView {
@@ -121,10 +122,7 @@ export function SeatRequests({
       aria-labelledby="seat-requests-heading"
       className="flex flex-col gap-2 pb-4"
     >
-      <h2
-        id="seat-requests-heading"
-        className="text-2xs font-semibold tracking-wide text-muted-foreground uppercase"
-      >
+      <h2 id="seat-requests-heading" className={SECTION_HEADING}>
         {t("waitingForYou")}
       </h2>
       {requests.map((request) => {
@@ -132,7 +130,7 @@ export function SeatRequests({
         return (
           <article
             key={request.id}
-            className="flex flex-col gap-3.5 rounded-2xl border border-border bg-card p-4"
+            className="flex flex-col gap-3.5 rounded-xl border border-border bg-card p-4"
           >
             <div className="flex items-start gap-3">
               <KnownFace

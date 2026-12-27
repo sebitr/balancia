@@ -66,7 +66,7 @@ import { cn } from "@/lib/utils";
  * the cap the dialog geometry sets, past which the form's body scrolls.
  */
 export const ENTRY_SHEET_CLASS =
-  "h-[min(800px,calc(100dvh-28px-env(safe-area-inset-top)))] max-h-[calc(100%-28px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[24px] bg-background p-0 text-foreground md:mx-auto md:max-w-md lg:h-auto";
+  "h-[min(800px,calc(100dvh-28px-env(safe-area-inset-top)))] max-h-[calc(100%-28px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-3xl bg-background p-0 text-foreground md:mx-auto md:max-w-md lg:h-auto";
 
 /** The entry dialog's width on a desk: see `dialog-size.ts`. */
 export const ENTRY_DESK = "lg" satisfies DialogSize;
@@ -164,8 +164,8 @@ export function EntryFormSkeleton() {
   return (
     <>
       <Skeleton className="h-10 w-full rounded-full" />
-      <Skeleton className="h-24 w-full rounded-2xl" />
-      <Skeleton className="h-28 w-full rounded-2xl" />
+      <Skeleton className="h-24 w-full rounded-xl" />
+      <Skeleton className="h-28 w-full rounded-xl" />
     </>
   );
 }

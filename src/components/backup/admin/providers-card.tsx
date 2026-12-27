@@ -7,6 +7,8 @@ import {
 import type { BackupProvider } from "@/modules/backup/providers";
 import { providerTiles } from "@/modules/backup/view";
 import { AdminState } from "./state-mark";
+import { LABEL } from "@/components/ui/section-heading";
+import { cn } from "@/lib/utils";
 
 /**
  * Administration → which services people on this server can back up to.
@@ -111,9 +113,7 @@ export async function BackupProvidersCard() {
     >
       {groups.map(({ label, entries }) => (
         <section key={label}>
-          <h3 className="px-4 pt-3.5 pb-1 text-2xs font-semibold tracking-[0.09em] text-muted-foreground uppercase">
-            {label}
-          </h3>
+          <h3 className={cn(LABEL, "px-4 pt-3.5 pb-1")}>{label}</h3>
           <ul>
             {entries.map((entry) => (
               <li

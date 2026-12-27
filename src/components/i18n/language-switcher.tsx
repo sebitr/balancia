@@ -82,7 +82,7 @@ export function MarketingLanguageSwitcher({
         // Begins with the code the button shows, so that somebody speaking to
         // their computer can name what they see (WCAG 2.5.3).
         aria-label={`${activeLocale.toUpperCase()} – ${t("language")}: ${activeLabel}`}
-        className="tap-target group inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-input px-2.5 text-sm font-semibold text-marketing-cream transition-colors hover:bg-wash-3 data-popup-open:bg-wash-3"
+        className="tap-target group inline-flex h-9 items-center gap-1.5 rounded-md border border-input px-2.5 text-sm font-semibold text-marketing-cream transition-colors hover:bg-wash-3 data-popup-open:bg-wash-3"
       >
         <span aria-hidden="true" className="text-sm leading-none">
           {LOCALE_FLAGS[activeLocale]}

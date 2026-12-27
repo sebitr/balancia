@@ -280,7 +280,7 @@ export function PayoutMethodsCard({
 
   return (
     <>
-      <section className="flex shrink-0 flex-col overflow-hidden rounded-[20px] bg-card ring-1 ring-foreground/10">
+      <section className="flex shrink-0 flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
         {entries.map((entry, index) => {
           const label = labelOf(entry.method);
           const kind = payoutFieldFor(entry.method);
@@ -536,7 +536,7 @@ function SwissAddress({
       </Label>
       <Input
         id={`address-${key}`}
-        className="h-9.5 rounded-[11px] bg-wash-2 px-3"
+        className="h-9.5 rounded-lg bg-wash-2 px-3"
         value={address[key] ?? ""}
         placeholder={props.placeholder}
         autoComplete={props.autoComplete}
@@ -555,7 +555,7 @@ function SwissAddress({
   );
 
   return (
-    <section className="flex shrink-0 flex-col gap-2.5 rounded-[20px] bg-card p-4 ring-1 ring-foreground/10 motion-safe:animate-in motion-safe:duration-[260ms] motion-safe:fade-in-0">
+    <section className="flex shrink-0 flex-col gap-2.5 rounded-xl bg-card p-4 ring-1 ring-foreground/10 motion-safe:animate-in motion-safe:duration-[260ms] motion-safe:fade-in-0">
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
           <h2 className="min-w-0 text-sm font-semibold">{t("addressTitle")}</h2>

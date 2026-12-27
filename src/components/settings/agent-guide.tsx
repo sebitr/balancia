@@ -182,7 +182,7 @@ export async function AgentGuide() {
         >
           <span
             aria-hidden="true"
-            className="flex size-7.5 shrink-0 items-center justify-center rounded-[10px] bg-wash-3"
+            className="flex size-7.5 shrink-0 items-center justify-center rounded-md bg-wash-3"
           >
             <BookOpen className="size-4" strokeWidth={1.9} />
           </span>

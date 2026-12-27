@@ -10,6 +10,7 @@ import { minorUnitsPerMajor } from "@/modules/currencies/iso-4217";
 import { MemberStack } from "./member-stack";
 import { RelativeTime } from "./relative-time";
 import { PUSH } from "@/components/motion/transitions";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * The ranked body of the home screen.
@@ -92,9 +93,7 @@ export function Section({
 }) {
   return (
     <section>
-      <h2 className="pb-2.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        {label}
-      </h2>
+      <h2 className={cn(SECTION_HEADING, "pb-2.5")}>{label}</h2>
       {children}
     </section>
   );
@@ -128,7 +127,7 @@ export function GroupList({
               icon={group.icon}
               color={group.iconColor}
               name={group.name}
-              className="size-10 rounded-xl bg-accent text-accent-foreground lg:size-9 lg:rounded-[11px]"
+              className="size-10 rounded-xl bg-accent text-accent-foreground lg:size-9 lg:rounded-lg"
               iconClassName="size-[19px] lg:size-[17px]"
             />
             <span className="flex min-w-0 flex-1 flex-col gap-1.5">

@@ -28,6 +28,7 @@ import { setDisplayNameAction } from "@/modules/profile/actions";
 import { initialsOf } from "@/components/join/types";
 import type { Intent } from "./route";
 import type { JoinMemberView, OnboardingGroupView } from "./types";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * The onboarding screens, each a leaf.
@@ -304,9 +305,7 @@ function Divider({ label }: { label: string }) {
   return (
     <div className="flex items-center gap-3 py-1">
       <span className="h-px flex-1 bg-border" />
-      <span className="text-2xs font-semibold tracking-[0.07em] text-muted-foreground uppercase">
-        {label}
-      </span>
+      <span className={LABEL}>{label}</span>
       <span className="h-px flex-1 bg-border" />
     </div>
   );

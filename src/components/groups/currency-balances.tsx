@@ -119,7 +119,7 @@ export function CurrencyBalances({
         </p>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+      <div className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
         {currencies.map((entry) => (
           <CurrencyRow
             key={entry.currency}

@@ -95,7 +95,7 @@ export function ExportPanel({ groups }: { groups: ExportableGroup[] }) {
             }),
           )
         }
-        className="tap-target flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+        className="tap-target flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-semibold text-primary-foreground transition-colors hover:bg-primary/80 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none lg:w-fit"
       >
         <Download aria-hidden="true" className="size-4" />
         {t("exportAction")}

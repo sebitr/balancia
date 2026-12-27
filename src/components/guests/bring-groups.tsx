@@ -17,6 +17,7 @@ import {
   putOffBringingGroupsAction,
 } from "@/modules/guests/actions";
 import type { SeatClaimOutcome } from "@/modules/guests/service";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * "Bring your groups into your account", boards B1 and B2 of the
@@ -110,7 +111,7 @@ export function BringGroups({
   };
 
   const rows = (list: readonly BringableSeat[]) => (
-    <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+    <ul className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
       {list.map((seat) => (
         <SeatRow
           key={seat.groupId}
@@ -207,8 +208,7 @@ export function BringGroups({
   );
 }
 
-const LEGEND =
-  "mb-2 text-xs font-medium tracking-wide text-muted-foreground uppercase";
+const LEGEND = cn("mb-2", LABEL);
 
 function SeatRow({
   seat,

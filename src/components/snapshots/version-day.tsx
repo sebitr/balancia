@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { Amount, BalanceAmount } from "@/components/money/amount";
 import { useDateFormatter } from "@/i18n/format-context";
 import type { DayView } from "@/modules/snapshots/day-view";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * Frame S2's body: the balances and the entries of one kept day.
@@ -25,9 +26,7 @@ export function VersionDay({ view }: { view: DayView }) {
     <div className="flex flex-col gap-5">
       {view.balances.length > 0 && (
         <section className="space-y-2">
-          <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-            {t("balances")}
-          </h2>
+          <h2 className={SECTION_HEADING}>{t("balances")}</h2>
           {view.balances.map((group) => (
             <ul
               key={group.currency}
@@ -54,9 +53,7 @@ export function VersionDay({ view }: { view: DayView }) {
       )}
 
       <section className="space-y-2">
-        <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-          {t("entriesTitle")}
-        </h2>
+        <h2 className={SECTION_HEADING}>{t("entriesTitle")}</h2>
         {view.entries.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("noEntries")}</p>
         ) : (

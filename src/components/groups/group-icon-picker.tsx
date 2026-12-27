@@ -12,6 +12,7 @@ import {
 import { GROUP_ICON_GLYPHS, groupAccent } from "@/components/groups/group-icon";
 import { rovingChoice } from "@/components/ui/roving-choice";
 import { cn } from "@/lib/utils";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * Choosing a group's icon and accent.
@@ -84,7 +85,7 @@ export function GroupIconPicker({
         <div className="flex items-center gap-3.5">
           <span
             aria-hidden="true"
-            className="flex size-16 shrink-0 items-center justify-center rounded-[20px] bg-wash-2"
+            className="flex size-16 shrink-0 items-center justify-center rounded-xl bg-wash-2"
             style={
               Chosen
                 ? {
@@ -121,9 +122,7 @@ export function GroupIconPicker({
         </div>
 
         <section className="flex flex-col gap-2.5">
-          <span className="text-xs font-semibold tracking-[0.07em] text-muted-foreground uppercase">
-            {t("iconColorLabel")}
-          </span>
+          <span className={LABEL}>{t("iconColorLabel")}</span>
           <div
             role="radiogroup"
             aria-label={t("iconColorLabel")}
@@ -158,9 +157,7 @@ export function GroupIconPicker({
         </section>
 
         <section className="flex flex-col gap-2.5">
-          <span className="text-xs font-semibold tracking-[0.07em] text-muted-foreground uppercase">
-            {t("iconLabel")}
-          </span>
+          <span className={LABEL}>{t("iconLabel")}</span>
           <div
             role="radiogroup"
             aria-label={t("iconLabel")}
@@ -180,7 +177,7 @@ export function GroupIconPicker({
                   {...iconKeys(slug)}
                   onClick={() => onIcon(slug)}
                   className={cn(
-                    "flex aspect-square items-center justify-center rounded-[14px] transition-colors duration-150",
+                    "flex aspect-square items-center justify-center rounded-lg transition-colors duration-150",
                     selected
                       ? ""
                       : "bg-wash-2 text-foreground/85 inset-ring inset-ring-foreground/8",
@@ -212,7 +209,7 @@ export function GroupIconPicker({
         <button
           type="button"
           onClick={onBack}
-          className="h-[50px] w-full rounded-2xl bg-primary text-sm font-semibold text-primary-foreground transition-[filter,translate] duration-150 hover:brightness-105 active:translate-y-px"
+          className="h-[50px] w-full rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition-[filter,translate] duration-150 hover:brightness-105 active:translate-y-px"
         >
           {t("done")}
         </button>

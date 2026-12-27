@@ -5,6 +5,7 @@ import { Amount } from "@/components/money/amount";
 import { BalanceArrow } from "@/components/money/balance-arrow";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 import { cn } from "@/lib/utils";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * Where one member stands, in one currency.
@@ -113,12 +114,12 @@ export function MemberPosition({
   return (
     <section
       className={cn(
-        "flex flex-col gap-3 rounded-[17px] bg-card p-3.5 shadow-[0_0_0_1px_var(--border)]",
+        "flex flex-col gap-3 rounded-xl bg-card p-3.5 shadow-[0_0_0_1px_var(--border)] lg:p-4",
         wide && "lg:col-span-2 lg:grid lg:grid-cols-2 lg:gap-6",
       )}
     >
       <div className="flex min-w-0 flex-col gap-3">
-        <h2 className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+        <h2 className={LABEL}>
           {mode === "self"
             ? t("balanceYou")
             : mode === "between"

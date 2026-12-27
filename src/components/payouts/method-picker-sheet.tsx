@@ -15,6 +15,7 @@ import {
   searchPaymentMethods,
   type SupportedCountry,
 } from "@/modules/settlements/payment-methods";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * The whole catalogue, over the list of what you have already added.
@@ -119,7 +120,7 @@ export function MethodPickerSheet({
         showCloseButton={false}
         // A list of every method to pick from: a short list, on a desk.
         desk="md"
-        className="max-h-[calc(100%-56px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground max-lg:h-[calc(100dvh-56px-env(safe-area-inset-top))]"
+        className="max-h-[calc(100%-56px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-3xl bg-card text-card-foreground max-lg:h-[calc(100dvh-56px-env(safe-area-inset-top))]"
       >
         <header className="flex shrink-0 items-center gap-2 px-4 pt-1.5 pb-3 lg:pt-4">
           <SheetTitle className="min-w-0 flex-1 text-base font-semibold">
@@ -159,9 +160,7 @@ export function MethodPickerSheet({
         <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 pt-1 pb-5">
           {sections.map((section) => (
             <section key={section.title} className="flex flex-col gap-0.5">
-              <h3 className="px-2 py-1 text-2xs font-semibold tracking-[0.11em] text-muted-foreground uppercase">
-                {section.title}
-              </h3>
+              <h3 className={cn(LABEL, "px-2 py-1")}>{section.title}</h3>
               {section.methods.map((method) => (
                 <MethodRow
                   key={method.id}

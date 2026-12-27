@@ -24,6 +24,7 @@ import {
   setFormatPreferencesAction,
   setPreferredCurrencyAction,
 } from "@/modules/profile/actions";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * Notation, shown rather than named.
@@ -170,7 +171,7 @@ export function MoneyFormats({
 
   return (
     <>
-      <section className="relative shrink-0 overflow-hidden rounded-[20px] bg-card ring-1 ring-foreground/10">
+      <section className="relative shrink-0 overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
         {/* A wash of the accent from the top-left corner, so the card reads as
             the screen's subject rather than as the first of three panels. */}
         <span
@@ -284,7 +285,7 @@ export function MoneyFormats({
           // Opening on the search field would put a keyboard over the
           // favourites the sheet exists to show.
           openOn={openOnContent}
-          className="max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground max-lg:h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))]"
+          className="max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-3xl bg-card text-card-foreground max-lg:h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))]"
         >
           <CurrencyPicker
             value={code}
@@ -346,12 +347,9 @@ function ChipRow<T extends string>({
   });
 
   return (
-    <section className="flex shrink-0 flex-col gap-2.25">
-      <div className="flex items-baseline justify-between gap-3 px-1.5">
-        <h2
-          id={`${name}-label`}
-          className="text-2xs font-semibold tracking-[0.11em] text-muted-foreground uppercase"
-        >
+    <section className="flex shrink-0 flex-col gap-2 not-first:mt-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id={`${name}-label`} className={SECTION_HEADING}>
           {label}
         </h2>
         {hint && (

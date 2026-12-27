@@ -32,12 +32,16 @@ export default async function EarlierVersionsPage({
   ]);
 
   return (
-    <div className="flex flex-col gap-4">
+    // Wide from `lg` like the group's other screens, with the group's header
+    // above it; the list itself stays at a readable width.
+    <div data-layout="wide" className="flex flex-col gap-4 lg:max-w-3xl">
       <PageHeader
         title={t("title")}
+        underGroup
         back={{
           href: `/groups/${groupId}/settings`,
           label: tCommon("backToGroupSettings"),
+          until: "lg",
         }}
       />
       <EarlierVersionsList

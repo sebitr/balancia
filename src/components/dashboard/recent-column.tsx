@@ -10,6 +10,7 @@ import {
   spoken,
   useAge,
 } from "@/components/notifications/inbox-rows";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 import type { RecentRow } from "./recent-rows";
 
 /**
@@ -53,10 +54,7 @@ export function RecentColumn({
       className="hidden min-w-0 lg:flex lg:flex-col"
     >
       <div className="flex items-center justify-between gap-3 pb-2.5">
-        <h2
-          id={headingId}
-          className="text-sm font-medium text-muted-foreground"
-        >
+        <h2 id={headingId} className={SECTION_HEADING}>
           {t("recentTitle")}
         </h2>
         <Link

@@ -243,7 +243,7 @@ export default async function SettlementDetailPage({
 
       <EntryEditors entity="settlement" id={settlementId} />
 
-      <DetailCard className="flex flex-col gap-3.5 p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between lg:px-5 lg:py-4.5">
+      <DetailCard className="flex flex-col gap-3.5 p-4 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
         <div className="flex flex-wrap items-center gap-1.5 lg:w-full">
           <TypeChip
             tone="settlement"

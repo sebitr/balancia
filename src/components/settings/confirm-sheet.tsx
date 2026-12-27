@@ -107,7 +107,7 @@ export function ConfirmSheet({
           initialFocus={initialFocus}
           className={cn(
             "fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-md flex-col gap-4",
-            "rounded-t-[22px] bg-card p-4.5 text-card-foreground ring-1 ring-foreground/10",
+            "rounded-t-3xl bg-card p-4.5 text-card-foreground ring-1 ring-foreground/10",
             "motion-sheet pb-[calc(1.125rem+env(safe-area-inset-bottom))] outline-none",
           )}
         >
@@ -131,10 +131,7 @@ export function ConfirmSheet({
               data-slot="alert-dialog-cancel"
               disabled={held}
               render={
-                <Button
-                  variant="outline"
-                  className="h-11 rounded-[14px] text-sm"
-                />
+                <Button variant="outline" className="h-11 rounded-lg text-sm" />
               }
             >
               {cancelLabel}
@@ -143,7 +140,7 @@ export function ConfirmSheet({
               variant={destructive ? "destructive" : "default"}
               disabled={busy || confirmDisabled}
               onClick={() => void confirm()}
-              className="h-11 rounded-[14px] text-sm font-semibold"
+              className="h-11 rounded-lg text-sm font-semibold"
             >
               <BusyLabel busy={busy}>{confirmLabel}</BusyLabel>
             </Button>

@@ -27,7 +27,7 @@ function Chip({ url, children }: { url: string; children: React.ReactNode }) {
 
 /** What the copy button looks like once it is inside the chip. */
 const INSET =
-  "shrink-0 rounded-[9px] bg-card text-foreground shadow-hairline hover:bg-card";
+  "shrink-0 rounded-md bg-card text-foreground shadow-hairline hover:bg-card";
 
 /**
  * The group's guest link on the overview of a group with nothing in it yet,

@@ -108,7 +108,7 @@ export function SurfaceChoices({ current }: { current: SurfacePreferences }) {
         onChoose={(dark) => choose({ dark })}
       />
 
-      <p className="shrink-0 px-1.5 text-xs leading-relaxed text-pretty text-muted-foreground">
+      <p className="shrink-0 text-xs leading-relaxed text-pretty text-muted-foreground">
         {t("surfaceNote")}
       </p>
     </>

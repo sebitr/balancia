@@ -32,7 +32,7 @@ export function PayoutsSummary({ methods }: { methods: readonly string[] }) {
           key={method}
           // Overlapped and ringed in the card's own colour, so the stack reads
           // as one object rather than as three tiles that ran into each other.
-          className="rounded-[8px] ring-2 ring-card"
+          className="rounded-md ring-2 ring-card"
           style={{ marginLeft: index === 0 ? 0 : -5 }}
         >
           <MethodMark

@@ -138,14 +138,14 @@ export function AttachmentList({
               {fileKindOf(item.contentType) === "pdf" ? (
                 // A PDF has no picture to scale, and asking the browser to
                 // draw one would download the whole file to find that out.
-                <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-secondary text-muted-foreground">
+                <span className="grid size-10 shrink-0 place-items-center rounded-md bg-secondary text-muted-foreground">
                   <FileGlyph />
                 </span>
               ) : (
                 <AttachmentThumb
                   src={item.href}
                   alt={item.name}
-                  className="size-10 rounded-[10px]"
+                  className="size-10 rounded-md"
                   fallback={<FileGlyph />}
                 />
               )}

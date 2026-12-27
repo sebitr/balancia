@@ -60,7 +60,7 @@ export default async function MoneySettingsPage() {
         currency={currency}
       />
 
-      <p className="shrink-0 px-1.5 text-xs leading-relaxed text-pretty text-muted-foreground">
+      <p className="shrink-0 text-xs leading-relaxed text-pretty text-muted-foreground">
         {t("formatsNote")}
       </p>
     </SettingsScreen>

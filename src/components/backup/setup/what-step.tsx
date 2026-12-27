@@ -122,7 +122,7 @@ export function WhatStep({
 
   return (
     <>
-      <h2 className="px-1.5 font-heading text-base font-semibold">
+      <h2 className="px-1.5 font-heading text-base font-medium">
         {t("what.title")}
       </h2>
 

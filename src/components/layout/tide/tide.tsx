@@ -77,7 +77,15 @@ export function TideRow({
   const layer = useContext(TideLayer);
   if (layer === "names") {
     return (
-      <span data-tide-name={id} className="tide-poured">
+      // The groups wait on their balances, and wake up after the menu around
+      // them has. By then the motion has already set this name's place on it,
+      // which is a style the server never sent: what React would report as a
+      // mismatch is the value it must keep.
+      <span
+        data-tide-name={id}
+        className="tide-poured"
+        suppressHydrationWarning
+      >
         {poured}
       </span>
     );

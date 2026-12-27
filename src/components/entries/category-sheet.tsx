@@ -10,6 +10,8 @@ import { categoryShortlist } from "./entry-logic";
 import type { CategorySuggestion } from "@/components/expenses/use-category-suggestion";
 import { ChoicePill } from "./pills";
 import { useVocabulary, type Vocabulary } from "./vocabulary";
+import { LABEL } from "@/components/ui/section-heading";
+import { cn } from "@/lib/utils";
 
 /**
  * Picking a category, and optionally what kind of one.
@@ -525,9 +527,7 @@ function Group({
 }) {
   return (
     <section className="space-y-2">
-      <h3 className="line-clamp-1 text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-        {heading}
-      </h3>
+      <h3 className={cn(LABEL, "line-clamp-1")}>{heading}</h3>
       <div className="flex flex-wrap gap-2">{children}</div>
     </section>
   );

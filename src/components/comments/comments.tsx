@@ -155,9 +155,9 @@ export function Comments({
   const answered = comments.find((comment) => comment.id === replyingTo);
 
   return (
-    <div className="rounded-[17px] bg-card shadow-[0_0_0_1px_var(--border)]">
+    <div className="rounded-xl bg-card shadow-[0_0_0_1px_var(--border)]">
       {comments.length === 0 && writable && (
-        <p className="px-3.5 pt-3.5 pb-3 text-xs text-muted-foreground">
+        <p className="px-3.5 pt-3.5 pb-3 text-xs text-muted-foreground lg:px-4">
           {t("empty")}
         </p>
       )}
@@ -167,7 +167,7 @@ export function Comments({
         aria-label={t("title")}
         aria-live="polite"
         aria-relevant="additions"
-        className="flex flex-col gap-3.5 p-3.5 outline-none empty:hidden"
+        className="flex flex-col gap-3.5 p-3.5 outline-none empty:hidden lg:px-4"
       >
         {comments.flatMap((comment, index) => {
           const day = dayOf(comment.createdAt);
@@ -248,7 +248,7 @@ export function Comments({
           }}
         />
       ) : (
-        <p className="border-t px-3.5 py-3 text-xs text-muted-foreground first:border-t-0">
+        <p className="border-t px-3.5 py-3 text-xs text-muted-foreground first:border-t-0 lg:px-4">
           {t("archived")}
         </p>
       )}

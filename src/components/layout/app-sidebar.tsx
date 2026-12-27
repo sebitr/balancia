@@ -271,7 +271,7 @@ export function AppSidebar({
               onClick={() => setCollapsed(!collapsed)}
               // In the page's gutter, on the line of its title; `Screen` and
               // `GroupHeader` leave the gutter wide enough for it.
-              className="tide-control tap-target absolute top-8 left-[calc(100%+6px)] inline-flex size-8 items-center justify-center rounded-[9px] text-muted-foreground transition-colors hover:bg-wash-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+              className="tide-control tap-target absolute top-8 left-[calc(100%+6px)] inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-wash-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
             >
               <span className="flex">
                 <span className="tide-wiggle flex">
@@ -359,7 +359,7 @@ export function MenuGroupTile({
       name={name}
       muted
       className={cn(
-        "size-7 rounded-[9px] text-2xs font-semibold",
+        "size-7 rounded-md text-2xs font-semibold",
         isInk
           ? "bg-primary text-primary-foreground"
           : "bg-accent text-accent-foreground",

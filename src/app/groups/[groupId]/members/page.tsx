@@ -199,19 +199,22 @@ export default async function MembersPage({
           className={cn(
             "flex flex-col gap-[18px]",
             invites &&
-              "lg:@min-[64rem]:grid lg:@min-[64rem]:grid-cols-[minmax(0,1fr)_20rem] lg:@min-[64rem]:grid-rows-[auto_auto_1fr] lg:@min-[64rem]:items-start lg:@min-[64rem]:gap-x-6",
+              "lg:@min-[64rem]:grid lg:@min-[64rem]:grid-cols-[minmax(0,1fr)_20rem] lg:@min-[64rem]:grid-rows-[auto_1fr] lg:@min-[64rem]:items-start lg:@min-[64rem]:gap-x-6",
           )}
         >
-          <div className={cn("flex flex-col gap-2", main)}>
+          {/*
+           * From `lg` this block is `display: contents`, so the heading takes
+           * no row of the grid, and the table starts on the first row beside
+           * the link card's top. The heading is absolutely placed there, so it
+           * claims no track either.
+           */}
+          <div className="flex flex-col gap-2 lg:contents">
             {/* From `lg` the lit tab says it; kept for a screen reader. */}
             <h1 className="font-heading text-2xl font-semibold tracking-tight lg:sr-only">
               {t("title")}
             </h1>
             <p className="text-pretty text-muted-foreground lg:hidden">
               {t(intro)}
-            </p>
-            <p className="hidden text-pretty text-muted-foreground lg:block">
-              {t(introDesk)}
             </p>
           </div>
 
@@ -233,7 +236,7 @@ export default async function MembersPage({
           </div>
 
           {invites && (
-            <div className="lg:@min-[64rem]:col-start-2 lg:@min-[64rem]:row-span-3 lg:@min-[64rem]:row-start-1">
+            <div className="lg:@min-[64rem]:col-start-2 lg:@min-[64rem]:row-span-2 lg:@min-[64rem]:row-start-1">
               <InviteLinkCard
                 groupId={access.groupId}
                 groupName={access.group.name}
@@ -257,9 +260,21 @@ export default async function MembersPage({
             </div>
           )}
 
-          <p className={cn("text-xs text-pretty text-muted-foreground", main)}>
-            {t("footnote")}
-          </p>
+          {/*
+           * From `lg` the sentence that the heading's row used to carry sits
+           * here, under the table, with the note about names that paid: two
+           * paragraphs of the same small muted print, rather than a line above
+           * the table pushing it down.
+           */}
+          <div
+            className={cn(
+              "flex flex-col gap-1.5 text-xs text-pretty text-muted-foreground",
+              main,
+            )}
+          >
+            <p>{t("footnote")}</p>
+            <p className="hidden lg:block">{t(introDesk)}</p>
+          </div>
         </div>
       </div>
     </>

@@ -3,6 +3,7 @@
 import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { cn } from "@/lib/utils";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * A row of choices drawn rather than described.
@@ -56,11 +57,8 @@ export function SwatchCards<T extends string>({
   disabled?: boolean;
 }) {
   return (
-    <section className="flex shrink-0 flex-col gap-2.25">
-      <h2
-        id={`${name}-label`}
-        className="px-1.5 text-2xs font-semibold tracking-[0.11em] text-muted-foreground uppercase"
-      >
+    <section className="flex shrink-0 flex-col gap-2 not-first:mt-2.5">
+      <h2 id={`${name}-label`} className={SECTION_HEADING}>
         {label}
       </h2>
       <RadioGroup
@@ -77,7 +75,7 @@ export function SwatchCards<T extends string>({
             key={item.value}
             value={item.value}
             className={cn(
-              "flex flex-col gap-2.25 rounded-2xl bg-card px-2.75 pt-2.75 pb-3 text-left",
+              "flex flex-col gap-2.25 rounded-xl bg-card px-2.75 pt-2.75 pb-3 text-left",
               "transition-shadow focus-visible:ring-3 focus-visible:ring-ring",
               "focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50",
               value === item.value
@@ -87,7 +85,7 @@ export function SwatchCards<T extends string>({
           >
             <span
               aria-hidden="true"
-              className="relative block h-13 overflow-hidden rounded-[10px]"
+              className="relative block h-13 overflow-hidden rounded-md"
               style={{ background: item.ground }}
             >
               <span

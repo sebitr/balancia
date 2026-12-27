@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import type { AccentColor } from "@/modules/profile/accent";
 import { AccentSwatches, useAccentChoice } from "./accent-swatches";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * Seven colours, as the thing they colour.
@@ -21,12 +22,9 @@ export function AccentChoices({ current }: { current: AccentColor }) {
   const { chosen, choose } = useAccentChoice(current);
 
   return (
-    <section className="flex shrink-0 flex-col gap-2.25">
-      <div className="flex items-baseline justify-between gap-3 px-1.5">
-        <h2
-          id="accent-label"
-          className="text-2xs font-semibold tracking-[0.11em] text-muted-foreground uppercase"
-        >
+    <section className="flex shrink-0 flex-col gap-2 not-first:mt-2.5">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="accent-label" className={SECTION_HEADING}>
           {t("accent")}
         </h2>
         <span className="shrink-0 text-2xs text-muted-foreground">
@@ -38,10 +36,10 @@ export function AccentChoices({ current }: { current: AccentColor }) {
         labelledBy="accent-label"
         chosen={chosen}
         onChoose={choose}
-        className="rounded-2xl bg-card px-3 py-3.5 ring-1 ring-foreground/10"
+        className="rounded-xl bg-card px-3 py-3.5 ring-1 ring-foreground/10"
       />
 
-      <p className="px-1.5 text-xs leading-relaxed text-pretty text-muted-foreground">
+      <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
         {t("accentNote")}
       </p>
     </section>

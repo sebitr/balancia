@@ -47,7 +47,7 @@ export function DecryptYourselfCard() {
         <code
           // Selectable in one press, for the browser that will not give a
           // script the clipboard.
-          className="block rounded-[10px] bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed break-all select-all"
+          className="block rounded-md bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed break-all select-all"
         >
           {t("restore.selfCommand")}
         </code>

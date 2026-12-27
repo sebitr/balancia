@@ -1,11 +1,15 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import {
+  LABEL_IN_SETTINGS_MENU,
+  SECTION_HEADING,
+} from "@/components/ui/section-heading";
 
 /**
  * The two containers the settings screens are made of.
  *
- * `SettingsGroup` is the hub's unit: a small uppercase label sitting outside a
- * card of rows. The label is outside because it names a *set of destinations*
+ * `SettingsGroup` is the hub's unit: a heading sitting outside a card of rows,
+ * set as a small label in the desk's menu. The label is outside because it names a *set of destinations*
  * rather than titling a panel — "Account", "Payments" — and a caption inside
  * the card would read as the first row of it.
  *
@@ -42,14 +46,26 @@ export function SettingsGroup({
   label,
   children,
 }: {
-  /** The uppercase caption above the card. */
+  /** The caption above the card. */
   label?: string;
   children: ReactNode;
 }) {
   return (
-    <section className="flex shrink-0 flex-col gap-2 in-data-[slot=settings-menu]:gap-0">
+    <section
+      className={cn(
+        "flex shrink-0 flex-col gap-2 in-data-[slot=settings-menu]:gap-0",
+        // 24px off the block before, on top of the screen's own gap.
+        label && "not-first:mt-1.5 in-data-[slot=settings-menu]:not-first:mt-0",
+      )}
+    >
       {label && (
-        <h2 className="px-1.5 text-2xs font-semibold tracking-[0.09em] text-muted-foreground uppercase in-data-[slot=settings-menu]:px-3 in-data-[slot=settings-menu]:pt-3.5 in-data-[slot=settings-menu]:pb-1.5">
+        <h2
+          className={cn(
+            SECTION_HEADING,
+            LABEL_IN_SETTINGS_MENU,
+            "in-data-[slot=settings-menu]:px-3 in-data-[slot=settings-menu]:pt-3.5 in-data-[slot=settings-menu]:pb-1.5",
+          )}
+        >
           {label}
         </h2>
       )}
@@ -88,7 +104,7 @@ export function SettingsCard({
       {(title || description) && (
         <div className="space-y-1 px-4 pt-4">
           {title && (
-            <h2 className="font-heading text-base font-semibold">{title}</h2>
+            <h2 className="font-heading text-base font-medium">{title}</h2>
           )}
           {description && (
             <p className="text-xs text-pretty text-muted-foreground">

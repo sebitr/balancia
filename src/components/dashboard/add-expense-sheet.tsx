@@ -128,7 +128,7 @@ export function AddExpenseSheet({
         // the one they mean; the search is for the person who has thirty.
         openOn={openOnContent}
         onKeyDown={desk ? answerFromKeys : undefined}
-        className="gap-4 rounded-t-[22px] bg-card px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-card-foreground lg:top-[7.5rem] lg:pb-0"
+        className="gap-4 rounded-t-3xl bg-card px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] text-card-foreground lg:top-[7.5rem] lg:pb-0"
       >
         {/* The room above the title is on the title from `lg`, where the
             grabber that carries it on a phone has gone. */}
@@ -198,7 +198,7 @@ export function AddExpenseSheet({
                     color={group.iconColor}
                     name={group.name}
                     className={cn(
-                      "size-8 rounded-[10px] bg-accent text-sm text-accent-foreground",
+                      "size-8 rounded-md bg-accent text-sm text-accent-foreground",
                       desk && "size-9",
                     )}
                     iconClassName="size-4"

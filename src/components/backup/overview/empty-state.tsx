@@ -39,7 +39,7 @@ function Reason({
     <div className="flex items-start gap-3 px-4 py-3.5">
       <span
         aria-hidden="true"
-        className="flex size-7.5 shrink-0 items-center justify-center rounded-[10px] bg-wash-3"
+        className="flex size-7.5 shrink-0 items-center justify-center rounded-md bg-wash-3"
       >
         <Icon className="size-4" strokeWidth={1.9} />
       </span>

@@ -4,6 +4,7 @@ import { Radio } from "@base-ui/react/radio";
 import { RadioGroup } from "@base-ui/react/radio-group";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * A card of mutually exclusive choices — today, the language.
@@ -44,7 +45,7 @@ export function ChoiceCard<T extends string>({
   disabled,
   name,
 }: {
-  /** The uppercase caption inside the card. */
+  /** The caption above the card. */
   label: string;
   /**
    * Null where the current choice is not known yet — the theme, until the
@@ -59,11 +60,8 @@ export function ChoiceCard<T extends string>({
   name: string;
 }) {
   return (
-    <section className="flex shrink-0 flex-col gap-2.25">
-      <h2
-        id={`${name}-label`}
-        className="px-1.5 text-2xs font-semibold tracking-[0.11em] text-muted-foreground uppercase"
-      >
+    <section className="flex shrink-0 flex-col gap-2 not-first:mt-2.5">
+      <h2 id={`${name}-label`} className={SECTION_HEADING}>
         {label}
       </h2>
       <RadioGroup
@@ -73,7 +71,7 @@ export function ChoiceCard<T extends string>({
         value={value ?? ""}
         disabled={disabled}
         onValueChange={(next) => onChoose(next as T)}
-        className="flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10"
+        className="flex flex-col overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10"
       >
         {choices.map((choice, index) => (
           <Radio.Root

@@ -15,6 +15,7 @@ import {
 import { cn } from "@/lib/utils";
 import type { ProviderTile } from "@/modules/backup/view";
 import { providerName } from "./outcome";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * Step 2's choice: where the backups go.
@@ -118,9 +119,7 @@ export function ProviderPicker({
         if (inGroup.length === 0) return null;
         return (
           <section key={group} className="flex flex-col gap-2">
-            <h3 className="px-1.5 text-2xs font-semibold tracking-[0.09em] text-muted-foreground uppercase">
-              {labels[group]}
-            </h3>
+            <h3 className={cn(SECTION_HEADING, "px-1.5")}>{labels[group]}</h3>
             {group === "experimental" && (
               <div className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
                 <Disclosure label={t("where.expTitle")}>

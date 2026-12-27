@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
 import type { PersonView } from "./people-card";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * "Merge with…" on a place that has an account: F1 of board F, the owner's
@@ -52,10 +53,7 @@ export function MergeWith({
 
   return (
     <div className="flex flex-col gap-2 border-t border-border pt-3.5">
-      <span
-        id={labelId}
-        className="px-1.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
-      >
+      <span id={labelId} className={cn(LABEL, "px-1.5")}>
         {t("mergeWith")}
       </span>
       <p className="px-1.5 text-sm text-pretty text-muted-foreground">

@@ -921,7 +921,7 @@ export function Transactions({
                   // — the design system's stacked-content rule — rather than
                   // floating on the page, where nothing said where one row
                   // ended and the next began.
-                  <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-foreground/10">
+                  <ul className="overflow-hidden rounded-xl bg-card ring-1 ring-foreground/10">
                     {rows.map((row, index) => (
                       <li
                         key={`${row.kind}-${row.id}-${signature}`}

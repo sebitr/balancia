@@ -13,6 +13,7 @@ import {
   useCanShare,
 } from "@/components/groups/invite-link-controls";
 import { remainingFor } from "@/modules/join/expiry";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * The moment after "Create group", and the only one where everybody the group
@@ -97,9 +98,7 @@ export function GroupReady({
 
       {invite && (
         <Card className="gap-3 p-4">
-          <span className="text-2xs font-medium tracking-[0.05em] text-muted-foreground uppercase">
-            {t("heading")}
-          </span>
+          <span className={LABEL}>{t("heading")}</span>
           <div className="flex items-center gap-2">
             <LinkChip url={invite.url} className="flex-1" />
             <CopyButton url={invite.url} className="shrink-0" />

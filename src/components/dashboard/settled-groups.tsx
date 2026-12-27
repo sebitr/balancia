@@ -12,6 +12,7 @@ import type { GroupIcon, GroupIconColor } from "@/modules/groups/icons";
 import { RelativeTime } from "./relative-time";
 import { PUSH } from "@/components/motion/transitions";
 import { cn } from "@/lib/utils";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * The quiet end of the list: groups nobody has recorded anything in yet, then
@@ -97,7 +98,7 @@ export function SettledGroups({
           says "finished", and nothing here has started. */}
       {unstarted.length > 0 && (
         <section>
-          <h2 className="pb-2.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+          <h2 className={cn(SECTION_HEADING, "pb-2.5")}>
             {t("sectionNoExpenses")}
           </h2>
           <ul>
@@ -117,7 +118,7 @@ export function SettledGroups({
       {settled.length > 0 && (
         <section>
           <div className="flex items-center justify-between gap-3 pb-2.5">
-            <h2 className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+            <h2 className={SECTION_HEADING}>
               {t("sectionSettled", { count: settled.length })}
             </h2>
             {!searchOpen && (
@@ -130,7 +131,7 @@ export function SettledGroups({
                   requestAnimationFrame(() => inputRef.current?.focus());
                 }}
                 aria-label={t("searchLabel")}
-                className="tap-target -my-[7px] inline-flex size-[30px] shrink-0 items-center justify-center rounded-[9px] bg-wash-2 text-muted-foreground transition-colors hover:bg-wash-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                className="tap-target -my-[7px] inline-flex size-[30px] shrink-0 items-center justify-center rounded-md bg-wash-2 text-muted-foreground transition-colors hover:bg-wash-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
               >
                 <Search aria-hidden="true" className="size-[15px]" />
               </button>
@@ -186,7 +187,7 @@ export function SettledGroups({
             onClick={() => setArchivedOpen((open) => !open)}
             aria-expanded={archivedOpen}
             aria-controls={archivedId}
-            className="tap-target flex w-full items-center gap-2.5 border-t py-3.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:inline-flex lg:h-9 lg:w-auto lg:gap-2 lg:rounded-[10px] lg:border lg:bg-card lg:px-2.5 lg:py-0 lg:font-medium"
+            className="tap-target flex w-full items-center gap-2.5 border-t py-3.5 text-left text-xs text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:inline-flex lg:h-9 lg:w-auto lg:gap-2 lg:rounded-md lg:border lg:bg-card lg:px-2.5 lg:py-0 lg:font-medium"
           >
             <Archive aria-hidden="true" className="size-[15px] shrink-0" />
             <span className="flex-1">

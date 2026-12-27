@@ -199,7 +199,7 @@ export function ShareScreen({
                 icon={group.icon}
                 color={group.iconColor}
                 name={group.name}
-                className="size-8 rounded-[10px] bg-accent text-sm text-accent-foreground"
+                className="size-8 rounded-md bg-accent text-sm text-accent-foreground"
                 iconClassName="size-4"
               />
               <span className="min-w-0 flex-1 truncate text-sm font-medium">

@@ -199,7 +199,7 @@ export function AttachFile({
               <AttachmentThumb
                 src={previews[file.id]}
                 alt=""
-                className="size-8 rounded-[8px]"
+                className="size-8 rounded-md"
                 fallback={<AttachedTick />}
               />
             ) : (

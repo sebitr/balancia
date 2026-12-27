@@ -44,7 +44,7 @@ export default async function BringGroupsPage() {
         </div>
       </header>
       <main className="flex flex-1 flex-col px-4 py-5 md:px-8 md:py-14">
-        <div className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col md:flex-none md:rounded-2xl md:bg-card md:p-8 md:ring-1 md:ring-border">
+        <div className="mx-auto flex w-full max-w-[40rem] flex-1 flex-col md:flex-none md:rounded-xl md:bg-card md:p-8 md:ring-1 md:ring-border">
           <AreaMessages area="bringGroups">
             <BringGroupsScreen
               seats={seats}

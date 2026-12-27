@@ -14,6 +14,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { PUSH } from "@/components/motion/transitions";
+import { LABEL } from "@/components/ui/section-heading";
 import { cn } from "@/lib/utils";
 import type { SpendingPeriodKey } from "@/modules/groups/overview";
 
@@ -47,18 +48,19 @@ const CATEGORY_ROWS = 5;
  * and not a balance, and never `--chart-2`, which is the accent: the accent is
  * the "you" series and the share bar above, and a category drawn in it would
  * read as the reader's own. The fifth is the first again, faded, rather than
- * a sixth hue nobody could tell from its neighbours.
+ * a sixth hue nobody could tell from its neighbours — though no further than
+ * keeps it at 3:1 on the card, which the grey below is held to as well.
  */
 const CATEGORY_COLOURS = [
   "var(--chart-1)",
   "var(--chart-3)",
   "var(--chart-4)",
   "var(--chart-5)",
-  "color-mix(in oklch, var(--chart-1) 45%, var(--card))",
+  "color-mix(in oklch, var(--chart-1) 65%, var(--card))",
 ] as const;
 
 /** The row the tail folds into: grey, because it is no one category. */
-const FOLDED_COLOUR = "color-mix(in oklch, var(--foreground) 25%, transparent)";
+const FOLDED_COLOUR = "color-mix(in oklch, var(--foreground) 60%, transparent)";
 
 /**
  * The narrowest window that still has something to say.
@@ -170,7 +172,7 @@ export function SpendingCard({
         </DropdownMenu>
       </div>
 
-      <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+      <div className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
         {compact ? (
           <div className="flex flex-col gap-3 px-4 py-3.5">
             {period.stats.map((stat) => (
@@ -183,14 +185,16 @@ export function SpendingCard({
 
             {/* One block per currency, each named, after the lines that give
                 each its total — the way the lines themselves are kept apart. */}
-            {period.stats.map((stat) => (
-              <CategoryBars
-                key={stat.currency}
-                stat={stat}
-                named
-                className="border-t pt-3"
-              />
-            ))}
+            <CategoryColumns>
+              {period.stats.map((stat) => (
+                <CategoryBars
+                  key={stat.currency}
+                  stat={stat}
+                  named
+                  className="border-t pt-3"
+                />
+              ))}
+            </CategoryColumns>
           </div>
         ) : (
           <div className="flex flex-col divide-y">
@@ -352,11 +356,26 @@ function CurrencySpendingBlock({
         </div>
       </dl>
 
-      <CategoryBars
-        stat={stat}
-        named={false}
-        className="mt-3.5 border-t pt-3.5"
-      />
+      <CategoryColumns>
+        <CategoryBars
+          stat={stat}
+          named={false}
+          className="mt-3.5 border-t pt-3.5"
+        />
+      </CategoryColumns>
+    </div>
+  );
+}
+
+/**
+ * The columns every category row stands on, held above the lists so that two
+ * currencies, a list each, start their bars at the same place. A name gets the
+ * room it needs up to 10rem, and gives it back only so that a bar keeps 4rem.
+ */
+function CategoryColumns({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="hidden grid-cols-[fit-content(10rem)_minmax(4rem,1fr)_auto] gap-x-3 gap-y-3 lg:grid lg:empty:hidden">
+      {children}
     </div>
   );
 }
@@ -414,16 +433,23 @@ function CategoryBars({
   );
 
   return (
-    <div className={cn("hidden flex-col gap-2.5 lg:flex", className)}>
-      <h3 className="flex items-baseline justify-between gap-3 text-xs font-medium tracking-[0.05em] text-muted-foreground uppercase">
+    <div
+      className={cn("col-span-3 grid grid-cols-subgrid gap-y-2.5", className)}
+    >
+      <h3
+        className={cn(
+          "col-span-3 flex items-baseline justify-between gap-3",
+          LABEL,
+        )}
+      >
         {t("categoriesTitle")}
-        {named && <span className="font-semibold">{stat.currency}</span>}
+        {named && <span>{stat.currency}</span>}
       </h3>
 
-      {/* The three columns belong to the list and every row subgrids onto
-          them, as the balance list's do, so the bars start and end at the
-          same place down the card whatever length each figure is. */}
-      <ul className="grid grid-cols-[minmax(0,7rem)_minmax(0,1fr)_auto] gap-x-3 gap-y-2.5">
+      {/* Every list and row subgrids onto the card's three columns, so the
+          bars start and end at the same place whatever length each name and
+          figure is. */}
+      <ul className="col-span-3 grid grid-cols-subgrid gap-y-2.5">
         {rows.map((row, position) => {
           const colour = row.folded
             ? FOLDED_COLOUR
@@ -443,7 +469,9 @@ function CategoryBars({
               key={`${row.category ?? "none"}-${position}`}
               className="col-span-3 grid grid-cols-subgrid items-center text-sm"
             >
-              <span className="truncate">{label}</span>
+              <span className="truncate" title={label}>
+                {label}
+              </span>
               <span aria-hidden="true" className="block">
                 <span
                   className="block h-2 rounded-full"

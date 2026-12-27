@@ -38,6 +38,7 @@ import {
   useKnownPeople,
   type KnownPerson,
 } from "@/components/members/known-people";
+import { LABEL } from "@/components/ui/section-heading";
 
 interface Member {
   readonly name: string;
@@ -224,7 +225,7 @@ export function CreateGroupSheet({
         // `add-entry-drawer`, which is the same sheet in a different hat.
         // A name, a few details and the people: a short form, a medium dialog.
         desk="md"
-        className="max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground max-lg:h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))]"
+        className="max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-3xl bg-card text-card-foreground max-lg:h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))]"
       >
         {view === "form" ? (
           <form
@@ -343,7 +344,7 @@ export function CreateGroupSheet({
                 type="submit"
                 disabled={!ready || pending}
                 className={cn(
-                  "flex h-[50px] w-full items-center justify-center gap-2 rounded-2xl bg-primary text-sm font-semibold text-primary-foreground transition-opacity duration-200",
+                  "flex h-[50px] w-full items-center justify-center gap-2 rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition-opacity duration-200",
                   "hover:brightness-105 active:translate-y-px",
                   ready ? "opacity-100" : "opacity-45",
                 )}
@@ -441,16 +442,16 @@ function IdentityRow({
           type="button"
           onClick={onOpenIcons}
           aria-label={t("chooseIcon")}
-          className="relative flex size-13 shrink-0 items-center justify-center rounded-2xl transition-colors duration-150"
+          className="relative flex size-13 shrink-0 items-center justify-center rounded-xl transition-colors duration-150"
         >
           {icon ? (
             <GroupIconTile
               icon={icon}
               color={color}
-              className="size-13 rounded-2xl"
+              className="size-13 rounded-xl"
             />
           ) : (
-            <span className="flex size-13 items-center justify-center rounded-2xl bg-wash-2 text-muted-foreground inset-ring inset-ring-foreground/14">
+            <span className="flex size-13 items-center justify-center rounded-xl bg-wash-2 text-muted-foreground inset-ring inset-ring-foreground/14">
               <Plus aria-hidden="true" className="size-6" />
             </span>
           )}
@@ -475,7 +476,7 @@ function IdentityRow({
           maxLength={120}
           autoComplete="off"
           placeholder={t("name")}
-          className="h-13 flex-1 rounded-[14px] border-0 bg-wash-2 px-4 text-base font-medium tracking-[-0.01em] inset-ring inset-ring-foreground/12 focus-visible:bg-wash-2 focus-visible:ring-[3px] focus-visible:ring-primary/28 focus-visible:inset-ring-primary"
+          className="h-13 flex-1 rounded-lg border-0 bg-wash-2 px-4 text-base font-medium tracking-[-0.01em] inset-ring inset-ring-foreground/12 focus-visible:bg-wash-2 focus-visible:ring-[3px] focus-visible:ring-primary/28 focus-visible:inset-ring-primary"
         />
       </div>
 
@@ -487,7 +488,7 @@ function IdentityRow({
           maxLength={2000}
           autoFocus
           placeholder={t("descriptionOptional")}
-          className="min-h-17 resize-none rounded-[14px] border-0 bg-wash-2 px-4 py-3 text-base inset-ring inset-ring-foreground/12 focus-visible:bg-wash-2 focus-visible:ring-[3px] focus-visible:ring-primary/28 focus-visible:inset-ring-primary md:text-sm"
+          className="min-h-17 resize-none rounded-lg border-0 bg-wash-2 px-4 py-3 text-base inset-ring inset-ring-foreground/12 focus-visible:bg-wash-2 focus-visible:ring-[3px] focus-visible:ring-primary/28 focus-visible:inset-ring-primary md:text-sm"
         />
       ) : (
         <button
@@ -503,11 +504,7 @@ function IdentityRow({
 }
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <span className="text-xs font-semibold tracking-[0.07em] text-muted-foreground uppercase">
-      {children}
-    </span>
-  );
+  return <span className={LABEL}>{children}</span>;
 }
 
 /** Who is in the group, as a list you can see rather than a count. */
@@ -549,7 +546,7 @@ function Participants({
           // Names repeat, so position is the only identity a row has.
           <li
             key={`${member.name}-${index}`}
-            className="flex h-12 items-center gap-2.5 rounded-[14px] bg-wash-1 pr-2 pl-2.5 inset-ring inset-ring-foreground/7"
+            className="flex h-12 items-center gap-2.5 rounded-lg bg-wash-1 pr-2 pl-2.5 inset-ring inset-ring-foreground/7"
           >
             {member.known ? (
               <KnownFace person={member.known} className="size-7" />
@@ -600,7 +597,7 @@ function Participants({
 
       {/* The row is the field's edge, so the row is what shows it has the
           caret: the input inside draws no box of its own to ring. */}
-      <div className="flex h-12 items-center gap-2.5 rounded-[14px] pr-2 pl-2.5 inset-ring inset-ring-foreground/12 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring">
+      <div className="flex h-12 items-center gap-2.5 rounded-lg pr-2 pl-2.5 inset-ring inset-ring-foreground/12 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring">
         <span
           aria-hidden="true"
           className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground inset-ring inset-ring-foreground/18"
@@ -718,7 +715,7 @@ function CurrencyQuestion({
               {...keys(option.value)}
               onClick={() => onMode(option.value)}
               className={cn(
-                "flex h-14 items-center gap-3 rounded-[14px] px-3 text-left transition-colors duration-150",
+                "flex h-14 items-center gap-3 rounded-lg px-3 text-left transition-colors duration-150",
                 selected
                   ? "bg-primary/12 inset-ring inset-ring-primary/45"
                   : "bg-wash-1 inset-ring inset-ring-foreground/7",
@@ -803,7 +800,7 @@ function CurrencyRow({
     <button
       type="button"
       onClick={onOpen}
-      className="ml-[30px] flex h-12 items-center gap-2.5 rounded-[14px] px-3.5 text-left inset-ring inset-ring-foreground/12 transition-colors duration-150 hover:bg-wash-1"
+      className="ml-[30px] flex h-12 items-center gap-2.5 rounded-lg px-3.5 text-left inset-ring inset-ring-foreground/12 transition-colors duration-150 hover:bg-wash-1"
     >
       <span className="text-xs text-muted-foreground">{label}</span>
       <span className="flex flex-1 items-center justify-end gap-1.5 text-sm font-semibold">

@@ -3275,7 +3275,7 @@ export function AddEntryForm({
         render={
           <button
             type="button"
-            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-[17px] bg-card text-sm font-semibold text-destructive shadow-hairline transition-colors active:bg-destructive/10 disabled:opacity-50"
+            className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-card text-sm font-semibold text-destructive shadow-hairline transition-colors active:bg-destructive/10 disabled:opacity-50"
           />
         }
       >
@@ -3680,7 +3680,7 @@ export function AddEntryForm({
             sheet === "currency" ? openOnCurrencySearch : openOnContent
           }
           className={cn(
-            "gap-0 rounded-t-[26px]",
+            "gap-0 rounded-t-3xl",
             // The currency list is the one sheet here that is a whole screen
             // rather than a card: it fills the height it is given, scrolls its
             // own list inside a fixed header and search field, and lays out its

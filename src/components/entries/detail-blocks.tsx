@@ -9,6 +9,7 @@ import {
   toneFor,
   type BalanceTone,
 } from "@/components/money/balance-tone";
+import { LABEL, SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * The read-only half of the entry vocabulary.
@@ -69,7 +70,7 @@ export function DetailCard({
   return (
     <div
       className={cn(
-        "overflow-hidden rounded-[17px] bg-card shadow-[0_0_0_1px_var(--border)]",
+        "overflow-hidden rounded-xl bg-card shadow-[0_0_0_1px_var(--border)]",
         className,
       )}
     >
@@ -96,9 +97,7 @@ export function Section({
   return (
     <section className="flex flex-col gap-2">
       <div className="flex min-w-0 items-center gap-2">
-        <h2 className="text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-          {label}
-        </h2>
+        <h2 className={SECTION_HEADING}>{label}</h2>
         {chip}
       </div>
       {children}
@@ -319,9 +318,7 @@ export function MetaField({
 }) {
   return (
     <div className={cn("flex min-w-0 flex-col gap-[3px]", className)}>
-      <span className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        {label}
-      </span>
+      <span className={LABEL}>{label}</span>
       <span className="flex min-w-0 items-center gap-1.5 text-xs font-medium">
         {children}
       </span>
@@ -392,7 +389,7 @@ export function PersonAvatar({
  * party cards on the same screen at different row heights, and the figures in
  * them would stop lining up across the gap between them.
  */
-export const ROW = "flex min-h-[56px] items-center gap-2.5 px-3.5";
+export const ROW = "flex min-h-[56px] items-center gap-2.5 px-3.5 lg:px-4";
 
 /** A person and one figure — who paid, who received. */
 export function PartyRow({
@@ -457,7 +454,10 @@ export function SplitList({
     <>
       <div
         aria-hidden="true"
-        className="flex h-8 items-center justify-end border-b border-border bg-wash-1 px-3.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+        className={cn(
+          "flex h-8 items-center justify-end border-b border-border bg-wash-1 px-3.5 lg:px-4",
+          LABEL,
+        )}
       >
         {figureLabel}
       </div>
@@ -494,7 +494,7 @@ export function SplitRow({
   outcome: { text: string; tone: BalanceTone } | null;
 }) {
   return (
-    <li className="flex min-h-[56px] items-center gap-2.5 px-3.5 py-2">
+    <li className="flex min-h-[56px] items-center gap-2.5 px-3.5 py-2 lg:px-4">
       <PersonAvatar name={name} tone={tone} />
       <span className="flex min-w-0 flex-1 flex-col">
         <span className="flex items-baseline gap-2.5 text-sm font-semibold">
@@ -581,9 +581,9 @@ export function SplitTableShell({
   );
 }
 
-/** The column headings: the list's own uppercase label, at the recipe's 36px. */
+/** The column headings, set as every other table's are, at the recipe's 36px. */
 const HEAD =
-  "h-9 px-3 text-2xs font-semibold tracking-[0.08em] whitespace-nowrap text-muted-foreground uppercase first:pl-4 last:pr-4";
+  "h-9 px-3 text-xs font-medium tracking-[0.04em] whitespace-nowrap text-muted-foreground uppercase first:pl-4 last:pr-4";
 
 /** A cell: 52px rows, figures that line up and never wrap. */
 const CELL =
@@ -765,7 +765,7 @@ export function FileRow({
         "gap-3 transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:bg-accent",
       )}
     >
-      <span className="grid size-8 shrink-0 place-items-center rounded-[10px] bg-secondary text-muted-foreground">
+      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-secondary text-muted-foreground">
         <FileGlyph />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">

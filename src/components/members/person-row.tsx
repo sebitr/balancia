@@ -44,6 +44,7 @@ import { AskToLink } from "./ask-to-link";
 import { MergeWith } from "./merge-with";
 import { LeaveGroup, type Outstanding } from "./leave-group";
 import type { PersonView } from "./people-card";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * One person, collapsed to a line and expanded to their settings.
@@ -141,8 +142,7 @@ function emailReady(value: string): boolean {
  * screens put theirs: it names the set of rows below rather than being the
  * first of them.
  */
-const EYEBROW =
-  "px-1.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase";
+const EYEBROW = cn(LABEL, "px-1.5");
 
 /**
  * A field inside a row of the card. Borderless, as the entry sheet's are: the
@@ -619,7 +619,7 @@ export function PersonPanel({
           <span className={EYEBROW}>{t("access")}</span>
 
           {revealUrl ? (
-            <div className="flex flex-col gap-2.5 rounded-[14px] border border-[color-mix(in_oklch,var(--primary)_30%,transparent)] bg-[color-mix(in_oklch,var(--primary)_8%,transparent)] p-3 motion-safe:animate-in motion-safe:duration-150 motion-safe:fade-in-0">
+            <div className="flex flex-col gap-2.5 rounded-lg border border-[color-mix(in_oklch,var(--primary)_30%,transparent)] bg-[color-mix(in_oklch,var(--primary)_8%,transparent)] p-3 motion-safe:animate-in motion-safe:duration-150 motion-safe:fade-in-0">
               <span className="flex items-start gap-2">
                 <ShieldAlert
                   aria-hidden="true"
@@ -633,7 +633,7 @@ export function PersonPanel({
                 </span>
               </span>
               <span className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 overflow-x-auto rounded-[10px] bg-[color-mix(in_oklch,var(--foreground)_9%,transparent)] p-2.5 font-mono text-xs whitespace-nowrap">
+                <code className="min-w-0 flex-1 overflow-x-auto rounded-md bg-[color-mix(in_oklch,var(--foreground)_9%,transparent)] p-2.5 font-mono text-xs whitespace-nowrap">
                   {revealUrl}
                 </code>
                 <Button

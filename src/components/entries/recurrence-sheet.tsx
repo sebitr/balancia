@@ -25,6 +25,7 @@ import {
   type RecurrenceRule,
   type WeekOfMonth,
 } from "@/modules/recurring/occurrences";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * Repeat.
@@ -286,7 +287,7 @@ export function RecurrenceSheet({
 
       <PinnedBody>
         {/* The outcome, before the controls that produce it. */}
-        <div className="rounded-2xl bg-primary/8 p-4">
+        <div className="rounded-xl bg-primary/8 p-4">
           <p className="text-lg font-semibold tracking-[-0.02em]">
             {ruleSentence()}
           </p>
@@ -296,9 +297,7 @@ export function RecurrenceSheet({
 
           {shown.length > 0 ? (
             <>
-              <p className="mt-3 text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-                {t("nextLabel")}
-              </p>
+              <p className={cn(LABEL, "mt-3")}>{t("nextLabel")}</p>
               <ul className="mt-1.5 flex flex-wrap gap-1.5">
                 {shown.map((date, index) => (
                   <li key={date}>
@@ -339,7 +338,7 @@ export function RecurrenceSheet({
         <ul
           role="radiogroup"
           aria-label={t("title")}
-          className="overflow-hidden rounded-2xl bg-card shadow-hairline has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring"
+          className="overflow-hidden rounded-xl bg-card shadow-hairline has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-ring"
         >
           {presets.map((option) => (
             <li key={option.id} role="none">
@@ -362,9 +361,9 @@ export function RecurrenceSheet({
         </ul>
 
         {showCustom && (
-          <div className="space-y-3 rounded-2xl bg-card p-4 shadow-hairline">
+          <div className="space-y-3 rounded-xl bg-card p-4 shadow-hairline">
             <SlidingTray
-              highlightClassName="rounded-[9px] bg-accent"
+              highlightClassName="rounded-md bg-accent"
               role="radiogroup"
               aria-label={t("title")}
               className="flex gap-1 rounded-xl bg-muted p-1"
@@ -386,7 +385,7 @@ export function RecurrenceSheet({
                     })
                   }
                   className={cn(
-                    "tap-target h-9 flex-1 rounded-[9px] text-xs transition-colors",
+                    "tap-target h-9 flex-1 rounded-md text-xs transition-colors",
                     frequency === state.frequency
                       ? "bg-accent font-semibold text-foreground"
                       : "font-medium text-muted-foreground",
@@ -515,7 +514,7 @@ export function RecurrenceSheet({
          * nine times out of ten. It states its value and expands when the
          * tenth reader disagrees.
          */}
-        <div className="overflow-hidden rounded-2xl bg-card shadow-hairline">
+        <div className="overflow-hidden rounded-xl bg-card shadow-hairline">
           <button
             type="button"
             onClick={() => setShowEnds((open) => !open)}

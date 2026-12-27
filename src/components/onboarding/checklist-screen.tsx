@@ -30,6 +30,7 @@ import {
 } from "./sheets";
 import { PRIMARY, Spacer, YourBalance } from "./screens";
 import type { OnboardingGroupView, OnboardingProfileView } from "./types";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * The group, and what is left to set up.
@@ -194,9 +195,7 @@ export function ChecklistScreen({
       <section className="flex flex-col gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10">
         <div className="flex flex-col gap-2">
           <div className="flex items-baseline justify-between gap-3">
-            <h2 className="text-2xs font-semibold tracking-[0.07em] text-muted-foreground uppercase">
-              {t("title")}
-            </h2>
+            <h2 className={LABEL}>{t("title")}</h2>
             <span className="text-2xs font-semibold text-primary-ink">
               {t("count", { done: progress.done, total: progress.total })}
             </span>

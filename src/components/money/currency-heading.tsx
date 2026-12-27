@@ -1,5 +1,6 @@
 import { currencyFlag } from "@/modules/currencies/catalog";
 import { cn } from "@/lib/utils";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * The currency a block of figures is in, with the flag of the country behind
@@ -25,12 +26,7 @@ export function CurrencyHeading({
   className?: string;
 }) {
   return (
-    <Tag
-      className={cn(
-        "flex items-center gap-1.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase",
-        className,
-      )}
-    >
+    <Tag className={cn("flex items-center gap-1.5", LABEL, className)}>
       {/* Sized a step above the letters it sits beside, the way the picker's
           rows and the currency field both size theirs: it is read as a picture
           and disappears at label size. */}

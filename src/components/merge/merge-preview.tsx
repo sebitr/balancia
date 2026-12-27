@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import { formatMoney, money } from "@/modules/currencies/money";
 import type { MergePreview } from "@/modules/groups/merge";
 import { NameChoice } from "./name-choice";
+import { LABEL, SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * What a merge of two places moves, F2 of board F — and the same body inside
@@ -140,6 +141,8 @@ export async function MergePreviewBody({
     ),
   ];
   const ownerName = preview.ownerName ?? "";
+  // On its own screen these head the page; in a notification they sit in a card.
+  const headingClass = columns ? SECTION_HEADING : LABEL;
 
   return (
     <div
@@ -151,7 +154,7 @@ export async function MergePreviewBody({
       {heading}
       <div className="flex min-w-0 flex-col gap-5">
         <section className="flex flex-col gap-2">
-          <h2 className={LABEL}>{t("places")}</h2>
+          <h2 className={headingClass}>{t("places")}</h2>
           <ul className={LIST}>
             <li className="flex items-center gap-3 px-3.5 py-3">
               <Face name={from} />
@@ -175,12 +178,13 @@ export async function MergePreviewBody({
             kept={to}
             merged={from}
             legend={t("nameThatStays")}
+            legendClassName={headingClass}
             keptCaption={t("nameOfKept")}
           />
         )}
 
         <section className="flex flex-col gap-2">
-          <h2 className={LABEL}>
+          <h2 className={headingClass}>
             {t("balancesIn", { group: preview.groupName })}
           </h2>
           <div role="table" className={LIST}>
@@ -188,7 +192,7 @@ export async function MergePreviewBody({
               role="row"
               className={cn(
                 ROW,
-                "py-2 text-2xs font-semibold text-muted-foreground uppercase",
+                "py-2 text-xs font-medium tracking-[0.04em] text-muted-foreground uppercase",
               )}
             >
               <span role="columnheader">
@@ -289,7 +293,7 @@ export async function MergePreviewBody({
 
       <div className="flex min-w-0 flex-col gap-5">
         <section className="flex flex-col gap-2">
-          <h2 className={LABEL}>{t("whatMoves")}</h2>
+          <h2 className={headingClass}>{t("whatMoves")}</h2>
           <ul className={LIST}>
             {preview.counts.expenses > 0 && (
               <Move
@@ -446,10 +450,8 @@ export async function MergePreviewBody({
   );
 }
 
-const LABEL =
-  "text-2xs font-semibold tracking-wide text-muted-foreground uppercase";
 const LIST =
-  "flex flex-col overflow-hidden rounded-2xl bg-card ring-1 ring-border [&>*+*]:border-t [&>*+*]:border-border";
+  "flex flex-col overflow-hidden rounded-xl bg-card ring-1 ring-border [&>*+*]:border-t [&>*+*]:border-border";
 const ROW =
   "grid grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 px-3.5 py-2.5";
 const WHO = "flex min-w-0 items-center gap-2 text-sm font-medium";

@@ -46,6 +46,7 @@ import {
   type SortChoice,
   type WhenChoice,
 } from "./list-filter";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * Filter and sort, for the axes the screen's other three controls cannot reach.
@@ -136,7 +137,7 @@ export function FilterSheet({
         openOn={openOnContent}
         // A fixed frame with a scrolling middle: the header and the apply
         // button hold their places, and only the sections move.
-        className="mx-auto flex max-h-[88dvh] max-w-[430px] flex-col gap-0 overflow-hidden rounded-t-[22px] px-0 pb-0"
+        className="mx-auto flex max-h-[88dvh] max-w-[430px] flex-col gap-0 overflow-hidden rounded-t-3xl px-0 pb-0"
       >
         <div className="flex items-center gap-3 px-4 pt-1 pb-3">
           <SheetTitle className="flex-1 text-lg font-semibold tracking-[-0.02em]">
@@ -177,7 +178,7 @@ export function FilterSheet({
           <button
             type="button"
             onClick={onApply}
-            className="flex h-12 w-full items-center justify-center rounded-2xl bg-primary text-sm font-semibold text-primary-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
+            className="flex h-12 w-full items-center justify-center rounded-xl bg-primary text-sm font-semibold text-primary-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
           >
             {/* No number rather than a stale one: the count for the last
                 draft is not a promise about this one. */}
@@ -479,7 +480,7 @@ export function FilterPanel(props: FilterDraftProps) {
       openOn={openOnContent}
       // Never taller than the room under the button: the footer stays put and,
       // on a short window, the sections scroll.
-      className="max-h-(--available-height) w-[min(760px,calc(100vw-1.5rem))] gap-0 overflow-hidden rounded-2xl p-0"
+      className="max-h-(--available-height) w-[min(760px,calc(100vw-1.5rem))] gap-0 overflow-hidden rounded-xl p-0"
     >
       <div className="grid min-h-0 flex-1 grid-cols-2 items-start gap-x-6 overflow-y-auto px-5 py-4">
         <FilterSections {...props} desk />
@@ -534,7 +535,7 @@ function Section({
       role={single ? "radiogroup" : "group"}
       aria-label={hint ? `${label} — ${hint}` : label}
     >
-      <h3 className="mb-2.5 flex items-baseline gap-2 text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+      <h3 className={cn(LABEL, "mb-2.5 flex items-baseline gap-2")}>
         {label}
         {hint && (
           <span className="font-medium tracking-normal normal-case">
@@ -730,7 +731,7 @@ function CategorySection({
           no empty box above it — a bordered rectangle with nothing in it is
           not a list of no categories, it is a mistake. */}
       {shown.length > 0 && (
-        <div className="overflow-hidden rounded-2xl border border-border">
+        <div className="overflow-hidden rounded-xl border border-border">
           {shown.map((category, index) => (
             <CategoryRow
               key={category}
@@ -906,7 +907,7 @@ function CategoryRow({
             {groups ? (
               groups.map(({ group, subcategories }) => (
                 <div key={group}>
-                  <h4 className="mb-2 text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
+                  <h4 className={cn(LABEL, "mb-2")}>
                     {tGroups(
                       `${category}.${group}` as Parameters<typeof tGroups>[0],
                     )}

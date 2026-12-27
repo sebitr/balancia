@@ -54,7 +54,7 @@ export function AgentAccessCard({
   return (
     <section className="shrink-0 overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
       <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
-        <h2 className="font-heading text-base font-semibold">{t("title")}</h2>
+        <h2 className="font-heading text-base font-medium">{t("title")}</h2>
         {connections.length > 0 && (
           <span className="inline-flex h-5.5 items-center rounded-full bg-positive/15 px-2 text-2xs font-semibold text-positive-ink">
             {t("connectedCount", { count: connections.length })}
@@ -76,7 +76,7 @@ export function AgentAccessCard({
             >
               <span
                 aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-wash-3"
+                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-wash-3"
               >
                 <Bot className="size-4" strokeWidth={1.9} />
               </span>

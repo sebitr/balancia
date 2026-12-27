@@ -30,7 +30,7 @@ function IconTile({
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-7.5 shrink-0 items-center justify-center rounded-[10px]",
+        "flex size-7.5 shrink-0 items-center justify-center rounded-md",
         // One row in the hub is tinted, and only one: the way you are paid is
         // the only destination there that is about money leaving somebody
         // else's account rather than about how this one is set up.

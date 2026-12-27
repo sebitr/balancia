@@ -69,7 +69,7 @@ export function GroupsCard({ backup }: { backup: RestoredBackup }) {
           id={headingId}
           ref={heading}
           tabIndex={-1}
-          className="font-heading text-base font-semibold outline-none"
+          className="font-heading text-base font-medium outline-none"
         >
           {t("restore.foundTitle", { count: backup.groups.length })}
         </h2>
