@@ -39,6 +39,7 @@ import { sendWaitingEmails } from "@/modules/notifications/waiting-emails";
 import { generateDueOccurrences } from "@/modules/recurring/service";
 import { commitImportRun } from "@/modules/imports/service";
 import { pruneDeletedComments } from "@/modules/comments/service";
+import { pruneLiveEntries } from "@/modules/live/entries";
 import { prunePlaceMerges } from "@/modules/groups/merge";
 import { sweepOrphanedAttachments } from "@/modules/attachments/service";
 import { pruneRateLimits } from "@/lib/security/rate-limit";
@@ -337,6 +338,7 @@ export async function startWorker(): Promise<void> {
       placeMergeRows,
       deletedGroupRows,
       deletedCommentRows,
+      liveEntryRows,
     ] = await Promise.all([
       sweepOrphanedAttachments(
         new Date(now.getTime() - ORPHAN_UPLOAD_GRACE_MS),
@@ -372,6 +374,9 @@ export async function startWorker(): Promise<void> {
       // Thirty days after somebody deleted them, like everything else held for
       // an Undo (`modules/comments/service.ts`).
       pruneDeletedComments(now),
+      // What a form said about itself before its page died, in a group nobody
+      // has added to since (`modules/live/entries.ts`).
+      pruneLiveEntries(),
     ]);
     maintenanceLastSuccess().set(Math.floor(Date.now() / 1000));
     jobLogger.info(
@@ -393,6 +398,7 @@ export async function startWorker(): Promise<void> {
         placeMergeRows,
         deletedGroupRows,
         deletedCommentRows,
+        liveEntryRows,
       },
       "Maintenance sweep complete",
     );

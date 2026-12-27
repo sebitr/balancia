@@ -386,6 +386,13 @@
       "when": 1798324775107,
       "tag": "0054_expense_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798366984881,
+      "tag": "0055_live_entries",
+      "breakpoints": true
     }
   ]
 }

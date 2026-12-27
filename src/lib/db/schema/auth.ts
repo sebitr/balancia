@@ -179,6 +179,11 @@ export const users = pgTable(
      */
     accentColor: text("accent_color"),
     /**
+     * Whether the group sees the entry this person is adding or editing while
+     * they do it. Off means nothing is stored; see `modules/live/entries.ts`.
+     */
+    sharesLiveEntries: boolean("shares_live_entries").notNull().default(true),
+    /**
      * Instance administrator: the person who runs this installation.
      *
      * Distinct from `group_members.role`, which is about one group's expenses.
