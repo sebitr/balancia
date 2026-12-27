@@ -58,6 +58,16 @@ vi.mock("@/modules/search/actions", () => ({
 }));
 
 const { AppSidebar } = await import("./app-sidebar");
+
+const SEBASTIEN = {
+  label: "Sébastien B.",
+  isGuest: false as const,
+  account: {
+    email: "sebastien@example.org",
+    accent: "plum" as const,
+    demo: false,
+  },
+};
 const { CommandPalette } = await import("./command-palette");
 const { SidebarGroupAdd } = await import("./sidebar-group-add");
 const { SidebarFrame } = await import("./sidebar-context");
@@ -120,7 +130,7 @@ function renderSidebar({
     <KnownGroupsOwner userId={isGuest ? null : "user-sebastien"}>
       <SidebarFrame initialCollapsed={collapsed}>
         <AppSidebar
-          actor={{ label: isGuest ? "Tomás" : "Sébastien B.", isGuest }}
+          actor={isGuest ? { label: "Tomás", isGuest } : SEBASTIEN}
           group={group}
           // What the group layout hands the shell: the group's own Add.
           add={group ? <SidebarGroupAdd groupId={group.id} /> : undefined}
@@ -174,8 +184,10 @@ describe("AppSidebar", () => {
       within(side).getByRole("navigation", { name: "Your groups" }),
     ).toBeInTheDocument();
     expect(
-      within(side).getByRole("link", { name: "Sébastien B., Settings" }),
-    ).toHaveAttribute("href", "/settings");
+      within(side).getByRole("button", {
+        name: "Sébastien B., Your account",
+      }),
+    ).toHaveAttribute("aria-haspopup", "dialog");
   });
 
   it("opens the command palette the shell mounts beside it", async () => {
@@ -183,10 +195,7 @@ describe("AppSidebar", () => {
     nav.pathname = "/dashboard";
     renderWithIntl(
       <SidebarFrame initialCollapsed={false}>
-        <AppSidebar
-          actor={{ label: "Sébastien B.", isGuest: false }}
-          group={null}
-        />
+        <AppSidebar actor={SEBASTIEN} group={null} />
         <CommandPalette group={null} isGuest={false} />
       </SidebarFrame>,
     );

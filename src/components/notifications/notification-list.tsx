@@ -329,7 +329,7 @@ export function NotificationList({
               <span className="hidden lg:inline">{t("markAllRead")}</span>
             </button>
           )}
-          {/* A way into settings, like the avatar, so closing settings
+          {/* A way into settings, like the account panel, so closing settings
               afterwards comes back to this list. */}
           <Link
             href="/settings/notifications"

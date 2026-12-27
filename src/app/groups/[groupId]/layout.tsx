@@ -10,6 +10,7 @@ import { GroupNav } from "@/components/layout/group-nav";
 import { GroupSwitcher } from "@/components/layout/group-switcher";
 import { KnownGroupsOwner } from "@/components/layout/known-groups";
 import { readNarrowWindow } from "@/components/layout/narrow-window-cookie";
+import { userShellActor } from "@/components/layout/shell-actor";
 import { readSidebarCollapsed } from "@/components/layout/sidebar-cookie";
 import { SidebarGroupAdd } from "@/components/layout/sidebar-group-add";
 import { OfflineEntryProvider } from "@/components/offline/offline-entry";
@@ -77,14 +78,18 @@ export default async function GroupLayout({
 }: LayoutProps<"/groups/[groupId]">) {
   const { groupId } = await params;
   const access = await resolveAccess(groupId);
-  const [sidebarCollapsed, narrow, faceHues, deviceGroups] = await Promise.all([
-    readSidebarCollapsed(),
-    readNarrowWindow(),
-    // Read once for the whole group, after the authorization above: which
-    // hue each participant's face wears, by account where they have one.
-    listFaceHues(access.groupId),
-    access.actor.kind === "guest" ? guestDeviceGroups() : null,
-  ]);
+  const [actor, sidebarCollapsed, narrow, faceHues, deviceGroups] =
+    await Promise.all([
+      access.actor.kind === "guest"
+        ? { label: access.actor.displayName, isGuest: true as const }
+        : userShellActor(access.actor),
+      readSidebarCollapsed(),
+      readNarrowWindow(),
+      // Read once for the whole group, after the authorization above: which
+      // hue each participant's face wears, by account where they have one.
+      listFaceHues(access.groupId),
+      access.actor.kind === "guest" ? guestDeviceGroups() : null,
+    ]);
 
   /*
    * Wrapping the shell rather than sitting inside it, so that the bottom
@@ -106,13 +111,7 @@ export default async function GroupLayout({
         participantId={access.participantId}
       >
         <AppShell
-          actor={{
-            label:
-              access.actor.kind === "guest"
-                ? access.actor.displayName
-                : access.actor.name,
-            isGuest: access.actor.kind === "guest",
-          }}
+          actor={actor}
           bottomNav={<GroupNav groupId={access.groupId} />}
           // From `lg` up the sidebar lights this group and its Add adds to it —
           // inside the offline provider for the same reason as the bar: Add

@@ -16,7 +16,7 @@ import { RefreshOnReturn } from "./refresh-on-return";
 import { SidebarFrame } from "./sidebar-context";
 import { SidebarGroupsFallback } from "./sidebar-groups";
 import { SidebarGroupsLoader } from "./sidebar-groups-loader";
-import { UserMenu } from "./user-menu";
+import { UserMenu, type ShellActor } from "./user-menu";
 import { cn } from "@/lib/utils";
 import { continueToAccountAction } from "@/modules/guests/actions";
 
@@ -80,10 +80,7 @@ export function AppShell({
   guestDeviceGroups,
 }: {
   children: ReactNode;
-  actor: {
-    label: string;
-    isGuest: boolean;
-  };
+  actor: ShellActor;
   className?: string;
   bottomNav?: ReactNode;
   /**
@@ -238,12 +235,11 @@ export function AppShell({
           <div className="flex shrink-0 items-center gap-1">
             {/* Guests have no account, so nothing to notify and no bell. */}
             {!actor.isGuest && <NotificationBell />}
-            {/* The theme lives in Settings › Appearance, one tap behind the
-                avatar, so a signed-in reader does not need it in the header
-                of every screen as well. A guest has no settings hub, and this
-                is the only place they can change it. */}
+            {/* The theme is in the panel the avatar opens, so a signed-in
+                reader does not need it beside it as well. A guest has no
+                panel, and this is the only place they can change it. */}
             {actor.isGuest && <ThemeToggle />}
-            <UserMenu label={actor.label} isGuest={actor.isGuest} />
+            <UserMenu actor={actor} />
           </div>
         </div>
       </header>

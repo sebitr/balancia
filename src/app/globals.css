@@ -1791,6 +1791,17 @@ tr[data-saved] > :first-child::before {
 [data-sonner-toaster] {
   view-transition-name: app-toaster;
 }
+/* A new theme spreads over all of it from the icon it was chosen at, and the
+   chrome would otherwise be a picture of its own on top, already changed. */
+:root[data-theme-spread]
+  :is(
+    [data-slot="app-header"],
+    [data-slot="app-nav"],
+    [data-slot="app-sidebar"],
+    [data-sonner-toaster]
+  ) {
+  view-transition-name: none;
+}
 
 /*
  * Sonner hides the contents of the toasts stacked behind the front one, so
