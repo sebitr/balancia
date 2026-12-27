@@ -11,15 +11,15 @@ import Link from "next/link";
  * four tabs of a group and wrong for a list of every group: each prefetch is
  * the server rendering that group's whole shell, its sidebar included, and the
  * sidebar is every group's balances. Fifteen groups in the sidebar made one
- * visit to a desktop screen fourteen readings of the whole account, and on a
- * phone Home fetched forty kilobytes for each group in view.
+ * visit to a desktop screen fourteen readings of the whole account.
  *
- * So the prefetch waits for the pointer to be over the link, for the
- * keyboard's focus, or for a finger to come down on it. The first two lead the
- * click by long enough to be of use. A finger does not: on a slow phone a
- * group that had not been fetched took 0.7s to open where one that had took
- * 0.3s. So a touch screen still prefetches in view the few links that are
- * `likely`, which the list says, and only the others wait to be touched.
+ * So where there is a pointer that can hover, the prefetch waits for it — or
+ * for the keyboard's focus, which is the same hint. That still leads the click
+ * by long enough to be of use. A touch screen gives no such warning, so there
+ * the link is prefetched in view exactly as a `Link` is. Waiting for the touch
+ * was tried, and a group then took twice as long to open. What makes fetching
+ * them all affordable is `app/groups/layout.tsx`, which holds what every
+ * group's shell has in common, so that only the first one pays for it.
  */
 const HOVER_QUERY = "(hover: hover)";
 
@@ -35,15 +35,10 @@ const canHover = () => window.matchMedia(HOVER_QUERY).matches;
 const assumeHover = () => true;
 
 export function IntentLink({
-  likely = false,
   onMouseEnter,
   onFocus,
-  onTouchStart,
   ...props
-}: Omit<ComponentProps<typeof Link>, "prefetch"> & {
-  /** One of the few in its list that are worth fetching before a touch. */
-  likely?: boolean;
-}) {
+}: Omit<ComponentProps<typeof Link>, "prefetch">) {
   const hovers = useSyncExternalStore(subscribe, canHover, assumeHover);
   const [meant, setMeant] = useState(false);
 
@@ -51,7 +46,7 @@ export function IntentLink({
     <Link
       {...props}
       // `null` is Next's own default, not "no".
-      prefetch={meant || (likely && !hovers) ? null : false}
+      prefetch={meant || !hovers ? null : false}
       onMouseEnter={(event) => {
         setMeant(true);
         onMouseEnter?.(event);
@@ -59,10 +54,6 @@ export function IntentLink({
       onFocus={(event) => {
         setMeant(true);
         onFocus?.(event);
-      }}
-      onTouchStart={(event) => {
-        setMeant(true);
-        onTouchStart?.(event);
       }}
     />
   );

@@ -415,7 +415,9 @@ asks for with `useTranslations` has to travel as messages, and until this was
 split every page carried every string the app has. `src/i18n/client-messages.ts`
 lists what does: the root provider carries `ROOT_NAMESPACES`, and each area —
 the homepage, the `(auth)` screens, onboarding, a group — adds its own through
-`AreaMessages`, mounted where that area begins. A new namespace in a Client
+`AreaMessages`, mounted where that area begins. Mount it above any dynamic
+segment, as `src/app/groups/layout.tsx` is above `[groupId]`: the router fetches
+a layout again for every value of its parameter, strings and all. A new namespace in a Client
 Component needs listing where that component renders.
 `src/i18n/client-messages.test.ts` follows the imports the way the bundler
 does, and names the file, the namespace and the provider it is missing from;
