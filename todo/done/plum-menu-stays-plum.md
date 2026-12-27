@@ -1,6 +1,6 @@
 # In Plum dark mode the desktop menu stays plum, whichever accent you pick
 
-Branch: `claude/pensive-sagan-f4mpye`
+Merged: 2026-12-27 in #664
 
 The menu took a deep shade of the accent, and beside a purple page that put rust,
 green or blue against it. The accent still colours buttons, links and the focus
