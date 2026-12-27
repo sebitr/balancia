@@ -209,7 +209,9 @@ export async function setSharesLiveEntriesAction(
   const user = await getCurrentUser();
   if (!user) return actionError(t("signedInRequired"));
 
-  return runAction("setSharesLiveEntries", () =>
-    setSharesLiveEntries(user.userId, on === true),
-  );
+  return runAction("setSharesLiveEntries", async () => {
+    await setSharesLiveEntries(user.userId, on === true);
+    // A group visited before is told of the choice by its layout.
+    revalidatePath("/groups/[groupId]", "layout");
+  });
 }
