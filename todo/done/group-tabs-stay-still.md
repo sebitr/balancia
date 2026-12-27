@@ -1,6 +1,6 @@
 # Keep a group's tabs still when one of them is pressed
 
-Branch: `claude/exciting-gauss-puv7th`
+Merged: 2026-12-27 in #636
 
 On a desktop window the tabs under a group's name jumped sideways and back at
 every press, because the header took its width from the screen below it and a
