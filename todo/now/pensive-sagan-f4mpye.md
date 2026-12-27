@@ -1,7 +1,6 @@
-# In Plum dark mode the desktop menu stays plum, whichever accent you pick
+# On Midnight the desktop menu is a darker, quieter shade of your accent
 
 Branch: `claude/pensive-sagan-f4mpye`
 
-The menu took a deep shade of the accent, and beside a purple page that put rust,
-green or blue against it. The accent still colours buttons, links and the focus
-ring there. Light mode and Midnight keep the accent's menu.
+It was the same block of colour as on the other surfaces, and the brightest thing
+on a page chosen for being nearly black.

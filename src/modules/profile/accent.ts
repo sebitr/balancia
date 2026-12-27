@@ -227,30 +227,36 @@ export interface AccentPalette {
    * `globals.css` writes as a literal.
    */
   readonly menu: Record<Theme, Oklch>;
-  /** The same for the increased-contrast setting, in either theme. */
+  /** The light one for the increased-contrast setting. */
   readonly menuMore: Oklch;
 }
 
 /**
- * How deep the desktop menu's colour sits, per theme.
+ * How deep the desktop menu's colour sits, and how strong it is, per theme.
  *
  * A lightness of its own rather than the seed's: six of the seven seeds are
  * light enough to carry dark text, and a column of the window in raw coral
  * would be louder than anything on the page beside it. Taken down to here all
  * seven weigh the same, cream reads on every one of them, and so do the two
  * inks a balance is written in there (`--sidebar-positive-ink` and its red).
+ *
+ * The dark one is only ever Midnight's, Plum having a menu of its own, so it
+ * is tuned to a page at L 0.15 with cards at 0.20: one step above the cards,
+ * and half the strength of the light theme's. Any brighter and the menu was
+ * the loudest thing on a surface chosen for being nearly black.
+ *
+ * The chroma is a ceiling. Past the light one a deep colour stops reading as
+ * a ground and starts to glow.
  */
-const MENU_LIGHTNESS: Record<Theme, number> = { light: 0.4, dark: 0.34 };
-const MENU_LIGHTNESS_MORE = 0.3;
-/** Past this a deep colour stops reading as a ground and starts to glow. */
-const MENU_CHROMA = 0.1;
+const MENU: Record<Theme, { l: number; c: number }> = {
+  light: { l: 0.4, c: 0.1 },
+  dark: { l: 0.25, c: 0.05 },
+};
+/** Light, under increased contrast. Midnight's already reads at 7:1. */
+const MENU_MORE = { l: 0.3, c: 0.1 };
 
-function menuColour(seed: Oklch, lightness: number): Oklch {
-  return fitChroma({
-    l: lightness,
-    c: Math.min(seed.c, MENU_CHROMA),
-    h: seed.h,
-  });
+function menuColour(seed: Oklch, { l, c }: { l: number; c: number }): Oklch {
+  return fitChroma({ l, c: Math.min(seed.c, c), h: seed.h });
 }
 
 const THEMES: readonly Theme[] = ["light", "dark"];
@@ -261,7 +267,7 @@ const palettes = new Map<AccentColor, AccentPalette>();
  * Everything the accent owns, derived once per name.
  *
  * Which is its own two inks and the colour of the desktop menu
- * (`MENU_LIGHTNESS`). The inks are the seed walked down (or up) in
+ * (`MENU`). The inks are the seed walked down (or up) in
  * lightness until it reads at 4.5:1 on the worst of the surfaces it lands
  * on, which is the method the coral inks in `globals.css` were tuned by hand
  * to. `accent.test.ts` holds the arithmetic to a table.
@@ -298,10 +304,10 @@ export function accentPalette(accent: AccentColor): AccentPalette {
     ink: { light: own.light.ink, dark: own.dark.ink },
     inkMore: { light: own.light.inkMore, dark: own.dark.inkMore },
     menu: {
-      light: menuColour(seed, MENU_LIGHTNESS.light),
-      dark: menuColour(seed, MENU_LIGHTNESS.dark),
+      light: menuColour(seed, MENU.light),
+      dark: menuColour(seed, MENU.dark),
     },
-    menuMore: menuColour(seed, MENU_LIGHTNESS_MORE),
+    menuMore: menuColour(seed, MENU_MORE),
   };
   palettes.set(accent, palette);
   return palette;
@@ -317,7 +323,7 @@ export function accentCss(accent: AccentColor): string {
  *
  * `--primary` and the text on it, `--primary-foreground` and the sidebar's
  * copy of it, the two inks in each theme, and the desktop menu's colour in
- * each theme and under increased contrast. The focus ring is not painted
+ * each theme and, in light, under increased contrast. The focus ring is not painted
  * here any more: `globals.css` points `--ring` at `--primary-ink`, because the
  * fill is a graphical object that owes only itself and a ring owes the page
  * 3:1 (WCAG 2.2 1.4.11), which plum's fill never gave. The ink is already held

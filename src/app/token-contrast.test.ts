@@ -308,12 +308,18 @@ describe.each(CASCADES)("$name", ({ theme, selectors, more }) => {
      * as the menu beside it, so any other hue there is a second one arguing
      * with it: rust, green or blue against purple. Cream and Midnight are
      * close to neutral and take the accent's menu without a quarrel.
+     *
+     * Midnight's is a quieter one, and stays that quiet under increased
+     * contrast: the menu made for cream would be the brightest thing there.
      */
     it("keeps to the page's hue on Plum, and to the accent's elsewhere", () => {
       const onPlum = theme === "dark" && !selectors.includes(MIDNIGHT);
       expect(ground.h).toBe(
         onPlum ? resolve(tokens, "background").color.h : ACCENT_SEEDS[accent].h,
       );
+      if (selectors.includes(MIDNIGHT)) {
+        expect(ground).toEqual(accentPalette(accent).menu.dark);
+      }
     });
 
     it.each([

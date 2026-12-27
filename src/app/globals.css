@@ -381,7 +381,7 @@
      it is not the accent's. This page already has a strong colour, nearly as
      deep as the menu, so a second hue beside it — rust under coral, green
      under mint — fought with it. Midnight, below, is near black and has the
-     accent's menu back. The value is the plum accent's own menu. */
+     accent's menu back, darker and quieter than the light theme's. */
   --sidebar: oklch(0.34 0.09 319);
   --sidebar-foreground: oklch(0.977 0.007 85);
   --sidebar-positive-ink: oklch(0.87 0.12 167);
@@ -439,7 +439,7 @@
   --accent: oklch(0.26 0.04 319);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
-  --sidebar: var(--accent-menu-dark, oklch(0.34 0.1 30));
+  --sidebar: var(--accent-menu-dark, oklch(0.25 0.05 30));
   --sidebar-accent: oklch(0.26 0.04 319);
   --sidebar-border: oklch(1 0 0 / 10%);
 }
@@ -476,9 +476,10 @@
     --neutral-balance-ink: oklch(0.84 0.03 319);
   }
 
-  /* Midnight keeps the accent's menu; the block above has just made it plum. */
+  /* Midnight keeps its own menu, which already reads at 7:1; the block above
+     has just made it plum. */
   :root.dark[data-dark="midnight"] {
-    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
+    --sidebar: var(--accent-menu-dark, oklch(0.25 0.05 30));
   }
 }
 

@@ -157,7 +157,7 @@
   --accent: oklch(0.26 0.04 319);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
-  --sidebar: var(--accent-menu-dark, oklch(0.34 0.1 30));
+  --sidebar: var(--accent-menu-dark, oklch(0.25 0.05 30));
   --sidebar-accent: oklch(0.26 0.04 319);
   --sidebar-border: oklch(1 0 0 / 10%);
 }
@@ -192,9 +192,10 @@
     --neutral-balance-ink: oklch(0.84 0.03 319);
   }
 
-  /* Midnight keeps the accent's menu; the block above has just made it plum. */
+  /* Midnight keeps its own menu, which already reads at 7:1; the block above
+     has just made it plum. */
   :root.dark[data-dark="midnight"] {
-    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
+    --sidebar: var(--accent-menu-dark, oklch(0.25 0.05 30));
   }
 }
 
@@ -215,7 +216,7 @@ html:root {
   --accent-ink-dark: oklch(0.69 0.09 319);
   --accent-ink-more-dark: oklch(0.81 0.09 319);
   --accent-menu-light: oklch(0.4 0.09 319);
-  --accent-menu-dark: oklch(0.34 0.09 319);
+  --accent-menu-dark: oklch(0.25 0.05 319);
   --accent-menu-more: oklch(0.3 0.09 319);
 }
 

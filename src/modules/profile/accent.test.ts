@@ -247,8 +247,10 @@ describe.each(ACCENT_COLORS)("%s", (accent) => {
       expect(isInGamut(color), short(color)).toBe(true);
     }
     expect(palette.menu.light.l).toBe(0.4);
-    expect(palette.menu.dark.l).toBe(0.34);
-    expect(palette.menuMore.l).toBeLessThan(palette.menu.dark.l);
+    // Midnight's: a step above its cards, and quiet enough to sit beside them.
+    expect(palette.menu.dark.l).toBe(0.25);
+    expect(palette.menu.dark.c).toBeLessThanOrEqual(0.05);
+    expect(palette.menuMore.l).toBeLessThan(palette.menu.light.l);
   });
 
   it("emits ten variables, and only those", () => {
