@@ -1,5 +1,10 @@
 import { authorizeGroup } from "@/lib/security/authorization";
-import { listGroupActivity } from "@/modules/activity/service";
+import {
+  findOpenableEntries,
+  findRestorableDeletions,
+  hasAssistantActivity,
+  listGroupActivity,
+} from "@/modules/activity/service";
 import { undoableMerges } from "@/modules/merge/undoable";
 import {
   apiActor,
@@ -10,7 +15,10 @@ import {
 } from "@/app/api/mobile";
 import { trackRoute } from "@/lib/metrics/http";
 
-/** The group's append-only history, newest first. */
+/**
+ * The group's append-only history, newest first: all of it, or with
+ * `?via=assistant` only what AI assistants did, as the web's screen has it.
+ */
 export async function GET(
   request: Request,
   context: RouteContext<"/api/groups/[groupId]/activity">,
@@ -35,6 +43,8 @@ async function handleGet(
     Number.isInteger(limitRaw) && limitRaw >= 1 && limitRaw <= 200
       ? limitRaw
       : 100;
+  // Anything unknown is the whole history, as in the screen's own address.
+  const viaAssistant = url.searchParams.get("via") === "assistant";
 
   try {
     const actor = await apiActor(
@@ -47,17 +57,32 @@ async function handleGet(
     // Raw: the events as they were written. Clients word them themselves, and
     // were written against one row per event; the web feed's folded change of
     // type and filled-in repayment parties are for the screen that prints them.
-    const activity = await listGroupActivity(access.groupId, {
-      limit,
-      raw: true,
-    });
-    const mergeUndo = await undoableMerges(access.actor, activity);
+    const [activity, hasAssistant] = await Promise.all([
+      listGroupActivity(access.groupId, {
+        limit,
+        raw: true,
+        ...(viaAssistant ? { viaAssistant: true as const } : {}),
+      }),
+      hasAssistantActivity(access.groupId),
+    ]);
+    const [mergeUndo, restorable, openable] = await Promise.all([
+      undoableMerges(access.actor, activity),
+      findRestorableDeletions(access, activity),
+      findOpenableEntries(access.groupId, activity),
+    ]);
     return noStore({
+      // Whether narrowing would find anything, however far back.
+      hasAssistant,
       activity: activity.map((entry) => ({
         ...serializeActivity(entry),
         // On the line of a merge this reader agreed to, whose id is the
         // line's `entityId`: until when they can undo it. Null on every other.
         undoableUntil: mergeUndo.get(entry.id)?.until ?? null,
+        // How the entry stands now. A client can read that off a whole page,
+        // from what happened next; on a narrowed one, what happened next may
+        // be a person's doing and so not there.
+        restorable: restorable.has(entry.id),
+        openable: entry.entityId !== null && openable.has(entry.entityId),
       })),
     });
   } catch (error) {
