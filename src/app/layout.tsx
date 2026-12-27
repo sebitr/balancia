@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
-import { GeistMono } from "geist/font/mono";
+import localFont from "next/font/local";
 import { NextIntlClientProvider } from "next-intl";
 import { headers } from "next/headers";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
@@ -26,6 +26,31 @@ const instrumentSans = Instrument_Sans({
   subsets: ["latin"],
   variable: "--font-instrument-sans",
   display: "swap",
+});
+
+/**
+ * Keys, tokens, addresses — a handful of settings screens and a few labels.
+ *
+ * The file is geist's own, declared here rather than imported ready-made from
+ * `geist/font/mono` for one line: `preload: false`. That module preloads, and
+ * from the root layout it put 70 KB, the largest font by far, ahead of every
+ * page's own text on a first visit, on pages with not one glyph in it. Unasked
+ * for, the browser fetches it where something is actually drawn in it.
+ */
+const geistMono = localFont({
+  src: "../../node_modules/geist/dist/fonts/geist-mono/GeistMono-Variable.woff2",
+  variable: "--font-geist-mono",
+  weight: "100 900",
+  display: "swap",
+  preload: false,
+  adjustFontFallback: false,
+  fallback: [
+    "ui-monospace",
+    "SFMono-Regular",
+    "Menlo",
+    "Consolas",
+    "monospace",
+  ],
 });
 
 /** Editorial voice — marketing surfaces only, never inside the product. */
@@ -116,7 +141,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       // The theme provider's pre-paint script sets `class` and `style` on this
       // element before React hydrates — a mismatch by construction.
       suppressHydrationWarning
-      className={`${instrumentSans.variable} ${instrumentSerif.variable} ${GeistMono.variable} h-full antialiased`}
+      className={`${instrumentSans.variable} ${instrumentSerif.variable} ${geistMono.variable} h-full antialiased`}
       style={accentTokens(accent)}
       {...surfaceAttributes(surfaces)}
     >

@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GroupSummary } from "@/modules/groups/service";
-import type { GroupBalances } from "./service";
+import type { GroupStandings } from "./service";
 
 /**
  * Home and the sidebar beside it read every group's balances once per render
@@ -74,26 +74,27 @@ function group(id: string, name: string): GroupSummary {
 }
 
 /** The reader is owed `amount` cents of euros in the group. */
-function owed(summary: GroupSummary, amount: bigint): GroupBalances {
+function owed(summary: GroupSummary, amount: bigint): GroupStandings {
   return {
     currencies: [
       {
         currency: "EUR",
         balances: [
-          { participantId: summary.participantId, amount },
-          { participantId: `${summary.id}-other`, amount: -amount },
+          { participantId: summary.participantId, amount, currency: "EUR" },
+          {
+            participantId: `${summary.id}-other`,
+            amount: -amount,
+            currency: "EUR",
+          },
         ],
         totalOutstanding: amount,
       },
     ],
     suggestionsByCurrency: new Map(),
     totalSpend: new Map(),
-    spendingFacts: [],
+    expenseCount: 0,
     participantNames: new Map(),
-    contributions: new Map(),
-    revenues: new Map(),
-    settlementsFor: new Map(),
-  } as unknown as GroupBalances;
+  };
 }
 
 const LISBON = group("lisbon", "Lisbon");

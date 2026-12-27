@@ -1,5 +1,6 @@
 import "server-only";
-import { and, asc, eq, inArray, isNull } from "drizzle-orm";
+import { and, asc, count, eq, inArray, isNull, sql, sum } from "drizzle-orm";
+import { unionAll } from "drizzle-orm/pg-core";
 import { getDb, type Database } from "@/lib/db/client";
 import { oncePerRender } from "@/lib/render-memo";
 import {
@@ -11,8 +12,10 @@ import {
 } from "@/lib/db/schema";
 import { CurrencyConfigurationError } from "@/modules/currencies/conversion";
 import { ledgerCurrencyOf } from "@/modules/currencies/display";
+import { isSpending } from "@/modules/expenses/direction";
 import type { GroupAccess } from "@/lib/security/authorization";
 import {
+  BalanceError,
   balancesSumToZero,
   computeBalances,
   contributionsOf,
@@ -133,14 +136,6 @@ export interface BalanceRows {
     convertedCurrency: string | null;
   }[];
 }
-
-const EMPTY_ROWS: BalanceRows = {
-  participants: [],
-  expenses: [],
-  payers: [],
-  shares: [],
-  settlements: [],
-};
 
 /**
  * One group's balances.
@@ -289,23 +284,43 @@ async function readBalanceRows(
 }
 
 /**
- * The same balances for many groups, in a fixed number of queries.
+ * Where everybody stands in a group, without the entries behind it: what a
+ * list of groups needs, and all of `GroupBalances` it may read.
+ */
+export type GroupStandings = Pick<
+  GroupBalances,
+  "currencies" | "suggestionsByCurrency" | "totalSpend" | "participantNames"
+> & {
+  /** Spending entries. Income is excluded, as everywhere else. */
+  readonly expenseCount: number;
+};
+
+/**
+ * The same balances for many groups, in a fixed number of queries and rows.
  *
  * The home screen shows every group somebody belongs to, and asking
- * `loadGroupBalances` once per group made it cost `1 + 5N` round trips — each
- * one reading that group's entire history, because a net position is a fact
- * about all of it. Twelve groups was sixty-one queries per render, and the
- * screen is dynamic, so it paid that on every visit.
+ * `loadGroupBalances` once per group made it cost `1 + 5N` round trips. That
+ * became five reads for all the groups at once — of every payer and every
+ * share ever recorded in any of them, which the sidebar then did on every
+ * screen of the app: 54,000 rows parsed and folded in this process, for
+ * fifteen groups' figures, on a page about something else.
  *
- * Here the same five reads are issued once for all the groups at a time, and
- * the rows are bucketed by group before the identical per-group assembly runs.
- * Six queries, whatever the group count.
+ * So PostgreSQL does the adding up. What comes back is one row per person,
+ * per side, per currency an entry was written in, however long the history.
+ *
+ * The engine still does the arithmetic that has rules in it. A balance is
+ * linear in the entries — the sum of what each one moves — so all of a group's
+ * spending in one currency is handed to it as a single entry with everybody's
+ * totals on it, and the direction, the ledger currency, the simplification and
+ * the zero-sum refusal are the identical code. What is given up is naming the
+ * entry when one does not balance: here it is the group's total that is
+ * refused, and the group's own screens, which read every entry, say which.
  */
 export async function loadBalancesForGroups(
   groups: readonly GroupCurrencyFacts[],
   options: { db?: Database } = {},
-): Promise<Map<string, GroupBalances>> {
-  const results = new Map<string, GroupBalances>();
+): Promise<Map<string, GroupStandings>> {
+  const results = new Map<string, GroupStandings>();
   if (groups.length === 0) return results;
 
   const db = options.db ?? getDb();
@@ -315,7 +330,60 @@ export async function loadBalancesForGroups(
     isNull(expenses.deletedAt),
   );
 
-  const [participantRows, expenseRows, payerRows, shareRows, settlementRows] =
+  /*
+   * Both sides in one statement, so both come from one snapshot. Read apart,
+   * an edit committing between them would leave the old payers beside the new
+   * shares, and the engine would refuse the group. See `readBalanceRows`.
+   *
+   * Grouped by the participant and not by the group as well: a participant is
+   * in one group only, and the second uuid made PostgreSQL half as fast again.
+   */
+  const paid = db
+    .select({
+      side: sql<"payer" | "share">`'payer'`,
+      participantId: expensePayers.participantId,
+      direction: expenses.direction,
+      currency: expenses.currency,
+      convertedCurrency: expenses.convertedCurrency,
+      amount: sum(expensePayers.amount).mapWith(BigInt),
+      convertedAmount:
+        sql`sum(coalesce(${expensePayers.convertedAmount}, ${expensePayers.amount}))`.mapWith(
+          BigInt,
+        ),
+    })
+    .from(expensePayers)
+    .innerJoin(expenses, eq(expenses.id, expensePayers.expenseId))
+    .where(liveExpense)
+    .groupBy(
+      expensePayers.participantId,
+      expenses.direction,
+      expenses.currency,
+      expenses.convertedCurrency,
+    );
+  const owed = db
+    .select({
+      side: sql<"payer" | "share">`'share'`,
+      participantId: expenseShares.participantId,
+      direction: expenses.direction,
+      currency: expenses.currency,
+      convertedCurrency: expenses.convertedCurrency,
+      amount: sum(expenseShares.amount).mapWith(BigInt),
+      convertedAmount:
+        sql`sum(coalesce(${expenseShares.convertedAmount}, ${expenseShares.amount}))`.mapWith(
+          BigInt,
+        ),
+    })
+    .from(expenseShares)
+    .innerJoin(expenses, eq(expenses.id, expenseShares.expenseId))
+    .where(liveExpense)
+    .groupBy(
+      expenseShares.participantId,
+      expenses.direction,
+      expenses.currency,
+      expenses.convertedCurrency,
+    );
+
+  const [participantRows, totals, countRows, settlementRows] =
     await Promise.all([
       db
         .select({
@@ -325,43 +393,17 @@ export async function loadBalancesForGroups(
         })
         .from(participants)
         .where(inArray(participants.groupId, groupIds))
-        // Same ordering as the single-group path, and for the same reason:
-        // rounding remainders and repayment tie-breaks depend on it. Grouping
-        // in memory below preserves it.
         .orderBy(asc(participants.createdAt), asc(participants.id)),
+      unionAll(paid, owed),
       db
         .select({
           groupId: expenses.groupId,
-          id: expenses.id,
           direction: expenses.direction,
-          expenseDate: expenses.expenseDate,
-          currency: expenses.currency,
-          convertedCurrency: expenses.convertedCurrency,
+          entries: count(),
         })
         .from(expenses)
-        .where(liveExpense),
-      db
-        .select({
-          groupId: expenses.groupId,
-          expenseId: expensePayers.expenseId,
-          participantId: expensePayers.participantId,
-          amount: expensePayers.amount,
-          convertedAmount: expensePayers.convertedAmount,
-        })
-        .from(expensePayers)
-        .innerJoin(expenses, eq(expenses.id, expensePayers.expenseId))
-        .where(liveExpense),
-      db
-        .select({
-          groupId: expenses.groupId,
-          expenseId: expenseShares.expenseId,
-          participantId: expenseShares.participantId,
-          amount: expenseShares.amount,
-          convertedAmount: expenseShares.convertedAmount,
-        })
-        .from(expenseShares)
-        .innerJoin(expenses, eq(expenses.id, expenseShares.expenseId))
-        .where(liveExpense),
+        .where(liveExpense)
+        .groupBy(expenses.groupId, expenses.direction),
       db
         .select({
           groupId: settlements.groupId,
@@ -386,43 +428,77 @@ export async function loadBalancesForGroups(
     string,
     {
       participants: BalanceRows["participants"][number][];
-      expenses: BalanceRows["expenses"][number][];
+      expenses: Map<string, BalanceRows["expenses"][number]>;
       payers: BalanceRows["payers"][number][];
       shares: BalanceRows["shares"][number][];
       settlements: BalanceRows["settlements"][number][];
+      expenseCount: number;
     }
   >();
   for (const id of groupIds) {
     byGroup.set(id, {
       participants: [],
-      expenses: [],
+      expenses: new Map(),
       payers: [],
       shares: [],
       settlements: [],
+      expenseCount: 0,
     });
   }
 
+  const groupOf = new Map<string, string>();
   for (const { groupId, ...row } of participantRows) {
     byGroup.get(groupId)?.participants.push(row);
+    groupOf.set(row.id, groupId);
   }
-  for (const { groupId, ...row } of expenseRows) {
-    byGroup.get(groupId)?.expenses.push(row);
+  for (const { side, participantId, ...row } of totals) {
+    const rows = byGroup.get(groupOf.get(participantId) ?? "");
+    if (!rows) {
+      // Dropping it would leave a balance quietly wrong.
+      throw new BalanceError(
+        `Entries reference participant ${participantId}, which is not part of any group asked about`,
+      );
+    }
+    const id = `${row.direction} ${row.currency} ${row.convertedCurrency ?? "unconverted"}`;
+    rows.expenses.set(id, {
+      id,
+      direction: row.direction,
+      // Many days and none: standings do not date an entry.
+      expenseDate: "",
+      currency: row.currency,
+      convertedCurrency: row.convertedCurrency,
+    });
+    (side === "payer" ? rows.payers : rows.shares).push({
+      expenseId: id,
+      participantId,
+      amount: row.amount,
+      convertedAmount: row.convertedAmount,
+    });
   }
-  for (const { groupId, ...row } of payerRows) {
-    byGroup.get(groupId)?.payers.push(row);
-  }
-  for (const { groupId, ...row } of shareRows) {
-    byGroup.get(groupId)?.shares.push(row);
+  for (const { groupId, direction, entries } of countRows) {
+    const rows = byGroup.get(groupId);
+    if (rows && isSpending(direction)) rows.expenseCount += entries;
   }
   for (const { groupId, ...row } of settlementRows) {
     byGroup.get(groupId)?.settlements.push(row);
   }
 
   for (const group of groups) {
-    results.set(
-      group.id,
-      assembleBalances(group, byGroup.get(group.id) ?? EMPTY_ROWS, null),
-    );
+    const rows = byGroup.get(group.id);
+    if (!rows) continue;
+    const { currencies, suggestionsByCurrency, totalSpend, participantNames } =
+      assembleBalances(
+        group,
+        { ...rows, expenses: [...rows.expenses.values()] },
+        null,
+      );
+    results.set(group.id, {
+      currencies,
+      suggestionsByCurrency,
+      totalSpend,
+      participantNames,
+      expenseCount: rows.expenseCount,
+    });
   }
   return results;
 }

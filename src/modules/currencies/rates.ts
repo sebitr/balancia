@@ -140,6 +140,25 @@ async function storeQuotes(
     });
 }
 
+/** How long a lookup that got no rate is taken at its word; see below. */
+const FAILURE_MEMORY_MS = 60 * 1000;
+
+/** When the provider last had no rate to give, by what it was asked. */
+const lastFailures = new Map<string, number>();
+
+function rememberFailure(key: string, now: number): void {
+  // Forgets as it goes, so the map holds a minute's failures and no more.
+  for (const [other, at] of lastFailures) {
+    if (now - at >= FAILURE_MEMORY_MS) lastFailures.delete(other);
+  }
+  lastFailures.set(key, now);
+}
+
+/** Forgets every failure. For tests, which share one process. */
+export function resetRateFailures(): void {
+  lastFailures.clear();
+}
+
 /**
  * The rate to suggest for `from` → `to` on `on` (`YYYY-MM-DD`), or null when no
  * suggestion can be made.
@@ -147,12 +166,20 @@ async function storeQuotes(
  * Reads the cache first; on a miss or a stale row, asks the provider and stores
  * everything that came back. If the provider is unreachable but a stale row
  * exists, the stale row is served — an hour-old rate beats no rate.
+ *
+ * `skipIfFailing` is for a screen that converts in passing: within a minute of
+ * the provider having had no rate for this pair, it is not asked again and the
+ * answer is the one it would have ended in. Home and the sidebar convert on
+ * every render, so with a provider that hung, every screen of the app took the
+ * five seconds of its timeout. Somebody asking for a rate — a form, the
+ * worker — leaves it out, and always asks.
  */
 export async function lookupRate(params: {
   from: string;
   to: string;
   on: string;
   now?: Date;
+  skipIfFailing?: boolean;
 }): Promise<QuotedRate | null> {
   const { from, to, on } = params;
   const now = params.now ?? new Date();
@@ -182,10 +209,31 @@ export async function lookupRate(params: {
     };
   }
 
+  // A rate we already hold is still a better answer than none.
+  const fallback = cached
+    ? {
+        rate: tidyRate(cached.rate),
+        quotedOn: cached.quotedOn,
+        provider: cached.provider,
+      }
+    : null;
+
+  // The clock rather than `now`, which a caller may set to the day it prices.
+  const failureKey = `${provider.name} ${from} ${to} ${on}`;
+  const failedAt = lastFailures.get(failureKey);
+  if (
+    params.skipIfFailing &&
+    failedAt !== undefined &&
+    Date.now() - failedAt < FAILURE_MEMORY_MS
+  ) {
+    return fallback;
+  }
+
   let quotes: ProviderQuotes | null;
   try {
     quotes = await provider.fetchQuotes({ base: from, on });
   } catch (error) {
+    rememberFailure(failureKey, Date.now());
     logger.warn(
       {
         err: error,
@@ -196,20 +244,16 @@ export async function lookupRate(params: {
       },
       "Exchange-rate lookup failed",
     );
-    // A rate we already hold is still a better answer than none.
-    return cached
-      ? {
-          rate: tidyRate(cached.rate),
-          quotedOn: cached.quotedOn,
-          provider: cached.provider,
-        }
-      : null;
+    return fallback;
   }
+
+  const quote = quotes?.rates.get(to);
+  if (quote) lastFailures.delete(failureKey);
+  else rememberFailure(failureKey, Date.now());
 
   if (!quotes) return null;
   await storeQuotes(quotes, on, now);
 
-  const quote = quotes.rates.get(to);
   return quote
     ? {
         rate: quote.rate,

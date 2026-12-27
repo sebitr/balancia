@@ -287,14 +287,27 @@ caller. The memo lives exactly as long as one render: the render Next.js runs
 after a Server Action starts from nothing, and the action itself, route
 handlers and the worker run outside any render and read every time. A caller
 passing its own handle (a transaction) always reads for itself. The home screen
-reads every active group's rows in one batch and skips archived groups, whose
-figures nothing shows. That overview is itself computed once per render
+does not read the rows at all: PostgreSQL sums what each person paid and owes
+per currency (`loadBalancesForGroups`), and the engine turns those totals into
+balances, so the cost of the read does not grow with a group's history in this
+process. It skips archived groups, whose figures nothing shows. That overview is itself computed once per render
 (`loadHomeOverviewOnce`), so Home and the sidebar beside it share one; the
 command palette reads only the groups whose name matches
 (`loadPositionsAmong`) and, for transactions, searches the group it is in or,
 from Home, a short page of each open group's; and a device whose window was last below `lg` is drawn
 without the sidebar's list and the group header's counts, which it never shows
 (`src/components/layout/narrow-window.ts`).
+
+A link to a group in the sidebar or on Home is an `IntentLink`
+(`src/components/ui/intent-link.tsx`), which prefetches when the pointer or the
+focus reaches it rather than for being in view. Prefetching a group renders its
+shell, the sidebar's list included, so a plain `Link` per group made one visit
+read every balance once for each group on the screen. A touch screen, which has
+no hover to wait for, still prefetches in view.
+
+A screen that converts in passing asks for a rate with `skipIfFailing`: for a
+minute after the provider had none to give, it is not asked again. A form or
+the worker always asks.
 
 ## Security model
 

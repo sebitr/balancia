@@ -440,8 +440,8 @@ describe("loadHomeOverview, limited to one group", () => {
     }
 
     // Guards the guard: the pinned group's ledger was read, and seen read.
-    expect(ledgerParameters).toContain(owing.created.id);
-    expect(ledgerParameters).toHaveLength(1);
+    // Once for the payers and once for the shares, in the one statement.
+    expect(new Set(ledgerParameters)).toEqual(new Set([owing.created.id]));
 
     const fullPosition = full.buckets.needsYou.find(
       (p) => p.group.id === owing.created.id,

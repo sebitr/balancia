@@ -1,12 +1,12 @@
 "use client";
 
 import { useId, useMemo, useRef, useState } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { Archive, ChevronDown, Search } from "lucide-react";
 import { Collapse } from "@/components/ui/collapse";
 import { Input } from "@/components/ui/input";
 import { useKeyboardReveal } from "@/components/ui/use-keyboard-reveal";
+import { IntentLink } from "@/components/ui/intent-link";
 import { GroupIconTile } from "@/components/groups/group-icon";
 import type { GroupIcon, GroupIconColor } from "@/modules/groups/icons";
 import { RelativeTime } from "./relative-time";
@@ -251,7 +251,7 @@ function QuietRow({
 }) {
   return (
     <li className="border-t">
-      <Link
+      <IntentLink
         href={`/groups/${group.id}`}
         transitionTypes={PUSH}
         className="flex items-center gap-3 py-3.5 transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0"
@@ -280,7 +280,7 @@ function QuietRow({
         <span className="shrink-0 text-xs text-neutral-balance-ink">
           {word}
         </span>
-      </Link>
+      </IntentLink>
     </li>
   );
 }
