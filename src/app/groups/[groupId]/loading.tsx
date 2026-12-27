@@ -7,5 +7,5 @@ import { ScreenSkeleton } from "@/components/layout/screen-skeleton";
  * does not flicker.
  */
 export default function GroupLoading() {
-  return <ScreenSkeleton rows={4} />;
+  return <ScreenSkeleton rows={4} wide />;
 }

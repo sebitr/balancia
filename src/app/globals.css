@@ -1658,7 +1658,7 @@ tr[data-saved] > :first-child::before {
  *
  *  `components/layout/tide/`. `tide-motion.ts` moves it by writing clip paths
  *  and widths; these are the parts that only fade, and what the menu looks
- *  like before that script has run: the current row lit in place, and no bay.
+ *  like before that script has run.
  * -------------------------------------------------------------------------- */
 
 /* What is written on the menu's colour. The tokens are re-pointed rather than
@@ -1712,14 +1712,60 @@ tr[data-saved] > :first-child::before {
   display: none;
 }
 
-/* Darkened rather than lightened, so no ink on it loses contrast. */
+/* Until the script has measured the menu, and it is then there from the first
+   frame: the bay as the script draws it at rest, on the row itself, so that
+   the one taking over from the other is not seen. The page's own colours have
+   to be kept by another name, `.on-tide` having re-pointed them. */
+:root {
+  --page-foreground: var(--foreground);
+  --page-primary: var(--primary);
+  --page-primary-foreground: var(--primary-foreground);
+  --page-positive-ink: var(--positive-ink);
+  --page-negative-ink: var(--negative-ink);
+  --page-neutral-ink: var(--neutral-balance-ink);
+}
+.tide:not([data-ready]) [data-tide-row][aria-current] {
+  --foreground: var(--page-foreground);
+  --muted-foreground: var(--page-foreground);
+  --primary: var(--page-primary);
+  --primary-foreground: var(--page-primary-foreground);
+  --accent: var(--page-primary);
+  --accent-foreground: var(--page-primary-foreground);
+  --positive-ink: var(--page-positive-ink);
+  --negative-ink: var(--page-negative-ink);
+  --neutral-balance-ink: var(--page-neutral-ink);
+  color: var(--foreground);
+}
 .tide:not([data-ready]) [data-tide-row][aria-current]::before {
   content: "";
   position: absolute;
-  inset: 0 10px;
+  inset: 0 0 0 10px;
   z-index: -1;
-  border-radius: 11px;
-  background: oklch(0 0 0 / 20%);
+  border-radius: 11px 0 0 11px;
+  background: var(--background);
+}
+/* The first row's upper corner stands above the list, which cuts it off. */
+.tide:not([data-ready]) .tide-list {
+  overflow: clip;
+  overflow-clip-margin: 18px;
+  mask-image: none;
+}
+/* The two corners of its mouth, which curve the other way. */
+.tide:not([data-ready]) [data-tide-row][aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: -18px 0 -18px auto;
+  z-index: -1;
+  width: 18px;
+  background:
+    radial-gradient(circle at 0 0, transparent 17.5px, var(--background) 18px)
+      top / 18px 18px no-repeat,
+    radial-gradient(
+        circle at 0 100%,
+        transparent 17.5px,
+        var(--background) 18px
+      )
+      bottom / 18px 18px no-repeat;
 }
 .tide-list [data-tide-row] {
   isolation: isolate;
@@ -1728,14 +1774,6 @@ tr[data-saved] > :first-child::before {
    that they are covered by the folding edge rather than moved by it. */
 .tide[data-open="false"] [data-tide-row] {
   width: var(--app-sidebar-w-collapsed);
-}
-
-.tide-icon {
-  transform: translateX(calc(var(--tide-lift, 0) * 1px))
-    scale(calc(1 + var(--tide-lift, 0) * 0.05));
-}
-.tide-name {
-  transform: translateX(calc(var(--tide-lift, 0) * 3px));
 }
 
 /* Folding, the words are gone before the edge reaches them; opening, they
@@ -1788,6 +1826,11 @@ tr[data-saved] > :first-child::before {
   font-size: var(--text-sm);
   font-weight: 500;
   white-space: nowrap;
+  visibility: hidden;
+}
+/* One name to a pour, which carries it along from row to row. */
+.tide-poured[data-poured] {
+  visibility: visible;
 }
 
 .tide-ring {

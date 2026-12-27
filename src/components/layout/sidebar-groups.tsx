@@ -249,7 +249,6 @@ export function GroupRow({
           icon={group.icon}
           color={group.iconColor}
           name={group.name}
-          isCurrent={isCurrent}
         />
       </TidePicture>
       {/* Folded, the words fade and stay the link's own: the tile alone would

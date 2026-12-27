@@ -11,8 +11,10 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { BalanciaMark } from "@/components/brand/wordmark";
-import { SplittingWordmark } from "@/components/brand/splitting-wordmark";
+import {
+  SplittingMark,
+  SplittingWordmark,
+} from "@/components/brand/splitting-wordmark";
 import {
   AddExpenseSheet,
   type PickableGroup,
@@ -34,6 +36,7 @@ import {
   TideLabel,
   TidePicture,
   TideRow,
+  useIsTideInk,
 } from "./tide/tide";
 import { useKnownGroups } from "./known-groups";
 import { UserMenu, type ShellActor } from "./user-menu";
@@ -138,12 +141,12 @@ export function AppSidebar({
         onOpen={() => setCollapsed(false)}
         head={
           <>
-            <div className="flex h-16 items-center pt-1 pl-[22px]">
+            <div className="flex h-16 w-(--app-sidebar-w-expanded) items-center pt-1 pl-[22px]">
               {isGuest && !guestRail ? (
                 // A guest with one group has no Home to go back to: the mark and the group's name,
                 // as the phone's header gives them, and nothing to press.
                 <span className="flex min-w-0 items-center gap-2 pr-4">
-                  <BalanciaMark className="size-7 shrink-0" />
+                  <SplittingMark className="size-7 shrink-0" />
                   <TideLabel className="truncate text-base font-semibold">
                     {group?.name}
                   </TideLabel>
@@ -176,17 +179,19 @@ export function AppSidebar({
                   // `use-shortcuts.ts`.
                   data-shortcut="mod+k"
                   className={cn(
-                    controlClass(collapsed),
-                    "bg-accent pr-2 text-left enabled:hover:bg-wash-4 disabled:cursor-default",
+                    CONTROL,
+                    "bg-accent text-left enabled:hover:bg-wash-4 disabled:cursor-default",
                   )}
                 >
-                  <span className="tide-wiggle flex shrink-0">
-                    <Search aria-hidden="true" className="size-[18px]" />
+                  <span className={CONTROL_CONTENT}>
+                    <span className="tide-wiggle flex shrink-0">
+                      <Search aria-hidden="true" className="size-[18px]" />
+                    </span>
+                    <TideLabel className="min-w-0 flex-1 truncate">
+                      {searchLabel}
+                    </TideLabel>
+                    <ShortcutHint />
                   </span>
-                  <TideLabel className="min-w-0 flex-1 truncate">
-                    {searchLabel}
-                  </TideLabel>
-                  <ShortcutHint />
                 </button>
               </SidebarTip>
               {add ?? <ChooseGroupAdd />}
@@ -233,14 +238,16 @@ export function AppSidebar({
         foot={
           <>
             {isGuest && !collapsed && guestCard && (
-              <div className="px-3.5">{guestCard}</div>
+              <div className="w-(--app-sidebar-w-expanded) px-3.5">
+                {guestCard}
+              </div>
             )}
             <div
               className={cn(
                 "on-tide flex shrink-0 gap-1 px-3.5 py-3",
                 collapsed
                   ? "w-(--app-sidebar-w-collapsed) flex-col items-center"
-                  : "items-center",
+                  : "w-(--app-sidebar-w-expanded) items-center",
               )}
             >
               <UserMenu actor={actor} variant="sidebar" />
@@ -319,11 +326,7 @@ function DeviceGroupRow({
       )}
     >
       <TidePicture>
-        <MenuGroupTile
-          {...group}
-          color={group.iconColor}
-          isCurrent={isCurrent}
-        />
+        <MenuGroupTile {...group} color={group.iconColor} />
       </TidePicture>
       <TideLabel className="tide-name ml-[9px] w-44 shrink-0 truncate">
         {group.name}
@@ -334,19 +337,19 @@ function DeviceGroupRow({
 
 /**
  * A group's tile in the menu, without the colour its icon was given: those
- * seven were chosen to be read on the page, not on another colour.
+ * seven were chosen to be read on the page, not on another colour. In the
+ * accent where the bay is, which is all there is to say it is the current one.
  */
 export function MenuGroupTile({
   icon,
   color,
   name,
-  isCurrent,
 }: {
   icon: GroupIcon | null;
   color: GroupIconColor | null;
   name: string;
-  isCurrent: boolean;
 }) {
+  const isInk = useIsTideInk();
   return (
     <GroupIconTile
       icon={icon}
@@ -355,7 +358,7 @@ export function MenuGroupTile({
       muted
       className={cn(
         "size-7 rounded-[9px] text-2xs font-semibold",
-        isCurrent
+        isInk
           ? "bg-primary text-primary-foreground"
           : "bg-accent text-accent-foreground",
       )}
@@ -427,29 +430,31 @@ export function SidebarLink({
   );
 }
 
-/** Search and Add: as wide as the menu, and a square of it when it folds. */
-function controlClass(collapsed: boolean): string {
-  return cn(
-    "tide-control tap-target flex h-10 shrink-0 items-center gap-2.5 overflow-hidden rounded-xl pl-[13px] text-sm whitespace-nowrap transition-[width,background-color] duration-300 ease-(--ease-screen) focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-    collapsed ? "w-11" : "w-full",
-  );
-}
+/**
+ * Search and Add: as wide as the menu at every moment of a fold, and so a
+ * square at the end of it. A width of their own to animate would be a second
+ * movement beside the edge's, never quite in step with it.
+ */
+const CONTROL =
+  "tide-control tap-target flex h-10 w-full shrink-0 items-center overflow-hidden rounded-xl text-sm whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+
+/** What is in one, laid out as in the open menu: covered, and never moved. */
+const CONTROL_CONTENT =
+  "flex w-[calc(var(--app-sidebar-w-expanded)-1.75rem)] shrink-0 items-center gap-2.5 pr-2 pl-[13px]";
 
 /**
  * The filled button's look, shared by every Add the sidebar offers — this
  * file's, and the group's own in `sidebar-group-add.tsx`.
  */
-export function addControlClass(collapsed: boolean): string {
-  return cn(
-    controlClass(collapsed),
-    "bg-primary font-semibold text-primary-foreground hover:bg-white focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar",
-  );
-}
+export const ADD_CONTROL = cn(
+  CONTROL,
+  "bg-primary font-semibold text-primary-foreground hover:bg-white focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar",
+);
 
 /** A plus and the words, which fade as the menu folds and stay its name. */
 export function AddControlContent({ label }: { label: string }) {
   return (
-    <>
+    <span className={CONTROL_CONTENT}>
       <span className="tide-wiggle flex shrink-0">
         <Plus
           aria-hidden="true"
@@ -460,7 +465,7 @@ export function AddControlContent({ label }: { label: string }) {
       <TideLabel className="min-w-0 flex-1 truncate text-left">
         {label}
       </TideLabel>
-    </>
+    </span>
   );
 }
 
@@ -475,7 +480,6 @@ export function AddControlContent({ label }: { label: string }) {
  */
 function ChooseGroupAdd() {
   const t = useTranslations("dashboard");
-  const { collapsed } = useSidebar();
   const known = useKnownGroups();
   const [choosingSince, setChoosingSince] = useState<string | null>(null);
 
@@ -483,7 +487,7 @@ function ChooseGroupAdd() {
     const label = t("newGroup");
     return (
       <SidebarTip content={label}>
-        <Link href="/dashboard?new" className={addControlClass(collapsed)}>
+        <Link href="/dashboard?new" className={ADD_CONTROL}>
           <AddControlContent label={label} />
         </Link>
       </SidebarTip>
@@ -511,7 +515,7 @@ function ChooseGroupAdd() {
           // N presses this, outside a group; see `use-shortcuts.ts`.
           data-shortcut="n"
           onClick={() => setChoosingSince(new Date().toISOString())}
-          className={addControlClass(collapsed)}
+          className={ADD_CONTROL}
         >
           <AddControlContent label={label} />
         </button>
