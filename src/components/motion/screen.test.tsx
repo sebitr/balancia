@@ -41,6 +41,9 @@ describe("Screen", () => {
       "px-4",
       "pb-[calc(8rem+env(safe-area-inset-bottom))]",
       "lg:pb-12",
+      // What the group's header leaves of the window, not all of it again.
+      "lg:min-h-auto",
+      "lg:grow",
       "lg:has-data-[layout=wide]:max-w-(--app-content-max)",
       // Closer under a group's header, which has given the top margin.
       "lg:peer-data-[slot=group-header]:pt-6",
