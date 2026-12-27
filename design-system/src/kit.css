@@ -2028,14 +2028,6 @@ a[aria-current="page"] .nav-icon--primary {
   color: var(--muted-foreground);
   font-size: 0.75rem;
 }
-/* The button that folds it, on the page beside the title and riding with the
-   menu's edge. */
-.sidebar-toggle {
-  position: absolute;
-  top: 1.75rem;
-  left: calc(100% + 6px);
-  color: var(--page-muted-foreground);
-}
 /* Folded: 4.5rem of icons. Every label stays the control's name; a place pours
    its name out over the page, and a group's tile carries no colour that means
    money. */
@@ -2085,10 +2077,6 @@ a[aria-current="page"] .nav-icon--primary {
   height: 8px;
   padding: 0;
   font-size: 0;
-}
-/* Room beside the title for the button that folds the menu. */
-.sidebar + .desk-screen {
-  padding-left: 3rem;
 }
 .sidebar-rule {
   width: 18px;

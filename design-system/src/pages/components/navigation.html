@@ -363,30 +363,15 @@
       well as a group — has one sidebar, 16rem wide, in place of the header and
       the bar. It is a deep shade of the reader's accent, and the page flows
       into it around the place they are at; the flow moves from one place to the
-      next with them. Top to bottom: the wordmark; Search; Add expense, the one
-      filled button; Home and Notifications; every group with where the reader
-      stands in it; the account. It is the group switcher too: every group is
-      always in view, with its balance, which is why it is on Home, where the
-      reader chooses where to go.
+      next with them. Top to bottom: the wordmark, with the button that folds
+      the menu at the end of its row; Search; Add expense, the one filled
+      button; Home and Notifications; every group with where the reader stands
+      in it; the account. It is the group switcher too: every group is always in
+      view, with its balance, which is why it is on Home, where the reader
+      chooses where to go.
     </p>
     <div class="frame frame--desk">
       <header class="sidebar">
-        <span
-          class="sidebar-icon-btn sidebar-toggle"
-          aria-label="Collapse the sidebar"
-          ><svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect width="18" height="18" x="3" y="3" rx="2" />
-            <path d="M9 3v18" />
-            <path d="m16 15-3-3 3-3" /></svg
-        ></span>
         <div class="sidebar-top">
           <span class="sidebar-brand">
             <svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
@@ -405,6 +390,20 @@
             </svg>
             Balancia
           </span>
+          <span class="sidebar-icon-btn" aria-label="Collapse the sidebar"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path d="M9 3v18" />
+              <path d="m16 15-3-3 3-3" /></svg
+          ></span>
         </div>
         <span class="sidebar-search"
           ><svg
@@ -630,46 +629,30 @@
   <section>
     <h2>Sidebar, folded</h2>
     <p class="note" style="margin-bottom: 1rem">
-      The toggle beside the page's title folds the sidebar to 4.5rem of icons,
-      at any width from <code>lg</code>, and travels with its edge; the screen
-      beside it takes the room. Kept per device in a cookie, so the server draws
-      it at the width it will stay at, and saved in silence: the column moving
-      is the confirmation, and the same button is still under the pointer to put
-      it back.
+      The button at the end of the wordmark's row folds the sidebar to 4.5rem of
+      icons, at any width from <code>lg</code>; the screen beside it takes the
+      room. The button goes with the edge to the top of the column, where it
+      takes the mark's place, so nothing below it moves: Home is a row of its
+      own there. Kept per device in a cookie, so the server draws it at the
+      width it will stay at, and saved in silence: the column moving is the
+      confirmation, and the same button puts it back.
     </p>
     <div class="frame frame--desk" style="min-height: 0">
       <header class="sidebar sidebar--folded">
-        <span
-          class="sidebar-icon-btn sidebar-toggle"
-          aria-label="Expand the sidebar"
-          ><svg
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="2"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            aria-hidden="true"
-          >
-            <rect width="18" height="18" x="3" y="3" rx="2" />
-            <path d="M9 3v18" />
-            <path d="m14 9 3 3-3 3" /></svg
-        ></span>
         <div class="sidebar-top">
-          <span class="sidebar-fold-btn" aria-label="Balancia home"
-            ><svg viewBox="0 0 32 32" fill="none" aria-hidden="true">
-              <g transform="translate(2.4 2.6) scale(0.85)">
-                <circle cx="16" cy="4.5" r="4.4" style="fill: var(--primary)" />
-                <rect
-                  x="0"
-                  y="14.75"
-                  width="32"
-                  height="4.5"
-                  rx="2.25"
-                  fill="currentColor"
-                />
-                <path d="M9.5 25a6.5 6.5 0 0 0 13 0Z" fill="currentColor" />
-              </g></svg
+          <span class="sidebar-icon-btn" aria-label="Expand the sidebar"
+            ><svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect width="18" height="18" x="3" y="3" rx="2" />
+              <path d="M9 3v18" />
+              <path d="m14 9 3 3-3 3" /></svg
           ></span>
         </div>
         <span class="sidebar-rule"></span>

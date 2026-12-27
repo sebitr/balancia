@@ -320,6 +320,29 @@ describe("AppSidebar", () => {
     expect(toast.success).not.toHaveBeenCalled();
   });
 
+  /*
+   * It stood on the page, past the menu's edge and against the title there: a
+   * control of the menu's that looked like the page's.
+   */
+  it("holds its fold button in the wordmark's row, and in its place folded", async () => {
+    const side = renderSidebar();
+    const fold = within(side).getByRole("button", {
+      name: "Collapse the sidebar",
+    });
+    const mark = within(side).getByRole("link", { name: "Balancia home" });
+    // On the menu's own colour, so in its inks, and next after the wordmark.
+    expect(fold.closest(".on-tide")).toContainElement(mark);
+    expect(
+      mark.compareDocumentPosition(fold) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(mark.closest("[inert]")).toBeNull();
+
+    // A folded menu is as wide as one of the two, and Home is a row below.
+    await userEvent.click(fold);
+    expect(mark.closest("[inert]")).not.toBeNull();
+    expect(fold.closest("[inert]")).toBeNull();
+  });
+
   it("lights a group's tile in the copy the bay uncovers", () => {
     const side = renderSidebar({ group: { id: "g1", name: "Lisbon, March" } });
     const tile = (row: string) =>

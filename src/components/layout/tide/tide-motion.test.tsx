@@ -143,6 +143,27 @@ describe("the page beside the menu", () => {
   });
 
   /*
+   * The fold button is 14px from the open menu's edge and 20px from the folded
+   * one's, so it has further to go than the edge has.
+   */
+  it("carries the fold button's picture from where it stood", () => {
+    const { picture, fold } = setUp();
+    let place = 210;
+    const button = document.createElement("button");
+    Object.defineProperty(button, "offsetLeft", { get: () => place });
+    Object.defineProperty(picture, "offsetParent", { value: button });
+    fold(true);
+    place = 20;
+    fold(false);
+    expect(Number.parseFloat(picture.style.translate)).toBe(190);
+    rest();
+    expect(picture.style.translate).toBe("");
+    place = 210;
+    fold(true);
+    expect(Number.parseFloat(picture.style.translate)).toBe(-190);
+  });
+
+  /*
    * It used to run a pixel past and creep back for a third of a second, which
    * on a page of text is every line of it shivering. In whole pixels for the
    * same reason: a fraction is rounded by each thing on the page for itself.
