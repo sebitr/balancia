@@ -4,6 +4,7 @@ import {
   addParticipant,
   createGroup,
   expectToast,
+  openAccountPanel,
   registerAndSignIn,
 } from "./helpers";
 
@@ -74,6 +75,9 @@ test("the dashboard, a group, adding an expense and settling up", async ({
     page.getByRole("heading", { name: "Your groups" }),
   ).toBeVisible();
   await expectNoBlockingViolations(page, "The dashboard");
+  await openAccountPanel(page);
+  await expectNoBlockingViolations(page, "The account panel");
+  await page.keyboard.press("Escape");
 
   const groupId = await createGroup(page, { name: "Checked trip" });
   await addParticipant(page, groupId, "Blaise");

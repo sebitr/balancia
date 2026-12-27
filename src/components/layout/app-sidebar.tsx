@@ -36,7 +36,7 @@ import {
   TideRow,
 } from "./tide/tide";
 import { useKnownGroups } from "./known-groups";
-import { UserMenu } from "./user-menu";
+import { UserMenu, type ShellActor } from "./user-menu";
 
 /**
  * The sidebar: the one piece of chrome a desktop window has, on every
@@ -91,7 +91,7 @@ export function AppSidebar({
   deviceGroups,
   add,
 }: {
-  actor: { label: string; isGuest: boolean };
+  actor: ShellActor;
   /** The group the screen belongs to, when it belongs to one. */
   group: { id: string; name: string } | null;
   /**
@@ -243,14 +243,9 @@ export function AppSidebar({
                   : "items-center",
               )}
             >
-              <UserMenu
-                label={actor.label}
-                isGuest={isGuest}
-                variant="sidebar"
-              />
-              {/* The theme lives in Settings › Appearance for anyone with an
-                  account. A guest has no settings, and this is where they
-                  change it — as the header gives it to them on a phone. */}
+              <UserMenu actor={actor} variant="sidebar" />
+              {/* The theme is in the account's panel. A guest has none, and
+                  this is where they change it — as the header gives it to them on a phone. */}
               {isGuest && <ThemeToggle />}
             </div>
           </>
