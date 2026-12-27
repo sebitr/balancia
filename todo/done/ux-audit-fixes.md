@@ -1,6 +1,6 @@
 # Fix what the UX audit found, on the phone and the desktop
 
-Branch: `claude/gifted-wright-b1kqfk`
+Merged: 2026-12-27 in #644
 
 Sixteen findings from walking the running app: a statistics trend that counted
 months before the group existed, a cut-off group link that answered 500, a
