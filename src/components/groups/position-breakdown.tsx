@@ -10,6 +10,7 @@ import { formatMoney, money } from "@/modules/currencies/money";
 import { Collapse } from "@/components/ui/collapse";
 import { cn } from "@/lib/utils";
 import { TONE, toneFor } from "@/components/money/balance-tone";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * One currency's position, and the ledger that produced it.
@@ -228,7 +229,7 @@ export function PositionBreakdown({
         <CurrencyHeading as="h3" currency={currency} className="px-1" />
       )}
 
-      <div className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+      <div className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
         <div className="flex flex-col gap-2 px-3.5 py-3">
           {sentences.map((sentence) => (
             <p key={sentence.key} className="text-sm text-pretty">
@@ -271,7 +272,7 @@ export function PositionBreakdown({
           </button>
 
           <Collapse id={figuresId} open={figuresOpen}>
-            <div className="mt-2.5 rounded-2xl bg-card px-3.5 ring-1 ring-border">
+            <div className="mt-2.5 rounded-xl bg-card px-3.5 ring-1 ring-border">
               {sections.map((section) => (
                 <dl
                   key={section.key}
@@ -281,9 +282,7 @@ export function PositionBreakdown({
                       is the section's effect on the balance. The totals under
                       it are amounts, and carry no sign. */}
                   <div className="flex min-h-9 items-center justify-between gap-4">
-                    <dt className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-                      {section.title}
-                    </dt>
+                    <dt className={LABEL}>{section.title}</dt>
                     <dd>
                       <Amount
                         minorUnits={section.subtotal.toString()}

@@ -1063,3 +1063,56 @@ describe("a merge in the feed", () => {
     expect(screen.getByRole("button", { name: "Undo" })).toBeInTheDocument();
   });
 });
+
+describe("a line of the feed on a wide screen", () => {
+  const row = () => screen.getByRole("listitem");
+
+  async function one(
+    entry: ActivityEntry,
+    props: Partial<Parameters<typeof ActivityFeed>[0]> = {},
+  ) {
+    renderWithIntl(
+      await ActivityFeed({
+        entries: [entry],
+        groupId: "g1",
+        restorable: new Set([entry.id]),
+        timeZone: "UTC",
+        ...props,
+      }),
+      GROUP,
+    );
+  }
+
+  it("has the face of who did it, hidden from a screen reader", async () => {
+    await one(LUNCH_ADDED);
+
+    const face = row().querySelector('[data-slot="avatar"]');
+    expect(face?.closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it("gives Balancia no face", async () => {
+    await one({ ...LUNCH_ADDED, actorType: "system" });
+
+    expect(row().querySelector('[data-slot="avatar"]')).toBeNull();
+  });
+
+  it("carries its time inside the row", async () => {
+    await one(LUNCH_ADDED);
+
+    expect(row()).toContainElement(screen.getByText("10:00"));
+  });
+
+  it("keeps Undo beside the link, never inside it", async () => {
+    await one(LUNCH_ADDED, {
+      openable: new Set(["e3"]),
+      mergeUndo: new Map([
+        [LUNCH_ADDED.id, { mergeId: "m1", until: "2026-10-01T00:00:00Z" }],
+      ]),
+    });
+
+    const link = screen.getByRole("link");
+    const button = screen.getByRole("button", { name: "Undo" });
+    expect(link).not.toContainElement(button);
+    expect(button.parentElement).toBe(link.parentElement);
+  });
+});

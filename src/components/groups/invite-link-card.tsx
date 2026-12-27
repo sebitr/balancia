@@ -127,34 +127,42 @@ export function InviteLinkCard({
         )}
       </CardHeader>
 
-      <CardContent className="flex flex-col gap-3.5">
-        {link?.url ? (
-          <LinkChip url={link.url} spent={!live} className="block" />
-        ) : (
-          <p className="text-sm text-pretty text-muted-foreground">
-            {link ? t("unreadable") : t("none")}
-          </p>
-        )}
-
+      <CardContent className="@container flex flex-col gap-3.5">
         {shareableUrl ? (
           <>
-            <div className="flex gap-2">
-              {canShare === false ? (
-                <CopyButton
-                  url={shareableUrl}
-                  variant="default"
-                  className="flex-1"
-                />
-              ) : (
-                <>
-                  <ShareButton
+            {/*
+              Wide enough, the link and its buttons share a row, so the link
+              takes the space the buttons leave. The query is on the card's
+              own width, not the viewport: it sits in a 320px column on People
+              and a wider one in group settings, and only the wider one fits.
+              Below that, and below lg, the stack is what it always was.
+            */}
+            <div className="flex flex-col gap-3.5 lg:@min-[28rem]:flex-row lg:@min-[28rem]:items-center lg:@min-[28rem]:gap-2">
+              <LinkChip
+                url={shareableUrl}
+                className="block min-w-0 lg:@min-[28rem]:flex-1"
+              />
+              <div className="flex gap-2">
+                {canShare === false ? (
+                  <CopyButton
                     url={shareableUrl}
-                    groupName={groupName}
-                    className="flex-1"
+                    variant="default"
+                    className="flex-1 lg:@min-[28rem]:flex-none"
                   />
-                  <CopyButton url={shareableUrl} className="flex-1" />
-                </>
-              )}
+                ) : (
+                  <>
+                    <ShareButton
+                      url={shareableUrl}
+                      groupName={groupName}
+                      className="flex-1 lg:@min-[28rem]:flex-none"
+                    />
+                    <CopyButton
+                      url={shareableUrl}
+                      className="flex-1 lg:@min-[28rem]:flex-none"
+                    />
+                  </>
+                )}
+              </div>
             </div>
 
             <div className="flex flex-col gap-1.5">
@@ -171,20 +179,29 @@ export function InviteLinkCard({
             </div>
           </>
         ) : (
-          /*
-           * One way forward, whether the link lapsed, was revoked, or simply
-           * cannot be read back. Sharing and expiry are meaningless in all
-           * three, so they are gone rather than disabled — a greyed Share
-           * invites a tap that will never do anything.
-           */
-          <Button
-            type="button"
-            className="h-10 w-full"
-            onClick={() => void onCreate()}
-            disabled={pending}
-          >
-            <BusyLabel busy={pending}>{t("createNew")}</BusyLabel>
-          </Button>
+          <>
+            {link?.url ? (
+              <LinkChip url={link.url} spent={!live} className="block" />
+            ) : (
+              <p className="text-sm text-pretty text-muted-foreground">
+                {link ? t("unreadable") : t("none")}
+              </p>
+            )}
+            {/*
+             * One way forward, whether the link lapsed, was revoked, or simply
+             * cannot be read back. Sharing and expiry are meaningless in all
+             * three, so they are gone rather than disabled — a greyed Share
+             * invites a tap that will never do anything.
+             */}
+            <Button
+              type="button"
+              className="h-10 w-full lg:@min-[28rem]:w-fit"
+              onClick={() => void onCreate()}
+              disabled={pending}
+            >
+              <BusyLabel busy={pending}>{t("createNew")}</BusyLabel>
+            </Button>
+          </>
         )}
 
         {unclaimedCount > 0 && (

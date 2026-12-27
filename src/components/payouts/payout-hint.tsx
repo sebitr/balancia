@@ -20,6 +20,7 @@ import type {
   PaymentQrRefusal,
   PaymentQrStandard,
 } from "@/modules/payouts/qr/payment-qr";
+import { LABEL } from "@/components/ui/section-heading";
 
 /** One way somebody accepts money, as the owner listed it. */
 export interface PayoutMethodChoice {
@@ -246,14 +247,11 @@ export function PayoutHint({
        switch inside of. */
     <div
       className={cn(
-        "flex flex-col gap-2.5 rounded-[18px] bg-card p-3.5 ring-1 ring-foreground/10",
+        "flex flex-col gap-2.5 rounded-xl bg-card p-3.5 ring-1 ring-foreground/10",
         className,
       )}
     >
-      <span
-        id={labelId}
-        className="text-2xs font-semibold tracking-[0.1em] text-muted-foreground uppercase"
-      >
+      <span id={labelId} className={LABEL}>
         {t("settle.howToPay", { name })}
       </span>
 
@@ -283,7 +281,7 @@ export function PayoutHint({
               aria-pressed={active}
               onClick={() => onPick(entry.method)}
               className={cn(
-                "flex h-11 items-center gap-2 rounded-[14px] border py-0 pr-3 pl-2.5 text-sm font-medium transition-colors duration-150",
+                "flex h-11 items-center gap-2 rounded-lg border py-0 pr-3 pl-2.5 text-sm font-medium transition-colors duration-150",
                 active
                   ? "border-primary/30 bg-primary/5"
                   : "border-border bg-background hover:bg-wash-1",
@@ -316,9 +314,9 @@ export function PayoutHint({
         className="flex flex-col gap-2.5 motion-safe:animate-in motion-safe:duration-150 motion-safe:fade-in-0 motion-safe:slide-in-from-top-1"
       >
         {hasDetail ? (
-          <div className="flex items-center gap-2 rounded-[14px] bg-muted py-2 pr-2 pl-3.5">
+          <div className="flex items-center gap-2 rounded-lg bg-muted py-2 pr-2 pl-3.5">
             <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-              <span className="text-2xs font-semibold tracking-[0.09em] text-muted-foreground uppercase">
+              <span className={LABEL}>
                 {fieldNameOf(chosen.method, label, t("fields.iban.label"))}
               </span>
               {/* Mono, because this is read a character at a time and typed
@@ -330,7 +328,7 @@ export function PayoutHint({
               type="button"
               onClick={() => void copy()}
               aria-label={copied ? t("copied") : t("copy")}
-              className="flex size-11 shrink-0 items-center justify-center rounded-[12px] border border-border bg-card transition-colors duration-150 hover:bg-wash-1"
+              className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-card transition-colors duration-150 hover:bg-wash-1"
             >
               {copied ? (
                 <Check
@@ -350,7 +348,7 @@ export function PayoutHint({
         ) : (
           /* Cash has nothing to copy and no app to open. Naming the sum is the
              only useful thing left, and it beats an empty surface. */
-          <p className="rounded-[14px] bg-muted px-3.5 py-3 text-xs text-muted-foreground">
+          <p className="rounded-lg bg-muted px-3.5 py-3 text-xs text-muted-foreground">
             {t("cashNothing", { amount })}
           </p>
         )}
@@ -364,7 +362,7 @@ export function PayoutHint({
             type="button"
             variant="outline"
             onClick={() => setShowingQr(true)}
-            className="h-[46px] w-full rounded-[14px] border-border bg-background text-sm font-medium"
+            className="h-[46px] w-full rounded-lg border-border bg-background text-sm font-medium"
           >
             <QrCode aria-hidden="true" />
             {chosenQr ? t("qrShowSheet") : t("qrScanWithPhone")}
@@ -380,7 +378,7 @@ export function PayoutHint({
                 <a href={link.href} target="_blank" rel="noopener noreferrer" />
               }
               variant="outline"
-              className="h-[46px] w-full rounded-[14px] border-border bg-background text-sm font-medium"
+              className="h-[46px] w-full rounded-lg border-border bg-background text-sm font-medium"
             >
               <ExternalLink aria-hidden="true" />
               {t("openApp", { method: label })}
@@ -490,7 +488,7 @@ function QrSheet({
         showCloseButton={false}
         // A code, a line of text and a copy button: a question and its answer.
         desk="sm"
-        className="mx-auto max-w-[390px] items-center gap-3 overflow-y-auto rounded-t-[24px] bg-card px-5 pb-[22px] max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0 lg:pt-5"
+        className="mx-auto max-w-[390px] items-center gap-3 overflow-y-auto rounded-t-3xl bg-card px-5 pb-[22px] max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0 lg:pt-5"
       >
         <SheetTitle className="text-base font-semibold tracking-[-0.02em]">
           {qr ? t("qrSheetTitle", { name }) : t("qrScanTitle", { method })}

@@ -251,7 +251,8 @@ Seven steps, and only these: `text-2xs` `text-xs` `text-sm` `text-base` `text-lg
 - **Title** (500, 1rem / `text-base`, `leading-snug`): a card title or a sheet title (`text-xl` semibold for sheets).
 - **Body** (400, 0.875rem / `text-sm`, 1.25rem): the workhorse; the default and every control label. 0.9375rem on a phone.
 - **Caption** (400, 0.75rem / `text-xs`, muted): row metadata, dates, names.
-- **Label** (500, 0.75rem, +0.05em, uppercase, muted): a sub-group heading inside a card ("Should receive").
+- **Section** (500, 0.875rem / `text-sm`): the heading of a section standing on the page, outside any card, in sentence case and the text colour. `SECTION_HEADING` in `ui/section-heading.ts`.
+- **Label** (600, 0.6875rem / `text-2xs`, +0.08em, uppercase, muted): a label over a group inside a card, sheet, popover or menu ("Should receive"). `LABEL` in the same file; `section-heading.test.ts` holds it.
 - **Micro** (500, 0.6875rem / `text-2xs`): avatar initials, the count on the bell, a category pill, a chart tick. The floor, for labels only.
 - **Identifier** (Geist Mono, 0.875rem): ids, currency codes and tokens.
 
@@ -309,8 +310,11 @@ A single radius root, `--radius: 0.75rem`, and every other step is a multiplier,
 - **md** (0.6rem, ×0.8): small buttons and skeletons.
 - **lg** (0.75rem, ×1): buttons, inputs, list containers.
 - **xl** (1.05rem, ×1.4): cards, dialogs, empty states.
+- **3xl** (1.65rem, ×2.2): the top corners of a sheet on a phone.
 - **4xl** (1.95rem, ×2.6): badges, so they read as pills.
 - **full:** avatars and the sidebar tile marks.
+
+**The One Corner Rule.** A card is `rounded-xl`, whatever is in it, and `rounded-2xl` is not a step anything uses. A corner written as a length is a bug: cards had drifted to eight sizes between 12px and 22px, one screen after another. `radius-scale.test.ts` fails the build on both. Marks of five pixels or less (a chart bar, a checkbox) are exempt.
 
 Borders are 1px hairlines. The mark is three parts at one width: a **dot** for what was spent, a **rule** that divides it, a **pan** underneath that catches everyone's share. Nothing decorative. The rule and pan take the text colour; the dot is the accent.
 

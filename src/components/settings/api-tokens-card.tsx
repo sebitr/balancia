@@ -133,7 +133,7 @@ export function ApiTokensCard({
   return (
     <section className="shrink-0 overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
       <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
-        <h2 className="font-heading text-base font-semibold">{t("title")}</h2>
+        <h2 className="font-heading text-base font-medium">{t("title")}</h2>
         {tokens.length > 0 && (
           <span className="inline-flex h-5.5 items-center rounded-full bg-positive/15 px-2 text-2xs font-semibold text-positive-ink">
             {t("keyCount", { count: tokens.length })}
@@ -155,7 +155,7 @@ export function ApiTokensCard({
             >
               <span
                 aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-wash-3"
+                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-wash-3"
               >
                 <KeyRound className="size-4" strokeWidth={1.9} />
               </span>
@@ -258,7 +258,7 @@ export function ApiTokensCard({
         <Button
           onClick={onCreate}
           disabled={pending || name.trim().length === 0}
-          className="h-10 w-full rounded-xl text-sm"
+          className="h-10 w-full rounded-xl text-sm lg:w-fit"
         >
           <BusyLabel busy={pending} icon={<Plus aria-hidden="true" />}>
             {t("create")}
@@ -297,7 +297,7 @@ export function ApiTokensCard({
           <SheetFooter className="pt-0">
             <Button
               onClick={() => void onCopy()}
-              className="h-11 rounded-[14px] text-sm font-semibold"
+              className="h-11 rounded-lg text-sm font-semibold"
             >
               {copied ? (
                 <Check aria-hidden="true" />

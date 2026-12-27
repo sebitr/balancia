@@ -429,7 +429,7 @@ function FirstRun({
         <p className="text-xs text-muted-foreground lg:text-sm">{subtitle}</p>
       </div>
 
-      <div className="flex flex-col items-center gap-[11px] rounded-[17px] border border-dashed px-5 py-8 text-center lg:bg-card lg:py-14">
+      <div className="flex flex-col items-center gap-[11px] rounded-xl border border-dashed px-5 py-8 text-center lg:bg-card lg:py-14">
         <EmptyArt name="people" />
         <h2 className="text-base font-medium">{t("emptyTitle")}</h2>
         <p className="max-w-[260px] text-sm leading-[1.55] text-pretty text-muted-foreground lg:max-w-sm">
@@ -445,7 +445,7 @@ function FirstRun({
         </Button>
       </div>
 
-      <div className="flex items-center justify-between gap-4 rounded-[17px] bg-card px-4 py-[13px] ring-1 ring-border">
+      <div className="flex items-center justify-between gap-4 rounded-xl bg-card px-4 py-[13px] ring-1 ring-border">
         <span className="flex min-w-0 flex-col gap-0.5">
           <span className="text-sm font-medium">{t("splitwiseTitle")}</span>
           <span className="text-xs text-muted-foreground">

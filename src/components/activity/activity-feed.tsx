@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { MemberAvatar } from "@/components/entries/pills";
 import { getDateFormatter, getNumberLocale } from "@/i18n/preferences";
 import {
   restorableKind,
@@ -10,6 +11,7 @@ import {
   actorOf,
   amountOf,
   describeActivity,
+  didByReader,
   NOBODY,
   type ActivityPeople,
   type ActivityTranslate,
@@ -42,6 +44,10 @@ import { UndoMerge } from "./undo-merge";
  * removal of somebody who is still removed. Which rows those are is the page's
  * question, answered in one query before this renders; see
  * `findRestorableDeletions`.
+ *
+ * From `lg` a day is one card and an event one line of it: the face of whoever
+ * did it where the dot was, and the time in a column of its own at the end.
+ * The markup is the phone's, placed differently, so nothing is said twice.
  */
 
 export async function ActivityFeed({
@@ -111,17 +117,17 @@ export async function ActivityFeed({
   }
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-5 lg:gap-6">
       {days.map((day) => (
         <section key={day.key} className="flex flex-col gap-2">
-          <h2 className="text-xs font-medium text-muted-foreground">
+          <h2 className="text-xs font-medium text-muted-foreground lg:text-sm lg:text-foreground">
             {day.key === today
               ? t("today")
               : day.key === yesterday
                 ? t("yesterday")
                 : dates.at(day.at, { style: "long", timeZone })}
           </h2>
-          <ol className="space-y-3">
+          <ol className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-border lg:overflow-hidden lg:rounded-xl lg:bg-card lg:ring-1 lg:ring-border">
             {day.rows.map((entry) => {
               // Every line names who did it. A run by one person once named
               // them on its first line only, which left the lines under it
@@ -132,6 +138,9 @@ export async function ActivityFeed({
               const kind = restorableKind(entry);
               const href = openHref(entry, groupId, openable);
               const undo = mergeUndo.get(entry.id);
+              // "Balancia" is nobody in the group, so it has no face.
+              const person =
+                actor === "Balancia" ? null : entry.actorParticipantId;
 
               const text = (
                 <>
@@ -143,7 +152,9 @@ export async function ActivityFeed({
                   </span>
                   <time
                     dateTime={entry.createdAt.toISOString()}
-                    className="text-xs text-muted-foreground"
+                    // Placed against the row from `lg`, past any button; wide
+                    // enough for "11:45 PM", so the times line up.
+                    className="text-xs text-muted-foreground lg:absolute lg:top-1/2 lg:right-4 lg:w-16 lg:-translate-y-1/2 lg:text-right lg:tabular-nums"
                   >
                     {dates.clock(entry.createdAt, timeZone)}
                   </time>
@@ -161,15 +172,42 @@ export async function ActivityFeed({
               );
 
               return (
-                <li key={entry.id} className="flex gap-3 text-sm">
-                  <span
-                    aria-hidden="true"
-                    className="mt-2 size-1.5 shrink-0 rounded-full bg-border"
-                  />
+                <li
+                  key={entry.id}
+                  // The buttons stand above the link, which covers the row.
+                  className="group/row flex gap-3 text-sm lg:relative lg:min-h-11 lg:items-center lg:py-2 lg:pr-23 lg:pl-4 lg:transition-colors lg:has-[a]:hover:bg-wash-1 lg:has-[a:focus-visible]:bg-wash-1 lg:motion-reduce:transition-none lg:[&>button]:relative lg:[&>button]:z-10"
+                >
+                  {person ? (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="mt-2 size-1.5 shrink-0 rounded-full bg-border lg:hidden"
+                      />
+                      <span aria-hidden="true" className="hidden lg:flex">
+                        <MemberAvatar
+                          name={
+                            people.names.get(person) ??
+                            entry.actorLabel ??
+                            actor
+                          }
+                          hueKey={person}
+                          selected={didByReader(entry, people.you)}
+                          className="size-6"
+                        />
+                      </span>
+                    </>
+                  ) : (
+                    <span
+                      aria-hidden="true"
+                      className="mt-2 size-1.5 shrink-0 rounded-full bg-border lg:mt-0 lg:flex lg:size-6 lg:items-center lg:justify-center lg:bg-transparent"
+                    >
+                      <span className="hidden size-1.5 rounded-full bg-muted-foreground lg:block" />
+                    </span>
+                  )}
                   {href ? (
                     <Link
                       href={href}
-                      className="min-w-0 flex-1 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+                      className="min-w-0 flex-1 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:after:absolute lg:after:inset-0 lg:group-first/row:after:rounded-t-xl lg:group-last/row:after:rounded-b-xl lg:focus-visible:ring-0 lg:focus-visible:after:ring-2 lg:focus-visible:after:ring-ring lg:focus-visible:after:ring-inset"
                     >
                       {text}
                     </Link>

@@ -94,7 +94,7 @@ export function GroupIconTile({
       aria-hidden="true"
       data-slot="group-icon-tile"
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-2xl",
+        "flex shrink-0 items-center justify-center rounded-xl",
         className,
       )}
       style={{

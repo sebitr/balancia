@@ -47,6 +47,7 @@ import type {
   OnboardingGroupView,
   OnboardingProfileView,
 } from "./types";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * Everything between arriving at Balancia and standing on a group screen with
@@ -638,9 +639,7 @@ export function OnboardingFlow({
             </div>
           )}
         </div>
-        <span className="text-2xs font-semibold tracking-[0.07em] whitespace-nowrap text-muted-foreground uppercase">
-          {stepLabel}
-        </span>
+        <span className={cn(LABEL, "whitespace-nowrap")}>{stepLabel}</span>
       </header>
 
       {/*
@@ -724,7 +723,7 @@ export function OnboardingFlow({
             className={cn(
               "flex flex-1 flex-col",
               sideBySide &&
-                "lg:rounded-2xl lg:bg-card lg:p-6 lg:ring-1 lg:ring-foreground/10",
+                "lg:rounded-xl lg:bg-card lg:p-6 lg:ring-1 lg:ring-foreground/10",
             )}
           >
             <KeepItScreen

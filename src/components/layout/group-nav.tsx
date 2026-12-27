@@ -122,7 +122,16 @@ const ITEMS: readonly NavItem[] = [
     exact: false,
     deskOnly: true,
   },
-  { href: "/settings", labelKey: "settings", icon: Settings, exact: false },
+  {
+    href: "/settings",
+    labelKey: "settings",
+    icon: Settings,
+    exact: false,
+    // Earlier versions are reached from the settings, and their list is the
+    // same kind of screen as the recurring list: at the desk, Settings stays
+    // lit over it.
+    ownsAtDesk: ["/versions"],
+  },
 ];
 
 /** The phone's bar: the places it has room for, around the raised Add. */
@@ -400,7 +409,7 @@ export function GroupTabs({ groupId }: { groupId: string }) {
     >
       <SlidingTray
         as="ul"
-        highlightClassName="rounded-[9px] bg-card shadow-card ring-1 ring-border"
+        highlightClassName="rounded-md bg-card shadow-card ring-1 ring-border"
         className="flex w-fit items-center gap-0.5 rounded-xl bg-muted p-[3px]"
       >
         {tabs.map(
@@ -413,7 +422,7 @@ export function GroupTabs({ groupId }: { groupId: string }) {
                 transitionTypes={transitionTypes}
                 onClick={onClick}
                 className={cn(
-                  "tap-target flex h-[34px] items-center rounded-[9px] px-3.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+                  "tap-target flex h-[34px] items-center rounded-md px-3.5 text-sm font-medium transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
                   isActive
                     ? "bg-card text-foreground shadow-card ring-1 ring-border"
                     : "text-muted-foreground hover:text-foreground",

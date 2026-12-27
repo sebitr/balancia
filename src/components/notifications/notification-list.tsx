@@ -45,6 +45,7 @@ import {
   RowDivider,
 } from "./inbox-rows";
 import { GroupSheet, SNOOZE_HOURS } from "./group-sheet";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 export type { InboxRow } from "./grouping";
 
@@ -338,7 +339,13 @@ export function NotificationList({
             transitionTypes={PUSH}
             onClick={rememberOrigin}
             aria-label={t("settingsLink")}
-            className={cn(ICON_BUTTON, "text-muted-foreground", LABELLED)}
+            className={cn(
+              ICON_BUTTON,
+              "text-muted-foreground",
+              LABELLED,
+              // Its words, not its padding, end where the list does.
+              "lg:-mr-3.5",
+            )}
           >
             <SlidersHorizontal
               aria-hidden="true"
@@ -352,7 +359,7 @@ export function NotificationList({
       {requests}
 
       <SlidingTray
-        highlightClassName="rounded-[9px] bg-accent"
+        highlightClassName="rounded-md bg-accent"
         role="group"
         aria-label={t("filterLabel")}
         className="flex gap-0.5 rounded-xl bg-wash-2 p-[3px] lg:w-fit"
@@ -365,7 +372,7 @@ export function NotificationList({
             aria-pressed={filter === one}
             data-chosen={filter === one || undefined}
             className={cn(
-              "tap-target h-7 flex-1 rounded-[9px] text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+              "tap-target h-7 flex-1 rounded-md text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
               // As wide as the label from `lg`, not a third of the column.
               "lg:h-7.5 lg:flex-none lg:px-3 lg:text-sm",
               filter === one
@@ -381,7 +388,7 @@ export function NotificationList({
       {quiet.map((group) => (
         <div
           key={group.groupId}
-          className="mt-2 flex items-center justify-between gap-2 rounded-[11px] bg-wash-2 py-[7px] pr-2 pl-3"
+          className="mt-2 flex items-center justify-between gap-2 rounded-lg bg-wash-2 py-[7px] pr-2 pl-3"
         >
           <p className="min-w-0 truncate text-xs text-muted-foreground">
             {group.snoozedUntil
@@ -410,7 +417,7 @@ export function NotificationList({
         <div className="pt-1.5 lg:pt-0">
           {sections.map((section) => (
             <section key={section.day} className="pt-3.5 lg:pt-6">
-              <h2 className="px-0.5 pb-1.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase lg:px-0 lg:pb-2.5 lg:text-xs lg:font-medium lg:tracking-[0.05em]">
+              <h2 className={cn(SECTION_HEADING, "pb-2 lg:pb-2.5")}>
                 {t(DAY_LABELS[section.day])}
               </h2>
 
@@ -456,8 +463,8 @@ export function NotificationList({
                     items[index + 1]!.kind === "reminder";
                   const inCard = cn(
                     "lg:border-x lg:bg-card",
-                    opens && "lg:overflow-hidden lg:rounded-t-2xl lg:border-t",
-                    closes && "lg:overflow-hidden lg:rounded-b-2xl lg:border-b",
+                    opens && "lg:overflow-hidden lg:rounded-t-xl lg:border-t",
+                    closes && "lg:overflow-hidden lg:rounded-b-xl lg:border-b",
                   );
 
                   if (item.kind === "digest") {
@@ -626,7 +633,7 @@ export function NotificationList({
 }
 
 const ICON_BUTTON =
-  "tap-target inline-flex size-8 items-center justify-center rounded-[11px] text-foreground/85 transition-colors hover:bg-wash-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none";
+  "tap-target inline-flex size-8 items-center justify-center rounded-lg text-foreground/85 transition-colors hover:bg-wash-3 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none";
 
 /** An icon button that grows its words from `lg`: a desk's 36px button. */
 const LABELLED =

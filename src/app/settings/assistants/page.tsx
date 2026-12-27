@@ -48,7 +48,7 @@ export default async function AssistantsSettingsPage() {
       title={t("assistants")}
       back={{ href: "/settings", label: t("backToSettings") }}
     >
-      <p className="shrink-0 px-1.5 text-xs leading-relaxed text-pretty text-muted-foreground">
+      <p className="shrink-0 text-xs leading-relaxed text-pretty text-muted-foreground">
         {tGuide("intro")}
       </p>
 

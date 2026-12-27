@@ -114,17 +114,17 @@ export function SettlementList({
           <Link
             href={`/groups/${groupId}/settle`}
             transitionTypes={PUSH}
-            className="-my-2 rounded-lg px-2 py-2 text-xs font-medium text-primary-ink transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+            className="-my-2 rounded-lg px-2 py-2 text-xs font-medium text-primary-ink transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:-mr-2"
           >
             {t("viewAll")}
           </Link>
         </div>
 
-        <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+        <ul className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
           {own.map((suggestion, index) => {
             const key = `${suggestion.fromParticipantId}-${suggestion.toParticipantId}-${suggestion.currency}-${index}`;
             const surface =
-              "flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0";
+              "flex min-h-16 w-full items-center gap-3 px-3 py-2 lg:px-4 text-left transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0";
             // The other party: on the reader's own row their own initial
             // would say nothing.
             const [otherId, otherName] = suggestion.fromIsSelf
@@ -198,7 +198,7 @@ export function SettlementList({
           // One amount and two buttons: a question and its answer on a desk.
           desk="sm"
           openOn={openOnContent}
-          className="mx-auto max-w-[430px] gap-0 rounded-t-[26px] bg-background px-5 pb-7 max-lg:data-[side=bottom]:border-t-0"
+          className="mx-auto max-w-[430px] gap-0 rounded-t-3xl bg-background px-5 pb-7 max-lg:data-[side=bottom]:border-t-0"
         >
           {/* The grabber comes from `SheetContent`; `gap-0` above means the
               room under it has to be stated rather than inherited. */}
@@ -211,7 +211,7 @@ export function SettlementList({
                 {t("settlementDetailDescription")}
               </SheetDescription>
 
-              <div className="mt-5 flex items-center gap-3 rounded-2xl bg-wash-2 p-4">
+              <div className="mt-5 flex items-center gap-3 rounded-xl bg-wash-2 p-4">
                 <span className="flex size-9 items-center justify-center rounded-xl bg-accent text-primary-ink">
                   <Banknote aria-hidden="true" className="size-[18px]" />
                 </span>
@@ -239,7 +239,7 @@ export function SettlementList({
                       onClick={() => setActive(null)}
                     />
                   }
-                  className="h-[46px] w-full rounded-[13px] font-semibold"
+                  className="h-[46px] w-full rounded-lg font-semibold"
                 >
                   {t("recordPayment")}
                 </Button>
@@ -251,7 +251,7 @@ export function SettlementList({
                     recipients={activeRecipients}
                     label={t("sendReminder")}
                     variant="outline"
-                    className="h-[46px] w-full rounded-[13px] font-semibold"
+                    className="h-[46px] w-full rounded-lg font-semibold"
                   />
                 )}
               </div>
@@ -279,7 +279,7 @@ export function BetweenOthersLink({
       href={`/groups/${groupId}/settle`}
       transitionTypes={PUSH}
       className={cn(
-        "flex min-h-12 items-center justify-between gap-3 px-3 text-sm text-muted-foreground transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        "flex min-h-12 items-center justify-between gap-3 px-3 text-sm text-muted-foreground transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:px-4",
         className,
       )}
     >

@@ -49,7 +49,7 @@ export function HomeTitle({
   const t = useTranslations("dashboard");
 
   return (
-    <div className="contents lg:flex lg:items-end lg:justify-between lg:gap-4">
+    <div className="contents lg:flex lg:items-center lg:justify-between lg:gap-4">
       <div className="contents lg:block lg:min-w-0">
         <h1 className="sr-only lg:not-sr-only lg:font-heading lg:text-2xl lg:font-semibold lg:tracking-tight">
           {t("title")}
@@ -63,7 +63,7 @@ export function HomeTitle({
         render={<Link href="?new" replace scroll={false} />}
         variant="outline"
         size="lg"
-        className="hidden rounded-xl lg:inline-flex lg:px-3.5"
+        className="hidden lg:inline-flex"
       >
         <Plus aria-hidden="true" />
         {t("newGroup")}

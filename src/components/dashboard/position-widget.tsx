@@ -16,6 +16,7 @@ import { BalanceArrow } from "@/components/money/balance-arrow";
 import { AddExpenseSheet, type PickableGroup } from "./add-expense-sheet";
 import { cn } from "@/lib/utils";
 import { TONE, toneFor } from "@/components/money/balance-tone";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * "Where do I stand?", answered once for every group, at the top of the screen.
@@ -370,9 +371,9 @@ export function PositionWidget({
   return (
     <section
       aria-labelledby={labelId}
-      className="overflow-hidden rounded-[20px] bg-card shadow-[inset_0_1px_0_0_var(--border)] ring-1 ring-foreground/10"
+      className="overflow-hidden rounded-xl bg-card shadow-[inset_0_1px_0_0_var(--border)] ring-1 ring-foreground/10"
     >
-      <div className="flex flex-col gap-[18px] px-[18px] pt-5 pb-4">
+      <div className="flex flex-col gap-[18px] px-[18px] pt-5 pb-4 lg:px-4 lg:pt-4">
         {/* The label names the region as well as the figure, and the badge
             beside it says how many currencies are in play — the one number
             that would otherwise have to be counted off the rows. It is never a
@@ -380,10 +381,7 @@ export function PositionWidget({
             badge sits against the label it qualifies, as the board draws it,
             rather than at the far end of a card three times as wide. */}
         <div className="flex items-center justify-between gap-2.5 lg:justify-start">
-          <p
-            id={labelId}
-            className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
-          >
+          <p id={labelId} className={LABEL}>
             {t("positionEyebrow")}
           </p>
           {ratesUnavailable && outstanding.length > 1 && (

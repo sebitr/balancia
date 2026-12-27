@@ -108,7 +108,7 @@ export function GroupHeaderFactsFallback({ name }: { name: string }) {
  * first, and 48px from `xl`.
  */
 const TILE =
-  "size-9 rounded-[11px] bg-primary text-xs font-semibold text-primary-foreground xl:size-12 xl:rounded-[14px] xl:text-base";
+  "size-9 rounded-lg bg-primary text-xs font-semibold text-primary-foreground xl:size-12 xl:rounded-lg xl:text-base";
 
 function GroupHeaderTitle({
   name,

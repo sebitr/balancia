@@ -54,7 +54,7 @@ export function CommentBubble({
       id={idOf(comment.id)}
       tabIndex={-1}
       className={cn(
-        "flex scroll-mt-24 gap-2 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        "flex scroll-mt-24 gap-2 rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-ring",
         mine && "flex-row-reverse",
       )}
     >
@@ -97,7 +97,7 @@ export function CommentBubble({
         </div>
         <div
           className={cn(
-            "max-w-full rounded-[14px] px-3 py-2 text-sm",
+            "max-w-full rounded-lg px-3 py-2 text-sm",
             mine
               ? "rounded-tr-[4px] bg-[color-mix(in_oklab,var(--primary)_12%,var(--card))]"
               : "rounded-tl-[4px] bg-muted",

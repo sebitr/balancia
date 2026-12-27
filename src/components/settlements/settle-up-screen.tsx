@@ -26,6 +26,7 @@ import {
 import { PUSH } from "@/components/motion/transitions";
 import { cn } from "@/lib/utils";
 import { TONE, type BalanceTone } from "@/components/money/balance-tone";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * Settle up: the shortest set of transfers that clears the group.
@@ -222,7 +223,7 @@ export function SettleUpScreen({
         <Link
           href={ownPayoutsHref}
           className={cn(
-            "mt-4 flex min-h-14 items-center gap-3 rounded-[18px] bg-card px-4 py-3 ring-1 ring-border transition-colors hover:bg-wash-1 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none lg:max-w-3xl",
+            "mt-4 flex min-h-14 items-center gap-3 rounded-xl bg-card px-4 py-3 ring-1 ring-border transition-colors hover:bg-wash-1 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none lg:max-w-3xl",
             // Settled, the header draws nothing from `lg` to stand clear of.
             transferCount === 0 && "lg:mt-0",
           )}
@@ -261,7 +262,7 @@ export function SettleUpScreen({
               />
             ))}
           </div>
-          <p className="hidden gap-2.5 rounded-[14px] bg-wash-1 px-4 py-3.5 text-sm text-muted-foreground lg:flex lg:max-w-3xl">
+          <p className="hidden gap-2.5 rounded-lg bg-wash-1 px-4 py-3.5 text-sm text-muted-foreground lg:flex lg:max-w-3xl">
             <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {t("howRepaymentsWork")}
           </p>
@@ -273,7 +274,7 @@ export function SettleUpScreen({
 
 /** The edge a part of the screen gets from `lg`; a phone has no cards here. */
 const DESK_CARD =
-  "lg:rounded-[18px] lg:bg-card lg:px-5 lg:pb-2 lg:ring-1 lg:ring-border";
+  "lg:rounded-xl lg:bg-card lg:px-4 lg:pb-2 lg:ring-1 lg:ring-border";
 
 /**
  * One currency: where the reader stands in it, and what to do about it.
@@ -295,10 +296,8 @@ function CurrencySection({
 
   if (count === 0) {
     return (
-      <section className="mt-4 flex items-center justify-between gap-3 rounded-[18px] bg-card px-4 py-4 ring-1 ring-border lg:mt-0 lg:px-5">
-        <h2 className="text-2xs font-bold tracking-[0.1em] uppercase">
-          {entry.currency}
-        </h2>
+      <section className="mt-4 flex items-center justify-between gap-3 rounded-xl bg-card px-4 py-4 ring-1 ring-border lg:mt-0">
+        <h2 className={LABEL}>{entry.currency}</h2>
         {/* Never `0.00`: a currency nobody owes anything in has no amount, and
             printing one invites the reader to look for what it refers to. */}
         <p className="text-sm font-medium text-neutral-balance-ink">
@@ -318,7 +317,7 @@ function CurrencySection({
           eyebrow. */}
       <h2
         id={`settle-${entry.currency}`}
-        className="max-lg:sr-only lg:absolute lg:top-5 lg:right-5 lg:rounded-full lg:px-2 lg:py-0.5 lg:text-2xs lg:font-bold lg:tracking-[0.1em] lg:text-muted-foreground lg:uppercase lg:ring-1 lg:ring-border"
+        className="max-lg:sr-only lg:absolute lg:top-5 lg:right-5 lg:rounded-full lg:px-2 lg:py-0.5 lg:text-2xs lg:font-semibold lg:tracking-[0.08em] lg:text-muted-foreground lg:uppercase lg:ring-1 lg:ring-border"
       >
         {entry.currency}
       </h2>
@@ -367,12 +366,7 @@ function CurrencySection({
  * more.
  */
 function Rule({ className }: { className?: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={cn("-mx-4 border-t lg:-mx-5", className)}
-    />
-  );
+  return <div aria-hidden="true" className={cn("-mx-4 border-t", className)} />;
 }
 
 function Eyebrow({
@@ -385,13 +379,7 @@ function Eyebrow({
   id?: string;
 }) {
   return (
-    <p
-      id={id}
-      className={cn(
-        "text-2xs font-semibold tracking-[0.1em] text-muted-foreground uppercase",
-        className,
-      )}
-    >
+    <p id={id} className={cn(LABEL, className)}>
       {children}
     </p>
   );
@@ -768,7 +756,7 @@ function TheirRow({
   return (
     <Link
       href={recordHref}
-      className="-mx-2 flex min-h-14 items-center gap-3 rounded-[14px] px-2 py-1.5 transition-colors hover:bg-wash-1"
+      className="-mx-2 flex min-h-14 items-center gap-3 rounded-lg px-2 py-1.5 transition-colors hover:bg-wash-1"
     >
       <Avatar className="size-8 shrink-0">
         <AvatarFallback
@@ -827,7 +815,7 @@ function NothingToSettle({
 
   return (
     <>
-      <section className="mt-6 flex flex-col items-center gap-3 rounded-[22px] bg-card px-5 py-8 text-center ring-1 ring-foreground/10">
+      <section className="mt-6 flex flex-col items-center gap-3 rounded-xl bg-card px-5 py-8 text-center ring-1 ring-foreground/10">
         <span className="flex size-13 items-center justify-center rounded-full bg-positive/15 text-positive-ink">
           <Check aria-hidden="true" className="size-6.5" strokeWidth={2.6} />
         </span>
@@ -843,7 +831,7 @@ function NothingToSettle({
           }
           variant="outline"
           size="lg"
-          className="mt-1 h-[46px] rounded-[14px] px-4.5 font-semibold"
+          className="mt-1 h-[46px] rounded-lg px-4.5 font-semibold"
         >
           <Receipt aria-hidden="true" className="size-4" />
           {t("seeTransactions")}

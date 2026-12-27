@@ -176,7 +176,7 @@ export function PeopleCard({
   return (
     <>
       {desk !== true && (
-        <div className="overflow-hidden rounded-[17px] bg-card ring-1 ring-[color-mix(in_oklch,var(--foreground)_10%,transparent)] lg:hidden">
+        <div className="overflow-hidden rounded-xl bg-card ring-1 ring-[color-mix(in_oklch,var(--foreground)_10%,transparent)] lg:hidden">
           {people.map((person) => (
             <PersonRow
               key={person.id}

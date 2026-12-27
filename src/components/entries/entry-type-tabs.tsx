@@ -87,18 +87,13 @@ export function EntryTypeTabs({
 
   return (
     <SlidingTray
-      highlightClassName={cn(
-        "bg-accent",
-        compact
-          ? "rounded-[calc(var(--radius-xl)_-_--spacing(1))]"
-          : "rounded-[calc(var(--radius-2xl)_-_--spacing(1))]",
-      )}
+      highlightClassName="rounded-[calc(var(--radius-xl)_-_--spacing(1))] bg-accent"
       role="tablist"
       aria-label={t("label")}
       className={
         compact
           ? "inline-flex shrink-0 gap-0.5 rounded-xl bg-muted p-1"
-          : "flex gap-1 rounded-2xl bg-muted p-1"
+          : "flex gap-1 rounded-xl bg-muted p-1"
       }
     >
       {types.map((type) => {
@@ -117,7 +112,7 @@ export function EntryTypeTabs({
             className={cn(
               compact
                 ? "tap-target h-8 rounded-[calc(var(--radius-xl)_-_--spacing(1))] px-3 text-sm transition-colors"
-                : "tap-target h-10 flex-1 rounded-[calc(var(--radius-2xl)_-_--spacing(1))] text-sm transition-colors",
+                : "tap-target h-10 flex-1 rounded-[calc(var(--radius-xl)_-_--spacing(1))] text-sm transition-colors",
               active
                 ? "bg-accent font-semibold text-foreground"
                 : "font-medium text-muted-foreground",

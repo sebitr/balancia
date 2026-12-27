@@ -11,6 +11,7 @@ import {
 } from "@/modules/currencies/catalog";
 import { useCurrencyFavorites } from "@/components/money/currency-favorites";
 import { cn } from "@/lib/utils";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * Choosing a currency, out of all hundred and fifty-six.
@@ -120,9 +121,7 @@ export function CurrencyPicker({
       <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-5 pb-5">
         {sections.map((section) => (
           <section key={section.title} className="flex flex-col gap-1.5">
-            <h3 className="px-0.5 py-0.5 text-xs font-semibold tracking-[0.07em] text-muted-foreground uppercase">
-              {section.title}
-            </h3>
+            <h3 className={cn(LABEL, "px-0.5 py-0.5")}>{section.title}</h3>
             {section.items.map((entry) => (
               <CurrencyRow
                 key={entry.code}
@@ -168,7 +167,7 @@ function SearchField({
 
   return (
     // The pill is the field's edge, so the pill shows where the caret is.
-    <div className="flex h-11 items-center gap-2.5 rounded-[14px] bg-wash-2 px-3 inset-ring inset-ring-foreground/10 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring">
+    <div className="flex h-11 items-center gap-2.5 rounded-lg bg-wash-2 px-3 inset-ring inset-ring-foreground/10 has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring">
       <Search
         aria-hidden="true"
         className="size-4 shrink-0 text-muted-foreground"
@@ -226,7 +225,7 @@ function CurrencyRow({
   return (
     <div
       className={cn(
-        "flex h-14 items-center gap-3 rounded-[14px] pr-2 pl-2.5 transition-[background-color,box-shadow] duration-150",
+        "flex h-14 items-center gap-3 rounded-lg pr-2 pl-2.5 transition-[background-color,box-shadow] duration-150",
         selected
           ? "bg-primary/12 inset-ring inset-ring-primary/45"
           : "hover:bg-wash-2",

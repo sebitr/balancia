@@ -21,6 +21,7 @@ import { TONE } from "@/components/money/balance-tone";
 import { MethodMark } from "@/components/settlements/method-mark";
 import { PinnedActions, PinnedBody } from "./entry-sheet";
 import { MemberAvatar, MemberPill, type EntryMember } from "./pills";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * The settlement half of the screen.
@@ -254,9 +255,7 @@ function PairSide({
 
   return (
     <section className="space-y-2">
-      <h2 className="text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-        {label}
-      </h2>
+      <h2 className={LABEL}>{label}</h2>
       <div
         role="radiogroup"
         aria-label={label}
@@ -381,11 +380,11 @@ export function OutstandingList({
   if (pairs.length === 0) {
     return (
       <section className="space-y-2">
-        <p className="rounded-[17px] bg-card p-4 text-center text-sm text-muted-foreground shadow-hairline">
+        <p className="rounded-xl bg-card p-4 text-center text-sm text-muted-foreground shadow-hairline">
           {t("nothingOutstanding")}
         </p>
         {escapeHatch && (
-          <ul className="overflow-hidden rounded-[17px] bg-card shadow-hairline">
+          <ul className="overflow-hidden rounded-xl bg-card shadow-hairline">
             {escapeHatch}
           </ul>
         )}
@@ -395,10 +394,8 @@ export function OutstandingList({
 
   return (
     <section className="space-y-2">
-      <h2 className="text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-        {t("outstanding")}
-      </h2>
-      <ul className="overflow-hidden rounded-[17px] bg-card shadow-hairline">
+      <h2 className={LABEL}>{t("outstanding")}</h2>
+      <ul className="overflow-hidden rounded-xl bg-card shadow-hairline">
         {pairs.map((pair, index) => {
           const active = index === selectedIndex;
           return (
@@ -582,9 +579,7 @@ export function PaymentMethodRow({
             type this drawer offers, and half the methods on this row —
             Lydia, Monzo, Wero — are also names somebody in the group might
             have. */}
-        <h2 className="text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-          {t("methodTitle")}
-        </h2>
+        <h2 className={LABEL}>{t("methodTitle")}</h2>
         {hint ? (
           <span className="text-2xs text-muted-foreground">
             {t("usually", { method: tMethods(usualMethod) })}
@@ -808,9 +803,7 @@ function CustomMethodRow({
 }) {
   return (
     <section className="mb-2">
-      <h3 className="px-2.5 pt-2 pb-1 text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-        {heading}
-      </h3>
+      <h3 className={cn(LABEL, "px-2.5 pt-2 pb-1")}>{heading}</h3>
       <button
         type="button"
         onClick={onSelect}
@@ -844,11 +837,7 @@ function MethodGroup({
 
   return (
     <section className="mb-2">
-      {heading && (
-        <h3 className="px-2.5 pt-2 pb-1 text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-          {heading}
-        </h3>
-      )}
+      {heading && <h3 className={cn(LABEL, "px-2.5 pt-2 pb-1")}>{heading}</h3>}
       <ul>
         {ids.map((id) => {
           const method = findPaymentMethod(id);

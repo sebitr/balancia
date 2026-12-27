@@ -141,7 +141,7 @@ export function TransactionsTable({
     return (
       <div
         className={cn(
-          "mt-4 flex flex-col items-center gap-2 rounded-2xl bg-card px-4 py-9 text-center ring-1 ring-border",
+          "mt-4 flex flex-col items-center gap-2 rounded-xl bg-card px-4 py-9 text-center ring-1 ring-border",
           className,
         )}
       >
@@ -157,7 +157,7 @@ export function TransactionsTable({
       className={cn(
         // The table's own box is what the columns are measured against. It
         // never scrolls sideways: the folding is what keeps it inside.
-        "@container mt-4 overflow-hidden rounded-2xl bg-card ring-1 ring-border",
+        "@container mt-4 overflow-hidden rounded-xl bg-card ring-1 ring-border",
         className,
       )}
     >

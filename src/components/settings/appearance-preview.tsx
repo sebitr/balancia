@@ -35,7 +35,7 @@ export function AppearancePreview({
   return (
     <section
       aria-label={t("accentPreview")}
-      className="flex shrink-0 flex-col gap-3 rounded-2xl bg-card px-4 py-3.5 ring-1 ring-foreground/10"
+      className="flex shrink-0 flex-col gap-3 rounded-xl bg-card px-4 py-3.5 ring-1 ring-foreground/10"
     >
       <div className="flex items-center justify-between gap-3">
         <span className="flex min-w-0 items-center gap-2">

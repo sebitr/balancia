@@ -125,7 +125,7 @@ export function EmailCard({ currentEmail }: { currentEmail: string }) {
           <Button
             type="submit"
             disabled={form.formState.isSubmitting}
-            className="h-10 w-full rounded-xl text-sm"
+            className="h-10 w-full rounded-xl text-sm lg:w-fit"
           >
             <BusyLabel busy={form.formState.isSubmitting}>
               {pendingEmail ? tEmail("resubmit") : t("emailSend")}

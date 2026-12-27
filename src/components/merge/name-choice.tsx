@@ -3,6 +3,7 @@
 import { useId, useState } from "react";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * "Name that stays", F2: which of the two names the kept place carries.
@@ -21,6 +22,7 @@ export function NameChoice({
   merged,
   legend,
   keptCaption,
+  legendClassName = LABEL,
 }: {
   kept: string;
   merged: string;
@@ -28,6 +30,8 @@ export function NameChoice({
   legend: string;
   /** "Name of the place you keep", under the kept name. */
   keptCaption: string;
+  /** The style of the headings around it. */
+  legendClassName?: string;
 }) {
   const id = useId();
   const [value, setValue] = useState(kept);
@@ -38,10 +42,7 @@ export function NameChoice({
 
   return (
     <section className="flex flex-col gap-2">
-      <h2
-        id={`${id}-legend`}
-        className="text-2xs font-semibold tracking-wide text-muted-foreground uppercase"
-      >
+      <h2 id={`${id}-legend`} className={legendClassName}>
         {legend}
       </h2>
       <input type="hidden" name="keptName" value={value} />
@@ -49,7 +50,7 @@ export function NameChoice({
         aria-labelledby={`${id}-legend`}
         value={value}
         onValueChange={setValue}
-        className="flex flex-col gap-0 overflow-hidden rounded-2xl bg-card ring-1 ring-border"
+        className="flex flex-col gap-0 overflow-hidden rounded-xl bg-card ring-1 ring-border"
       >
         {options.map((option, index) => {
           const itemId = `${id}-${index}`;

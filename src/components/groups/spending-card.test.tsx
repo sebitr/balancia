@@ -108,7 +108,7 @@ describe("the spending card's statistics row", () => {
  * What the period's spending went on, which the card says from `lg` up.
  *
  * jsdom has no viewport, so "from `lg` up" is held where it is decided — the
- * block is `display: none` until `lg:flex` — and what it says is held on the
+ * blocks' columns are `display: none` until `lg:grid` — and what it says is held on the
  * rows themselves.
  */
 describe("the spending card's categories", () => {
@@ -134,7 +134,7 @@ describe("the spending card's categories", () => {
       />,
     );
 
-    expect(block()).toHaveClass("hidden", "lg:flex");
+    expect(block().parentElement).toHaveClass("hidden", "lg:grid");
   });
 
   it("name each category in the app's words, largest first, with its amount", () => {
@@ -208,6 +208,41 @@ describe("the spending card's categories", () => {
     // The words are French; the figures follow the number format, which the
     // helper leaves at its default.
     expect(rows()).toEqual(["Bar tab€50.00", "Sans catégorie€20.00"]);
+  });
+
+  it("keep a cut name within reach", () => {
+    renderWithIntl(
+      <SpendingCard
+        groupId="g1"
+        periods={[ALL_TIME([LISBON_EUR])]}
+        compact={false}
+      />,
+    );
+
+    expect(screen.getByText("Restaurants")).toHaveAttribute(
+      "title",
+      "Restaurants",
+    );
+  });
+
+  it("stand every currency's list on one set of columns", () => {
+    renderWithIntl(
+      <SpendingCard
+        groupId="g1"
+        periods={[ALL_TIME([LISBON_EUR, { ...LISBON_EUR, currency: "CHF" }])]}
+        compact
+      />,
+    );
+
+    const [first, second] = screen
+      .getAllByRole("heading", { name: /^Categories/ })
+      .map((heading) => heading.parentElement!);
+    // One parent owns the columns; a block, a list and a row only borrow them.
+    expect(first.parentElement).toBe(second.parentElement);
+    for (const block of [first, second]) {
+      expect(block).toHaveClass("grid-cols-subgrid");
+      expect(within(block).getByRole("list")).toHaveClass("grid-cols-subgrid");
+    }
   });
 
   it("never draw a bar or a figure in the accent or a money colour", () => {

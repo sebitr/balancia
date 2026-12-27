@@ -7,6 +7,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { cn } from "@/lib/utils";
 import { listKnownPeopleAction } from "@/modules/groups/actions";
 import type { KnownPerson } from "@/modules/groups/known-people";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * "From your groups": the people a reader may pick instead of typing a name,
@@ -141,10 +142,7 @@ export function KnownPeopleList({
 
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
-      <span
-        id={labelId}
-        className="text-2xs font-semibold tracking-wide text-muted-foreground uppercase"
-      >
+      <span id={labelId} className={LABEL}>
         {t("fromYourGroups")}
       </span>
       {people.length > 0 && (

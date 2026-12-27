@@ -16,6 +16,7 @@ import {
 import { cn } from "@/lib/utils";
 import { KnownFace, useKnownPeople } from "./known-people";
 import type { PersonView } from "./people-card";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * "Link to an account" on a guest seat's open row: board D2.
@@ -114,9 +115,7 @@ export function AskToLink({
 
   return (
     <div className="flex flex-col gap-2">
-      <span className="px-1.5 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
-        {t("linkToAccount")}
-      </span>
+      <span className={cn(LABEL, "px-1.5")}>{t("linkToAccount")}</span>
       <RowCard>
         {person.awaitingAnswer ? (
           <div className="flex flex-col gap-3 px-4 py-3.5">

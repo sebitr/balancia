@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { Camera, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { CaptureActions } from "@/components/receipts/scan-receipt-entry";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * The receipt, before and after it has been read.
@@ -79,7 +80,7 @@ export function ScanBanner({
   const t = useTranslations("addEntry.scan");
 
   return (
-    <div className="flex items-start gap-3 rounded-[17px] border border-positive/35 bg-positive/15 p-3.5">
+    <div className="flex items-start gap-3 rounded-xl border border-positive/35 bg-positive/15 p-3.5">
       {/* A drawn stand-in for the receipt; the real image is optional and is
           only kept when the scanner was told to keep it. */}
       <span
@@ -140,9 +141,7 @@ export function ReceiptItems({
   return (
     <section className="space-y-2">
       <div className="flex items-center justify-between gap-3">
-        <h2 className="text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-          {t("itemsTitle")}
-        </h2>
+        <h2 className={LABEL}>{t("itemsTitle")}</h2>
         <button
           type="button"
           onClick={onSplitByItem}
@@ -152,7 +151,7 @@ export function ReceiptItems({
         </button>
       </div>
 
-      <ul className="overflow-hidden rounded-[17px] bg-card shadow-hairline">
+      <ul className="overflow-hidden rounded-xl bg-card shadow-hairline">
         {items.map((item) => {
           // A row that went somewhere other than the default is tinted, so the
           // exceptions are findable without reading every line.

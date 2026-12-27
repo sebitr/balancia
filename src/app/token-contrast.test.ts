@@ -165,6 +165,23 @@ const BAND_INKS: Record<Theme, Record<string, string>> = {
 const CATEGORICAL_CHARTS = ["chart-1", "chart-3", "chart-4", "chart-5"];
 
 /**
+ * The two bars the spending card mixes for itself, read out of the component
+ * so that a figure changed there is the figure checked here: chart-1 faded
+ * into the card for a fifth category, and the grey of the folded tail.
+ */
+const CARD = readFileSync(
+  new URL("../components/groups/spending-card.tsx", import.meta.url),
+  "utf8",
+);
+function mixedPercent(colour: string, other: string): number {
+  const found = new RegExp(
+    `color-mix\\(in oklch, var\\(--${colour}\\) (\\d+)%, ${other}\\)`,
+  ).exec(CARD);
+  if (!found) throw new Error(`spending-card.tsx no longer mixes --${colour}`);
+  return Number(found[1]) / 100;
+}
+
+/**
  * The declarations inside one selector's block, as a token → value map.
  *
  * The end of the block is found by counting braces rather than by looking for
@@ -445,6 +462,42 @@ describe.each(CASCADES)("$name", ({ theme, selectors, more }) => {
   });
 
   describe("chart colours", () => {
+    it.each(CATEGORICAL_CHARTS)(
+      `draw a --%s bar that is seen on the card, at ${AA_GRAPHIC}:1`,
+      (chart) => {
+        expect(
+          Number(contrastRatio(colour(chart), colour("card")).toFixed(2)),
+        ).toBeGreaterThanOrEqual(AA_GRAPHIC);
+      },
+    );
+
+    it(`draw the faded fifth bar at ${AA_GRAPHIC}:1 on the card`, () => {
+      const share = mixedPercent("chart-1", "var\\(--card\\)");
+      const from = resolve(tokens, "chart-1").color;
+      const to = resolve(tokens, "card").color;
+      // As the browser mixes it: the hue the short way round.
+      const turn = ((to.h - from.h + 540) % 360) - 180;
+      const mixed = oklchToHex({
+        l: from.l * share + to.l * (1 - share),
+        c: from.c * share + to.c * (1 - share),
+        h: (from.h + turn * (1 - share) + 360) % 360,
+      });
+      expect(
+        Number(contrastRatio(mixed, colour("card")).toFixed(2)),
+      ).toBeGreaterThanOrEqual(AA_GRAPHIC);
+    });
+
+    it(`draw the folded grey bar at ${AA_GRAPHIC}:1 on the card`, () => {
+      const grey = blend(
+        colour("foreground"),
+        mixedPercent("foreground", "transparent"),
+        colour("card"),
+      );
+      expect(
+        Number(contrastRatio(grey, colour("card")).toFixed(2)),
+      ).toBeGreaterThanOrEqual(AA_GRAPHIC);
+    });
+
     it('draw the "you" series in the accent, whichever it is', () => {
       expect(tokens.get("chart-2")).toBe("var(--primary)");
     });

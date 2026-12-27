@@ -146,7 +146,7 @@ export function OwnAppForm({
             <p className="text-xs font-semibold">
               {t("connect.ownAppRedirect")}
             </p>
-            <code className="block rounded-[10px] bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed break-all select-all">
+            <code className="block rounded-md bg-muted px-3 py-2.5 font-mono text-xs leading-relaxed break-all select-all">
               {redirectUri}
             </code>
             <p className="text-xs text-pretty text-muted-foreground">

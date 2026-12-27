@@ -151,7 +151,7 @@ export function PeopleTable({
   ).length;
 
   return (
-    <div className="@container overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+    <div className="@container overflow-hidden rounded-xl bg-card ring-1 ring-border">
       <table className="w-full border-collapse text-sm">
         <caption className="sr-only">{t("title")}</caption>
         <thead className="bg-muted/40">
@@ -419,7 +419,7 @@ function PersonTableRow({
                 <PopoverContent
                   align="end"
                   aria-label={tt("options", { name: person.name })}
-                  className="max-h-(--available-height) w-88 gap-0 overflow-y-auto rounded-2xl p-2"
+                  className="max-h-(--available-height) w-88 gap-0 overflow-y-auto rounded-xl p-2"
                 >
                   <PersonPanel
                     groupId={groupId}

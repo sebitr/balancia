@@ -83,7 +83,7 @@ export function BalanceList({
         {t("everyoneBalances")}
       </h2>
 
-      <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
+      <ul className="overflow-hidden rounded-xl bg-card ring-1 ring-border">
         {shown.map((person) => {
           // A settled name is quieter; one owed in one currency and owing in
           // another is not settled.
@@ -101,7 +101,7 @@ export function BalanceList({
                 // People screen answers a different question entirely.
                 href={`/groups/${groupId}/members/${person.participantId}`}
                 transitionTypes={PUSH}
-                className="flex min-h-[52px] flex-col justify-center gap-2 px-3 py-2.5 transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0"
+                className="flex min-h-[52px] flex-col justify-center gap-2 px-3 py-2.5 transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0 lg:px-4"
               >
                 <span className="flex items-center gap-2">
                   <Avatar className="size-7 shrink-0">

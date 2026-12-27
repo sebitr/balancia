@@ -122,7 +122,7 @@ function DeviceGroupCard({
   const tDashboard = useTranslations("dashboard");
 
   return (
-    <li className="flex flex-col gap-3 rounded-2xl bg-card px-3.5 pt-3.5 pb-3 ring-1 ring-border md:flex-row md:items-center md:gap-3.5 md:px-4 md:py-3.5">
+    <li className="flex flex-col gap-3 rounded-xl bg-card px-3.5 pt-3.5 pb-3 ring-1 ring-border md:flex-row md:items-center md:gap-3.5 md:px-4 md:py-3.5">
       <div className="flex min-w-0 flex-1 items-center gap-3">
         <GroupIconTile
           icon={group.icon}

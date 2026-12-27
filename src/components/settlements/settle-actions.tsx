@@ -159,10 +159,9 @@ export function SettleActions({
       size="lg"
       className={cn(
         "w-full font-semibold",
-        tall ? "h-[50px] rounded-[16px] text-sm" : "h-[46px] rounded-[14px]",
+        tall ? "h-[50px] rounded-xl text-sm" : "h-[46px] rounded-lg",
         // At the foot of a payment panel the button keeps to the panel's end.
-        inline &&
-          "lg:ml-auto lg:flex lg:h-9 lg:w-fit lg:rounded-[10px] lg:px-4",
+        inline && "lg:ml-auto lg:flex lg:h-9 lg:w-fit lg:rounded-md lg:px-4",
       )}
     >
       {t("iPaid", { name: transfer.toName })}
@@ -212,8 +211,8 @@ export function SettleActions({
         }
         size="lg"
         className={cn(
-          "h-[46px] flex-1 rounded-[14px] font-semibold",
-          inline && "lg:h-9 lg:flex-none lg:rounded-[10px] lg:px-4",
+          "h-[46px] flex-1 rounded-lg font-semibold",
+          inline && "lg:h-9 lg:flex-none lg:rounded-md lg:px-4",
         )}
       >
         {t("iWasPaid")}
@@ -234,8 +233,8 @@ export function SettleActions({
           ariaLabel={t("remindPerson", { name: transfer.fromName })}
           variant="outline"
           className={cn(
-            "h-[46px] rounded-[14px] px-4 font-medium",
-            inline && "lg:order-first lg:h-9 lg:rounded-[10px]",
+            "h-[46px] rounded-lg px-4 font-medium",
+            inline && "lg:order-first lg:h-9 lg:rounded-md",
           )}
         />
       )}

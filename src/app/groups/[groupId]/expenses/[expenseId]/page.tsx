@@ -282,7 +282,7 @@ export default async function TransactionDetailPage({
         className="flex flex-col gap-3 lg:gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_21.25rem] xl:items-start xl:gap-x-7"
       >
         <div className="flex min-w-0 flex-col gap-3 lg:gap-4">
-          <DetailCard className="flex flex-col gap-3.5 p-4 lg:px-5 lg:py-4.5">
+          <DetailCard className="flex flex-col gap-3.5 p-4">
             {/* On a desk only income keeps this row: the kind is the one thing
                 here the header's line has not said. */}
             <div
@@ -435,7 +435,7 @@ export default async function TransactionDetailPage({
           {expense.notes && (
             <Section label={t("notes")}>
               <DetailCard>
-                <p className="px-3.5 py-3 text-sm whitespace-pre-wrap">
+                <p className="px-3.5 py-3 text-sm whitespace-pre-wrap lg:px-4">
                   {expense.notes}
                 </p>
               </DetailCard>

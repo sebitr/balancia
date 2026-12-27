@@ -5,6 +5,7 @@ import type { UserActor } from "@/lib/security/authorization";
 import type { WaitingMerge } from "@/modules/groups/merge";
 import { describeWaitingMerge } from "@/modules/merge/waiting";
 import { Age } from "./inbox-rows";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * F3 of board F: a merge of two places waiting for the reader's answer, as a
@@ -51,10 +52,7 @@ export async function MergeRequests({
       className="flex flex-col gap-2 pb-4"
     >
       {headed && (
-        <h2
-          id="merge-requests-heading"
-          className="text-2xs font-semibold tracking-wide text-muted-foreground uppercase"
-        >
+        <h2 id="merge-requests-heading" className={SECTION_HEADING}>
           {tPage("waitingForYou")}
         </h2>
       )}
@@ -96,7 +94,7 @@ export async function MergeRequests({
           <article
             key={merge.mergeId}
             data-merge-request={merge.askedAs}
-            className="rounded-2xl border border-border bg-card p-4"
+            className="rounded-xl border border-border bg-card p-4"
           >
             <MergeForm
               mode={{

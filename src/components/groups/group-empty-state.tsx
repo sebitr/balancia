@@ -16,6 +16,7 @@ import { initialsOf } from "@/components/join/types";
 import { PUSH } from "@/components/motion/transitions";
 import { EmptyArt } from "@/components/ui/empty-art";
 import { cn } from "@/lib/utils";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /** Somebody who shares this group's costs, as this screen needs them. */
 export interface StartHerePerson {
@@ -77,7 +78,7 @@ export function GroupEmptyState({
 
   return (
     <div className="flex flex-col gap-[26px]">
-      <section className="flex flex-col items-center rounded-[22px] border border-dashed border-border px-5 pt-7 pb-[22px] text-center">
+      <section className="flex flex-col items-center rounded-xl border border-dashed border-border px-5 pt-7 pb-[22px] text-center">
         <EmptyArt name="waiting" />
         <h1 className="mt-3.5 text-lg font-semibold tracking-[-0.015em]">
           {t("noExpensesTitle")}
@@ -89,7 +90,7 @@ export function GroupEmptyState({
         <Button
           render={<Link href={`/groups/${groupId}/expenses/new`} />}
           size="lg"
-          className="mt-[18px] h-[46px] w-full max-w-[18rem] rounded-[13px] font-semibold"
+          className="mt-[18px] h-[46px] w-full max-w-[18rem] rounded-lg font-semibold"
         >
           <Plus aria-hidden="true" className="size-4" />
           {t("addExpense")}
@@ -115,15 +116,12 @@ export function GroupEmptyState({
       </section>
 
       <section aria-labelledby="start-here" className="flex flex-col">
-        <h2
-          id="start-here"
-          className="mb-2.5 text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase"
-        >
+        <h2 id="start-here" className={cn(SECTION_HEADING, "mb-2.5")}>
           {t("startHere")}
         </h2>
 
         {alone ? (
-          <div className="flex flex-col gap-3 rounded-[18px] bg-card p-4 shadow-hairline">
+          <div className="flex flex-col gap-3 rounded-xl bg-card p-4 shadow-hairline">
             <div className="flex items-start gap-3">
               <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent text-primary-ink">
                 <Users aria-hidden="true" className="size-[18px]" />
@@ -144,7 +142,7 @@ export function GroupEmptyState({
               }
               variant="outline"
               size="lg"
-              className="h-[46px] rounded-[13px] border-primary/45 font-semibold text-primary-ink hover:text-primary-ink"
+              className="h-[46px] rounded-lg border-primary/45 font-semibold text-primary-ink hover:text-primary-ink"
             >
               <UserPlus aria-hidden="true" className="size-4" />
               {t("addPeople")}
@@ -156,7 +154,7 @@ export function GroupEmptyState({
         ) : (
           /* No border: the rows divide themselves, and a card outline around
              a divider is two lines saying one thing. */
-          <div className="overflow-hidden rounded-[18px] bg-card shadow-hairline">
+          <div className="overflow-hidden rounded-xl bg-card shadow-hairline">
             <Link
               href={`/groups/${groupId}/members`}
               transitionTypes={PUSH}

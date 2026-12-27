@@ -3,6 +3,7 @@ import { ChevronRight } from "lucide-react";
 import { PUSH } from "@/components/motion/transitions";
 import type { EarlierVersions } from "@/modules/snapshots/service";
 import type { VersionRow } from "@/modules/snapshots/versions";
+import { SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * Frame S1's list. Rendered on the server with its words already resolved,
@@ -107,9 +108,7 @@ function Section({
   if (rows.length === 0) return null;
   return (
     <section className="space-y-2">
-      <h2 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-        {title}
-      </h2>
+      <h2 className={SECTION_HEADING}>{title}</h2>
       <ul className="divide-y divide-border overflow-hidden rounded-xl border bg-card">
         {rows.map((row) =>
           row.kind === "quiet" ? (

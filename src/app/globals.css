@@ -263,7 +263,7 @@
   --chart-2: var(--primary);
   --chart-3: oklch(0.6 0.1 205);
   --chart-4: oklch(0.62 0.05 250);
-  --chart-5: oklch(0.82 0.04 319);
+  --chart-5: oklch(0.65 0.1 319);
   --radius: 0.75rem;
   /* The desktop menu: the accent's hue taken deep, and what is written on
      it. The balances' green and red are lighter there than on a card,
@@ -376,7 +376,7 @@
   --chart-2: var(--primary);
   --chart-3: oklch(0.84 0.08 205);
   --chart-4: oklch(0.86 0.06 267);
-  --chart-5: oklch(0.4 0.08 319);
+  --chart-5: oklch(0.57 0.16 319);
   /* The desktop menu: plum here whatever the accent, and the one ground where
      it is not the accent's. This page already has a strong colour, nearly as
      deep as the menu, so a second hue beside it — rust under coral, green
@@ -1829,7 +1829,7 @@ tr[data-saved] > :first-child::before {
   position: absolute;
   inset: 0 0 0 10px;
   z-index: -1;
-  border-radius: 11px 0 0 11px;
+  border-radius: var(--radius-lg) 0 0 var(--radius-lg);
   background: var(--background);
 }
 /* The first row's upper corner stands above the list, which cuts it off. */
@@ -1925,7 +1925,7 @@ tr[data-saved] > :first-child::before {
   position: absolute;
   top: 0;
   left: 0;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   opacity: 0;
   pointer-events: none;
   box-shadow: 0 0 0 2px var(--sidebar-foreground);

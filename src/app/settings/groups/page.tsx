@@ -35,7 +35,7 @@ export default async function GroupsSettingsPage() {
       back={{ href: "/settings", label: t("backToSettings") }}
     >
       {groups.length === 0 ? (
-        <p className="shrink-0 px-1.5 text-xs text-muted-foreground">
+        <p className="shrink-0 text-xs text-muted-foreground">
           {t("noGroups")}
         </p>
       ) : (
@@ -48,7 +48,7 @@ export default async function GroupsSettingsPage() {
             >
               <span
                 aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-secondary text-2xs font-semibold text-secondary-foreground"
+                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-secondary text-2xs font-semibold text-secondary-foreground"
               >
                 {initialOf(group.name)}
               </span>

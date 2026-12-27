@@ -9,6 +9,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Switch } from "@/components/ui/switch";
 import { SettingsControlRow } from "./settings-row";
 import { usePushSubscription } from "@/components/notifications/use-push-subscription";
+import { LABEL } from "@/components/ui/section-heading";
 
 export interface PushDevice {
   readonly id: string;
@@ -121,7 +122,7 @@ export function PushCard({ devices }: { devices: PushDevice[] }) {
       <div className="px-4 py-4">
         {message ? (
           <div className="space-y-2">
-            <h2 className="font-heading text-base font-semibold">
+            <h2 className="font-heading text-base font-medium">
               {tSettings("pushTitle")}
             </h2>
             <Alert>
@@ -166,9 +167,7 @@ export function PushCard({ devices }: { devices: PushDevice[] }) {
 
       {devices.length > 0 && (
         <div className="border-t border-border px-4 py-3.5">
-          <h3 className="text-2xs font-semibold tracking-[0.07em] text-muted-foreground uppercase">
-            {t("devicesTitle")}
-          </h3>
+          <h3 className={LABEL}>{t("devicesTitle")}</h3>
           <ul className="mt-2 space-y-1">
             {devices.map((device) => (
               <li key={device.id} className="flex items-center gap-3">

@@ -22,6 +22,7 @@ import { PUSH } from "@/components/motion/transitions";
 import { PositionBreakdown, type PositionView } from "./position-breakdown";
 import { cn } from "@/lib/utils";
 import { TONE, toneFor } from "@/components/money/balance-tone";
+import { LABEL } from "@/components/ui/section-heading";
 
 export type { PositionView as PositionHeroView } from "./position-breakdown";
 
@@ -31,7 +32,7 @@ export type { PositionView as PositionHeroView } from "./position-breakdown";
  * stretched across 640px of card read as two banners rather than two choices.
  */
 const ACTION =
-  "h-[46px] flex-1 rounded-[13px] text-sm font-semibold lg:flex-none lg:px-4";
+  "h-[46px] flex-1 rounded-lg text-sm font-semibold lg:flex-none lg:px-4";
 
 /**
  * The first answer on the screen: a large position, its human meaning and the
@@ -165,7 +166,7 @@ export function PositionHero({
 
       <section
         aria-labelledby="your-position"
-        className="flex flex-col gap-3.5 rounded-[22px] bg-card p-5 ring-1 ring-border"
+        className="flex flex-col gap-3.5 rounded-xl bg-card p-5 ring-1 ring-border lg:p-4"
       >
         {/* Named on a desk, where the figure sits among other cards; a phone
             meets it first, under the group's name, and needs no label. */}
@@ -178,7 +179,7 @@ export function PositionHero({
 
         {settled ? (
           <div className="flex flex-col gap-1.5">
-            <span className="text-2xs font-semibold tracking-[0.1em] text-neutral-balance-ink uppercase">
+            <span className={cn(LABEL, "text-neutral-balance-ink")}>
               {t("allSettled")}
             </span>
             <p className="text-lg font-medium">{t("noOutstandingBalances")}</p>
@@ -301,7 +302,7 @@ export function PositionHero({
           // One block per currency, each a few lines: a short list on a desk.
           desk="md"
           openOn={openOnContent}
-          className="mx-auto max-w-[430px] gap-0 overflow-y-auto rounded-t-[26px] bg-background px-5 pb-7 max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0"
+          className="mx-auto max-w-[430px] gap-0 overflow-y-auto rounded-t-3xl bg-background px-5 pb-7 max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0"
         >
           {/* `SheetContent` draws the grabber itself on a bottom sheet. Its
               own `mb-1` is the other half of the default `gap-4`, which this

@@ -5,6 +5,7 @@ import { ArrowRight, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { MemberAvatar, type EntryMember } from "./pills";
 import type { SplitSummary } from "./entry-logic";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * Who paid, and who it divides between — as a picture.
@@ -83,7 +84,7 @@ export function SplitSummaryRow({
       // Where a save refused over the split puts focus: this row says what is
       // wrong, and pressing it opens the sheet that fixes it.
       data-split-row=""
-      className="w-full overflow-hidden rounded-[17px] bg-card text-left shadow-hairline transition-colors active:bg-accent"
+      className="w-full overflow-hidden rounded-xl bg-card text-left shadow-hairline transition-colors active:bg-accent"
     >
       <span className="flex items-center gap-3 p-3.5">
         <Side label={received ? t("receivedBy") : t("paidBy")}>
@@ -162,7 +163,7 @@ export function SplitSummaryRow({
        */}
       <span
         className={cn(
-          "flex items-center gap-2 px-3.5 py-2.5 text-sm",
+          "flex items-center gap-2 px-3.5 py-2.5 text-sm lg:px-4",
           summary.warning
             ? "bg-destructive/10 text-destructive-ink"
             : "bg-wash-1 text-muted-foreground",
@@ -190,9 +191,7 @@ function Side({
 }) {
   return (
     <span className="flex min-w-0 flex-1 flex-col gap-1">
-      <span className="text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-        {label}
-      </span>
+      <span className={LABEL}>{label}</span>
       <span className="flex min-w-0 items-center gap-1.5">{children}</span>
     </span>
   );

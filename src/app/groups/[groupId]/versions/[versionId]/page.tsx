@@ -38,9 +38,11 @@ export default async function EarlierVersionPage({
   const day = dates.plain(version.coversDay, "long");
 
   return (
-    <div className="flex flex-col gap-4">
+    <div data-layout="wide" className="flex flex-col gap-4 lg:max-w-3xl">
       <PageHeader
         title={day}
+        underGroup
+        // Kept from `lg` too: the lit tab leads to the settings, not here.
         back={{ href: `/groups/${groupId}/versions`, label: t("title") }}
       />
       {view.ok ? (

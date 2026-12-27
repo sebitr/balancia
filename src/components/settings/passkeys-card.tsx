@@ -127,7 +127,7 @@ export function PasskeysCard({
   return (
     <section className="shrink-0 overflow-hidden rounded-xl bg-card text-card-foreground ring-1 ring-foreground/10">
       <div className="flex items-center justify-between gap-3 px-4 pt-4 pb-3">
-        <h2 className="font-heading text-base font-semibold">
+        <h2 className="font-heading text-base font-medium">
           {tPasskeys("yourPasskeys")}
         </h2>
         {count > 0 && (
@@ -170,7 +170,7 @@ export function PasskeysCard({
             >
               <span
                 aria-hidden="true"
-                className="flex size-8 shrink-0 items-center justify-center rounded-[10px] bg-wash-3"
+                className="flex size-8 shrink-0 items-center justify-center rounded-md bg-wash-3"
               >
                 <Shield className="size-4" strokeWidth={1.9} />
               </span>
@@ -224,7 +224,7 @@ export function PasskeysCard({
         <Button
           onClick={() => void onRegister()}
           disabled={!canRegister || registering}
-          className="h-10 w-full rounded-xl text-sm"
+          className="h-10 w-full rounded-xl text-sm lg:w-fit"
         >
           <BusyLabel busy={registering} icon={<Plus aria-hidden="true" />}>
             {t("addThisDevice")}

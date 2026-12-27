@@ -20,6 +20,8 @@ import {
 import { BalanciaMark } from "@/components/brand/wordmark";
 import { useKnownGroups } from "./known-groups";
 import { equivalentPath, GroupRow } from "./sidebar-groups";
+import { LABEL } from "@/components/ui/section-heading";
+import { cn } from "@/lib/utils";
 
 export { equivalentPath };
 
@@ -209,9 +211,9 @@ export function GroupSwitcher({
           sideOffset={2}
           collisionPadding={12}
           aria-label={t("yourGroups")}
-          className="w-[calc(var(--anchor-width)-24px)] gap-0 overflow-hidden rounded-[17px] p-0 shadow-[0_12px_28px_-8px_rgb(0_0_0/0.45)] motion-reduce:animate-none"
+          className="w-[calc(var(--anchor-width)-24px)] gap-0 overflow-hidden rounded-xl p-0 shadow-[0_12px_28px_-8px_rgb(0_0_0/0.45)] motion-reduce:animate-none"
         >
-          <span className="px-3.5 pt-[11px] pb-[7px] text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
+          <span className={cn(LABEL, "px-3.5 pt-[11px] pb-[7px]")}>
             {t("yourGroups")}
           </span>
 
@@ -297,7 +299,7 @@ function LoadingRows() {
           key={row}
           className="flex items-center gap-2.5 border-t px-3.5 py-2.5"
         >
-          <Skeleton className="size-7 rounded-[9px]" />
+          <Skeleton className="size-7 rounded-md" />
           <div className="flex min-w-0 flex-1 flex-col gap-1.5">
             <Skeleton className="h-3 w-2/5" />
             <Skeleton className="h-2.5 w-1/4" />

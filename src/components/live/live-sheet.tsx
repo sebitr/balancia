@@ -176,7 +176,7 @@ function Entry({
           )}
         </div>
       )}
-      <dl className="divide-y divide-border rounded-2xl border-[1.5px] border-dashed border-muted-foreground/45 bg-card">
+      <dl className="divide-y divide-border rounded-xl border-[1.5px] border-dashed border-muted-foreground/45 bg-card">
         {lines.map(([label, value]) =>
           // A repayment is not described, so there is no blank to fill in.
           settling && value === null && label === t("description") ? null : (

@@ -35,7 +35,7 @@ export function WhereStep({
   return (
     <>
       <div className="space-y-1 px-1.5">
-        <h2 className="font-heading text-base font-semibold">
+        <h2 className="font-heading text-base font-medium">
           {t("where.title")}
         </h2>
         {replacedName && (

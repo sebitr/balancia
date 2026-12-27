@@ -112,7 +112,7 @@ export function RecurringTable({
       className={cn(
         // The table's own box is what the columns are measured against. It
         // never scrolls sideways: the folding is what keeps it inside.
-        "@container overflow-hidden rounded-2xl bg-card ring-1 ring-border",
+        "@container overflow-hidden rounded-xl bg-card ring-1 ring-border",
         className,
       )}
     >

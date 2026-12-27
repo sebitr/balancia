@@ -87,7 +87,7 @@ export function CurrencyField({
           // favourites the sheet exists to show. Same reason as every other
           // sheet in the app that leads with a field.
           openOn={openOnContent}
-          className="max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground max-lg:h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))]"
+          className="max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-3xl bg-card text-card-foreground max-lg:h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))]"
         >
           <CurrencyPicker
             value={value}

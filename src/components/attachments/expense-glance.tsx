@@ -45,7 +45,7 @@ export function ExpenseGlance({
   split: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 rounded-2xl bg-card p-4 text-card-foreground lg:gap-4">
+    <div className="flex flex-col gap-3 rounded-xl bg-card p-4 text-card-foreground lg:gap-4">
       <div className="flex flex-col gap-1">
         <h2 className="text-base font-semibold break-words">{title}</h2>
         {facts.length > 0 && (

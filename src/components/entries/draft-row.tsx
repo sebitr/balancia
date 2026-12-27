@@ -53,7 +53,7 @@ export function DraftRow({ groupId }: { groupId: string }) {
   );
 
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-dashed border-border px-4 py-3">
+    <div className="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3">
       <Link
         href={withFragment(`/groups/${groupId}/expenses/new`, {
           [RESUME_PARAM]: "1",

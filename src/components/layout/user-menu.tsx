@@ -164,7 +164,7 @@ function AccountMenu({
       ref={avatar}
       aria-label={name}
       className={cn(
-        "tap-target flex min-w-0 items-center gap-2.5 overflow-hidden rounded-[14px] p-1 text-left whitespace-nowrap transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-expanded:bg-wash-2 motion-reduce:transition-none",
+        "tap-target flex min-w-0 items-center gap-2.5 overflow-hidden rounded-lg p-1 text-left whitespace-nowrap transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-expanded:bg-wash-2 motion-reduce:transition-none",
         collapsed ? "w-11" : "flex-1",
       )}
     >
@@ -197,7 +197,7 @@ function AccountMenu({
           align={inMenu ? "start" : "end"}
           sideOffset={inMenu ? 8 : 12}
           collisionPadding={12}
-          className="max-h-(--available-height) w-80 max-w-[calc(100vw-1.5rem)] gap-0 overflow-y-auto rounded-2xl bg-card p-0 text-card-foreground shadow-raised"
+          className="max-h-(--available-height) w-80 max-w-[calc(100vw-1.5rem)] gap-0 overflow-y-auto rounded-xl bg-card p-0 text-card-foreground shadow-raised"
         >
           <AccountPanel
             label={label}
@@ -342,7 +342,7 @@ function AccountPanel({
 }
 
 const ACT =
-  "flex h-11 items-center gap-3 rounded-[10px] px-2 text-left text-sm transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none lg:h-10";
+  "flex h-11 items-center gap-3 rounded-md px-2 text-left text-sm transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none lg:h-10";
 
 /** One of a few, side by side: chosen by a press, and changed at once. */
 function Choice<T extends string>({
@@ -370,7 +370,7 @@ function Choice<T extends string>({
       <SlidingTray
         role="radiogroup"
         aria-labelledby={id}
-        highlightClassName="rounded-[9px] bg-accent dark:bg-wash-4"
+        highlightClassName="rounded-md bg-accent dark:bg-wash-4"
         className="flex gap-0.5 rounded-xl bg-wash-2 p-[3px]"
       >
         {values.map((value) => (
@@ -384,7 +384,7 @@ function Choice<T extends string>({
             onClick={() => onSelect(value)}
             {...roving(value)}
             className={cn(
-              "tap-target flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-[9px] px-1 text-xs whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+              "tap-target flex h-8 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-md px-1 text-xs whitespace-nowrap transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
               value === selected
                 ? "bg-accent font-semibold text-accent-foreground dark:bg-wash-4"
                 : "font-medium text-muted-foreground hover:text-foreground",

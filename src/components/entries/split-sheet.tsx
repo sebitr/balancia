@@ -22,6 +22,7 @@ import {
   useKnownPeople,
   type KnownPerson,
 } from "@/components/members/known-people";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * Correcting who put the money in, and how it divides.
@@ -314,9 +315,7 @@ export function SplitSheet({
   const body = (
     <>
       <section className="space-y-2">
-        <h3 className="text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-          {t(received ? "receivedBy" : "paidBy")}
-        </h3>
+        <h3 className={LABEL}>{t(received ? "receivedBy" : "paidBy")}</h3>
         {/* Wrapping pills rather than a row of equal columns: a group of ten
               would otherwise divide the width ten ways and truncate every name
               to its first letter.
@@ -407,9 +406,7 @@ export function SplitSheet({
               this sheet opens in, and the pills below reach either end in a tap
               or two. Two more controls that mostly restate the selection cost
               more attention than they save. */}
-        <h3 className="text-2xs font-semibold tracking-[0.06em] text-muted-foreground uppercase">
-          {t(received ? "creditedTo" : "splitBetween")}
-        </h3>
+        <h3 className={LABEL}>{t(received ? "creditedTo" : "splitBetween")}</h3>
         <div className="flex flex-wrap gap-2">
           {shown.map((member) => (
             <MemberPill
@@ -470,8 +467,8 @@ export function SplitSheet({
       <ul
         className={
           inline
-            ? "grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-x-2 rounded-[14px] bg-wash-1 px-1 py-1"
-            : "max-h-[38vh] overflow-x-hidden overflow-y-auto rounded-[14px] bg-wash-1 [&>*]:shrink-0"
+            ? "grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-x-2 rounded-lg bg-wash-1 px-1 py-1"
+            : "max-h-[38vh] overflow-x-hidden overflow-y-auto rounded-lg bg-wash-1 [&>*]:shrink-0"
         }
       >
         {readerFirst(rows, selfId).map((member) => {
@@ -610,7 +607,7 @@ export function SplitSheet({
        * does and remembering it would remember nothing.
        */}
       {alwaysSplit !== null && (
-        <label className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl bg-card px-4 py-2.5 shadow-hairline">
+        <label className="flex min-h-[52px] items-center justify-between gap-3 rounded-xl bg-card px-4 py-2.5 shadow-hairline">
           <span className="min-w-0">
             <span className="block text-sm font-medium">
               {t("alwaysTitle")}
@@ -712,7 +709,7 @@ function MultiPayerPanel({
   const you = (id: string) => (id === selfId ? "yes" : "no");
 
   return (
-    <div className="space-y-2 rounded-2xl bg-card p-3 shadow-hairline">
+    <div className="space-y-2 rounded-xl bg-card p-3 shadow-hairline">
       <ul>
         {readerFirst(members, selfId).map((member) => (
           <li

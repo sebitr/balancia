@@ -181,7 +181,7 @@ export function RegisterForm({
           })}
         </p>
         {waitingGroups.length > 0 && (
-          <section className="flex flex-col gap-3 rounded-2xl border bg-popover px-4 py-3.5 shadow-raised">
+          <section className="flex flex-col gap-3 rounded-xl border bg-popover px-4 py-3.5 shadow-raised">
             <span className="flex items-start gap-2 text-sm font-medium">
               <Smartphone
                 aria-hidden="true"

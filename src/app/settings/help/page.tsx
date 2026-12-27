@@ -67,7 +67,7 @@ export default async function HelpSettingsPage() {
             >
               <span
                 aria-hidden="true"
-                className="flex size-7.5 shrink-0 items-center justify-center rounded-[10px] bg-wash-3"
+                className="flex size-7.5 shrink-0 items-center justify-center rounded-md bg-wash-3"
               >
                 <Icon className="size-4" strokeWidth={1.9} />
               </span>
@@ -79,7 +79,7 @@ export default async function HelpSettingsPage() {
         </div>
       </SettingsGroup>
 
-      <p className="shrink-0 px-1.5 text-xs leading-relaxed text-pretty text-muted-foreground">
+      <p className="shrink-0 text-xs leading-relaxed text-pretty text-muted-foreground">
         {t("aboutNote")}
       </p>
     </SettingsScreen>

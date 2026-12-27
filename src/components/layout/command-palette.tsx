@@ -54,6 +54,7 @@ import {
   useShortcuts,
 } from "./use-shortcuts";
 import { useAfterClosing } from "@/components/ui/after-closing";
+import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * "Search or jump to": the command palette, from `lg` up.
@@ -224,7 +225,7 @@ export function CommandPalette({
         // In the upper part of the window and anchored by its top, so the
         // field stays where it is while the list under it grows and shrinks
         // with every key. 640px, as the board draws it.
-        className="flex translate-y-0 flex-col gap-0 overflow-hidden rounded-[18px] p-0 shadow-xl ring-border sm:max-w-[40rem]"
+        className="flex translate-y-0 flex-col gap-0 overflow-hidden rounded-xl p-0 shadow-xl ring-border sm:max-w-[40rem]"
         style={{ top: "6rem", maxHeight: "calc(100dvh - 8.5rem)" }}
       >
         <DialogTitle className="sr-only">
@@ -582,7 +583,7 @@ function PaletteBody({
               <div
                 id={`${listId}-${section.key}-heading`}
                 role="presentation"
-                className="px-4 pt-2.5 pb-1 text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
+                className={cn(LABEL, "px-4 pt-2.5 pb-1")}
               >
                 {section.heading}
               </div>
@@ -643,7 +644,7 @@ function PaletteBody({
  * the accent and never a money colour.
  */
 const ROW =
-  "mx-2 flex min-h-11 items-center gap-3 rounded-[10px] px-2.5 py-1.5 text-left text-sm outline-none transition-colors motion-reduce:transition-none";
+  "mx-2 flex min-h-11 items-center gap-3 rounded-md px-2.5 py-1.5 text-left text-sm outline-none transition-colors motion-reduce:transition-none";
 
 /**
  * What every row carries, link or button: an option of the listbox.
@@ -855,7 +856,7 @@ function GroupOption({
         name={group.name}
         muted={isCurrent}
         className={cn(
-          "size-7 rounded-[9px] text-2xs font-semibold",
+          "size-7 rounded-md text-2xs font-semibold",
           isCurrent
             ? "bg-primary text-primary-foreground"
             : "bg-accent text-accent-foreground",

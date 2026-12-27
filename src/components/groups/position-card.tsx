@@ -84,7 +84,7 @@ export function PositionCard({
     <>
       <section
         aria-labelledby="your-position"
-        className="flex flex-col gap-3.5 rounded-2xl bg-card p-4 ring-1 ring-border"
+        className="flex flex-col gap-3.5 rounded-xl bg-card p-4 ring-1 ring-border"
       >
         <div className="flex flex-col gap-1.5">
           <h2 id="your-position" className="text-xs text-muted-foreground">
@@ -220,7 +220,7 @@ export function PositionCard({
           // One block per currency, each a few lines: a short list on a desk.
           desk="md"
           openOn={openOnContent}
-          className="mx-auto max-w-[430px] gap-0 overflow-y-auto rounded-t-[26px] bg-background px-5 pb-7 max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0"
+          className="mx-auto max-w-[430px] gap-0 overflow-y-auto rounded-t-3xl bg-background px-5 pb-7 max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0"
         >
           {/* `SheetContent` draws the grabber itself on a bottom sheet. Its
               own `mb-1` is the other half of the default `gap-4`, which this

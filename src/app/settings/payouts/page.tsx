@@ -40,7 +40,7 @@ export default async function PayoutsSettingsPage() {
       title={t("title")}
       back={{ href: "/settings", label: tSettings("backToSettings") }}
     >
-      <div className="shrink-0 space-y-0.5 px-1.5 text-xs leading-relaxed text-pretty">
+      <div className="shrink-0 space-y-0.5 text-xs leading-relaxed text-pretty">
         <p>{t("intro")}</p>
         <p className="text-muted-foreground">{t("introPrivacy")}</p>
       </div>

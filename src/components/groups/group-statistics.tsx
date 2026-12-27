@@ -25,6 +25,7 @@ import { shortMonthWithYear } from "./month-label";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 import { getSubcategoryGroups } from "@/modules/categorization/taxonomy";
 import type { Granularity, StatsRange } from "@/modules/groups/member-stats";
+import { LABEL, SECTION_HEADING } from "@/components/ui/section-heading";
 
 /**
  * The group statistics screen, below its hero.
@@ -176,7 +177,7 @@ const SIGNED: Record<Metric, boolean> = {
 
 /** Every card here: one surface, one hairline, one radius. */
 const CARD =
-  "flex flex-col gap-3 rounded-[17px] bg-card p-3.5 shadow-[0_0_0_1px_var(--border)]";
+  "flex flex-col gap-3 rounded-xl bg-card p-3.5 shadow-[0_0_0_1px_var(--border)] lg:p-4";
 
 /**
  * The colours a category split runs through, richest first.
@@ -199,7 +200,7 @@ const SLICE_COLOURS = [
   "var(--chart-3)",
   "var(--chart-4)",
   "var(--chart-5)",
-  "color-mix(in oklch, var(--foreground) 25%, transparent)",
+  "color-mix(in oklch, var(--foreground) 60%, transparent)",
 ] as const;
 
 export function GroupStatistics({ stats }: { stats: GroupStatsView }) {
@@ -231,10 +232,7 @@ export function GroupStatistics({ stats }: { stats: GroupStatsView }) {
         highlightClassName="rounded-full bg-card shadow-[0_1px_2px_color-mix(in_oklch,var(--foreground)_12%,transparent)]"
         className="flex items-center justify-between gap-3"
       >
-        <h2
-          id="group-statistics"
-          className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
-        >
+        <h2 id="group-statistics" className={SECTION_HEADING}>
           {t("spending")}
         </h2>
 
@@ -480,12 +478,10 @@ function StatStrip({
             "flex min-h-[62px] flex-col justify-between gap-1.5 p-2.5",
             index < 2 && "border-b border-border",
             index % 2 === 0 && "border-r border-border",
-            "lg:gap-2 lg:rounded-[17px] lg:border-0 lg:bg-card lg:p-3.5 lg:shadow-[0_0_0_1px_var(--border)]",
+            "lg:gap-2 lg:rounded-xl lg:border-0 lg:bg-card lg:p-4 lg:shadow-[0_0_0_1px_var(--border)]",
           )}
         >
-          <dt className="text-2xs leading-tight font-semibold tracking-[0.04em] text-muted-foreground uppercase">
-            {t(cell.key)}
-          </dt>
+          <dt className={cn(LABEL, "leading-tight")}>{t(cell.key)}</dt>
           <dd className="truncate text-base font-semibold tracking-[-0.015em] tabular-nums lg:text-xl xl:text-2xl xl:tracking-[-0.02em]">
             {cell.value}
           </dd>
@@ -1386,7 +1382,7 @@ function Tip({
         className,
       )}
     >
-      <span className="max-w-full truncate rounded-[0.6rem] bg-foreground px-2 py-1 text-2xs font-medium text-background tabular-nums">
+      <span className="max-w-full truncate rounded-md bg-foreground px-2 py-1 text-2xs font-medium text-background tabular-nums">
         {children}
       </span>
     </span>

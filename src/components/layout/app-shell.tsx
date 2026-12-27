@@ -177,7 +177,7 @@ export function AppShell({
         }
         guestCard={
           actor.isGuest && group ? (
-            <div className="mt-3 flex flex-col gap-2.5 rounded-2xl bg-card p-3.5 ring-1 ring-border">
+            <div className="mt-3 flex flex-col gap-2.5 rounded-xl bg-card p-3.5 ring-1 ring-border">
               <p className="text-sm font-medium">
                 {t("sidebarKeepGroup", { group: group.name })}
               </p>

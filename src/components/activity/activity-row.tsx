@@ -32,7 +32,7 @@ export function ActivityRow({ groupId }: { groupId: string }) {
       // the name has to hold every word shown (WCAG 2.5.3).
       aria-label={`${t("activityTitle")} · ${t("activityCaption")}`}
       // Below `lg` only: from there up the group's Activity tab is on screen.
-      className="flex min-h-12 items-center gap-2.5 rounded-2xl bg-card px-4 py-2.5 ring-1 ring-border transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none lg:hidden"
+      className="flex min-h-12 items-center gap-2.5 rounded-xl bg-card px-4 py-2.5 ring-1 ring-border transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none lg:hidden"
     >
       <History
         aria-hidden="true"

@@ -228,6 +228,8 @@ describe("GroupTabs", () => {
     ["/stats", "Statistics"],
     ["/activity", "Activity"],
     ["/settings", "Settings"],
+    ["/versions", "Settings"],
+    ["/versions/v1", "Settings"],
   ])("lights one tab, and the right one, on %s", (path, tab) => {
     expect(litOn(`/groups/g1${path}`)).toEqual([tab]);
   });
@@ -251,7 +253,7 @@ describe("GroupTabs", () => {
    * phone those stay screens off the bar, and every tab is the way back out.
    */
   it("leaves the phone's bar as it was", () => {
-    for (const path of ["/stats", "/activity", "/recurring"]) {
+    for (const path of ["/stats", "/activity", "/recurring", "/versions"]) {
       cleanup();
       nav.pathname = `/groups/g1${path}`;
       renderWithIntl(<GroupNav groupId="g1" />);
@@ -360,6 +362,7 @@ describe("the bar and the tabs together", () => {
       "/groups/g1/expenses/e1",
       "/groups/g1/settlements/s1",
       "/groups/g1/members/p1",
+      "/groups/g1/versions/v1",
     ]) {
       for (const css of [DESK, PHONE]) {
         const done = renderGroup(pathname, css);
