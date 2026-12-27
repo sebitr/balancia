@@ -154,6 +154,9 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
   `signup` challenge also carries the name and address of the account it will
   create, so that an abandoned ceremony leaves nothing behind rather than an
   address owned by a row with no credential),
+  `app_sign_in_codes` (what the browser hands the iPhone app at the end of a
+  sign-in: single-use, two-minute lifetime, hashed, bound to a secret the app
+  kept and to the browser session that approved it),
   `verification_tokens` (email confirmation, password reset, email change, and
   the two six-digit codes, all hashed; an email change carries its target
   address on the token rather than on the account, so an unconfirmed request

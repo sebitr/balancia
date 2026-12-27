@@ -149,8 +149,8 @@ export function SignInForm({
   demoMode = false,
   /**
    * Where a successful sign-in goes. The dashboard, unless the reader was sent
-   * here from the consent screen of an AI agent they were connecting — see
-   * `signInDestination`, which decides and is the only thing that may say so.
+   * here from the consent screen of an AI agent they were connecting, or from
+   * the screen that signs the iPhone app in — see `signInDestination`, which decides and is the only thing that may say so.
    */
   afterSignIn = "/dashboard",
   subtitle = null,
@@ -690,7 +690,12 @@ export function SignInForm({
               </Button>
             )}
 
-            {appleEnabled && <AppleSignInButton intent="signIn" />}
+            {appleEnabled && (
+              <AppleSignInButton
+                intent="signIn"
+                next={afterSignIn === "/dashboard" ? undefined : afterSignIn}
+              />
+            )}
           </div>
         </>
       )}

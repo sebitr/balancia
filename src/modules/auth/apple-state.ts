@@ -80,6 +80,11 @@ const pendingSchema = z.object({
   link: z.object({ userId: z.uuid(), sessionId: z.uuid() }).optional(),
   /** The language the ceremony was started in. */
   locale: z.string().optional(),
+  /**
+   * Where signing in goes afterwards, when it is not the dashboard. Already
+   * through `signInDestination`, and the signature keeps it that way.
+   */
+  next: z.string().optional(),
 });
 
 export type PendingAppleSignIn = z.infer<typeof pendingSchema>;
@@ -88,6 +93,7 @@ export function createPendingSignIn(
   options: {
     link?: PendingAppleSignIn["link"];
     locale?: string;
+    next?: string;
     now?: Date;
   } = {},
 ): PendingAppleSignIn {
@@ -98,6 +104,7 @@ export function createPendingSignIn(
     expiresAt: now.getTime() + APPLE_STATE_TTL_SECONDS * 1000,
     ...(options.link ? { link: options.link } : {}),
     ...(options.locale ? { locale: options.locale } : {}),
+    ...(options.next ? { next: options.next } : {}),
   };
 }
 

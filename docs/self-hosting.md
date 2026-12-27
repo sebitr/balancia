@@ -537,6 +537,12 @@ with no redirect in the chain:
 curl -sS -D - -o /dev/null https://balancia.example.com/.well-known/apple-app-site-association
 ```
 
+The file does not let the app offer passwords and passkeys saved for this
+address, because the app would have to name the address too and only names
+`balancia.app`. On any other instance the app offers **Sign in with your
+browser** instead, which opens this server's own sign-in page, where both work.
+There is nothing to configure.
+
 ---
 
 ## Sign in with Apple

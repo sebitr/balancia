@@ -2819,6 +2819,18 @@
     "trouble3": "Il ne marche plus : regarde la liste ci-dessus. S’il a disparu, il a été déconnecté ; s’il indique « pas encore utilisé », il n’est jamais arrivé jusqu’à poser une question.",
     "fullGuide": "Lire le guide complet"
   },
+  "appSignIn": {
+    "metaTitle": "Se connecter à l’app",
+    "title": "Se connecter à l’app Balancia ?",
+    "lead": "L’app sur cet appareil sera connectée à ce compte. Ne continue que si tu viens de le demander dans l’app.",
+    "allow": "Continuer",
+    "deny": "Annuler",
+    "handoffTitle": "Retour à l’app…",
+    "handoffHint": "Si rien ne se passe, appuie sur Continuer.",
+    "handoffContinue": "Continuer",
+    "problemTitle": "Recommence depuis l’app",
+    "problemBody": "Cette page a expiré ou n’a pas été ouverte par l’app Balancia. Retourne dans l’app et recommence la connexion."
+  },
   "agentConsent": {
     "metaTitle": "Connecter une application",
     "title": "Autoriser {client} à utiliser ton compte ?",

@@ -50,6 +50,7 @@ import {
   refreshActiveRates,
 } from "@/modules/currencies/rates";
 import { pruneGuestSessions } from "@/lib/security/guest-session";
+import { pruneAppSignInCodes } from "@/modules/auth/app-sign-in";
 import { pruneSessions } from "@/modules/auth/sessions";
 import { pruneUnclaimedAccounts } from "@/modules/auth/signup";
 import { pruneProofOfWorkChallenges } from "@/lib/security/proof-of-work";
@@ -327,6 +328,7 @@ export async function startWorker(): Promise<void> {
       guestSessionRows,
       sessionRows,
       challengeRows,
+      appSignInRows,
       proofOfWorkRows,
       unclaimedAccounts,
       rateQuoteRows,
@@ -347,6 +349,7 @@ export async function startWorker(): Promise<void> {
       pruneGuestSessions(now),
       pruneSessions(now),
       pruneWebauthnChallenges(now),
+      pruneAppSignInCodes(now),
       pruneProofOfWorkChallenges(now),
       // Addresses somebody claimed and never proved. A no-op on an instance
       // with no mail server, which is the only place it would be dangerous.
@@ -386,6 +389,7 @@ export async function startWorker(): Promise<void> {
         guestSessionRows,
         sessionRows,
         challengeRows,
+        appSignInRows,
         proofOfWorkRows,
         unclaimedAccounts,
         rateQuoteRows,

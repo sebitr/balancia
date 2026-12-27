@@ -589,6 +589,40 @@ export const webauthnChallenges = pgTable(
 );
 
 /**
+ * The step between "yes, sign the iPhone app in" and the app's own session.
+ *
+ * One row per browser session that said yes, holding the hash of a code that
+ * works once, for two minutes, for whoever holds the secret the challenge was
+ * made from. It points at that session, so ending the session ends the code.
+ * See `modules/auth/app-sign-in.ts`.
+ */
+export const appSignInCodes = pgTable(
+  "app_sign_in_codes",
+  {
+    /** The browser session that approved it, and its only code at a time. */
+    sessionId: uuid("session_id")
+      .primaryKey()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** SHA-256 of the code, hex encoded. */
+    codeHash: text("code_hash").notNull(),
+    /** The S256 challenge the app sent the browser with. */
+    codeChallenge: text("code_challenge").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [
+    uniqueIndex("app_sign_in_codes_hash_unique").on(table.codeHash),
+    index("app_sign_in_codes_expires_idx").on(table.expiresAt),
+    index("app_sign_in_codes_user_idx").on(table.userId),
+  ],
+);
+
+/**
  * A proof-of-work challenge handed out before an account may be created.
  *
  * Stored rather than signed, and the row is the whole authority. A signed

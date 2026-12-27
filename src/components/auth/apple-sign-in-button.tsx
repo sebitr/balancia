@@ -32,16 +32,23 @@ function AppleLogo() {
 export function AppleSignInButton({
   /** Apple allows "Sign in", "Sign up" or "Continue"; use the honest one. */
   intent = "signIn",
+  /** Where to go afterwards, when that is not the dashboard. */
+  next,
   className,
 }: {
   intent?: "signIn" | "signUp" | "continue";
+  next?: string;
   className?: string;
 }) {
   const t = useTranslations("auth.apple");
 
   return (
     <a
-      href={APPLE_START_PATH}
+      href={
+        next
+          ? `${APPLE_START_PATH}?next=${encodeURIComponent(next)}`
+          : APPLE_START_PATH
+      }
       className={cn(
         "tap-target inline-flex h-8 w-full shrink-0 items-center justify-center gap-1.5 rounded-lg",
         "bg-black text-sm font-medium whitespace-nowrap text-white transition-all",

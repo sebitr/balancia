@@ -68,8 +68,8 @@ function redirectTo(path: string, params: Record<string, string> = {}) {
   return NextResponse.redirect(url, 303);
 }
 
-function backToSignIn(reason?: string): NextResponse {
-  return redirectTo("/sign-in", reason ? { error: reason } : {});
+function signInPage(params: Record<string, string> = {}): NextResponse {
+  return redirectTo("/sign-in", params);
 }
 
 /** Apple's own name fields, joined into the one field Balancia stores. */
@@ -98,7 +98,7 @@ async function handlePost(request: Request) {
 
   const limit = await consumeRateLimit("signIn", ip);
   if (!limit.allowed) {
-    return backToSignIn("rateLimited");
+    return signInPage({ error: "rateLimited" });
   }
 
   let fields: z.infer<typeof callbackSchema>;
@@ -106,10 +106,10 @@ async function handlePost(request: Request) {
     const parsed = callbackSchema.safeParse(
       Object.fromEntries(await request.formData()),
     );
-    if (!parsed.success) return backToSignIn("generic");
+    if (!parsed.success) return signInPage({ error: "generic" });
     fields = parsed.data;
   } catch {
-    return backToSignIn("generic");
+    return signInPage({ error: "generic" });
   }
 
   // The pending cookie is single-use whatever happens next, so an abandoned or
@@ -117,6 +117,12 @@ async function handlePost(request: Request) {
   const pending = await readPendingAppleSignInCookie();
   await clearPendingAppleSignInCookie();
 
+  // A refusal keeps the way back too, so that trying again still gets there.
+  const backToSignIn = (reason?: string) =>
+    signInPage({
+      ...(reason ? { error: reason } : {}),
+      ...(pending?.next ? { next: pending.next } : {}),
+    });
   const isLink = pending?.link !== undefined;
   const failedLink = (reason: string) =>
     redirectTo("/settings/security", { error: reason });
@@ -205,7 +211,7 @@ async function handlePost(request: Request) {
     return backToSignIn("generic");
   }
 
-  return redirectTo("/dashboard");
+  return redirectTo(pending.next ?? "/dashboard");
 }
 
 /**
@@ -217,5 +223,5 @@ export async function GET() {
 }
 
 async function handleGet() {
-  return backToSignIn();
+  return signInPage();
 }

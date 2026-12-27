@@ -2819,6 +2819,18 @@
     "trouble3": "It stopped working: look at the list above. If it is gone, it was disconnected; if it says “not used yet”, it never got as far as asking.",
     "fullGuide": "Read the full guide"
   },
+  "appSignIn": {
+    "metaTitle": "Sign in to the app",
+    "title": "Sign in to the Balancia app?",
+    "lead": "The app on this device will be signed in to this account. Only continue if you have just asked for this in the app.",
+    "allow": "Continue",
+    "deny": "Cancel",
+    "handoffTitle": "Returning to the app…",
+    "handoffHint": "If nothing happens, press Continue.",
+    "handoffContinue": "Continue",
+    "problemTitle": "Start again from the app",
+    "problemBody": "This page has expired or was not opened by the Balancia app. Go back to the app and start signing in again."
+  },
   "agentConsent": {
     "metaTitle": "Connect an application",
     "title": "Allow {client} to use your account?",

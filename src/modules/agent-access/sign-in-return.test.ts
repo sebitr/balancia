@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { signInDestination } from "./sign-in-return";
 
 /**
- * Signing in honours a return address for exactly one screen.
+ * Signing in honours a return address for exactly two screens.
  *
  * Everything else is an open redirect in waiting, so most of this file is the
  * ways somebody would try to turn it into one.
@@ -21,7 +21,15 @@ describe("where signing in goes", () => {
     expect(signInDestination(next)).toBe(next);
   });
 
+  it("returns to the screen that signs the iPhone app in", () => {
+    const next = "/sign-in/app?challenge=abc&state=def";
+    expect(signInDestination(next)).toBe(next);
+  });
+
   it.each([
+    ["the route that screen posts to", "/sign-in/app/decision?x=1"],
+    ["signing in itself", "/sign-in?x=1"],
+    ["a dot-segment out of the app's screen", "/sign-in/app/../../groups?x=1"],
     ["another host", "//evil.com/oauth/authorize?x=1"],
     ["an absolute URL", "https://evil.com/oauth/authorize?x=1"],
     ["another path", "/dashboard?x=1"],

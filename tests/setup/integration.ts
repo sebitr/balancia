@@ -47,6 +47,7 @@ const DOMAIN_TABLES = [
   "groups",
   "verification_tokens",
   "webauthn_challenges",
+  "app_sign_in_codes",
   "proof_of_work_challenges",
   "passkeys",
   "sessions",

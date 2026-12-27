@@ -46,6 +46,7 @@ describe("readPasskeyCapabilities", () => {
 
   it("takes every answer from one call where the browser has it", async () => {
     stubCredential({
+      isConditionalMediationAvailable: () => Promise.resolve(true),
       getClientCapabilities: () =>
         Promise.resolve({
           conditionalCreate: true,
@@ -61,6 +62,19 @@ describe("readPasskeyCapabilities", () => {
       conditionalGet: true,
       conditionalCreate: true,
     });
+  });
+
+  it("takes a no to autofill from either question", async () => {
+    // Safari on a phone that keeps no passkeys answers yes to the new one and
+    // no to the old. The library asks the old one, and throws where it hears
+    // no: "Browser does not support WebAuthn autofill", in red, over a form
+    // nobody had touched.
+    stubCredential({
+      isConditionalMediationAvailable: () => Promise.resolve(false),
+      getClientCapabilities: () => Promise.resolve({ conditionalGet: true }),
+    });
+
+    expect((await readPasskeyCapabilities()).conditionalGet).toBe(false);
   });
 
   it("prefers the passkey-shaped question to the older one", async () => {

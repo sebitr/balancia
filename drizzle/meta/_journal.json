@@ -407,6 +407,13 @@
       "when": 1798368647438,
       "tag": "0057_live_entries",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798391140134,
+      "tag": "0058_app_sign_in_codes",
+      "breakpoints": true
     }
   ]
 }
