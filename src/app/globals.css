@@ -164,7 +164,8 @@
  * theme, because an inline declaration cannot know which theme it is in and
  * the two need different lightness. So --primary-ink and --sidebar are
  * written once per block as `var(--accent-…, <coral>)`, falling back to the
- * palette as drawn for a document nobody painted (a test). They are the only
+ * palette as drawn for a document nobody painted (a test) — except --sidebar
+ * on the Plum surface, a literal plum on every accent. Those are the only
  * var() indirections left in this file besides the ring, which is an alias of
  * that ink — a focus ring owes the page 3:1, and the fill never gave it.
  * Everything else about the sidebar stays literal or aliased: several parsers
@@ -376,11 +377,12 @@
   --chart-3: oklch(0.84 0.08 205);
   --chart-4: oklch(0.86 0.06 267);
   --chart-5: oklch(0.4 0.08 319);
-  /* The desktop menu: the accent's hue taken deep, and what is written on
-     it. The balances' green and red are lighter there than on a card,
-     because no ink dark enough for cream reads on it, and they are literals
-     as every money colour is: the same two on all seven menus. */
-  --sidebar: var(--accent-menu-dark, oklch(0.34 0.1 30));
+  /* The desktop menu: plum here whatever the accent, and the one ground where
+     it is not the accent's. This page already has a strong colour, nearly as
+     deep as the menu, so a second hue beside it — rust under coral, green
+     under mint — fought with it. Midnight, below, is near black and has the
+     accent's menu back. The value is the plum accent's own menu. */
+  --sidebar: oklch(0.34 0.09 319);
   --sidebar-foreground: oklch(0.977 0.007 85);
   --sidebar-positive-ink: oklch(0.87 0.12 167);
   --sidebar-negative-ink: oklch(0.83 0.095 25);
@@ -437,6 +439,7 @@
   --accent: oklch(0.26 0.04 319);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
+  --sidebar: var(--accent-menu-dark, oklch(0.34 0.1 30));
   --sidebar-accent: oklch(0.26 0.04 319);
   --sidebar-border: oklch(1 0 0 / 10%);
 }
@@ -462,7 +465,7 @@
     --muted-foreground: oklch(0.84 0.03 319);
     --border: oklch(1 0 0 / 38%);
     --input: oklch(1 0 0 / 42%);
-    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
+    --sidebar: oklch(0.3 0.09 319);
     --sidebar-negative-ink: oklch(0.87 0.07 25);
     --sidebar-border: oklch(1 0 0 / 38%);
     --primary-ink: var(--accent-ink-more-dark, oklch(0.847 0.084 30));
@@ -471,6 +474,11 @@
     --destructive-ink: oklch(0.83 0.094 25);
     --payer-ink: oklch(0.87 0.118 78);
     --neutral-balance-ink: oklch(0.84 0.03 319);
+  }
+
+  /* Midnight keeps the accent's menu; the block above has just made it plum. */
+  :root.dark[data-dark="midnight"] {
+    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
   }
 }
 

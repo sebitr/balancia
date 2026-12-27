@@ -231,6 +231,14 @@ literals as well, the same on all seven menus, and
 `src/app/token-contrast.test.ts` holds them to the same ratios. Do not tint them
 towards the menu they are on.
 
+**Except on the Plum surface, where the menu is plum on every accent.** That
+page is already a strong colour, nearly as deep as the menu, and a second hue
+that size beside it looked like a mistake: rust against purple under coral,
+green against purple under mint. Light and Midnight are close to neutral and
+take the accent's menu. So `--sidebar` is a literal in `.dark` and comes back to
+`var(--accent-menu-…)` in the Midnight blocks, and the same test holds both
+halves.
+
 The accent is still a seed — `ACCENT_SEEDS` in `src/modules/profile/accent.ts`
 — but all it owns now is its own fill, an ink per theme and the ground of the
 desktop menu, ten variables painted inline on `<html>`. A new accent goes in `ACCENT_SEEDS` and nowhere

@@ -71,6 +71,7 @@ const MIDNIGHT = '.dark[data-dark="midnight"]';
 // to count braces rather than stop at the first one in column zero.
 const LIGHT_MORE = ":root:not(.dark)";
 const DARK_MORE = ":root.dark";
+const MIDNIGHT_MORE = ':root.dark[data-dark="midnight"]';
 
 interface Cascade {
   readonly name: string;
@@ -104,7 +105,7 @@ const CASCADES: readonly Cascade[] = [
   {
     name: "dark, midnight, more contrast",
     theme: "dark",
-    selectors: [".dark", MIDNIGHT, DARK_MORE],
+    selectors: [".dark", MIDNIGHT, DARK_MORE, MIDNIGHT_MORE],
     more: true,
   },
 ];
@@ -285,23 +286,35 @@ describe.each(CASCADES)("$name", ({ theme, selectors, more }) => {
   }
 
   /*
-   * The desktop menu is the accent's hue taken deep, so what is written on it
-   * needs inks of its own: cream for the words, and a lighter green and red
+   * The desktop menu is the accent's hue taken deep — plum, whatever the
+   * accent, on the Plum surface — so what is written on it needs inks of its own: cream for the words, and a lighter green and red
    * for where the reader stands. Those two are literals like every other money
    * colour — the same on every account — so one pair has to read on all seven
    * menus, and this is what holds it to that.
    */
   describe.each(ACCENT_COLORS)("the menu, in %s", (accent) => {
     const painted = accentTokens(accent);
-    const menu = (() => {
+    const ground = (() => {
       const value = tokens.get("sidebar")!;
       const name = value.match(/^var\((--[a-z0-9-]+),/i)?.[1];
-      expect(
-        name,
-        `--sidebar is not painted by the accent: ${value}`,
-      ).toBeTruthy();
-      return oklchToHex(parseOklch(painted[name!]!)!);
+      const parsed = parseOklch(name ? painted[name]! : value);
+      if (!parsed) throw new Error(`--sidebar is not a colour: ${value}`);
+      return parsed;
     })();
+    const menu = oklchToHex(ground);
+
+    /*
+     * Plum is the one ground with a strong colour of its own, nearly as deep
+     * as the menu beside it, so any other hue there is a second one arguing
+     * with it: rust, green or blue against purple. Cream and Midnight are
+     * close to neutral and take the accent's menu without a quarrel.
+     */
+    it("keeps to the page's hue on Plum, and to the accent's elsewhere", () => {
+      const onPlum = theme === "dark" && !selectors.includes(MIDNIGHT);
+      expect(ground.h).toBe(
+        onPlum ? resolve(tokens, "background").color.h : ACCENT_SEEDS[accent].h,
+      );
+    });
 
     it.each([
       "sidebar-foreground",
