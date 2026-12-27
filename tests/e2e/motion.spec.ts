@@ -306,8 +306,15 @@ test("the logo in the menu splits the bill when it is pointed at", async ({
     .locator("[data-slot=app-sidebar]")
     .getByRole("link", { name: "Balancia home" });
   await expect(home.locator("[data-splitting]")).toHaveCount(0);
-  await home.hover();
-  await expect(home.locator("[data-splitting]")).toHaveCount(1);
+  // Brought in again until it is noticed: a page that has only just loaded may
+  // not be listening yet, and a pointer already there does not enter twice.
+  await expect(async () => {
+    await page.mouse.move(900, 600);
+    await home.hover();
+    await expect(home.locator("[data-splitting]")).toHaveCount(1, {
+      timeout: 500,
+    });
+  }).toPass({ timeout: 10_000 });
   // Once, to the end, however long the pointer stays.
   await expect(home.locator("[data-splitting]")).toHaveCount(0);
 });
