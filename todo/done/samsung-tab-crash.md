@@ -1,6 +1,6 @@
 # Adding an expense no longer crashes the tab in Samsung Internet
 
-Branch: `claude/gracious-volta-dbutvx`
+Merged: 2026-12-27 in #656
 
 #652. The form asked `SpeechRecognition.available()` as it opened, and a
 Chromium build without the speech service kills the page for asking. The
