@@ -80,12 +80,21 @@ const {
               handle: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
               name: "Ben Martin",
               hue: 250,
+              guest: false,
               groups: ["Birthday dinner"],
             },
             {
               handle: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
               name: "Blaise",
               hue: 200,
+              guest: false,
+              groups: ["Birthday dinner"],
+            },
+            {
+              handle: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+              name: "Cyril",
+              hue: 30,
+              guest: true,
               groups: ["Birthday dinner"],
             },
           ]
@@ -411,6 +420,8 @@ describe("PeopleCard", () => {
     ).toBeVisible();
     const who = await screen.findByRole("radiogroup", { name: "Who is this?" });
     expect(listKnownPeopleAction).toHaveBeenCalledWith("g1");
+    // Cyril is a guest too: there is no account to ask.
+    expect(within(who).getAllByRole("radio")).toHaveLength(2);
     // Never a guess: nothing is picked until the owner picks.
     expect(
       screen.getByRole("button", { name: "Ask Ben to link their account" }),

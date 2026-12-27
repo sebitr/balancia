@@ -100,6 +100,7 @@ async function world() {
     forGroupId: ski.groupId,
   });
   const requested = await addKnownPerson(ski.access, person!.handle);
+  if (!requested.invitationId) throw new Error("no request was made");
 
   await createExpense(
     ski.access,

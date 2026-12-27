@@ -62,10 +62,9 @@ comment beside it says why.
 3. **Holding the link is proof of the seat.** A device that holds a guest link
    for a seat may claim it; nothing else may.
 4. **Suggest only people you share a group with now**, whether or not you own
-   it: account holders who are active participants of a group you are an
-   active participant of. Not guests (they have no identity beyond their
-   group), not people from groups either of you has left, not anyone found by
-   searching the server.
+   it: active participants of a group you are an active participant of. Not
+   people from groups either of you has left, not anyone found by searching
+   the server. Guests were left out until #592; §11 says how they are offered.
 5. **Balances are never added across groups or across currencies.** A person
    view lists them; settling up stays inside each group.
 6. **No account id reaches the browser for anyone but the reader**, as with
@@ -224,7 +223,8 @@ and asked. The owner's answers, 2026-12-14:
 - **Only owners are offered the picker** (step 3, and D2 in step 4).
   `MEMBER_PERMISSIONS` in `src/lib/security/authorization.ts` keeps letting
   people in as the owner's alone, the same as sending a personal link. A
-  member still adds a plain name.
+  member still adds a plain name — and, since #592, picks a guest (§11), which
+  is the same thing.
 
 ## 10. Merging two places in one group (board F)
 
@@ -404,3 +404,35 @@ requests once were ([mobile-api.md](../mobile-api.md)).
   and takes the owner's choice of name, rule 4's "both" case.
 - **The preview names no address.** The board shows Ben's email under his
   place; the screens leave it out, as nothing about a merge needs it.
+
+## 11. Picking a guest from another group (#592)
+
+Asked for in [#592](https://github.com/sebitr/balancia/issues/592), approved
+by the owner on 2026-12-27. "From your groups" offers guests as well, wherever
+it adds somebody: the People screen, an entry's split and the new-group sheet.
+"Link to an account" (D2) still lists account holders alone, because a guest
+has no account to ask.
+
+- **Picking a guest adds a plain name.** No request, no notification, no
+  personal link, and their address is not copied. So it needs
+  `manageParticipants` and not the owner's door: a member is offered guests,
+  the owner guests and account holders.
+- **The two places remember they are one guest.** `participants.guest_key`
+  holds the id of the first place, on every place picked from it or from a
+  copy of it. Picking writes nothing in the group the guest came from, and the
+  link survives that group being deleted.
+- **What the link does:** the guest is offered once, with every group they are
+  in; they are not offered to a group they already have a place in, and the
+  server refuses a second one. A place that was removed does not count, so
+  Undo does not use up the pick.
+- **What it never does:** attach an account, move an expense or reach the
+  browser. It is the word of whoever picked, and rule 1 stands.
+- **Names are never compared.** Two guests called Ben are two rows, told apart
+  by their groups, until somebody picks one from the other. Guests typed twice
+  before this existed stay two.
+- **An account wins.** Once one of a guest's places has an account, the account
+  is what is offered, since it can answer for itself.
+
+Left for later: offering a guest's other places, unticked, in "Bring your
+groups into your account" when one of them is claimed; and a person view for
+guests (§4 E is account holders only).

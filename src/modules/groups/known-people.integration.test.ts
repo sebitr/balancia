@@ -8,11 +8,7 @@ import {
   notifications,
   participants,
 } from "@/lib/db/schema";
-import {
-  AuthorizationError,
-  authorizeGroup,
-  type UserActor,
-} from "@/lib/security/authorization";
+import { authorizeGroup, type UserActor } from "@/lib/security/authorization";
 import { createMember } from "@/modules/join/service";
 import { JoinLinkRefused, redeemInvitationAs } from "@/modules/join/redeem";
 import {
@@ -22,7 +18,11 @@ import {
   undoDeclineSeatRequest,
 } from "@/modules/join/requests";
 import { JoinError } from "@/modules/join/service";
-import { addKnownPerson, listKnownPeople } from "./known-people";
+import {
+  addKnownPerson,
+  listKnownPeople,
+  requestLinkForSeat,
+} from "./known-people";
 import { createGroup, removeParticipant } from "./service";
 import {
   addTestParticipant,
@@ -37,8 +37,8 @@ import {
  * is for, and each is a query or a predicate that a mock would wave through:
  *
  *  1. No seat is linked to an account without that account's own Accept.
- *  4. Suggestions are only account holders the reader shares an *active*
- *     group with now — no guests, nobody from a group either has left.
+ *  4. Suggestions are only people the reader shares an *active* group with
+ *     now, guests included — nobody from a group either has left.
  *  6. No other person's account id reaches the browser.
  */
 
@@ -82,8 +82,8 @@ async function world() {
 }
 
 describe("who is offered (§3 rule 4)", () => {
-  it("offers account holders from the reader's active groups, and nobody else", async () => {
-    const { ada, ski } = await world();
+  it("offers people from the reader's active groups, and nobody else", async () => {
+    const { ada, ski, flat } = await world();
 
     // Dora is in a group Ada has left.
     const dora = await createTestUser({ name: "Dora" });
@@ -114,14 +114,29 @@ describe("who is offered (§3 rule 4)", () => {
 
     // Hal is on the server and shares nothing with Ada.
     const hal = await createTestUser({ name: "Hal" });
-    await createTestGroup(hal, { name: "Hal's" });
+    const hals = await createTestGroup(hal, { name: "Hal's" });
+
+    // And so are guests: Gus left the flat, Ivy is in a group Ada is not in,
+    // Jo in one she has left and Kim in one that is closed.
+    const gus = await addTestParticipant(flat.groupId, "Gus");
+    await getDb()
+      .update(participants)
+      .set({ removedAt: new Date() })
+      .where(eq(participants.id, gus));
+    await addTestParticipant(hals.groupId, "Ivy");
+    await addTestParticipant(old.groupId, "Jo");
+    await addTestParticipant(closed.groupId, "Kim");
 
     const offered = await listKnownPeople(ada.userId, {
       forGroupId: ski.groupId,
     });
 
-    expect(offered.map((person) => person.name)).toEqual(["Blaise", "Grace"]);
-    expect(offered[0]!.groups).toEqual(["Flat"]);
+    expect(offered.map(({ name, guest }) => ({ name, guest }))).toEqual([
+      { name: "Ben", guest: true },
+      { name: "Blaise", guest: false },
+      { name: "Grace", guest: false },
+    ]);
+    expect(offered[1]!.groups).toEqual(["Flat"]);
   });
 
   it("leaves out whoever the group already has, or has already asked", async () => {
@@ -131,9 +146,10 @@ describe("who is offered (§3 rule 4)", () => {
     const first = await listKnownPeople(ada.userId, {
       forGroupId: ski.groupId,
     });
-    expect(first.map((person) => person.name)).toEqual(["Blaise"]);
+    expect(first.map((person) => person.name)).toEqual(["Ben", "Blaise"]);
 
     await addKnownPerson(ski.access, first[0]!.handle);
+    await addKnownPerson(ski.access, first[1]!.handle);
     const after = await listKnownPeople(ada.userId, {
       forGroupId: ski.groupId,
     });
@@ -173,14 +189,10 @@ describe("what reaches the browser (§3 rule 6)", () => {
     expect(ski.groupId).toBeTruthy();
   });
 
-  it("refuses a guest's seat, and a handle kept after leaving the group", async () => {
-    const { ada, flat, ski, benGuest, blaiseInFlat } = await world();
+  it("refuses a handle kept after leaving the group, a guest's included", async () => {
+    const { flat, ski, benGuest, blaiseInFlat } = await world();
 
-    await expect(addKnownPerson(ski.access, benGuest)).rejects.toBeInstanceOf(
-      AuthorizationError,
-    );
-
-    // Ada leaves the flat: Blaise's handle stops meaning anybody to her.
+    // Ada leaves the flat: its handles stop meaning anybody to her.
     await getDb()
       .update(participants)
       .set({ removedAt: new Date() })
@@ -188,7 +200,9 @@ describe("what reaches the browser (§3 rule 6)", () => {
     await expect(
       addKnownPerson(ski.access, blaiseInFlat),
     ).rejects.toMatchObject({ code: "personNotKnown" });
-    expect(ada.userId).toBeTruthy();
+    await expect(addKnownPerson(ski.access, benGuest)).rejects.toMatchObject({
+      code: "personNotKnown",
+    });
   });
 
   it("is the owner's door: a member cannot send a request", async () => {
@@ -207,11 +221,9 @@ describe("what reaches the browser (§3 rule 6)", () => {
 describe("the seat is theirs only on their own Accept (§3 rule 1)", () => {
   async function picked() {
     const w = await world();
-    const [blaise] = await listKnownPeople(w.ada.userId, {
-      forGroupId: w.ski.groupId,
-    });
-    const added = await addKnownPerson(w.ski.access, blaise!.handle);
-    return { ...w, added };
+    const added = await addKnownPerson(w.ski.access, w.blaiseInFlat);
+    if (!added.invitationId) throw new Error("no request was made");
+    return { ...w, added: { ...added, invitationId: added.invitationId } };
   }
 
   it("makes a seat with no account on it, and asks that account", async () => {
@@ -379,10 +391,181 @@ describe("the seat is theirs only on their own Accept (§3 rule 1)", () => {
   });
 });
 
+describe("a guest from another group (#592)", () => {
+  /** A guest's name in a list of who is offered, with the groups given. */
+  function guestsIn(offered: Awaited<ReturnType<typeof listKnownPeople>>) {
+    return offered
+      .filter((person) => person.guest)
+      .map(({ name, groups: where }) => ({ name, groups: where }));
+  }
+
+  it("becomes a plain name here, with nobody asked and nothing else copied", async () => {
+    const { ski, benGuest } = await world();
+    await getDb()
+      .update(participants)
+      .set({ email: "ben@example.test" })
+      .where(eq(participants.id, benGuest));
+
+    const added = await addKnownPerson(ski.access, benGuest);
+
+    expect(added).toMatchObject({
+      displayName: "Ben",
+      invitationId: null,
+      notificationIds: [],
+    });
+    const [row] = await getDb()
+      .select({
+        groupId: participants.groupId,
+        email: participants.email,
+        userId: participants.userId,
+      })
+      .from(participants)
+      .where(eq(participants.id, added.participantId));
+    expect(row).toEqual({ groupId: ski.groupId, email: null, userId: null });
+    expect(
+      await getDb()
+        .select({ id: guestInvitations.id })
+        .from(guestInvitations)
+        .where(eq(guestInvitations.participantId, added.participantId)),
+    ).toEqual([]);
+  });
+
+  it("is one person afterwards, in every group they were added to", async () => {
+    const { ada, flat, ski, benGuest } = await world();
+    const inSki = await addKnownPerson(ski.access, benGuest);
+    // From the copy, not the first place: the link is not a chain of two.
+    const book = await createTestGroup(ada, { name: "Book club" });
+    await addKnownPerson(book.access, inSki.participantId);
+
+    expect(guestsIn(await listKnownPeople(ada.userId))).toEqual([
+      { name: "Ben", groups: ["Book club", "Flat", "Ski trip"] },
+    ]);
+
+    // Nor is it lost with the group the first place was in.
+    await getDb().delete(groups).where(eq(groups.id, flat.groupId));
+    expect(guestsIn(await listKnownPeople(ada.userId))).toEqual([
+      { name: "Ben", groups: ["Book club", "Ski trip"] },
+    ]);
+  });
+
+  it("is not offered to a group they are in, and is refused a second place", async () => {
+    const { ada, flat, ski, benGuest } = await world();
+    const inSki = await addKnownPerson(ski.access, benGuest);
+
+    for (const group of [flat, ski]) {
+      expect(
+        guestsIn(
+          await listKnownPeople(ada.userId, { forGroupId: group.groupId }),
+        ),
+      ).toEqual([]);
+    }
+    await expect(addKnownPerson(ski.access, benGuest)).rejects.toMatchObject({
+      code: "personAlreadyInGroup",
+    });
+    await expect(
+      addKnownPerson(flat.access, inSki.participantId),
+    ).rejects.toMatchObject({ code: "personAlreadyInGroup" });
+  });
+
+  it("can be picked again once the place is taken back", async () => {
+    const { ski, benGuest } = await world();
+    const added = await addKnownPerson(ski.access, benGuest);
+    await removeParticipant(ski.access, added.participantId);
+
+    await expect(addKnownPerson(ski.access, benGuest)).resolves.toMatchObject({
+      displayName: "Ben",
+    });
+  });
+
+  it("is never taken for another guest of the same name", async () => {
+    const { ada, ski } = await world();
+    await addTestParticipant(ski.groupId, "Ben");
+
+    expect(guestsIn(await listKnownPeople(ada.userId))).toEqual([
+      { name: "Ben", groups: ["Flat"] },
+      { name: "Ben", groups: ["Ski trip"] },
+    ]);
+    // Another Ben is here already, and says nothing about this one.
+    expect(
+      guestsIn(await listKnownPeople(ada.userId, { forGroupId: ski.groupId })),
+    ).toEqual([{ name: "Ben", groups: ["Flat"] }]);
+  });
+
+  it("gives way to the account, once one of their places has one", async () => {
+    const { ada, ski, benGuest } = await world();
+    await addKnownPerson(ski.access, benGuest);
+    const ben = await createTestUser({ name: "Ben" });
+    await getDb()
+      .update(participants)
+      .set({ userId: ben.userId })
+      .where(eq(participants.id, benGuest));
+
+    const offered = await listKnownPeople(ada.userId);
+    expect(
+      offered
+        .filter((person) => person.name === "Ben")
+        .map(({ guest, groups: where }) => ({ guest, groups: where })),
+    ).toEqual([{ guest: false, groups: ["Flat"] }]);
+  });
+
+  it("is not the reader, once one of their places is the reader's own", async () => {
+    const { ada, blaise, ski, benGuest } = await world();
+    await join(blaise, ski.groupId);
+    await addKnownPerson(ski.access, benGuest);
+    // Blaise was Ben in a group of Ada's, and has since claimed that place.
+    const book = await createTestGroup(ada, { name: "Book club" });
+    const inBook = await addKnownPerson(book.access, benGuest);
+    await getDb()
+      .update(participants)
+      .set({ userId: blaise.userId })
+      .where(eq(participants.id, inBook.participantId));
+
+    expect(guestsIn(await listKnownPeople(blaise.userId))).toEqual([]);
+    expect(guestsIn(await listKnownPeople(ada.userId))).toEqual([]);
+  });
+
+  it("is not a place still waiting for an account's answer", async () => {
+    const { ada, ski, blaiseInFlat } = await world();
+    await addKnownPerson(ski.access, blaiseInFlat);
+
+    expect(
+      (await listKnownPeople(ada.userId))
+        .filter((person) => person.name === "Blaise")
+        .map((person) => person.guest),
+    ).toEqual([false]);
+  });
+
+  it("may be added by a member, who is offered no accounts", async () => {
+    const { blaise, grace, ski, benGuest } = await world();
+    await join(blaise, ski.groupId);
+    const access = await authorizeGroup(blaise, ski.groupId);
+
+    const offered = await listKnownPeople(blaise.userId, {
+      forGroupId: ski.groupId,
+      accounts: false,
+    });
+    expect(offered.map((person) => person.name)).toEqual(["Ben"]);
+    await expect(addKnownPerson(access, benGuest)).resolves.toMatchObject({
+      displayName: "Ben",
+    });
+    expect(await inbox(grace.userId)).toEqual([]);
+  });
+
+  it("cannot be asked to take a place: there is no account to ask", async () => {
+    const { ski, benGuest } = await world();
+    const cyril = await addTestParticipant(ski.groupId, "Cyril");
+    await expect(
+      requestLinkForSeat(ski.access, {
+        participantId: cyril,
+        handle: benGuest,
+      }),
+    ).rejects.toMatchObject({ code: "personNotKnown" });
+  });
+});
+
 describe("a new group's first people (board C6)", () => {
   it("asks the picked accounts and links nobody", async () => {
-    const { ada, blaise } = await world();
-    const [offered] = await listKnownPeople(ada.userId);
+    const { ada, blaise, blaiseInFlat, benGuest } = await world();
 
     const created = await createGroup(ada, {
       name: "Climbing weekend",
@@ -390,7 +573,7 @@ describe("a new group's first people (board C6)", () => {
       timezone: "UTC",
       ownerDisplayName: "Ada",
       participantNames: ["Cyril"],
-      knownPeople: [offered!.handle],
+      knownPeople: [blaiseInFlat, benGuest],
     });
 
     const seats = await getDb()
@@ -402,6 +585,7 @@ describe("a new group's first people (board C6)", () => {
       { name: "Ada", userId: ada.userId },
       { name: "Cyril", userId: null },
       { name: "Blaise", userId: null },
+      { name: "Ben", userId: null },
     ]);
     const requests = await listSeatRequests(blaise.userId);
     expect(requests.map((request) => request.groupName)).toEqual([

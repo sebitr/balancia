@@ -206,6 +206,7 @@ export function PeopleCard({
               onClose={() => setAdding(false)}
               onAdded={openWithLink}
               canInvite={canInvite}
+              canRemove={canRemove}
             />
           )}
         </div>
