@@ -30,7 +30,13 @@ const NOT_FOR_NATIVE = [
   // inbox only, for now. See docs/mobile-api.md.
   "merge.requested",
   "merge.confirm_requested",
-  // Comments are on the web's entry screen only, for now.
+] as const satisfies readonly NotificationType[];
+
+/**
+ * Kinds only a newer client draws, so it has to say so: `include=comments`.
+ * The builds before it are answered as they always were.
+ */
+const COMMENT_TYPES = [
   "comment.created",
   "comment.mentioned",
   "comment.replied",
@@ -69,13 +75,14 @@ async function handleGet(request: Request) {
       return noStore({ error: "Invalid `before` instant." }, { status: 400 });
     }
 
+    const excludeTypes =
+      url.searchParams.get("include") === "comments"
+        ? NOT_FOR_NATIVE
+        : [...NOT_FOR_NATIVE, ...COMMENT_TYPES];
+
     const [notifications, unread] = await Promise.all([
-      listNotifications(user.userId, {
-        limit,
-        before,
-        excludeTypes: NOT_FOR_NATIVE,
-      }),
-      countUnread(user.userId, { excludeTypes: NOT_FOR_NATIVE }),
+      listNotifications(user.userId, { limit, before, excludeTypes }),
+      countUnread(user.userId, { excludeTypes }),
     ]);
     return noStore({
       notifications: notifications.map(serializeNotification),

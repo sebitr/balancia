@@ -294,6 +294,25 @@ test("the page flows into the menu around the group being read", async ({
 });
 
 /**
+ * In a browser, because that is what was wrong: the link around the logo is
+ * grown over it to a finger's size, so a pointer never came over the logo.
+ */
+test("the logo in the menu splits the bill when it is pointed at", async ({
+  page,
+}) => {
+  await registerAndSignIn(page);
+  await page.goto("/dashboard");
+  const home = page
+    .locator("[data-slot=app-sidebar]")
+    .getByRole("link", { name: "Balancia home" });
+  await expect(home.locator("[data-splitting]")).toHaveCount(0);
+  await home.hover();
+  await expect(home.locator("[data-splitting]")).toHaveCount(1);
+  // Once, to the end, however long the pointer stays.
+  await expect(home.locator("[data-splitting]")).toHaveCount(0);
+});
+
+/**
  * The tabs in a group's header are pressed one after another, so they have to
  * be where they were.
  *

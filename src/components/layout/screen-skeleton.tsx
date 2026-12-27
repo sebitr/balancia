@@ -23,13 +23,26 @@ import { Skeleton } from "@/components/ui/skeleton";
 export async function ScreenSkeleton({
   /** Roughly how many blocks the screen it stands in for is made of. */
   rows = 3,
+  wide,
 }: {
   rows?: number;
+  /**
+   * For a screen that asks for the width beside the sidebar, as most do: it is
+   * then where the page will be, instead of standing in the middle and
+   * stepping aside when that arrives. Under a group's header the width is the
+   * header's either way; see `Screen`.
+   */
+  wide?: boolean;
 }) {
   const t = await getTranslations("common");
 
   return (
-    <div role="status" aria-label={t("loading")} className="space-y-6">
+    <div
+      role="status"
+      aria-label={t("loading")}
+      data-layout={wide ? "wide" : undefined}
+      className="space-y-6"
+    >
       <div className="space-y-2">
         <Skeleton className="h-7 w-40" />
         <Skeleton className="h-4 w-56" />

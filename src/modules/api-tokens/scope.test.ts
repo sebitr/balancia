@@ -222,6 +222,20 @@ describe("what a key may reach", () => {
 
     // The whole history in one request.
     ["/api/groups/[groupId]/export", "GET", "bulk"],
+
+    // What people say to each other about an entry.
+    ["/api/groups/[groupId]/expenses/[expenseId]/comments", "GET", "page"],
+    ["/api/groups/[groupId]/expenses/[expenseId]/comments", "POST", "page"],
+    [
+      "/api/groups/[groupId]/expenses/[expenseId]/comments/[commentId]",
+      "PATCH",
+      "page",
+    ],
+    [
+      "/api/groups/[groupId]/expenses/[expenseId]/comments/[commentId]",
+      "DELETE",
+      "page",
+    ],
   ] as const)("%s %s is refused: %s", (route, method, reason) => {
     expect(decideScope(route, method)).toEqual({ allowed: false, reason });
   });
@@ -247,6 +261,7 @@ describe("what a key may reach", () => {
       "account",
       "door",
       "bulk",
+      "page",
       "anonymous",
       "unknown",
     ];

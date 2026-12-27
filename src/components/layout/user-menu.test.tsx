@@ -33,6 +33,7 @@ vi.mock("sonner", () => ({ toast }));
 // A plain anchor that keeps the press on this page: jsdom cannot navigate,
 // and what is under test is what happens before the router takes over.
 vi.mock("next/link", () => ({
+  useLinkStatus: () => ({ pending: false }),
   default: ({
     href,
     children,
