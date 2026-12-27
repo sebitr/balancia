@@ -1,3 +1,3 @@
 # The name of a group with two currencies joins the current group without a notch
 
-Branch: `claude/busy-curie-mq8ipk`
+Merged: 2026-12-27 in #649
