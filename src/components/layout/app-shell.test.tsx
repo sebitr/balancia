@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { cleanup, screen, within } from "@testing-library/react";
+import type { ShellActor } from "./user-menu";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 
 /**
@@ -84,8 +85,14 @@ vi.mock("@/components/motion/screen", () => ({
 const { AppShell } = await import("./app-shell");
 const { default: Link } = await import("next/link");
 
+const ADA: ShellActor = {
+  label: "Ada",
+  isGuest: false,
+  account: { email: "ada@example.org", accent: "plum", demo: false },
+};
+
 function renderShell(
-  actor: { label: string; isGuest: boolean },
+  actor: ShellActor,
   options: {
     group?: { id: string; name: string };
     pathname?: string;
@@ -133,22 +140,22 @@ const sidebar = () =>
   document.querySelector<HTMLElement>("[data-slot=app-sidebar]")!;
 
 describe("AppShell header, below lg", () => {
-  it("leaves the theme to the settings hub for a signed-in reader", () => {
-    renderShell({ label: "Ada", isGuest: false });
+  it("leaves the theme to the account panel for a signed-in reader", () => {
+    renderShell(ADA);
     expect(
       within(header()).queryByRole("button", { name: "Theme" }),
     ).toBeNull();
     expect(
       within(header()).getByRole("link", { name: "Notifications" }),
     ).toHaveAttribute("data-variant", "header");
-    // The avatar, which leads to the hub: named for whose it is, since a
+    // The avatar, whose panel has it: named for whose it is, since a
     // group's tab bar has a "Settings" of its own.
     expect(
-      within(header()).getByRole("link", { name: "Your account" }),
+      within(header()).getByRole("button", { name: "Your account" }),
     ).toBeTruthy();
   });
 
-  it("keeps the theme picker for a guest, who has no settings hub", () => {
+  it("keeps the theme picker for a guest, who has no account panel", () => {
     renderShell(
       { label: "Marta", isGuest: true },
       { group: { id: "g1", name: "Lisbon, March" }, pathname: "/groups/g1" },
@@ -160,7 +167,7 @@ describe("AppShell header, below lg", () => {
       within(header()).queryByRole("link", { name: "Notifications" }),
     ).toBeNull();
     expect(
-      within(header()).queryByRole("link", { name: "Your account" }),
+      within(header()).queryByRole("button", { name: "Your account" }),
     ).toBeNull();
   });
 });
@@ -172,7 +179,7 @@ describe("AppShell header, below lg", () => {
  */
 describe("AppShell sidebar, from lg", () => {
   it("is drawn on Home, with no group lit and nothing of a group's", () => {
-    renderShell({ label: "Ada", isGuest: false });
+    renderShell(ADA);
 
     const side = sidebar();
     expect(side.tagName).toBe("HEADER");
@@ -199,7 +206,7 @@ describe("AppShell sidebar, from lg", () => {
     // Every group's balances, for a column a phone never shows; the list's
     // own placeholder stands in, and the hint asks for the screen again if
     // the window becomes a desk's. See `narrow-window.ts`.
-    renderShell({ label: "Ada", isGuest: false }, { narrow: true });
+    renderShell(ADA, { narrow: true });
 
     const side = sidebar();
     expect(within(side).queryByText("Lisbon, March")).toBeNull();
@@ -209,10 +216,10 @@ describe("AppShell sidebar, from lg", () => {
   });
 
   it("lights the group and adds to it, inside a group", () => {
-    renderShell(
-      { label: "Ada", isGuest: false },
-      { group: { id: "g1", name: "Lisbon, March" }, pathname: "/groups/g1" },
-    );
+    renderShell(ADA, {
+      group: { id: "g1", name: "Lisbon, March" },
+      pathname: "/groups/g1",
+    });
 
     const side = sidebar();
     expect(
@@ -233,7 +240,7 @@ describe("AppShell sidebar, from lg", () => {
       {},
       { group: { id: "g1", name: "Lisbon, March" }, pathname: "/groups/g1" },
     ]) {
-      renderShell({ label: "Ada", isGuest: false }, options);
+      renderShell(ADA, options);
 
       const links = screen.getAllByRole("link");
       expect(links[0]).toHaveTextContent("Skip to content");
@@ -244,10 +251,10 @@ describe("AppShell sidebar, from lg", () => {
   });
 
   it("walks the sidebar top to bottom before the group's tabs and the screen", () => {
-    renderShell(
-      { label: "Ada", isGuest: false },
-      { group: { id: "g1", name: "Lisbon, March" }, pathname: "/groups/g1" },
-    );
+    renderShell(ADA, {
+      group: { id: "g1", name: "Lisbon, March" },
+      pathname: "/groups/g1",
+    });
 
     // The tab order, with the header along the top taken out the way CSS
     // takes it out from `lg` up.
@@ -307,13 +314,10 @@ describe("the header and the sidebar together", () => {
       sheet.textContent = css;
       document.head.append(sheet);
       try {
-        renderShell(
-          { label: "Ada", isGuest },
-          {
-            group: { id: "g1", name: "Lisbon, March" },
-            pathname: "/groups/g1",
-          },
-        );
+        renderShell(isGuest ? { label: "Ada", isGuest } : ADA, {
+          group: { id: "g1", name: "Lisbon, March" },
+          pathname: "/groups/g1",
+        });
         const banners = screen.getAllByRole("banner");
         expect(banners).toHaveLength(1);
         expect(banners[0]).toHaveAttribute("data-slot", shown);

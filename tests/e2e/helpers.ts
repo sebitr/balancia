@@ -1,4 +1,9 @@
-import { expect, type CDPSession, type Page } from "@playwright/test";
+import {
+  expect,
+  type CDPSession,
+  type Locator,
+  type Page,
+} from "@playwright/test";
 
 /**
  * Shared steps for the end-to-end journeys.
@@ -56,18 +61,29 @@ export async function registerAndSignIn(
 }
 
 /**
- * Opens the settings hub from the account link.
+ * Opens the account's panel.
  *
- * The link has two names because it is two elements: a phone's header says
+ * The icon has two names because it is two elements: a phone's header says
  * "Your account", and the sidebar a desktop window gets says who is signed in,
- * "Ada Lovelace, Settings". Only one of them is on screen at a time, so
- * matching either finds it at either width.
+ * "Ada Lovelace, Your account". Only one of them is on screen at a time, so
+ * matching the end finds it at either width.
+ */
+export async function openAccountPanel(page: Page): Promise<Locator> {
+  await page.getByRole("button", { name: /Your account$/ }).click();
+  const panel = page.getByRole("dialog", { name: "Your account" });
+  await expect(panel).toBeVisible();
+  return panel;
+}
+
+/**
+ * Opens the settings hub from the account's panel.
  *
  * Only from the app: settings is a surface of its own that replaces the app's
- * chrome, the account link with it.
+ * chrome, the account icon with it.
  */
 export async function openSettings(page: Page): Promise<void> {
-  await page.getByRole("link", { name: /^Your account$|, Settings$/ }).click();
+  const panel = await openAccountPanel(page);
+  await panel.getByRole("link", { name: "Settings" }).click();
 }
 
 /**
@@ -80,7 +96,7 @@ export async function openSettings(page: Page): Promise<void> {
  * screen, and the account screen a desk opens `/settings` on has a Sign out
  * row of its own — so the button is the pane's, which is there whichever
  * screen is beside it, and is waited for: the pane streams in after the
- * screen. From inside settings there is no account link to open it from, and
+ * screen. From inside settings there is no account icon to open it from, and
  * nothing to open.
  */
 export async function signOut(page: Page): Promise<void> {

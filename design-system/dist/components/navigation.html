@@ -2781,9 +2781,16 @@ a[aria-current="page"] .nav-icon--primary {
           </svg>
           <span class="wordmark-text">Balancia</span>
         </span>
-        <button class="btn btn--ghost btn--sm" aria-label="Your account">
-          <span class="avatar">SE</span>
-          Séb
+        <button
+          class="avatar"
+          style="
+            border: 0;
+            background: var(--primary);
+            color: var(--primary-foreground);
+          "
+          aria-label="Your account"
+        >
+          SE
         </button>
       </div>
       <div style="padding: 1.5rem 1rem; color: var(--muted-foreground)">
@@ -2810,9 +2817,12 @@ a[aria-current="page"] .nav-icon--primary {
       </dd>
       <dt>avatar</dt>
       <dd>
-        A link to the account's settings, not a menu. Announced as "Your
-        account" rather than "Settings": inside a group the tab bar already has
-        a Settings, for the group's. Everything else belongs to the page.
+        A solid round of the accent, which opens the account's panel: theme,
+        colour and language, changed at once with the panel still open, then
+        Settings and Sign out. A new theme spreads from the icon. Announced as
+        "Your account" rather than "Settings": inside a group the tab bar
+        already has a Settings, for the group's. A guest has no panel, and gets
+        their initials with the theme button beside them.
       </dd>
     </dl>
   </section>
@@ -3257,7 +3267,7 @@ a[aria-current="page"] .nav-icon--primary {
         </nav>
         <div class="sidebar-foot">
           <span class="avatar">SB</span>
-          <span><strong>Sébastien B.</strong><small>Settings</small></span>
+          <span><strong>Sébastien B.</strong><small>Your account</small></span>
         </div>
       </header>
       <div class="desk-screen" style="color: var(--muted-foreground)">

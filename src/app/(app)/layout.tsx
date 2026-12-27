@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { KnownGroupsOwner } from "@/components/layout/known-groups";
 import { readNarrowWindow } from "@/components/layout/narrow-window-cookie";
+import { userShellActor } from "@/components/layout/shell-actor";
 import { readSidebarCollapsed } from "@/components/layout/sidebar-cookie";
 import { getCurrentUser } from "@/lib/security/actor";
 
@@ -22,7 +23,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <KnownGroupsOwner userId={user.userId}>
       <AppShell
-        actor={{ label: user.name, isGuest: false }}
+        actor={await userShellActor(user)}
         sidebarCollapsed={await readSidebarCollapsed()}
         narrow={await readNarrowWindow()}
       >

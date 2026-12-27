@@ -14,8 +14,8 @@
  * long as the tab, which is as long as the journey: it survives a reload, and
  * the round trip to Apple when an account is linked from inside settings.
  *
- * Every way into settings from the app writes it as it is pressed — the avatar
- * in the header, and the sliders on the notifications screen — so the record is
+ * Every way into settings from the app writes it as it is pressed — the panel
+ * behind the account icon, and the sliders on the notifications screen — so the record is
  * always the screen the latest visit began on. Unlike the list's place it is
  * not spent once read: the hub is read again after every screen behind it, and
  * after Back, and its ✕ has to mean the same place each time.

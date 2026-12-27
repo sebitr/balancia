@@ -10,6 +10,7 @@ import { GroupNav } from "@/components/layout/group-nav";
 import { GroupSwitcher } from "@/components/layout/group-switcher";
 import { KnownGroupsOwner } from "@/components/layout/known-groups";
 import { readNarrowWindow } from "@/components/layout/narrow-window-cookie";
+import { userShellActor } from "@/components/layout/shell-actor";
 import { readSidebarCollapsed } from "@/components/layout/sidebar-cookie";
 import { SidebarGroupAdd } from "@/components/layout/sidebar-group-add";
 import { LiveGroupProvider } from "@/components/live/live-group";
@@ -81,8 +82,11 @@ export default async function GroupLayout({
   const { groupId } = await params;
   const access = await resolveAccess(groupId);
   const live = !getEnv().DEMO_MODE;
-  const [sidebarCollapsed, narrow, faceHues, deviceGroups, sharing] =
+  const [actor, sidebarCollapsed, narrow, faceHues, deviceGroups, sharing] =
     await Promise.all([
+      access.actor.kind === "guest"
+        ? { label: access.actor.displayName, isGuest: true as const }
+        : userShellActor(access.actor),
       readSidebarCollapsed(),
       readNarrowWindow(),
       // Read once for the whole group, after the authorization above: which
@@ -124,13 +128,7 @@ export default async function GroupLayout({
           sharing={sharing}
         >
           <AppShell
-            actor={{
-              label:
-                access.actor.kind === "guest"
-                  ? access.actor.displayName
-                  : access.actor.name,
-              isGuest: access.actor.kind === "guest",
-            }}
+            actor={actor}
             bottomNav={<GroupNav groupId={access.groupId} />}
             // From `lg` up the sidebar lights this group and its Add adds to it —
             // inside the offline provider for the same reason as the bar: Add
