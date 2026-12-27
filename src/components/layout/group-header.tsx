@@ -84,8 +84,7 @@ export function GroupHeader({
       data-slot="group-header"
       // `peer`, so the screen right after it can tell it is there and start
       // closer under it; see `Screen`.
-      // Its left gutter is the fold button's; see `AppSidebar`.
-      className="peer mx-auto hidden w-full max-w-(--app-content-max) flex-col gap-5 pt-7 pr-6 pl-12 lg:flex xl:px-10"
+      className="peer mx-auto hidden w-full max-w-(--app-content-max) flex-col gap-5 px-6 pt-7 lg:flex xl:px-10"
     >
       <div className="flex items-center gap-4">
         <div className="min-w-0 flex-1">{children}</div>

@@ -66,9 +66,9 @@ import { UserMenu, type ShellActor } from "./user-menu";
  * Folded (`collapsed`), it is a 4.5rem column of icons. Every label stays in
  * the document as the control's name; a place pours its name and balance out
  * over the page on hover or focus, and the rest have a tip. The choice is
- * kept per device — see `sidebar-state.ts`. The button that makes it stands
- * on the page, just past the menu's edge and level with the page's title, and
- * it is in this element so that it goes with that edge.
+ * kept per device — see `sidebar-state.ts`. The button that makes it ends the
+ * wordmark's row, and takes the mark's place when the menu is folded, so that
+ * nothing below it moves.
  *
  * A guest has no account: the sidebar searches only their group and keeps no
  * Notifications, and what it has instead is the case for an account and the
@@ -143,18 +143,23 @@ export function AppSidebar({
         onOpen={() => setCollapsed(false)}
         head={
           <>
-            <div className="flex h-16 w-(--app-sidebar-w-expanded) items-center pt-1 pl-[22px]">
-              {isGuest && !guestRail ? (
-                // A guest with one group has no Home to go back to: the mark and the group's name,
-                // as the phone's header gives them, and nothing to press.
-                <span className="flex min-w-0 items-center gap-2 pr-4">
-                  <SplittingMark className="size-7 shrink-0" />
-                  <TideLabel className="truncate text-base font-semibold">
-                    {group?.name}
-                  </TideLabel>
-                </span>
-              ) : (
-                <SidebarTip content={homeLabel}>
+            <div className="relative h-16">
+              {/* Folded there is room for one of the two, and it is the button:
+                  Home is a row of its own just below. */}
+              <div
+                inert={collapsed}
+                className="tide-label flex h-full w-(--app-sidebar-w-expanded) items-center pt-1 pr-14 pl-[22px]"
+              >
+                {isGuest && !guestRail ? (
+                  // A guest with one group has no Home to go back to: the mark and the group's name,
+                  // as the phone's header gives them, and nothing to press.
+                  <span className="flex min-w-0 items-center gap-2">
+                    <SplittingMark className="size-7 shrink-0" />
+                    <span className="truncate text-base font-semibold">
+                      {group?.name}
+                    </span>
+                  </span>
+                ) : (
                   <Link
                     href={home}
                     aria-label={homeLabel}
@@ -164,11 +169,48 @@ export function AppSidebar({
                     <SplittingWordmark
                       className="gap-2"
                       markClassName="size-7"
-                      wordClassName="text-lg tide-label"
+                      wordClassName="text-lg"
                     />
                   </Link>
-                </SidebarTip>
-              )}
+                )}
+              </div>
+              <SidebarTip content={toggleLabel}>
+                <button
+                  type="button"
+                  aria-label={toggleLabel}
+                  // ⌘\ (Ctrl \) presses this; the attribute is where the key
+                  // looks for it — see `use-shortcuts.ts`.
+                  data-shortcut="mod+backslash"
+                  data-tide-toggle=""
+                  onClick={() => setCollapsed(!collapsed)}
+                  // Over the "+" beside Groups when the menu is open, and in
+                  // the middle of the column of icons when it is folded. Placed
+                  // from the left, by the width the menu is going to: its
+                  // picture slides there with the edge (`tide-motion.ts`).
+                  className={cn(
+                    "tide-control tap-target absolute top-[18px] inline-flex size-8 items-center justify-center rounded-md transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+                    collapsed
+                      ? "left-5"
+                      : "left-[calc(var(--app-sidebar-w-expanded)-46px)]",
+                  )}
+                >
+                  <span className="flex">
+                    <span className="tide-wiggle flex">
+                      {collapsed ? (
+                        <PanelLeftOpen
+                          aria-hidden="true"
+                          className="size-[18px]"
+                        />
+                      ) : (
+                        <PanelLeftClose
+                          aria-hidden="true"
+                          className="size-[18px]"
+                        />
+                      )}
+                    </span>
+                  </span>
+                </button>
+              </SidebarTip>
             </div>
             <div className="flex flex-col gap-2 px-3.5 pb-2">
               <SidebarTip content={searchLabel}>
@@ -258,35 +300,6 @@ export function AppSidebar({
               {isGuest && <ThemeToggle />}
             </div>
           </>
-        }
-        toggle={
-          <SidebarTip content={toggleLabel}>
-            <button
-              type="button"
-              aria-label={toggleLabel}
-              // ⌘\ (Ctrl \) presses this; the attribute is where the key
-              // looks for it — see `use-shortcuts.ts`.
-              data-shortcut="mod+backslash"
-              data-tide-toggle=""
-              onClick={() => setCollapsed(!collapsed)}
-              // In the page's gutter, on the line of its title; `Screen` and
-              // `GroupHeader` leave the gutter wide enough for it.
-              className="tide-control tap-target absolute top-8 left-[calc(100%+6px)] inline-flex size-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-wash-2 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
-            >
-              <span className="flex">
-                <span className="tide-wiggle flex">
-                  {collapsed ? (
-                    <PanelLeftOpen aria-hidden="true" className="size-[18px]" />
-                  ) : (
-                    <PanelLeftClose
-                      aria-hidden="true"
-                      className="size-[18px]"
-                    />
-                  )}
-                </span>
-              </span>
-            </button>
-          </SidebarTip>
         }
       />
     </header>

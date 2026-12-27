@@ -276,6 +276,7 @@ describe("AppShell sidebar, from lg", () => {
     expect(order).toEqual([
       "Skip to content",
       "Balancia home",
+      "Collapse the sidebar",
       // Pressable now the shell mounts the palette it opens; its key hint
       // is part of its text and hidden from a screen reader.
       expect.stringContaining("Search or jump to"),
@@ -285,8 +286,6 @@ describe("AppShell sidebar, from lg", () => {
       "New group",
       "Lisbon, March",
       expect.stringContaining("Ada"),
-      // It stands on the page, beside the title.
-      "Collapse the sidebar",
       "Overview",
       "An expense on the screen",
     ]);

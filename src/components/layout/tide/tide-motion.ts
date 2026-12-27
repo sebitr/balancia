@@ -61,7 +61,7 @@ export type TideElements = {
   ring: HTMLElement;
   /** The screen beside the menu. */
   getPage: () => HTMLElement | null;
-  /** The picture on the fold button, which stands past the menu's edge. */
+  /** The picture on the fold button, which goes with the menu's edge. */
   getTogglePicture: () => HTMLElement | null;
 };
 
@@ -111,6 +111,9 @@ export function createTide(elements: TideElements, onOpen: () => void) {
   let rows: Row[] = [];
   let width = 0;
   let height = 0;
+  /** Where the fold button stands, and how far it goes for each pixel of the edge. */
+  let toggleLeft: number | null = null;
+  let toggleRide = 1;
   let listTop = 0;
   let listBottom = 0;
   let frame = 0;
@@ -153,6 +156,8 @@ export function createTide(elements: TideElements, onOpen: () => void) {
     const frameRect = root.getBoundingClientRect();
     width = frameRect.width;
     height = frameRect.height;
+    const toggle = elements.getTogglePicture()?.offsetParent;
+    toggleLeft = toggle instanceof HTMLElement ? toggle.offsetLeft : null;
     const listRect = list.getBoundingClientRect();
     listTop = listRect.top - frameRect.top;
     listBottom = listTop + listRect.height;
@@ -337,9 +342,11 @@ export function createTide(elements: TideElements, onOpen: () => void) {
     if (page) page.style.left = behind ? `${behind}px` : "";
 
     // The button is at its new place at once and only its picture slides there
-    // with the page, so nobody has to press a moving target.
+    // with the edge, so nobody has to press a moving target. It stands a little
+    // further from the edge when the menu is folded, hence a pace of its own.
     const picture = elements.getTogglePicture();
-    if (picture) picture.style.translate = behind ? `${behind}px` : "";
+    if (picture)
+      picture.style.translate = behind ? `${behind * toggleRide}px` : "";
 
     for (const row of rows) {
       const lift = row.lift.x.toFixed(2);
@@ -518,6 +525,7 @@ export function createTide(elements: TideElements, onOpen: () => void) {
   function look(next: { open: boolean }) {
     const wasKey = activeKey;
     const changedWidth = next.open !== open;
+    const was = { width, toggleLeft };
     open = next.open;
 
     const carried =
@@ -541,6 +549,13 @@ export function createTide(elements: TideElements, onOpen: () => void) {
       if (!pointerInside) calmPointer();
     }
     const changedPlace = activeKey !== wasKey;
+    if (
+      changedWidth &&
+      width !== was.width &&
+      toggleLeft !== null &&
+      was.toggleLeft !== null
+    )
+      toggleRide = (toggleLeft - was.toggleLeft) / (width - was.width);
 
     const row = findRow(activeKey);
     if (row && (changedPlace || !started)) {

@@ -165,7 +165,6 @@ export function Tide({
   head,
   places,
   foot,
-  toggle,
 }: {
   open: boolean;
   /** Asked for from the empty part of the folded menu. */
@@ -175,8 +174,6 @@ export function Tide({
   /** The list of places, made of `TideRow`s and `TideHeading`s. */
   places: ReactNode;
   foot: ReactNode;
-  /** The fold button, which stands on the page beside the menu's edge. */
-  toggle: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -302,8 +299,6 @@ export function Tide({
         </div>
       </div>
       <div ref={ring} aria-hidden="true" className="tide-ring" />
-
-      {toggle}
     </div>
   );
 }
