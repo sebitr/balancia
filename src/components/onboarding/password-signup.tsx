@@ -242,7 +242,7 @@ export function PasswordSignup({
             {t("passwordHint")}
           </p>
           {rule && (
-            <p id={RULE_ID} className="text-sm text-destructive">
+            <p id={RULE_ID} className="text-sm text-destructive-ink">
               {t(rule)}
             </p>
           )}
@@ -250,7 +250,7 @@ export function PasswordSignup({
       </div>
 
       {error && (
-        <p id={ERROR_ID} role="alert" className="text-sm text-destructive">
+        <p id={ERROR_ID} role="alert" className="text-sm text-destructive-ink">
           {error}
         </p>
       )}

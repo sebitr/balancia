@@ -596,7 +596,7 @@ export function SignInForm({
               {...form.register("email")}
             />
             {fieldError("email") && (
-              <p id="email-error" className="text-sm text-destructive">
+              <p id="email-error" className="text-sm text-destructive-ink">
                 {fieldError("email")}
               </p>
             )}
@@ -626,7 +626,7 @@ export function SignInForm({
               {...form.register("password")}
             />
             {fieldError("password") && (
-              <p id="password-error" className="text-sm text-destructive">
+              <p id="password-error" className="text-sm text-destructive-ink">
                 {fieldError("password")}
               </p>
             )}

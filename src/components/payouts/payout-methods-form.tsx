@@ -315,7 +315,9 @@ export function PayoutMethodsForm({
                   onChange={(detail) => edit(id, detail)}
                   onBlur={() => commit(id)}
                 />
-                {error && <p className="text-xs text-destructive">{error}</p>}
+                {error && (
+                  <p className="text-xs text-destructive-ink">{error}</p>
+                )}
 
                 {/* Inside the row it belongs to rather than under the whole
                     list: it is part of answering "pay me by transfer", and at
@@ -336,7 +338,7 @@ export function PayoutMethodsForm({
       })}
 
       {errors.form && (
-        <p className="px-3 pt-1 text-sm text-destructive">{errors.form}</p>
+        <p className="px-3 pt-1 text-sm text-destructive-ink">{errors.form}</p>
       )}
       {pending && (
         <span className="sr-only" role="status">
@@ -464,7 +466,7 @@ function SwissAddress({
         })}
       </div>
 
-      {error && <p className="text-xs text-destructive">{error}</p>}
+      {error && <p className="text-xs text-destructive-ink">{error}</p>}
     </div>
   );
 }

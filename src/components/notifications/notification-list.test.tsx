@@ -458,7 +458,7 @@ describe("the archive", () => {
 
     expect(
       within(
-        screen.getByRole("button", { name: /Chalet, Hervé added Fondue/ }),
+        screen.getByRole("button", { name: /Chalet · Hervé added Fondue/ }),
       ).getByText(/Fondue/),
     ).toBeInTheDocument();
   });

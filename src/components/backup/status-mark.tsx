@@ -42,7 +42,7 @@ export function StatusMark({
     failed: {
       Icon: CircleAlert,
       word: t("overview.statusFailed"),
-      ink: "text-destructive",
+      ink: "text-destructive-ink",
       spin: false,
     },
     running: {

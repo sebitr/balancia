@@ -416,6 +416,8 @@ export function SidebarLink({
       </TideLabel>
       {hasCount && (
         <>
+          {/* A space nobody sees: without one the row's own words are
+              "Notifications1", which is not how its name begins. */}{" "}
           <span
             aria-hidden="true"
             className="tide-label ml-2 flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-primary px-1.5 text-2xs font-semibold text-primary-foreground tabular-nums"

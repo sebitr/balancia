@@ -411,7 +411,7 @@ export function IdentityScreen({
       </div>
 
       {error && (
-        <p id={ERROR_ID} role="alert" className="text-sm text-destructive">
+        <p id={ERROR_ID} role="alert" className="text-sm text-destructive-ink">
           {error}
         </p>
       )}

@@ -213,7 +213,7 @@ export function GroupSettingsForm({
             {nameMissing && (
               <p
                 id={`${fieldId}name-error`}
-                className="text-sm text-destructive"
+                className="text-sm text-destructive-ink"
               >
                 {t("nameRequired")}
               </p>

@@ -160,6 +160,35 @@ export function spoken(parts: (string | null | false)[]): string {
   return parts.filter((part): part is string => Boolean(part)).join(", ");
 }
 
+/**
+ * What a row is called, and what it shows.
+ *
+ * The name is written out for a screen reader with its pauses in, because the
+ * spans of a row — an initial, a sentence, a figure, an age — would otherwise
+ * be run together into one unpunctuated string. It is text rather than an
+ * `aria-label`, which would be a name that differs from the words on screen:
+ * the initial in the face is a picture, and hidden with the rest of the row it
+ * is not a word the name leaves out (WCAG 2.2 2.5.3).
+ *
+ * `contents`, so the row's own grid still lays the pieces out.
+ */
+export function Named({
+  name,
+  children,
+}: {
+  name: string;
+  children: ReactNode;
+}) {
+  return (
+    <>
+      <span className="sr-only">{name}</span>
+      <span aria-hidden="true" className="contents">
+        {children}
+      </span>
+    </>
+  );
+}
+
 type PageTranslate = ReturnType<typeof useTranslations<"notificationsPage">>;
 
 /**
@@ -327,11 +356,12 @@ export function GroupChip({
       }}
       aria-label={t("groupOptions", { group: row.groupName })}
       className={cn(
-        "mt-2.5 mb-0.5 flex items-center gap-1.5 pl-[22px] text-2xs font-semibold text-foreground/75",
-        // From `lg`, inside the card: level with the faces below it. Padding
-        // rather than margin there, which would collapse out through the top
-        // of its row and leave a gap in the card.
-        "lg:mt-0 lg:mb-0 lg:pt-3 lg:pl-[38px] lg:text-xs",
+        // The space around the name is padding, not margin, so that it is part
+        // of what a finger can hit: the line alone is 16px tall, and a target
+        // owes 24 (WCAG 2.2 2.5.8).
+        "flex items-center gap-1.5 pt-2.5 pb-0.5 pl-[22px] text-2xs font-semibold text-foreground/75",
+        // From `lg`, inside the card: level with the faces below it.
+        "lg:pt-3 lg:pb-0 lg:pl-[38px] lg:text-xs",
         ROW_FOCUS,
         "lg:rounded-md",
       )}
@@ -358,23 +388,20 @@ export function ActivityRow({
   const { short } = useAge(row.createdAt, now);
 
   return (
-    <button
-      type="button"
-      onClick={onOpen}
-      // jsdom aside, a screen reader would otherwise run the sentence, the
-      // amount and the timestamp together into one unpunctuated string.
-      aria-label={spoken([
-        row.sentence,
-        row.amount,
-        short,
-        !row.read && t("unread"),
-      ])}
-      className={cn(ROW_GRID, ROW_FOCUS)}
-    >
-      <UnreadDot unread={!row.read} />
-      <Avatar row={row} />
-      <span className="text-sm/[1.35] text-pretty">{row.sentence}</span>
-      <Trailing amount={row.amount} createdAt={row.createdAt} now={now} />
+    <button type="button" onClick={onOpen} className={cn(ROW_GRID, ROW_FOCUS)}>
+      <Named
+        name={spoken([
+          row.sentence,
+          row.amount,
+          short,
+          !row.read && t("unread"),
+        ])}
+      >
+        <UnreadDot unread={!row.read} />
+        <Avatar row={row} />
+        <span className="text-sm/[1.35] text-pretty">{row.sentence}</span>
+        <Trailing amount={row.amount} createdAt={row.createdAt} now={now} />
+      </Named>
     </button>
   );
 }
@@ -402,6 +429,7 @@ export function BurstRow({
   const unread = rows.some((row) => !row.read);
   const sentence = burstSentence(t, rows);
   const listId = useId();
+  const { short } = useAge(first.createdAt, now);
 
   return (
     <>
@@ -410,21 +438,22 @@ export function BurstRow({
         onClick={onToggle}
         aria-expanded={open}
         aria-controls={listId}
-        aria-label={spoken([sentence, unread && t("unread")])}
         className={cn(ROW_GRID, ROW_FOCUS)}
       >
-        <UnreadDot unread={unread} />
-        <Avatar row={first} />
-        <span className="text-sm/[1.35] text-pretty">{sentence}</span>
-        <Trailing amount={null} createdAt={first.createdAt} now={now}>
-          <ChevronDown
-            aria-hidden="true"
-            className={cn(
-              "size-3 text-muted-foreground transition-transform duration-[160ms] motion-reduce:transition-none",
-              open && "rotate-180",
-            )}
-          />
-        </Trailing>
+        <Named name={spoken([sentence, short, unread && t("unread")])}>
+          <UnreadDot unread={unread} />
+          <Avatar row={first} />
+          <span className="text-sm/[1.35] text-pretty">{sentence}</span>
+          <Trailing amount={null} createdAt={first.createdAt} now={now}>
+            <ChevronDown
+              aria-hidden="true"
+              className={cn(
+                "size-3 text-muted-foreground transition-transform duration-[160ms] motion-reduce:transition-none",
+                open && "rotate-180",
+              )}
+            />
+          </Trailing>
+        </Named>
       </button>
 
       <Collapse id={listId} open={open}>
@@ -491,30 +520,31 @@ export function ImportDigest({
         onClick={many ? onToggle : () => onOpen(first)}
         aria-expanded={many ? open : undefined}
         aria-controls={many ? listId : undefined}
-        aria-label={spoken([sentence, short])}
         className={cn(ROW_GRID, ROW_FOCUS)}
       >
-        <span aria-hidden="true" />
-        <span className="flex size-[30px] items-center justify-center rounded-full bg-wash-2 lg:size-9">
-          <Download
-            aria-hidden="true"
-            className="size-3.5 text-muted-foreground"
-          />
-        </span>
-        <span className="text-xs text-pretty text-muted-foreground">
-          {sentence}
-        </span>
-        <Trailing amount={null} createdAt={first.createdAt} now={now}>
-          {many && (
-            <ChevronDown
+        <Named name={spoken([sentence, short])}>
+          <span aria-hidden="true" />
+          <span className="flex size-[30px] items-center justify-center rounded-full bg-wash-2 lg:size-9">
+            <Download
               aria-hidden="true"
-              className={cn(
-                "size-3 text-muted-foreground transition-transform duration-[160ms] motion-reduce:transition-none",
-                open && "rotate-180",
-              )}
+              className="size-3.5 text-muted-foreground"
             />
-          )}
-        </Trailing>
+          </span>
+          <span className="text-xs text-pretty text-muted-foreground">
+            {sentence}
+          </span>
+          <Trailing amount={null} createdAt={first.createdAt} now={now}>
+            {many && (
+              <ChevronDown
+                aria-hidden="true"
+                className={cn(
+                  "size-3 text-muted-foreground transition-transform duration-[160ms] motion-reduce:transition-none",
+                  open && "rotate-180",
+                )}
+              />
+            )}
+          </Trailing>
+        </Named>
       </button>
 
       {many && (
@@ -525,7 +555,6 @@ export function ImportDigest({
                 <button
                   type="button"
                   onClick={() => onOpen(row)}
-                  aria-label={row.sentence}
                   className={cn(
                     "grid w-full grid-cols-[1fr_auto] items-center gap-2.5 py-[7px] pr-0.5 pl-[52px] text-left lg:pr-4 lg:pl-[74px]",
                     ROW_FOCUS,

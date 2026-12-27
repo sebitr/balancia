@@ -256,11 +256,14 @@ self-hoster actually runs.
 
 `tests/e2e/accessibility.spec.ts` runs axe (`@axe-core/playwright`) over the
 screens every reader passes through — sign-in, the dashboard, a group, adding
-an expense, settling up — and fails on any **serious** or **critical**
-violation of WCAG 2.2 AA. The unit rules (field sizes, type scale, tap
-targets, token contrast) all read source; this is the one check that reads
-the page the browser built, which is where a button with no name or an
-`aria-controls` pointing at nothing shows up. Moderate and minor findings are
+an expense and settling up at a desk; notifications, transactions, statistics,
+members, activity and the settings on a phone — and fails on any **serious** or
+**critical** violation of WCAG 2.2 AA, 24px targets included. Each is read in
+both themes, the dark one for contrast alone. A new screen is a line in that
+file; give it something to show first, since an empty one has nothing to fail.
+The unit rules (field sizes, type scale, tap targets, token contrast) all read
+source; this is the one check that reads the page the browser built, which is
+where a button with no name or an `aria-controls` pointing at nothing shows up. Moderate and minor findings are
 not gated; the failure message lists the rule and the first elements it hit.
 
 Passkey tests drive Chrome's WebAuthn virtual authenticator over CDP: the

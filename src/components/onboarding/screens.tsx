@@ -595,7 +595,7 @@ export function KeepItScreen({
         </div>
       )}
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive-ink">{error}</p>}
 
       <Spacer />
 
@@ -820,7 +820,7 @@ export function ProfileScreen({
         </p>
       )}
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive-ink">{error}</p>}
 
       <Spacer />
 
@@ -1047,7 +1047,7 @@ export function StartGroupScreen({
         </div>
       </div>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && <p className="text-sm text-destructive-ink">{error}</p>}
 
       <Spacer />
 

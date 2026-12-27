@@ -60,7 +60,7 @@ export function SignOutSheet({
       {failed ? (
         <p
           role="alert"
-          className="text-xs leading-relaxed text-pretty text-destructive"
+          className="text-xs leading-relaxed text-pretty text-destructive-ink"
         >
           {t("signOutFailed")}
         </p>
@@ -90,7 +90,7 @@ function UnsentWarning() {
   return (
     <p
       role="alert"
-      className="text-xs leading-relaxed text-pretty text-destructive"
+      className="text-xs leading-relaxed text-pretty text-destructive-ink"
     >
       {t("signOutUnsent", { count })}
     </p>

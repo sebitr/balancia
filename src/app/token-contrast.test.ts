@@ -303,6 +303,33 @@ describe.each(CASCADES)("$name", ({ theme, selectors, more }) => {
   }
 
   /*
+   * Red words stand on more grounds than the other inks do: a wash as light as
+   * /10 (the badge, a menu item under the pointer, the impersonation warning),
+   * laid on the page as well as on a card (the strip behind a swiped row), and
+   * at 90% themselves (the second line of an alert). /15 is as strong as the
+   * wash gets under words, hover included; at /20 on a card they no longer
+   * read.
+   */
+  it(`--destructive-ink reads on every wash it is laid on at ${textFloor}:1`, () => {
+    const ink = colour("destructive-ink");
+    for (const surface of ["card", "background"]) {
+      for (const alpha of [0.1, 0.15]) {
+        expect(
+          contrastRatio(
+            ink,
+            blend(colour("destructive"), alpha, colour(surface)),
+          ),
+          `on a ${alpha * 100}% wash over ${surface}`,
+        ).toBeGreaterThanOrEqual(textFloor);
+      }
+    }
+    expect(
+      contrastRatio(blend(ink, 0.9, colour("card")), colour("card")),
+      "at 90% on card",
+    ).toBeGreaterThanOrEqual(textFloor);
+  });
+
+  /*
    * The desktop menu is the accent's hue taken deep — plum, whatever the
    * accent, on the Plum surface — so what is written on it needs inks of its own: cream for the words, and a lighter green and red
    * for where the reader stands. Those two are literals like every other money

@@ -259,7 +259,7 @@ export function RegisterForm({
             </p>
           )}
           {fieldError("name") && (
-            <p id="name-error" className="text-sm text-destructive">
+            <p id="name-error" className="text-sm text-destructive-ink">
               {fieldError("name")}
             </p>
           )}
@@ -279,7 +279,7 @@ export function RegisterForm({
             {...form.register("email")}
           />
           {fieldError("email") && (
-            <p id="email-error" className="text-sm text-destructive">
+            <p id="email-error" className="text-sm text-destructive-ink">
               {fieldError("email")}
             </p>
           )}
@@ -305,7 +305,7 @@ export function RegisterForm({
             {t("passwordHint")}
           </p>
           {fieldError("password") && (
-            <p id="password-error" className="text-sm text-destructive">
+            <p id="password-error" className="text-sm text-destructive-ink">
               {fieldError("password")}
             </p>
           )}
@@ -326,7 +326,10 @@ export function RegisterForm({
             {...form.register("confirmPassword")}
           />
           {fieldError("confirmPassword") && (
-            <p id="confirmPassword-error" className="text-sm text-destructive">
+            <p
+              id="confirmPassword-error"
+              className="text-sm text-destructive-ink"
+            >
               {fieldError("confirmPassword")}
             </p>
           )}

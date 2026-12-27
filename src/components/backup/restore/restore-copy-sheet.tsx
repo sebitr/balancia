@@ -191,7 +191,7 @@ export function RestoreCopySheet({
           recurringSkipped={recurringSkipped}
         />
         {problem && (
-          <p role="alert" className="text-xs text-pretty text-destructive">
+          <p role="alert" className="text-xs text-pretty text-destructive-ink">
             {t(PROBLEM_KEY[problem])}
           </p>
         )}

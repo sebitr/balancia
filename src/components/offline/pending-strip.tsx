@@ -148,7 +148,7 @@ function PendingRow({ entry }: { entry: QueuedEntry }) {
 
       {entry.status === "blocked" && (
         <>
-          <p className="text-xs text-pretty text-destructive">
+          <p className="text-xs text-pretty text-destructive-ink">
             {t(BLOCKED_BECAUSE[entry.blockedFor ?? "refused"])}
           </p>
           {/*
