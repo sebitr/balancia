@@ -292,3 +292,73 @@ test("the page flows into the menu around the group being read", async ({
     )
     .toBe(true);
 });
+
+/**
+ * The tabs in a group's header are pressed one after another, so they have to
+ * be where they were.
+ *
+ * The header used to take its width from the screen below it, and the
+ * placeholder a screen shows while it loads is not a wide one: every press sent
+ * the tabs sideways to the narrow column and back again, a hundred pixels at
+ * 1250 and two hundred at 1600. A group with nothing in it is the harder case,
+ * since its overview and its transactions are never wide at all.
+ */
+test("a group's tabs stay where they are while they are pressed", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1600, height: 900 });
+  await registerAndSignIn(page);
+  const groupId = await createGroup(page, { name: "Still tabs" });
+  await page.goto(`/groups/${groupId}`);
+
+  // Held back, so the placeholder is on screen long enough to be seen.
+  await page.route(`**/groups/${groupId}**`, async (route) => {
+    const headers = route.request().headers();
+    if (headers["rsc"] && !headers["next-router-prefetch"]) {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+    }
+    await route.continue();
+  });
+
+  await page.evaluate(() => {
+    const seen = new Set<string>();
+    let placeholders = 0;
+    Object.assign(window, {
+      __tabs: () => ({ places: [...seen], placeholders }),
+    });
+    const look = () => {
+      const tabs = document.querySelector('[data-slot="app-group-tabs"] ul');
+      const box = tabs?.getBoundingClientRect();
+      seen.add(box ? `${box.left},${box.top}` : "gone");
+      if (document.querySelector('[data-slot="screen"] > [role="status"]')) {
+        placeholders += 1;
+      }
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+
+  const tabs = page.locator('[data-slot="app-group-tabs"]');
+  for (const [name, path] of [
+    ["Transactions", "/expenses"],
+    ["People", "/members"],
+    ["Settings", "/settings"],
+    ["Overview", ""],
+  ] as const) {
+    await tabs.getByRole("link", { name }).click();
+    await expect(page).toHaveURL(new RegExp(`/groups/${groupId}${path}$`));
+    await expect(
+      page.locator('[data-slot="screen"] > [role="status"]'),
+    ).toHaveCount(0);
+  }
+
+  const { places, placeholders } = await page.evaluate(() =>
+    (
+      window as unknown as {
+        __tabs: () => { places: string[]; placeholders: number };
+      }
+    ).__tabs(),
+  );
+  expect(placeholders, "a placeholder was shown").toBeGreaterThan(0);
+  expect(places).toHaveLength(1);
+});
