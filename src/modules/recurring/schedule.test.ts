@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
   GENERATION_HOUR,
@@ -666,5 +667,72 @@ describe("where an edit starts", () => {
     expect(periodStart("weekly", "2026-10-08")).toBe("2026-10-05");
     expect(periodStart("monthly", "2026-10-08")).toBe("2026-10-01");
     expect(periodStart("yearly", "2026-10-08")).toBe("2026-10-01");
+  });
+});
+
+describe("the calendar the rules are read on", () => {
+  const monthly = {
+    frequency: "monthly",
+    interval: 1,
+    timezone: "Europe/Zurich",
+  } as const;
+
+  it("runs over the end of a year, and through a century with no leap day", () => {
+    expect(
+      upcomingOccurrences(
+        { ...monthly, dayOfMonth: 31, startDate: "2099-12-01" },
+        3,
+      ),
+    ).toEqual(["2099-12-31", "2100-01-31", "2100-02-28"]);
+  });
+
+  it("refuses a day the calendar does not have", () => {
+    expect(() =>
+      firstOccurrence({ ...monthly, startDate: "2025-02-30" }),
+    ).toThrow(RecurrenceError);
+  });
+
+  it("keeps a first day whose midnight comes round twice", () => {
+    // Havana puts its clocks back at midnight on 2 November 2025, a Sunday.
+    // Compared as instants, the first Sunday fell before the start it was.
+    const rule = {
+      ...monthly,
+      weekday: 7,
+      weekOfMonth: 1,
+      timezone: "America/Havana",
+      startDate: "2025-11-02",
+    } as const;
+    expect(firstOccurrence(rule)).toBe("2025-11-02");
+  });
+
+  it("ends rather than naming a day past the year 9999", () => {
+    const rule = { ...monthly, interval: 1_000_000, startDate: "2025-01-01" };
+    expect(nextOccurrence(rule, "2025-01-01")).toBeNull();
+    expect(
+      nextOccurrence({ ...rule, interval: Number.MAX_VALUE }, "2025-01-01"),
+    ).toBeNull();
+  });
+});
+
+describe("what the browser is sent", () => {
+  /*
+   * The repeat sheet and the entry form read `occurrences.ts`. Luxon there is
+   * a time zone library in the largest download in the app, for a preview of
+   * three dates.
+   */
+  it("is the calendar and not the time zone library", () => {
+    const source = readFileSync("src/modules/recurring/occurrences.ts", "utf8");
+    const imported = [...source.matchAll(/from "([^"]+)"/g)].map(([, m]) => m);
+    expect(imported).toEqual(["@/lib/timezones"]);
+
+    for (const file of [
+      "src/components/entries/add-entry-form.tsx",
+      "src/components/entries/recurrence-sheet.tsx",
+      "src/components/entries/draft-fields.ts",
+    ]) {
+      expect(readFileSync(file, "utf8"), file).not.toContain(
+        'recurring/schedule"',
+      );
+    }
   });
 });

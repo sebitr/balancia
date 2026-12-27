@@ -1,3 +1,5 @@
+import { dateTimeFormat } from "@/lib/intl";
+
 /**
  * The IANA timezone list, in the shape a picker needs it.
  *
@@ -56,7 +58,7 @@ function supportedTimezones(): readonly string[] {
  */
 export function isSupportedTimezone(zone: string): boolean {
   try {
-    new Intl.DateTimeFormat("en-US", { timeZone: zone });
+    dateTimeFormat("en-US", { timeZone: zone });
     return true;
   } catch {
     return false;

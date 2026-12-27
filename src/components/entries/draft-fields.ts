@@ -1,5 +1,5 @@
 import { SPLIT_METHODS, type SplitMethod } from "@/modules/expenses/split";
-import { RECURRENCE_FREQUENCIES } from "@/modules/recurring/schedule";
+import { RECURRENCE_FREQUENCIES } from "@/modules/recurring/occurrences";
 import type { EntryType } from "./entry-logic";
 import type { RecurrenceState } from "./recurrence-sheet";
 

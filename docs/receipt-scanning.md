@@ -200,6 +200,7 @@ across pages and at any rendering scale.
 | `src/modules/receipts/validation.ts` | Whether the numbers reconcile                         |
 | `src/modules/receipts/assignment.ts` | Items and shared charges to per-person amounts        |
 | `src/lib/ocr/config.ts`              | Model sets, their thresholds, the availability probe  |
+| `src/lib/ocr/available.ts`           | Whether this device can read at all, for the button   |
 | `src/lib/ocr/paddle-dict.ts`         | PP-OCRv6's character list, out of its `inference.yml` |
 | `src/lib/ocr/image-ops.ts`           | Resize maths, luminance, contrast                     |
 | `src/lib/ocr/preprocess.ts`          | Photograph to pixels the detector can use             |
@@ -211,11 +212,18 @@ across pages and at any rendering scale.
 | `src/lib/doc-scan/raster.ts`         | Threshold, region labelling, corner finding           |
 | `src/lib/doc-scan/warp.ts`           | Homography and the perspective crop                   |
 | `src/lib/doc-scan/engine.ts`         | The canvas-facing scanner interface                   |
+| `src/lib/doc-scan/support.ts`        | Whether a live camera is worth trying                 |
 | `src/lib/pdf/text-layer.ts`          | A PDF's own text, as the boxes OCR would have found   |
 | `src/lib/pdf/read-pdf.ts`            | Opening a PDF, and which of the two kinds it is       |
 | `src/lib/pdf/preview.ts`             | A PDF's pages, drawn one at a time for the viewer     |
 | `scripts/copy-pdf-assets.ts`         | pdf.js's image codecs into `public/pdfjs`             |
 | `src/components/receipts/`           | Live camera, capture, progress, review, assignment    |
+
+The entry form carries the two buttons and what decides whether to show them.
+The camera, the reader and the review screens are fetched for a receipt, from
+`scan-receipt-dialog.tsx`: nothing the form imports at the top of a file should
+bring them back, because most entries have no receipt. One that cannot be
+fetched closes the scanner and says so, and the form keeps what was typed.
 
 Everything under `src/modules/receipts` is pure and framework-free, so it runs
 in a unit test against a fixture exactly as it runs in the browser after a

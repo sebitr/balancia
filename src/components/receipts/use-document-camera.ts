@@ -10,10 +10,10 @@ import {
   type Size,
 } from "@/lib/doc-scan/geometry";
 import {
-  isLiveCameraSupported,
   loadDocumentScanner,
   type DocumentScannerEngine,
 } from "@/lib/doc-scan/engine";
+import { isLiveCameraSupported } from "@/lib/doc-scan/support";
 import { CornerTracker, type ScannerStatus } from "@/lib/doc-scan/tracking";
 
 /**

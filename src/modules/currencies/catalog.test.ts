@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   currencyCatalogue,
   currencyEntry,
@@ -61,6 +61,21 @@ describe("the currency catalogue", () => {
     for (const { code, flag } of currencyCatalogue("en")) {
       expect(currencyFlag(code), code).toBe(flag);
     }
+  });
+
+  it("describes one currency without describing the rest", () => {
+    // A language nothing above has asked for, so that nothing is kept yet.
+    const made = vi.spyOn(Intl, "NumberFormat");
+    try {
+      const chosen = currencyEntry("CHF", "pt");
+      expect(made).toHaveBeenCalledTimes(1);
+      expect(
+        currencyCatalogue("pt").find((entry) => entry.code === "CHF"),
+      ).toBe(chosen);
+    } finally {
+      made.mockRestore();
+    }
+    expect(currencyEntry("XXQ", "pt")).toBeUndefined();
   });
 
   it("says nothing where the symbol is only the code again", () => {

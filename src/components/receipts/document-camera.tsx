@@ -23,16 +23,18 @@ import { useDocumentCamera, type CameraFault } from "./use-document-camera";
  * the same file input that served before live detection existed.
  */
 
+export interface DocumentCameraProps {
+  readonly onCapture: (file: File) => void;
+  /** Opens the platform camera picker instead — the pre-existing path. */
+  readonly onFallback: () => void;
+  readonly onCancel: () => void;
+}
+
 export function DocumentCamera({
   onCapture,
   onFallback,
   onCancel,
-}: {
-  onCapture: (file: File) => void;
-  /** Opens the platform camera picker instead — the pre-existing path. */
-  onFallback: () => void;
-  onCancel: () => void;
-}) {
+}: DocumentCameraProps) {
   const t = useTranslations("receiptScanner.camera");
   const {
     videoRef,

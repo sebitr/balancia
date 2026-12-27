@@ -1,5 +1,6 @@
 import type { OcrResult } from "@/modules/receipts";
 import { looksLikePdf, PdfError, readPdf } from "@/lib/pdf/read-pdf";
+import { isScanningSupported } from "./available";
 import { prepareImage } from "./preprocess";
 import { ocrWorkerSource } from "./worker-source";
 import {
@@ -60,16 +61,6 @@ type WorkerResponse =
  * amount of further waiting fixes.
  */
 const SCAN_TIMEOUT_MS = 180_000;
-
-/** Whether this browser could run the scanner at all. */
-export function isScanningSupported(): boolean {
-  return (
-    typeof window !== "undefined" &&
-    typeof Worker !== "undefined" &&
-    typeof WebAssembly !== "undefined" &&
-    typeof createImageBitmap === "function"
-  );
-}
 
 export class ReceiptScanner {
   #worker: Worker | null = null;

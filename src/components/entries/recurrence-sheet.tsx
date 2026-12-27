@@ -24,7 +24,7 @@ import {
   type RecurrenceFrequency,
   type RecurrenceRule,
   type WeekOfMonth,
-} from "@/modules/recurring/schedule";
+} from "@/modules/recurring/occurrences";
 
 /**
  * Repeat.

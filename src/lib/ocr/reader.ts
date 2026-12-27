@@ -14,8 +14,7 @@
  */
 import { parseReceipt, type ParsedReceipt } from "@/modules/receipts";
 import { looksLikePdf, readPdf } from "@/lib/pdf/read-pdf";
-import { probeOcrAvailable } from "./config";
-import { ReceiptScanner, classifyPdf, isScanningSupported } from "./scanner";
+import { ReceiptScanner, classifyPdf } from "./scanner";
 import { deserializeParsedReceipt } from "./serialize";
 import {
   ScanError,
@@ -25,7 +24,6 @@ import {
 } from "./types";
 
 export * from "./types";
-export { isScanningSupported } from "./scanner";
 
 /** Wraps the on-device engine so it returns a receipt rather than boxes. */
 export class LocalReader implements ReceiptReader {
@@ -158,15 +156,4 @@ export function createReader(
   return kind === "remote"
     ? new RemoteReader(options.groupId, options.fallbackCurrency)
     : new LocalReader(options.fallbackCurrency);
-}
-
-/**
- * Whether the on-device reader could run here: the browser supports it and
- * the operator installed the models.
- */
-export async function isLocalReadingAvailable(
-  localEnabled: boolean,
-): Promise<boolean> {
-  if (!localEnabled || !isScanningSupported()) return false;
-  return probeOcrAvailable();
 }
