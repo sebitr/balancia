@@ -155,6 +155,11 @@ export function SidebarTip({
   // Held here rather than left to the tooltip, so it is controlled for its
   // whole life: shut whatever the pointer does while the sidebar is open.
   const [open, setOpen] = useState(false);
+  // And forgotten there, not just hidden. A tip learns that the pointer has
+  // left from its own content, which is not mounted while it is held shut, so
+  // a control crossed in the open menu would stay "open" and every one of them
+  // would say its name when the menu folds.
+  if (open && !state?.collapsed) setOpen(false);
   // Outside a frame there is no provider to hang a tip from, and nothing is
   // ever folded.
   if (!state) return children;
