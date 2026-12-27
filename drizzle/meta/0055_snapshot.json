@@ -1,5 +1,5 @@
 {
-  "id": "9418d7c2-6334-4902-933f-431184bb4118",
+  "id": "42fea052-d34a-4b87-91c6-da3af2f2318a",
   "prevId": "4d3c1b2f-c1fd-4878-94db-e6a5e8edae7a",
   "version": "7",
   "dialect": "postgresql",
@@ -707,13 +707,6 @@
           "type": "text",
           "primaryKey": false,
           "notNull": false
-        },
-        "shares_live_entries": {
-          "name": "shares_live_entries",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": true
         },
         "is_admin": {
           "name": "is_admin",
@@ -1501,6 +1494,12 @@
         },
         "merged_into_id": {
           "name": "merged_into_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "guest_key": {
+          "name": "guest_key",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -7957,158 +7956,6 @@
         "group_snapshots_one_holder": {
           "name": "group_snapshots_one_holder",
           "value": "num_nonnulls(\"group_snapshots\".\"group_id\", \"group_snapshots\".\"deleted_group_id\") = 1"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "public.live_entries": {
-      "name": "live_entries",
-      "schema": "",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true
-        },
-        "group_id": {
-          "name": "group_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "participant_id": {
-          "name": "participant_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "state": {
-          "name": "state",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "entity": {
-          "name": "entity",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "entity_id": {
-          "name": "entity_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "details": {
-          "name": "details",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "seq": {
-          "name": "seq",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "started_at": {
-          "name": "started_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "expires_at": {
-          "name": "expires_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true
-        }
-      },
-      "indexes": {
-        "live_entries_group_idx": {
-          "name": "live_entries_group_idx",
-          "columns": [
-            {
-              "expression": "group_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "live_entries_participant_idx": {
-          "name": "live_entries_participant_idx",
-          "columns": [
-            {
-              "expression": "participant_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "live_entries_expires_idx": {
-          "name": "live_entries_expires_idx",
-          "columns": [
-            {
-              "expression": "expires_at",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "live_entries_group_id_groups_id_fk": {
-          "name": "live_entries_group_id_groups_id_fk",
-          "tableFrom": "live_entries",
-          "tableTo": "groups",
-          "columnsFrom": [
-            "group_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "live_entries_participant_id_participants_id_fk": {
-          "name": "live_entries_participant_id_participants_id_fk",
-          "tableFrom": "live_entries",
-          "tableTo": "participants",
-          "columnsFrom": [
-            "participant_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {
-        "live_entries_state_known": {
-          "name": "live_entries_state_known",
-          "value": "\"live_entries\".\"state\" IN ('adding', 'editing', 'saved', 'ended')"
         }
       },
       "isRLSEnabled": false

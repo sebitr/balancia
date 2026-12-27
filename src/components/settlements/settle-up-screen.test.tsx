@@ -1121,3 +1121,38 @@ describe("recording a repayment the plan does not list", () => {
     ).toBeNull();
   });
 });
+
+describe("a guest's way to say how to be paid back", () => {
+  const owed = [
+    {
+      currency: "EUR",
+      yours: [
+        transfer({
+          fromParticipantId: "ravi",
+          fromName: "Ravi",
+          toParticipantId: "seb",
+          toName: "Seb",
+          fromIsSelf: false,
+          toIsSelf: true,
+        }),
+      ],
+      others: [],
+    },
+  ];
+
+  it("is offered when somebody owes them", () => {
+    render({ ownPayoutsHref: "/groups/g1/payouts" }, owed);
+    expect(screen.getByRole("link", { name: /Get paid back/ })).toHaveAttribute(
+      "href",
+      "/groups/g1/payouts",
+    );
+  });
+
+  it("is not there for a guest who only owes, nor for an account", () => {
+    const { unmount } = render({ ownPayoutsHref: "/groups/g1/payouts" });
+    expect(screen.queryByRole("link", { name: /Get paid back/ })).toBeNull();
+    unmount();
+    render({}, owed);
+    expect(screen.queryByRole("link", { name: /Get paid back/ })).toBeNull();
+  });
+});

@@ -20,11 +20,25 @@ vi.mock("next/navigation", () => ({
 }));
 
 const people: KnownPerson[] = [
-  { handle: "h-blaise", name: "Blaise", hue: 200, groups: ["Birthday dinner"] },
+  {
+    handle: "h-ben",
+    name: "Ben",
+    hue: 30,
+    guest: true,
+    groups: ["Flat", "Ski trip"],
+  },
+  {
+    handle: "h-blaise",
+    name: "Blaise",
+    hue: 200,
+    guest: false,
+    groups: ["Birthday dinner"],
+  },
   {
     handle: "h-grace",
     name: "Grace",
     hue: 345,
+    guest: false,
     groups: ["Birthday dinner", "Flat"],
   },
 ];
@@ -42,11 +56,11 @@ const {
       handle: string,
     ) => Promise<{
       ok: boolean;
-      data: { participantId: string; displayName: string };
+      data: { participantId: string; displayName: string; asked: boolean };
     }>
   >(async () => ({
     ok: true,
-    data: { participantId: "seat-1", displayName: "Blaise" },
+    data: { participantId: "seat-1", displayName: "Blaise", asked: true },
   })),
   addParticipantAction: vi.fn(async () => ({
     ok: true,
@@ -66,9 +80,12 @@ vi.mock("@/modules/groups/actions", () => ({
 
 const { toastUndoable } = vi.hoisted(() => ({ toastUndoable: vi.fn() }));
 vi.mock("@/components/ui/sonner", () => ({ toastUndoable }));
-vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+const { toastSuccess } = vi.hoisted(() => ({ toastSuccess: vi.fn() }));
+vi.mock("sonner", () => ({
+  toast: { success: toastSuccess, error: vi.fn() },
+}));
 
-function renderRow({ canInvite = true } = {}) {
+function renderRow({ canInvite = true, canRemove = true } = {}) {
   const onClose = vi.fn();
   const user = userEvent.setup();
   renderWithIntl(
@@ -79,6 +96,7 @@ function renderRow({ canInvite = true } = {}) {
       onClose={onClose}
       onAdded={vi.fn()}
       canInvite={canInvite}
+      canRemove={canRemove}
     />,
     { area: "group" },
   );
@@ -147,11 +165,52 @@ describe("AddPersonRow, with people from the reader's groups", () => {
     expect(removeParticipantAction).toHaveBeenCalledWith("g-ski", "seat-1");
   });
 
-  it("offers nobody to a reader who cannot send requests", async () => {
+  it("marks a guest, and adds one without saying anybody was asked", async () => {
+    addKnownPersonAction.mockResolvedValueOnce({
+      ok: true,
+      data: { participantId: "seat-3", displayName: "Ben", asked: false },
+    });
+    const { user, onClose } = renderRow();
+
+    const ben = await screen.findByRole("button", { name: /Ben/ });
+    expect(ben).toHaveTextContent("Guest · in Flat, Ski trip");
+    expect(
+      screen.getByRole("button", { name: /Blaise/ }),
+    ).not.toHaveTextContent("Guest");
+    await user.click(ben);
+
+    expect(addKnownPersonAction).toHaveBeenCalledWith("g-ski", "h-ben");
+    expect(onClose).toHaveBeenCalled();
+    expect(toastUndoable).toHaveBeenCalledWith(
+      "Ben added — no access yet",
+      expect.objectContaining({ label: "Undo" }),
+    );
+  });
+
+  it("offers a member their guests, and no Undo they could not press", async () => {
+    addKnownPersonAction.mockResolvedValueOnce({
+      ok: true,
+      data: { participantId: "seat-3", displayName: "Ben", asked: false },
+    });
+    // What the server answers for somebody who may not send requests.
+    listKnownPeopleAction.mockResolvedValue({
+      ok: true,
+      data: { people: people.filter((person) => person.guest) },
+    });
+    const { user } = renderRow({ canInvite: false, canRemove: false });
+
+    await user.click(await screen.findByRole("button", { name: /Ben/ }));
+
+    expect(toastSuccess).toHaveBeenCalledWith("Ben added — no access yet");
+    expect(toastUndoable).not.toHaveBeenCalled();
+  });
+
+  it("is the plain form for a reader with nobody to offer", async () => {
+    listKnownPeopleAction.mockResolvedValue({ ok: true, data: { people: [] } });
     renderRow({ canInvite: false });
 
+    await waitFor(() => expect(listKnownPeopleAction).toHaveBeenCalled());
     expect(screen.getByLabelText(/Email/)).toBeInTheDocument();
-    await waitFor(() => expect(listKnownPeopleAction).not.toHaveBeenCalled());
     expect(screen.queryByText("From your groups")).not.toBeInTheDocument();
   });
 });
@@ -162,6 +221,7 @@ describe("matchKnownPeople", () => {
       handle: "h-zoe",
       name: "Zoé",
       hue: 225,
+      guest: false,
       groups: ["Grenoble"],
     };
     expect(matchKnownPeople([zoe], "ZOE")).toEqual([zoe]);

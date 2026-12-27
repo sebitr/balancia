@@ -1189,8 +1189,8 @@ export function AddEntryForm({
 
   /**
    * Somebody picked from the reader's other groups rather than typed: a seat
-   * at once, with a request to their account that only they can accept, and
-   * — for the same reason as `addGuest` — in this entry's split straight away.
+   * at once, with a request that only they can accept if they have an account,
+   * and — for the same reason as `addGuest` — in this entry's split straight away.
    */
   const addKnown = async (person: KnownPerson): Promise<void> => {
     const result = await addKnownPersonAction(groupId, person.handle);

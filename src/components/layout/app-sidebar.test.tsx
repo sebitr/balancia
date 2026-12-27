@@ -275,7 +275,12 @@ describe("AppSidebar", () => {
         name: /^Lisbon, March, you are owed €248\.00, you owe CHF\s62\.20$/,
       }),
     ).toBeTruthy();
-    expect(within(side).getByText("Home")).toHaveClass("sr-only");
+    // Still laid out where they were, and faded by the stylesheet.
+    expect(
+      within(within(side).getByRole("link", { name: "Home" })).getByText(
+        "Home",
+      ),
+    ).toHaveClass("tide-label");
 
     await userEvent.click(unfold);
     expect(frame).toHaveAttribute("data-sidebar", "expanded");
@@ -317,9 +322,65 @@ describe("AppSidebar", () => {
     const side = renderSidebar({ collapsed: true });
 
     await act(async () => {
-      within(side).getByRole("link", { name: "Home" }).focus();
+      within(side).getByRole("button", { name: "Add expense" }).focus();
     });
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Home");
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("Add expense");
+  });
+
+  /**
+   * The menu draws its list three times: itself, in ink for the page to flow
+   * over, and the names it pours out when folded. Only the first may be
+   * anything to a keyboard or a screen reader, and all three have to hold the
+   * same places for the shapes to land on them.
+   */
+  it("draws its places again for the page to flow over, out of reach", () => {
+    const side = renderSidebar({
+      group: { id: "g1", name: "Lisbon, March" },
+      pathname: "/groups/g1",
+    });
+    const keys = (name: string) =>
+      [...side.querySelectorAll(`[data-tide-${name}]`)].map((row) =>
+        row.getAttribute(`data-tide-${name}`),
+      );
+    expect(keys("row")).toEqual(["/dashboard", "g1", "g2"]);
+    expect(keys("ink")).toEqual(keys("row"));
+    expect(keys("name")).toEqual(keys("row"));
+
+    for (const copy of side.querySelectorAll(
+      "[data-tide-ink], [data-tide-name]",
+    )) {
+      const layer = copy.closest("[inert]");
+      expect(layer).toHaveAttribute("aria-hidden", "true");
+      expect(layer!.querySelector("a[data-tide-row], button")).toBeNull();
+    }
+    // Where the reader is, said by the one real copy.
+    expect(side.querySelectorAll("[data-tide-row][aria-current]")).toHaveLength(
+      1,
+    );
+  });
+
+  it("pours a folded group's name with where the reader stands in it", () => {
+    const side = renderSidebar({ collapsed: true });
+    const poured = side.querySelector<HTMLElement>("[data-tide-name=g1]")!;
+    expect(poured).toHaveTextContent(
+      /Lisbon, March you are owed €248\.00 you owe CHF\s62\.20/,
+    );
+    // In the tones' own inks, which the menu re-points and never the accent.
+    expect(within(poured).getByText("you are owed €248.00")).toHaveClass(
+      "text-positive-ink",
+    );
+  });
+
+  it("gives every place a picture that can wiggle", () => {
+    const side = renderSidebar();
+    for (const row of side.querySelectorAll("[data-tide-row]")) {
+      expect(row.querySelector(".tide-wiggle")).not.toBeNull();
+    }
+    for (const name of [/Search or jump to/, "Add expense", /sidebar/]) {
+      const control = within(side).getByRole("button", { name });
+      expect(control).toHaveClass("tide-control");
+      expect(control.querySelector(".tide-wiggle svg")).not.toBeNull();
+    }
   });
 
   it("gives a guest their group, the case for an account and the theme", () => {

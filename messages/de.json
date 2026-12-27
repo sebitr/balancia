@@ -1077,7 +1077,8 @@
         "removed": "hat jemanden aus der Gruppe entfernt",
         "restored": "hat jemanden wieder zur Gruppe hinzugefügt",
         "merged": "hat zwei Plätze zusammengeführt",
-        "merge_undone": "hat eine Zusammenführung rückgängig gemacht"
+        "merge_undone": "hat eine Zusammenführung rückgängig gemacht",
+        "payouts_updated": "hat geändert, wie die Rückzahlung erfolgen soll"
       },
       "guest_link": {
         "created": "hat jemandem einen persönlichen Link geschickt",
@@ -1255,7 +1256,8 @@
           "created": "hast jemanden zur Gruppe hinzugefügt",
           "updated": "hast die Angaben einer Person aktualisiert",
           "removed": "hast jemanden aus der Gruppe entfernt",
-          "restored": "hast jemanden wieder zur Gruppe hinzugefügt"
+          "restored": "hast jemanden wieder zur Gruppe hinzugefügt",
+          "payouts_updated": "hast geändert, wie du Geld zurückerhältst"
         },
         "guest_link": {
           "created": "hast jemandem einen persönlichen Link geschickt",
@@ -2238,7 +2240,8 @@
     "bodyBalanceExpenses": "",
     "cta": "Konto erstellen",
     "bodyOwe": "Du bist nur in diesem Browser angemeldet. Mit einem Konto bleiben {group}, dein geschuldeter <balance></balance> und {count, plural, =0 {alles, was du einträgst} one {die Ausgabe, die du eingetragen hast} other {die # Ausgaben, die du eingetragen hast}} erhalten.",
-    "bodyGetBack": "Du bist nur in diesem Browser angemeldet. Mit einem Konto bleiben {group}, dein <balance></balance>, das du zurückbekommst, und {count, plural, =0 {alles, was du einträgst} one {die Ausgabe, die du eingetragen hast} other {die # Ausgaben, die du eingetragen hast}} erhalten. Außerdem kannst du angeben, wie man dir Geld zurückzahlt."
+    "bodyGetBack": "Du bist nur in diesem Browser angemeldet. Mit einem Konto bleiben {group}, dein <balance></balance>, das du zurückbekommst, und {count, plural, =0 {alles, was du einträgst} one {die Ausgabe, die du eingetragen hast} other {die # Ausgaben, die du eingetragen hast}} erhalten.",
+    "payouts": "Rückzahlung angeben"
   },
   "guestDevice": {
     "metaTitle": "Deine Gruppen auf diesem Gerät",
@@ -2531,6 +2534,8 @@
     "linkNeverExpires": "läuft nie ab",
     "replaceLink": "Link ersetzen",
     "revoke": "Widerrufen",
+    "revokeTitle": "Den persönlichen Link für {name} widerrufen?",
+    "revokeBody": "{name} verliert sofort den Zugang, und die Angaben zur Rückzahlung werden gelöscht. Ein neuer Link stellt sie nicht wieder her. Um den Link zu ändern und die Angaben zu behalten, nimm stattdessen „Link ersetzen“.",
     "revoked": "Der persönliche Link für {name} wurde widerrufen",
     "revokeFailed": "Der Link konnte nicht widerrufen werden.",
     "copyNow": "Kopiere diesen Link jetzt",
@@ -2546,6 +2551,7 @@
     "removeBlockedMixed": "Bei {name} sind noch {amounts} offen. Begleicht zuerst die Schulden und entfernt die Person danach.",
     "removeTitle": "{name} entfernen?",
     "removeBody": "Frühere Ausgaben behalten den Namen, damit der Gruppenverlauf vollständig bleibt. Ein persönlicher Link mit diesem Namen funktioniert sofort nicht mehr. Du kannst das gleich rückgängig machen oder die Person später unter „Aktivität“ wiederherstellen.",
+    "removeBodyPayouts": "Die Angaben zur Rückzahlung werden gelöscht und lassen sich nicht wiederherstellen.",
     "keepThem": "Behalten",
     "remove": "Entfernen",
     "removed": "{name} wurde aus der Gruppe entfernt",
@@ -4912,7 +4918,9 @@
     "qrScanTitle": "{method} auf deinem Smartphone öffnen",
     "qrScanNote": "Richte die Kamera deines Smartphones hierauf, um {method} mit vorausgefüllten Zahlungsangaben zu öffnen.",
     "openAppWithAmount": "Wird mit bereits eingetragenem Betrag {amount} geöffnet",
-    "openAppNoAmount": "Wird mit dem Konto der anderen Person geöffnet – du gibst den Betrag ein"
+    "openAppNoAmount": "Wird mit dem Konto der anderen Person geöffnet – du gibst den Betrag ein",
+    "guestLinkNote": "Wer deinen persönlichen Link hat, kann diese Angaben ändern. In den Aktivitäten der Gruppe steht, wann sie geändert wurden, aber nie, was darin steht.",
+    "guestPrompt": "Gib an, wie – wer dir Geld schuldet, sieht es hier."
   },
   "demo": {
     "signInBody": "Entdecke Balancia mit vorbereiteten Demo-Gruppen. Nichts wird gespeichert und die Daten werden nach einigen Stunden gelöscht.",
@@ -5337,7 +5345,8 @@
   "knownPeople": {
     "fromYourGroups": "Aus deinen Gruppen",
     "inGroups": "in {groups}",
-    "hint": "Personen mit Konto in einer Gruppe, in der du gerade bist. Oder tippe einen neuen Namen.",
+    "guestInGroups": "Gast · in {groups}",
+    "hint": "Personen aus einer Gruppe, in der du gerade bist. Oder tippe einen neuen Namen.",
     "addAsNew": "„{name}“ als neue Person hinzufügen",
     "added": "{name} hinzugefügt – wartet auf Antwort",
     "askedOnCreate": "Wird in der App gefragt, sobald die Gruppe existiert",

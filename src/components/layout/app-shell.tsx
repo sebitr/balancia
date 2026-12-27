@@ -255,7 +255,12 @@ export function AppShell({
       <main
         id="app-content"
         data-slot="app-screen"
-        className={cn("group/app-screen flex-1 lg:col-start-2", className)}
+        className={cn(
+          // Positioned, so the menu can slide it beside its own edge as it
+          // folds; see `tide/tide-motion.ts`.
+          "group/app-screen relative flex-1 lg:col-start-2",
+          className,
+        )}
       >
         {groupHeader}
         <Screen inset={Boolean(bottomNav)} sidebar>

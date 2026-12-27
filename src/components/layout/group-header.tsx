@@ -46,7 +46,8 @@ export function GroupHeader({
       data-slot="group-header"
       // `peer`, so the screen right after it can tell it is there and start
       // closer under it; see `Screen`.
-      className="peer mx-auto hidden w-full max-w-3xl flex-col gap-5 px-6 pt-7 lg:flex lg:group-has-data-[layout=wide]/app-screen:max-w-(--app-content-max) xl:px-10"
+      // Its left gutter is the fold button's; see `AppSidebar`.
+      className="peer mx-auto hidden w-full max-w-3xl flex-col gap-5 pt-7 pr-6 pl-12 lg:flex lg:group-has-data-[layout=wide]/app-screen:max-w-(--app-content-max) xl:px-10"
     >
       {children}
       <GroupTabs groupId={groupId} />

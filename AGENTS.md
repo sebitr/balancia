@@ -223,9 +223,17 @@ balance bar or the chip above a figure takes its tone from `TONE`, never from
 suffix is a fill, and putting a fill on text is how a 2.6:1 figure gets back
 in.
 
+**The desktop menu is the accent as a ground, and has two money inks of its
+own.** `--sidebar` is the accent's hue taken deep, and no ink made for a card
+reads on it, so `.on-tide` in `globals.css` points `--positive-ink` and
+`--negative-ink` at a lighter green and red inside the menu. Those two are
+literals as well, the same on all seven menus, and
+`src/app/token-contrast.test.ts` holds them to the same ratios. Do not tint them
+towards the menu they are on.
+
 The accent is still a seed — `ACCENT_SEEDS` in `src/modules/profile/accent.ts`
-— but all it owns now is its own fill and an ink per theme, six variables
-painted inline on `<html>`. A new accent goes in `ACCENT_SEEDS` and nowhere
+— but all it owns now is its own fill, an ink per theme and the ground of the
+desktop menu, ten variables painted inline on `<html>`. A new accent goes in `ACCENT_SEEDS` and nowhere
 else.
 
 `src/modules/profile/accent.test.ts` holds all seven to 4.5:1 (7:1 under

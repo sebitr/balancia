@@ -13,6 +13,7 @@ import {
   listParticipants,
   type ParticipantSummary,
 } from "@/modules/groups/service";
+import { seatsWithPayouts } from "@/modules/payouts/seat";
 import { listRemindRecipients } from "@/modules/reminders/service";
 import { readGroupMark } from "@/modules/live/mark";
 
@@ -67,14 +68,19 @@ export default async function MembersPage({
   // The link is read only for the readers who could do anything with it; the
   // rest of the group pays nothing for a card they are not shown.
   const invites = access.permissions.manageInvitations;
-  const [participants, balances, joinLink, recipients] = await Promise.all([
-    listParticipants(access.groupId),
-    loadGroupBalances(access),
-    invites ? describeJoinLink(access.groupId) : null,
-    // The same list the settle screen's Remind reads; it shares this render's
-    // balances rather than reading them again.
-    listRemindRecipients(access),
-  ]);
+  const [participants, balances, joinLink, recipients, payouts] =
+    await Promise.all([
+      listParticipants(access.groupId),
+      loadGroupBalances(access),
+      invites ? describeJoinLink(access.groupId) : null,
+      // The same list the settle screen's Remind reads; it shares this render's
+      // balances rather than reading them again.
+      listRemindRecipients(access),
+      // Only for a reader who can revoke a link or remove somebody.
+      invites || access.permissions.removeParticipants
+        ? seatsWithPayouts(access.groupId)
+        : null,
+    ]);
 
   /*
    * Every currency this person is not square in. A group can hold balances in
@@ -115,6 +121,7 @@ export default async function MembersPage({
     isOwner: participant.role === "owner",
     access: accessOf(participant),
     awaitingAnswer: participant.awaitingAnswer,
+    savedPayouts: payouts?.has(participant.id) ?? false,
     link:
       participant.hasActiveInvitation && participant.invitationCreatedAt
         ? {

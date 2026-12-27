@@ -170,6 +170,21 @@ export const participants = pgTable(
       (): AnyPgColumn => participants.id,
       { onDelete: "set null" },
     ),
+    /**
+     * Which other places are the same guest: every place picked from one
+     * another (`modules/groups/known-people.ts`) carries the id of the first.
+     *
+     * Null on a place that was typed, and that place's own id stands for it,
+     * so picking somebody writes nothing in the group they came from. Not a
+     * foreign key, for the same reason: it is a name for the person rather
+     * than a pointer at a row, and it still has to match after the group the
+     * first place was in is deleted.
+     *
+     * It is the word of whoever picked, not proof. It decides who is offered
+     * and refuses the same guest twice in one group; it never links an
+     * account, never moves an expense and never leaves the server.
+     */
+    guestKey: uuid("guest_key"),
   },
   (table) => [
     index("participants_group_idx").on(table.groupId),

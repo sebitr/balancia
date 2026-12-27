@@ -15,7 +15,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { cn } from "@/lib/utils";
 import {
   isSidebarCollapsed,
   SIDEBAR_COLLAPSED,
@@ -39,11 +38,23 @@ import {
 interface SidebarState {
   readonly collapsed: boolean;
   readonly setCollapsed: (collapsed: boolean) => void;
+  /**
+   * Whether the settled groups are unfolded. Here rather than in the list,
+   * because the menu draws its list more than once and the copies have to
+   * agree; see `tide/tide.tsx`.
+   */
+  readonly settledOpen: boolean;
+  readonly setSettledOpen: (open: boolean) => void;
 }
 
 const SidebarContext = createContext<SidebarState | null>(null);
 
-const EXPANDED: SidebarState = { collapsed: false, setCollapsed: () => {} };
+const EXPANDED: SidebarState = {
+  collapsed: false,
+  setCollapsed: () => {},
+  settledOpen: false,
+  setSettledOpen: () => {},
+};
 
 /**
  * The sidebar's state, or the expanded default outside a frame — a group row
@@ -98,9 +109,11 @@ export function SidebarFrame({
     rememberCollapsed(next);
   }, []);
 
+  const [settledOpen, setSettledOpen] = useState(false);
+
   const value = useMemo(
-    () => ({ collapsed, setCollapsed }),
-    [collapsed, setCollapsed],
+    () => ({ collapsed, setCollapsed, settledOpen, setSettledOpen }),
+    [collapsed, setCollapsed, settledOpen],
   );
 
   return (
@@ -123,24 +136,19 @@ export function SidebarFrame({
 
 /**
  * A tip beside a sidebar control, shown only while the sidebar is folded —
- * when the control has lost its words and the tip is where they went.
+ * when the control has lost its words and the tip is where they went. The
+ * places in the list have no tip: the menu pours their names out itself.
  *
  * Always mounted, and held shut while the sidebar is open, rather than added
  * and removed: wrapping a control in a tooltip changes the tree above it, and
  * React would remount the very button that was pressed to fold the sidebar,
  * taking the keyboard's focus with it.
- *
- * `card` draws it on the popover surface rather than in the tip's ink, for a
- * group's tip, whose balance is set in the money's own ink and has to be read
- * on the surface that ink was chosen for.
  */
 export function SidebarTip({
   content,
-  card,
   children,
 }: {
   content: ReactNode;
-  card?: boolean;
   children: ReactElement;
 }) {
   const state = useContext(SidebarContext);
@@ -154,15 +162,7 @@ export function SidebarTip({
   return (
     <Tooltip open={state.collapsed && open} onOpenChange={setOpen}>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent
-        side="right"
-        sideOffset={10}
-        arrow={!card}
-        className={cn(
-          card &&
-            "flex-col items-start gap-0 rounded-xl bg-popover px-3 py-2 text-popover-foreground shadow-raised ring-1 ring-border",
-        )}
-      >
+      <TooltipContent side="right" sideOffset={10}>
         {content}
       </TooltipContent>
     </Tooltip>

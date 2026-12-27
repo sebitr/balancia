@@ -31,8 +31,8 @@ export default async function PayoutsSettingsPage() {
   const t = await getTranslations("payouts");
   const tSettings = await getTranslations("userSettings");
   const [methods, address] = await Promise.all([
-    listPayoutMethods(user.userId),
-    getPayoutAddress(user.userId),
+    listPayoutMethods({ userId: user.userId }),
+    getPayoutAddress({ userId: user.userId }),
   ]);
 
   return (

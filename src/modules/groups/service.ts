@@ -35,8 +35,9 @@ import {
   retireMergeRequestsOf,
   retireSeatRequestNotifications,
 } from "@/modules/notifications/events";
+import { dropSeatPayouts } from "@/modules/payouts/seat";
 import { holdDeletedGroupVersions } from "@/modules/snapshots/deleted";
-import { requestSeatFor } from "./known-people";
+import { seatKnownPerson } from "./known-people";
 import type {
   AddParticipantInput,
   CreateGroupInput,
@@ -342,16 +343,19 @@ export async function createGroup(
     }
 
     // People picked from the creator's other groups (board C6): a seat each,
-    // after the names typed, and a request to the account behind it. Same
-    // transaction, for the same reason as the names: a handle that no longer
-    // resolves fails the whole creation rather than leaving a group short.
+    // after the names typed, and a request to the account behind it — or, for
+    // a guest, the seat alone. Same transaction, for the same reason as the
+    // names: a handle that no longer resolves fails the whole creation rather
+    // than leaving a group short.
     const picked = input.knownPeople ?? [];
     for (const [index, handle] of picked.entries()) {
-      await requestSeatFor(tx, {
+      await seatKnownPerson(tx, {
         groupId: group.id,
         groupName: input.name,
         readerUserId: actor.userId,
         handle,
+        // The creator is the owner.
+        mayRequest: true,
         actor: {
           actorType: "user",
           actorUserId: actor.userId,
@@ -1145,6 +1149,7 @@ export async function removeParticipant(
       tx,
       invitations.map((invitation) => invitation.id),
     );
+    await dropSeatPayouts(tx, participantId);
     if (target.userId) {
       await retireMergeRequestsOf(tx, {
         groupId: access.groupId,
@@ -1286,7 +1291,8 @@ export interface CreatedInvitation {
  * Creates (or regenerates) a guest invitation link for a participant.
  *
  * Regenerating revokes the previous link and every session derived from it —
- * that is the "revoke and regenerate" the owner needs when a link leaks.
+ * that is the "revoke and regenerate" the owner needs when a link leaks. How
+ * the person is paid back stays: it is the same person, with a new link.
  */
 export async function createInvitation(
   access: GroupAccess,
@@ -1394,6 +1400,12 @@ export async function createInvitation(
   return invitation;
 }
 
+/**
+ * Shuts the way in to a guest's place, and forgets how they are paid back.
+ *
+ * The details go because nobody is left who could correct them: only the
+ * holder of a personal link writes them (`modules/payouts/seat.ts`).
+ */
 export async function revokeInvitation(
   access: GroupAccess,
   participantId: string,
@@ -1403,6 +1415,24 @@ export async function revokeInvitation(
   const db = options.db ?? getDb();
 
   await db.transaction(async (tx) => {
+    // The place first, as everything else that ends a link takes it, so a
+    // save of payment details in flight is cleared below or refused.
+    const [seat] = await tx
+      .select({
+        id: participants.id,
+        displayName: participants.displayName,
+      })
+      .from(participants)
+      .where(
+        and(
+          eq(participants.id, participantId),
+          eq(participants.groupId, access.groupId),
+        ),
+      )
+      .limit(1)
+      .for("no key update");
+    if (seat) await dropSeatPayouts(tx, seat.id);
+
     const revoked = await tx
       .update(guestInvitations)
       .set({ revokedAt: new Date() })
@@ -1426,24 +1456,14 @@ export async function revokeInvitation(
     if (revoked.length > 0) {
       // Whose link it was, by name as well as by id, so the feed can say
       // "revoked the personal link for Alex" rather than "a personal link".
-      const [person] = await tx
-        .select({ displayName: participants.displayName })
-        .from(participants)
-        .where(
-          and(
-            eq(participants.id, participantId),
-            eq(participants.groupId, access.groupId),
-          ),
-        )
-        .limit(1);
       await recordActivity(tx, {
         groupId: access.groupId,
         action: "guest_link.revoked",
         entityType: "guest_invitation",
         entityId: revoked[0].id,
         ...activityActorFrom(access),
-        metadata: person
-          ? { participantId, participantName: person.displayName }
+        metadata: seat
+          ? { participantId, participantName: seat.displayName }
           : { participantId },
       });
     }

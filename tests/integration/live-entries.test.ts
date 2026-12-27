@@ -375,7 +375,9 @@ describe("the stream the others hold", () => {
           const data = /^data: (.*)$/m.exec(message)?.[1];
           if (message.startsWith("event: entries")) {
             heard.entries.push(JSON.parse(data!) as LiveEntry[]);
-          } else if (data) heard.counts.push(Number(data));
+          } else if (data && !message.startsWith("event: ")) {
+            heard.counts.push(Number(data));
+          }
         }
       }
     })();

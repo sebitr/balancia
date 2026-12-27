@@ -113,14 +113,14 @@ const CASCADES: readonly Cascade[] = [
 const INK_SURFACES: Record<string, readonly string[]> = {
   // Balance figures sit on cards and on the page; the tinted badges in
   // detail-blocks and transactions put them on a wash of their own fill.
-  // The sidebar's group rows print where the reader stands on --sidebar, and
-  // on --card for the group being read — except in a dark theme, which
-  // lights that row with --sidebar-accent; see the test after this loop.
-  "positive-ink": ["card", "background", "tint", "sidebar"],
-  "negative-ink": ["card", "background", "tint", "sidebar"],
+  // The group being read is on the page's own colour in the menu, so it is
+  // the ordinary ink on --background there; every other group is on the
+  // menu's colour, in inks of its own — see "the menu" below.
+  "positive-ink": ["card", "background", "tint"],
+  "negative-ink": ["card", "background", "tint"],
   "payer-ink": ["card", "background", "tint"],
   // position-card draws the settled row on --muted.
-  "neutral-balance-ink": ["card", "background", "muted", "sidebar"],
+  "neutral-balance-ink": ["card", "background", "muted"],
   // Links, active nav labels and check glyphs; also the /15 and /18 washes on
   // the self pill and the money-format badges.
   "primary-ink": ["card", "background", "tint"],
@@ -285,19 +285,36 @@ describe.each(CASCADES)("$name", ({ theme, selectors, more }) => {
   }
 
   /*
-   * The group being read, in the sidebar: lit with the card in the light
-   * theme, where --sidebar-accent took the neutral ink to 4.0:1, and with
-   * --sidebar-accent in the dark ones, where the card is the sidebar's own
-   * colour and would light nothing. `GroupRow` in sidebar-groups.tsx.
+   * The desktop menu is the accent's hue taken deep, so what is written on it
+   * needs inks of its own: cream for the words, and a lighter green and red
+   * for where the reader stands. Those two are literals like every other money
+   * colour — the same on every account — so one pair has to read on all seven
+   * menus, and this is what holds it to that.
    */
-  if (theme === "dark") {
-    for (const ink of ["positive-ink", "negative-ink", "neutral-balance-ink"]) {
-      it(`--${ink} reads as text on the lit sidebar row at ${textFloor}:1`, () => {
-        const ratio = contrastRatio(colour(ink), colour("sidebar-accent"));
-        expect(Number(ratio.toFixed(2))).toBeGreaterThanOrEqual(textFloor);
-      });
-    }
-  }
+  describe.each(ACCENT_COLORS)("the menu, in %s", (accent) => {
+    const painted = accentTokens(accent);
+    const menu = (() => {
+      const value = tokens.get("sidebar")!;
+      const name = value.match(/^var\((--[a-z0-9-]+),/i)?.[1];
+      expect(
+        name,
+        `--sidebar is not painted by the accent: ${value}`,
+      ).toBeTruthy();
+      return oklchToHex(parseOklch(painted[name!]!)!);
+    })();
+
+    it.each([
+      "sidebar-foreground",
+      "sidebar-positive-ink",
+      "sidebar-negative-ink",
+      "sidebar-neutral-ink",
+    ])(`--%s reads as text on it at ${textFloor}:1`, (ink) => {
+      const literal = tokens.get(ink)!;
+      expect(literal, `--${ink} must not be derived`).not.toContain("var(");
+      const ratio = contrastRatio(colour(ink), menu);
+      expect(Number(ratio.toFixed(2))).toBeGreaterThanOrEqual(textFloor);
+    });
+  });
 
   describe("the accent, as the root layout paints it", () => {
     /**

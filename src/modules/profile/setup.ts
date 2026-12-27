@@ -51,7 +51,7 @@ export async function loadProfileSetup(userId: string): Promise<ProfileSetup> {
     getAvatarVersion(userId),
     listPasskeys(userId),
     getUserFavoriteCurrencies(userId),
-    listPayoutMethods(userId),
+    listPayoutMethods({ userId }),
     listSubscriptions(userId),
   ]);
 

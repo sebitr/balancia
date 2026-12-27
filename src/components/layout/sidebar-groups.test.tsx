@@ -273,16 +273,22 @@ describe("SidebarGroups", () => {
     );
   });
 
-  it("lights the group being read with the card, not the plum wash", () => {
-    renderList([LISBON], { groupId: "g1", pathname: "/groups/g1" });
+  it("marks the group being read, and lights its tile alone in the accent", () => {
+    renderList([LISBON, FLAT], { groupId: LISBON.id });
 
-    // Its figures sit on whatever lights the row, and the light theme's
-    // --sidebar-accent took the inks under 4.5:1. The dark themes keep the
-    // wash, which they clear (token-contrast.test.ts).
+    // The page flows in around it, so its figures are on the page's own
+    // colour; nothing on the row may paint another ground under them.
     const lisbon = screen.getByRole("link", { name: /^Lisbon, March/ });
     expect(lisbon).toHaveAttribute("aria-current", "true");
-    expect(lisbon).toHaveClass("bg-card", "dark:bg-sidebar-accent");
-    expect(lisbon).not.toHaveClass("bg-sidebar-accent");
+    expect(lisbon.className).not.toMatch(/\bbg-/);
+    expect(lisbon.querySelector("[data-slot=group-icon-tile]")).toHaveClass(
+      "bg-primary",
+    );
+    const flat = screen.getByRole("link", { name: /^Flat 4B/ });
+    expect(flat).not.toHaveAttribute("aria-current");
+    expect(flat.querySelector("[data-slot=group-icon-tile]")).not.toHaveClass(
+      "bg-primary",
+    );
   });
 
   it("shows only words its name says in the phone's switcher too", () => {

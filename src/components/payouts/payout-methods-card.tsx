@@ -13,6 +13,8 @@ import { PayoutDetailInput } from "./payout-detail-input";
 import {
   setPayoutAddressAction,
   setPayoutMethodsAction,
+  setSeatPayoutAddressAction,
+  setSeatPayoutMethodsAction,
 } from "@/modules/payouts/actions";
 import {
   needsDetail,
@@ -99,10 +101,13 @@ function hasNamedField(method: string): boolean {
 export function PayoutMethodsCard({
   initial,
   initialAddress = null,
+  seatIn = null,
 }: {
   initial: readonly PayoutEntry[];
   /** Only ever set, and only ever asked for, alongside a Swiss IBAN. */
   initialAddress?: SwissCreditorAddress | null;
+  /** The group a guest is writing this for; null for an account's own list. */
+  seatIn?: string | null;
 }) {
   const t = useTranslations("payouts");
   const tMethods = useTranslations("paymentMethods");
@@ -137,6 +142,11 @@ export function PayoutMethodsCard({
   const [pickerOpen, setPickerOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
+  const write = (methods: readonly PayoutEntry[]) =>
+    seatIn === null
+      ? setPayoutMethodsAction({ methods })
+      : setSeatPayoutMethodsAction({ groupId: seatIn, methods });
+
   const labelOf = (method: string) =>
     findPaymentMethod(method)
       ? tMethods(method as Parameters<typeof tMethods>[0])
@@ -145,7 +155,7 @@ export function PayoutMethodsCard({
   const save = (next: readonly PayoutEntry[]) => {
     const previous = saved;
     startTransition(async () => {
-      const result = await setPayoutMethodsAction({ methods: next });
+      const result = await write(next);
       if (!result.ok) {
         // Put the list back: a row showing a detail the account did not keep
         // is worse than no confirmation at all.
@@ -166,7 +176,7 @@ export function PayoutMethodsCard({
             setEntries(previous);
             setSaved(previous);
             startTransition(async () => {
-              await setPayoutMethodsAction({ methods: previous });
+              await write(previous);
             });
           },
         },
@@ -406,7 +416,9 @@ export function PayoutMethodsCard({
         </>
       )}
 
-      {wantsAddress && <SwissAddress initial={initialAddress} />}
+      {wantsAddress && (
+        <SwissAddress initial={initialAddress} seatIn={seatIn} />
+      )}
 
       <MethodPickerSheet
         open={pickerOpen}
@@ -437,7 +449,13 @@ export function PayoutMethodsCard({
  * they cannot see is a bug elsewhere. So a half-filled address says so, and a
  * rejected one says what the server said.
  */
-function SwissAddress({ initial }: { initial: SwissCreditorAddress | null }) {
+function SwissAddress({
+  initial,
+  seatIn,
+}: {
+  initial: SwissCreditorAddress | null;
+  seatIn: string | null;
+}) {
   const t = useTranslations("payouts");
   const tCommon = useTranslations("common");
   const [address, setAddress] = useState<SwissCreditorAddress>(
@@ -455,6 +473,10 @@ function SwissAddress({ initial }: { initial: SwissCreditorAddress | null }) {
    * answers it has to be able to go back to.
    */
   const saved = useRef<SwissCreditorAddress | null>(initial);
+  const write = (next: SwissCreditorAddress | null) =>
+    seatIn === null
+      ? setPayoutAddressAction(next)
+      : setSeatPayoutAddressAction({ groupId: seatIn, address: next });
   const complete = isCompleteAddress(address);
 
   const commit = () => {
@@ -471,7 +493,7 @@ function SwissAddress({ initial }: { initial: SwissCreditorAddress | null }) {
     const previous = saved.current;
     saved.current = address;
     startTransition(async () => {
-      const result = await setPayoutAddressAction(address);
+      const result = await write(address);
       if (!result.ok) {
         saved.current = previous;
         setError(result.error ?? t("saveFailed"));
@@ -485,7 +507,7 @@ function SwissAddress({ initial }: { initial: SwissCreditorAddress | null }) {
             setAddress(previous ?? EMPTY_ADDRESS);
             saved.current = previous;
             startTransition(async () => {
-              await setPayoutAddressAction(previous);
+              await write(previous);
             });
           },
         },
