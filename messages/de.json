@@ -1053,6 +1053,12 @@
   },
   "activity": {
     "empty": "In dieser Gruppe ist noch nichts passiert.",
+    "filter": {
+      "label": "Anzeigen",
+      "all": "Alle",
+      "assistant": "KI-Assistent",
+      "assistantEmpty": "Kein KI-Assistent hat in dieser Gruppe etwas geändert."
+    },
     "someone": "Jemand",
     "withDescription": "{action}: {description}",
     "actions": {

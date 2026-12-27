@@ -185,6 +185,10 @@ application names itself, and that name is its own claim. A change made over
 the REST API with an API key is not marked this way, because that road is your
 own script rather than an assistant; the push keeps the qualifier inline.
 
+Once an assistant has changed something in a group, the group's Activity screen
+has a filter, **All** and **AI assistant**, which shows only those changes.
+Changes made before Balancia began marking them are not among them.
+
 ## What it can never do
 
 The same things an API key can never do, and for the same reasons — a

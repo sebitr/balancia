@@ -2,7 +2,10 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { activityEvents } from "@/lib/db/schema";
-import { listGroupActivity } from "@/modules/activity/service";
+import {
+  hasAssistantActivity,
+  listGroupActivity,
+} from "@/modules/activity/service";
 import { actorOf, type Principal } from "@/modules/agent-access/principal";
 import {
   createExpense,
@@ -125,5 +128,36 @@ describe("a change made through an assistant", () => {
 
     const [entry] = await listGroupActivity(group.groupId);
     expect(entry!.viaAssistant).toBeUndefined();
+  });
+});
+
+describe("the history narrowed to assistants", () => {
+  it("reaches past newer changes that people made", async () => {
+    const { group, assistant, expense } = await setup();
+    await createExpense(assistant, expense("Dinner"));
+    await createExpense(group.access, expense("Lunch"));
+    await createExpense(group.access, expense("Taxi"));
+
+    // Two rows would hold only the people's own; the limit counts what is
+    // shown, not what was looked through.
+    const feed = await listGroupActivity(group.groupId, {
+      limit: 2,
+      viaAssistant: true,
+    });
+
+    expect(feed.map((entry) => entry.metadata?.description)).toEqual([
+      "Dinner",
+    ]);
+  });
+
+  it("knows whether a group has any, and never asks about another", async () => {
+    const { group, assistant, expense } = await setup();
+    const elsewhere = await setup();
+    await createExpense(elsewhere.assistant, elsewhere.expense("Elsewhere"));
+    await createExpense(group.access, expense("Lunch"));
+    expect(await hasAssistantActivity(group.groupId)).toBe(false);
+
+    await createExpense(assistant, expense("Dinner"));
+    expect(await hasAssistantActivity(group.groupId)).toBe(true);
   });
 });

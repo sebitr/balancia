@@ -301,10 +301,19 @@ async function withRepaymentParties(
  * worker wrote on somebody's behalf has that person as its actor. `raw` is the
  * rows as they were written, for the mobile API, whose clients word the events
  * themselves and were written against that shape.
+ *
+ * `viaAssistant` narrows it to what AI assistants did, in the query and not
+ * afterwards, so `limit` counts the rows that are shown. Both halves of a
+ * change of type come by the same road, so the narrowing never splits a pair.
  */
 export async function listGroupActivity(
   groupId: string,
-  options: { limit?: number; db?: Database; raw?: boolean } = {},
+  options: {
+    limit?: number;
+    db?: Database;
+    raw?: boolean;
+    viaAssistant?: true;
+  } = {},
 ): Promise<ActivityEntry[]> {
   const db = options.db ?? getDb();
   const limit = options.limit ?? 25;
@@ -323,7 +332,14 @@ export async function listGroupActivity(
       createdAt: activityEvents.createdAt,
     })
     .from(activityEvents)
-    .where(eq(activityEvents.groupId, groupId))
+    .where(
+      and(
+        eq(activityEvents.groupId, groupId),
+        options.viaAssistant
+          ? eq(activityEvents.viaAssistant, true)
+          : undefined,
+      ),
+    )
     // The id is only there so that two events at one instant — every event
     // written before the clock moved within a transaction — come back in the
     // same order each time, rather than whichever the planner reached first.
@@ -356,6 +372,28 @@ export async function listGroupActivity(
   const seated = await withActorSeats(db, groupId, events);
   const withParties = await withRepaymentParties(db, groupId, seated);
   return foldConversions(withParties.map(withoutAccount)).slice(0, limit);
+}
+
+/**
+ * Whether an AI assistant has ever changed anything in the group. Always
+ * called with an authorized group ID.
+ */
+export async function hasAssistantActivity(
+  groupId: string,
+  options: { db?: Database } = {},
+): Promise<boolean> {
+  const db = options.db ?? getDb();
+  const [found] = await db
+    .select({ id: activityEvents.id })
+    .from(activityEvents)
+    .where(
+      and(
+        eq(activityEvents.groupId, groupId),
+        eq(activityEvents.viaAssistant, true),
+      ),
+    )
+    .limit(1);
+  return found !== undefined;
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

@@ -982,6 +982,12 @@
   },
   "activity": {
     "empty": "Nothing has happened in this group yet.",
+    "filter": {
+      "label": "Show",
+      "all": "All",
+      "assistant": "AI assistant",
+      "assistantEmpty": "No AI assistant has changed anything in this group."
+    },
     "someone": "Someone",
     "withDescription": "{action}: {description}",
     "left": "left the group",
