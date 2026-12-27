@@ -235,7 +235,8 @@ towards the menu they are on.
 page is already a strong colour, nearly as deep as the menu, and a second hue
 that size beside it looked like a mistake: rust against purple under coral,
 green against purple under mint. Light and Midnight are close to neutral and
-take the accent's menu. So `--sidebar` is a literal in `.dark` and comes back to
+take the accent's menu, Midnight's darker and at half the strength so that it
+does not outshine a near-black page. So `--sidebar` is a literal in `.dark` and comes back to
 `var(--accent-menu-…)` in the Midnight blocks, and the same test holds both
 halves.
 
