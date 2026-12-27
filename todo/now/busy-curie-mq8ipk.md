@@ -1,3 +1,3 @@
-# A name the folded menu slides out is centred, next to the current group too
+# The name of a group with two currencies joins the current group without a notch
 
 Branch: `claude/busy-curie-mq8ipk`

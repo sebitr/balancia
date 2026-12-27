@@ -305,6 +305,7 @@ export function createTide(elements: TideElements, onOpen: () => void) {
       name: {
         y: nameY.x,
         halfHeight: NAME_HALF_HEIGHT_PX,
+        rowHalfHeight: (poured?.height ?? 0) / 2,
         reach: nameReach.x,
       },
     });

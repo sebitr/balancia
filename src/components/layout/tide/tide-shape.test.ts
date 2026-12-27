@@ -8,7 +8,7 @@ const atRest: TideInput = {
   swellY: 0,
   swell: 0,
   bay: { top: 100, bottom: 140, depth: 1, pull: 0 },
-  name: { y: 0, halfHeight: 17, reach: 0 },
+  name: { y: 0, halfHeight: 17, rowHalfHeight: 24, reach: 0 },
 };
 
 /** Every x coordinate in a path: numbers alternate x, y. */
@@ -75,14 +75,14 @@ describe("drawTide", () => {
     const folded = { ...atRest, edge: 72 };
     const far = drawTide({
       ...folded,
-      name: { y: 400, halfHeight: 17, reach: 90 },
+      name: { y: 400, halfHeight: 17, rowHalfHeight: 24, reach: 90 },
     });
     expect(Math.max(...xs(far.name))).toBe(162);
 
     // Just above the bay: the name reaches down to the bay's own top edge.
     const near = drawTide({
       ...folded,
-      name: { y: 78, halfHeight: 17, reach: 90 },
+      name: { y: 78, halfHeight: 17, rowHalfHeight: 24, reach: 90 },
     });
     expect(near.name).toContain(" 100");
   });
@@ -99,7 +99,7 @@ describe("drawTide", () => {
       ...atRest,
       edge: 72,
       bay: { top: 96, bottom: 144, depth: 1, pull: 0 },
-      name: { y, halfHeight: 17, reach: 90 },
+      name: { y, halfHeight: 17, rowHalfHeight: 24, reach: 90 },
     });
     // The straight end of the pour: from its upper corner to its lower one.
     const tips = [...name.matchAll(/Q162 ([\d.]+)/g)].map((m) => Number(m[1]));
@@ -110,7 +110,7 @@ describe("drawTide", () => {
     const { name } = drawTide({
       ...atRest,
       edge: 72,
-      name: { y: 120, halfHeight: 17, reach: 90 },
+      name: { y: 120, halfHeight: 17, rowHalfHeight: 24, reach: 90 },
     });
     expect(name).toMatch(/^inset/);
   });
@@ -124,7 +124,7 @@ describe("drawTide", () => {
             edge,
             lag,
             bay: { top: 0, bottom: 42, depth, pull: 500 },
-            name: { y: 60, halfHeight: 17, reach: 90 },
+            name: { y: 60, halfHeight: 17, rowHalfHeight: 24, reach: 90 },
           });
           expect(Object.values(outline).join()).not.toMatch(
             /NaN|Infinity|undefined/,
