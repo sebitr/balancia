@@ -27,9 +27,10 @@ export async function ScreenSkeleton({
 }: {
   rows?: number;
   /**
-   * For a screen that asks for the width beside the sidebar, as most do: the
-   * screen and the group's header are then where they will be, instead of
-   * standing in the middle and stepping aside when the page arrives.
+   * For a screen that asks for the width beside the sidebar, as most do: it is
+   * then where the page will be, instead of standing in the middle and
+   * stepping aside when that arrives. Under a group's header the width is the
+   * header's either way; see `Screen`.
    */
   wide?: boolean;
 }) {

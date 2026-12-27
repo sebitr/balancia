@@ -44,6 +44,10 @@ describe("Screen", () => {
       "lg:has-data-[layout=wide]:max-w-(--app-content-max)",
       // Closer under a group's header, which has given the top margin.
       "lg:peer-data-[slot=group-header]:pt-6",
+      // And as wide as that header, whatever the screen holds: its skeleton
+      // and its empty state do not ask for the width, and the tabs above
+      // must not move while either is showing.
+      "lg:peer-data-[slot=group-header]:max-w-(--app-content-max)",
     );
     const below = [...column.classList].filter(
       (name) => !name.startsWith("lg:") && !name.startsWith("xl:"),
