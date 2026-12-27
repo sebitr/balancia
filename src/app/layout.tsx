@@ -18,6 +18,7 @@ import { surfaceAttributes, themeColorFor } from "@/modules/profile/surface";
 import { getEnv } from "@/lib/env";
 import { Toaster } from "@/components/ui/sonner";
 import { Providers } from "@/components/providers";
+import { REVEAL_AT_ONCE } from "@/components/layout/reveal-at-once";
 import { SwipeBack } from "@/components/motion/swipe-back";
 import "./globals.css";
 
@@ -128,8 +129,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   // The dark surface, as an attribute on the same element, where the override
   // block in globals.css looks for it.
   const surfaces = await resolveSurfacePreferences();
-  // The theme provider's pre-paint script runs before anything is drawn, and
-  // under the strict CSP it needs the nonce.
+  // The theme provider's pre-paint script and the one below run before anything
+  // is drawn, and under the strict CSP they need the nonce.
   const nonce = (await headers()).get("x-nonce") ?? undefined;
   // Only what Client Components ask for, and only what more than one part of
   // the app asks for — each area adds its own. See `client-messages.ts`.
@@ -146,6 +147,11 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {...surfaceAttributes(surfaces)}
     >
       <body className="flex min-h-full flex-col">
+        {/* Ahead of anything that streams, which is what it is for. */}
+        <script
+          nonce={nonce}
+          dangerouslySetInnerHTML={{ __html: REVEAL_AT_ONCE }}
+        />
         {/* No service worker here: registering one downloads the app into its
             precache, which the homepage and a join link have no business
             doing. The app's own shells register it — see `SerwistRegister`. */}
