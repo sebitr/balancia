@@ -35,8 +35,11 @@ const ABOUT_THE_GROUP = [
  *
  * It sits above the screen, outside the part that moves on a navigation, so a
  * switch between tabs fades the screen through and leaves the tabs where they
- * are. Its width follows the screen's: the readable column, or the overview's
- * wide one, whichever is below it.
+ * are. That holds only while its width is its own: always the wide column, and
+ * never read from the screen below. A screen's placeholder and its empty state
+ * are narrow, so a header that followed them carried the tabs sideways and back
+ * under the pointer at every press. The screen follows the header instead; see
+ * `Screen`.
  */
 export function GroupHeader({
   groupId,
@@ -57,7 +60,7 @@ export function GroupHeader({
       // `peer`, so the screen right after it can tell it is there and start
       // closer under it; see `Screen`.
       // Its left gutter is the fold button's; see `AppSidebar`.
-      className="peer mx-auto hidden w-full max-w-3xl flex-col gap-5 pt-7 pr-6 pl-12 lg:flex lg:group-has-data-[layout=wide]/app-screen:max-w-(--app-content-max) xl:px-10"
+      className="peer mx-auto hidden w-full max-w-(--app-content-max) flex-col gap-5 pt-7 pr-6 pl-12 lg:flex xl:px-10"
     >
       {children}
       <GroupTabs groupId={groupId} />

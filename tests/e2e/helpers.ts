@@ -267,6 +267,11 @@ export async function attachVirtualAuthenticator(
  * off for the sign-in page's conditional request, which a real authenticator
  * leaves pending until the reader picks the passkey out of the browser's
  * autofill dropdown — this one, left to itself, signs them straight in.
+ *
+ * It decides how a request is met when it arrives and never looks back: one
+ * that arrived while this was off stays unanswered however soon it is turned
+ * on again. So do not turn it back on beside a click that starts a request,
+ * where the two race — `leavePasskeyToTheButton` does it in between.
  */
 export async function setPasskeyPresence(
   client: CDPSession,
@@ -277,4 +282,61 @@ export async function setPasskeyPresence(
     authenticatorId,
     enabled,
   });
+}
+
+/**
+ * Has the authenticator answer "Use a passkey", and leave the field's request
+ * alone. Call it before opening the sign-in page.
+ *
+ * Presence has to be off when the page's conditional request arrives and on
+ * when the button's does, and the page cancels the first and makes the second
+ * in one breath, so there is no moment between them a test can act in from
+ * outside. This makes one: the button's request is held inside the page until
+ * the conditional one has settled and the browser has confirmed presence is
+ * on, and is then passed through untouched.
+ *
+ * Returns what the page asked of the browser, in order, as it happens:
+ * `conditional`, then `conditional: AbortError` once it is cancelled, `modal`.
+ */
+export async function leavePasskeyToTheButton(
+  page: Page,
+  client: CDPSession,
+  authenticatorId: string,
+): Promise<readonly string[]> {
+  const requests: string[] = [];
+  await setPasskeyPresence(client, authenticatorId, false);
+
+  await page.exposeFunction("__passkeyRequest", async (event: string) => {
+    requests.push(event);
+    if (event === "modal") {
+      await setPasskeyPresence(client, authenticatorId, true);
+    }
+  });
+
+  await page.addInitScript(() => {
+    const report = (
+      window as unknown as { __passkeyRequest(event: string): Promise<void> }
+    ).__passkeyRequest;
+    const container = navigator.credentials;
+    const get = container.get.bind(container);
+    let conditional: Promise<void> = Promise.resolve();
+
+    container.get = async (options?: CredentialRequestOptions) => {
+      if (options?.mediation === "conditional") {
+        const answer = get(options);
+        const asked = report("conditional");
+        conditional = answer.then(
+          () => asked.then(() => report("conditional: answered")),
+          (error: Error) =>
+            asked.then(() => report(`conditional: ${error.name}`)),
+        );
+        return answer;
+      }
+      await conditional;
+      await report("modal");
+      return get(options);
+    };
+  });
+
+  return requests;
 }

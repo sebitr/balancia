@@ -6,7 +6,10 @@ import {
   browserSupportsWebAuthn,
   WebAuthnAbortService,
 } from "@simplewebauthn/browser";
-import type { PublicKeyCredentialRequestOptionsJSON } from "@simplewebauthn/browser";
+import type {
+  AuthenticationResponseJSON,
+  PublicKeyCredentialRequestOptionsJSON,
+} from "@simplewebauthn/browser";
 import { readPasskeyCapabilities } from "./passkey-capabilities";
 import {
   forgetUnknownPasskey,
@@ -215,6 +218,62 @@ function applySignals(payload: SignalPayload): void {
   updatePasskeyUserDetails(payload.rpId, payload.signal);
 }
 
+/*
+ * Which of the two sign-in requests may cancel the other.
+ *
+ * A page gets one WebAuthn request at a time, and the library's rule is that
+ * the newest aborts the one before. That is right when the button is pressed
+ * over an autofill request that is waiting, and wrong the other way about: an
+ * autofill request that starts late closes the prompt the reader has just
+ * opened. It starts late whenever its options are slow to arrive, and again
+ * each time the reader comes back to the tab — which is where a password
+ * manager answering the prompt returns them to.
+ *
+ * So the field gives way to an open prompt, and the prompt waits for a field
+ * request that is already past that check. The wait is for the library's own
+ * capability probe, not for anything a person does.
+ */
+let promptOpen = false;
+let fieldStarting: Promise<void> = Promise.resolve();
+
+/** The field's request, or null when there is a prompt it would have closed. */
+async function askFromTheField(
+  optionsJSON: PublicKeyCredentialRequestOptionsJSON,
+): Promise<AuthenticationResponseJSON | null> {
+  if (promptOpen) return null;
+
+  let started!: () => void;
+  fieldStarting = new Promise((resolve) => (started = resolve));
+  try {
+    return await startAuthentication({
+      optionsJSON,
+      useBrowserAutofill: true,
+      // Changes nothing: it is the library's last call before the browser's,
+      // by which time this request has done all the aborting it will do.
+      overrideGetOptions: (options) => {
+        started();
+        return options;
+      },
+    });
+  } finally {
+    // For a request refused before it got that far.
+    started();
+  }
+}
+
+/** The button's request, which nothing but the reader or the page may end. */
+async function askWithAPrompt(
+  optionsJSON: PublicKeyCredentialRequestOptionsJSON,
+): Promise<AuthenticationResponseJSON> {
+  promptOpen = true;
+  try {
+    await fieldStarting;
+    return await startAuthentication({ optionsJSON });
+  } finally {
+    promptOpen = false;
+  }
+}
+
 /**
  * The sign-in ceremony, in the two mediations it is offered under.
  *
@@ -228,8 +287,9 @@ function applySignals(payload: SignalPayload): void {
  *
  * Answers true when a session was started. False is the armed request
  * declining to arm — the options handout refused, which a reader flicking
- * between tabs can reach on the rate limiter alone. The button says so out
- * loud instead, because somebody is waiting on it.
+ * between tabs can reach on the rate limiter alone, or a prompt already open.
+ * The button says a refusal out loud instead, because somebody is waiting on
+ * it.
  */
 async function authenticate(useBrowserAutofill: boolean): Promise<boolean> {
   const optionsResponse = await fetch("/api/auth/passkey/authenticate");
@@ -240,10 +300,10 @@ async function authenticate(useBrowserAutofill: boolean): Promise<boolean> {
   const options =
     (await optionsResponse.json()) as PublicKeyCredentialRequestOptionsJSON;
 
-  const assertion = await startAuthentication({
-    optionsJSON: options,
-    useBrowserAutofill,
-  });
+  const assertion = useBrowserAutofill
+    ? await askFromTheField(options)
+    : await askWithAPrompt(options);
+  if (!assertion) return false;
 
   const verifyResponse = await fetch("/api/auth/passkey/authenticate", {
     method: "POST",
