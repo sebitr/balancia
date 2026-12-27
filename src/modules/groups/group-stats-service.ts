@@ -7,9 +7,14 @@ import {
   loadLedgerRows,
 } from "@/modules/balances/service";
 import { computeGroupStats, type GroupStats } from "./group-stats";
+import {
+  computeSpendingReport,
+  type SpendingReport,
+  type SpendingReportInput,
+} from "./spending-report";
 
 /**
- * The facts behind a group's statistics.
+ * The facts behind a group's statistics, as the mobile API answers them.
  *
  * One payload for the whole screen: three windows, every currency and the
  * all-time records come out of the same rows, so the range switcher costs no
@@ -26,13 +31,11 @@ import { computeGroupStats, type GroupStats } from "./group-stats";
  * would be a second answer to a question that already has one.
  */
 export async function loadGroupStats(
-  access: Pick<GroupAccess, "groupId" | "group" | "participantId">,
-  options: { db?: Database; now?: Date } = {},
+  access: Access,
+  options: Options = {},
 ): Promise<GroupStats> {
-  const { group } = access;
-  const rows = await loadLedgerRows(access.groupId, options);
-  const ledger = ledgerOf(group, rows);
-  const balances = assembleBalances(group, rows, null, ledger);
+  const { rows, ledger, input } = await readFacts(access, options);
+  const balances = assembleBalances(access.group, rows, null, ledger);
 
   const openBalances = new Map<string, ReadonlyMap<string, bigint>>();
   for (const entry of balances.currencies) {
@@ -47,7 +50,32 @@ export async function loadGroupStats(
     );
   }
 
-  return computeGroupStats({
+  return computeGroupStats({ ...input, openBalances });
+}
+
+/**
+ * The same facts, read as the statistics page asks for them.
+ *
+ * No balances: nothing on that page is one. It says who paid, and links to the
+ * overview for who owes.
+ */
+export async function loadSpendingReport(
+  access: Access,
+  options: Options = {},
+): Promise<SpendingReport> {
+  const { input } = await readFacts(access, options);
+  return computeSpendingReport(input);
+}
+
+type Access = Pick<GroupAccess, "groupId" | "group" | "participantId">;
+type Options = { db?: Database; now?: Date };
+
+/** The one read, and what both statistics make of it. */
+async function readFacts(access: Access, options: Options) {
+  const { group } = access;
+  const rows = await loadLedgerRows(access.groupId, options);
+  const ledger = ledgerOf(group, rows);
+  const input: SpendingReportInput = {
     facts: ledger.entries,
     // Between two places since merged into one: inert, and counted as a
     // payment by one person to themselves it would be both.
@@ -58,11 +86,11 @@ export async function loadGroupStats(
     memberIds: rows.participants
       .filter((row) => row.removedAt === null)
       .map((row) => row.id),
-    openBalances,
     selfParticipantId: access.participantId ?? null,
     timezone: group.timezone,
     now: options.now ?? new Date(),
     leadCurrency:
       group.currencyMode === "converted" ? group.baseCurrency : null,
-  });
+  };
+  return { rows, ledger, input };
 }
