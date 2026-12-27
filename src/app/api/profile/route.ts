@@ -15,6 +15,10 @@ import {
 import { clearSessionCookie } from "@/modules/auth/cookies";
 import { isSupportedCurrency } from "@/modules/currencies/iso-4217";
 import { getLatestEntryForUser } from "@/modules/expenses/service";
+import {
+  setSharesLiveEntries,
+  sharesLiveEntries,
+} from "@/modules/live/entries";
 import { isAccentColor, resolveStoredAccent } from "@/modules/profile/accent";
 import {
   DATE_FORMATS,
@@ -73,13 +77,19 @@ async function handleGet() {
       return noStore({ error: "Sign in to continue." }, { status: 401 });
     }
 
-    const [stored, preferredCurrency, favoriteCurrencies, latestEntry] =
-      await Promise.all([
-        getUserPreferences(user.userId),
-        getUserPreferredCurrency(user.userId),
-        getUserFavoriteCurrencies(user.userId),
-        getLatestEntryForUser(user.userId),
-      ]);
+    const [
+      stored,
+      preferredCurrency,
+      favoriteCurrencies,
+      sharesLive,
+      latestEntry,
+    ] = await Promise.all([
+      getUserPreferences(user.userId),
+      getUserPreferredCurrency(user.userId),
+      getUserFavoriteCurrencies(user.userId),
+      sharesLiveEntries(user.userId),
+      getLatestEntryForUser(user.userId),
+    ]);
 
     return noStore({
       profile: {
@@ -88,6 +98,8 @@ async function handleGet() {
         ...resolvedPreferences(stored),
         preferredCurrency,
         favoriteCurrencies,
+        // Whether the account's groups see an entry while it is written.
+        sharesLiveEntries: sharesLive,
       },
       latestEntry,
     });
@@ -154,6 +166,7 @@ const patchSchema = z.object({
     .nullable()
     .optional(),
   favoriteCurrencies: z.array(z.string()).max(30).optional(),
+  sharesLiveEntries: z.boolean().optional(),
 });
 
 export async function PATCH(request: Request) {
@@ -206,6 +219,9 @@ async function handlePatch(request: Request) {
     }
     if (input.favoriteCurrencies !== undefined) {
       await saveUserFavoriteCurrencies(user.userId, input.favoriteCurrencies);
+    }
+    if (input.sharesLiveEntries !== undefined) {
+      await setSharesLiveEntries(user.userId, input.sharesLiveEntries);
     }
     return noStore({ ok: true });
   } catch (error) {
