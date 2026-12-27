@@ -546,6 +546,20 @@ describe("client messages", () => {
     },
   );
 
+  /*
+   * The router keeps a layout by its parameters. Mounted in or under
+   * `[groupId]`, the strings are downloaded again for every group a phone
+   * preloads, and they are most of what a group's shell weighs.
+   */
+  it("mounts no area's messages under a dynamic segment", () => {
+    const mounted = [...repositorySources()]
+      .filter(
+        ([file, text]) => /\[.+\]/.test(file) && /<AreaMessages\b/.test(text),
+      )
+      .map(([file]) => file);
+    expect(mounted).toEqual([]);
+  });
+
   it("lists only paths the catalogue has", () => {
     const catalogue = en as unknown as Record<string, unknown>;
     const missing = [

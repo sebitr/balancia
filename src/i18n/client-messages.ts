@@ -89,9 +89,9 @@ export const ROOT_NAMESPACES: readonly string[] = [
  *
  * `marketing` is mounted by the homepage, `auth` by the `(auth)` layout,
  * `onboarding` by the three screens the onboarding flow runs on, and `group`
- * by the group layout, which guests reach too. A namespace two areas read and
- * nothing outside them does, like `group`, is listed in both rather than
- * carried everywhere.
+ * by the layout over every group, which guests reach too. A namespace two
+ * areas read and nothing outside them does, like `group`, is listed in both
+ * rather than carried everywhere.
  */
 export const AREA_NAMESPACES = {
   marketing: [

@@ -17,7 +17,6 @@ import { LiveGroupProvider } from "@/components/live/live-group";
 import { OfflineEntryProvider } from "@/components/offline/offline-entry";
 import { OutboxFlusher } from "@/components/offline/outbox-flusher";
 import { PendingStrip } from "@/components/offline/pending-strip";
-import { AreaMessages } from "@/i18n/area-messages";
 import { FaceHuesProvider } from "@/components/ui/face-hues";
 import { getEnv } from "@/lib/env";
 import { listFaceHues } from "@/modules/groups/face-hues";
@@ -195,21 +194,14 @@ export default async function GroupLayout({
   );
 
   /*
-   * The strings only a group's screens ask for — the entry form, the receipt
-   * scanner, the statistics, the reminders — arrive with the group rather
-   * than with every page. Around the whole shell, the drawer slot included:
-   * all of it is the group's.
-   *
-   * And whose groups the sidebar, the switcher and the palette may keep and
-   * draw again — nobody's, for a guest. See `known-groups.tsx`.
+   * Whose groups the sidebar, the switcher and the palette may keep and draw
+   * again — nobody's, for a guest. See `known-groups.tsx`.
    */
   return (
-    <AreaMessages area="group">
-      <KnownGroupsOwner
-        userId={access.actor.kind === "user" ? access.actor.userId : null}
-      >
-        {shell}
-      </KnownGroupsOwner>
-    </AreaMessages>
+    <KnownGroupsOwner
+      userId={access.actor.kind === "user" ? access.actor.userId : null}
+    >
+      {shell}
+    </KnownGroupsOwner>
   );
 }
