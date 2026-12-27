@@ -10,7 +10,7 @@ import {
   type ActionResult,
 } from "@/lib/actions";
 import type { GroupAccess } from "@/lib/security/authorization";
-import { REACTIONS } from "./reactions";
+import { commentEditSchema, newCommentSchema, reactionSchema } from "./schemas";
 import {
   addComment,
   deleteComment,
@@ -20,7 +20,7 @@ import {
   restoreComment,
   setReaction,
 } from "./service";
-import { KEPT_LENGTH, type CommentView } from "./types";
+import type { CommentView } from "./types";
 
 /**
  * Writing about an entry. Every one of these answers with the comments as they
@@ -32,22 +32,12 @@ import { KEPT_LENGTH, type CommentView } from "./types";
  */
 
 const at = { groupId: z.uuid(), expenseId: z.uuid() };
-const body = z.string().trim().min(1).max(KEPT_LENGTH);
+const one = { ...at, commentId: z.uuid() };
 
-const addSchema = z.object({
-  ...at,
-  id: z.uuid(),
-  body,
-  replyToId: z.uuid().optional(),
-});
-const editSchema = z.object({ ...at, commentId: z.uuid(), body });
-const oneSchema = z.object({ ...at, commentId: z.uuid() });
-const reactSchema = z.object({
-  ...at,
-  commentId: z.uuid(),
-  emoji: z.enum(REACTIONS),
-  on: z.boolean(),
-});
+const addSchema = newCommentSchema.extend(at);
+const editSchema = commentEditSchema.extend(one);
+const oneSchema = z.object(one);
+const reactSchema = reactionSchema.extend(one);
 const entrySchema = z.object(at);
 
 async function change<

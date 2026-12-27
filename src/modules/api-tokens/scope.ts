@@ -106,7 +106,8 @@ type RouteEntry = RouteRule | Readonly<Record<string, RouteRule>>;
  * opened from has not shown, which is a question only a page can ask, and it
  * holds a connection for as long as somebody looks at the screen. A script
  * that wants to know what changed reads `/activity`. So is what an open entry
- * form says about itself while somebody fills it in.
+ * form says about itself while somebody fills it in, and so are the comments
+ * on an entry, read and written.
  *
  * **`anonymous`** — health, metrics, telemetry and the onboarding counter
  * resolve no actor at all. They are here so the table is provably complete,
@@ -183,8 +184,15 @@ export const API_ROUTES = {
   "/api/groups/[groupId]/expenses": "open",
   "/api/groups/[groupId]/expenses/[expenseId]": "open",
   "/api/groups/[groupId]/expenses/[expenseId]/attachments": "open",
-  // Asked again and again by the entry's own page, and by nothing else.
+  // What people say to each other, on the screen where they say it. A key is
+  // nobody in the group, and would be writing in its owner's name.
   "/api/groups/[groupId]/expenses/[expenseId]/comments": "page",
+  "/api/groups/[groupId]/expenses/[expenseId]/comments/[commentId]": "page",
+  "/api/groups/[groupId]/expenses/[expenseId]/comments/[commentId]/reaction":
+    "page",
+  "/api/groups/[groupId]/expenses/[expenseId]/comments/[commentId]/restore":
+    "page",
+  "/api/groups/[groupId]/expenses/[expenseId]/comments/seen": "page",
   "/api/groups/[groupId]/expenses/[expenseId]/restore": "open",
   "/api/groups/[groupId]/live": "page",
   // What an open form says about itself. A key has no form.
