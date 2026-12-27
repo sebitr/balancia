@@ -86,7 +86,9 @@ export function Screen({
    *
    * Under a group's header — the tile, the name and the tabs, drawn above
    * this column on the group's four places — the column starts closer, since
-   * the header has already given the screen its top margin.
+   * the header has already given the screen its top margin, and is as wide as
+   * the header whatever it holds, so a placeholder stands where the screen it
+   * is waiting for will.
    */
   sidebar?: boolean;
   /**
@@ -114,7 +116,7 @@ export function Screen({
         // regular `py-6` inset above.
         inset && "pb-[calc(8rem+env(safe-area-inset-bottom))]",
         sidebar &&
-          "lg:pt-8 lg:pr-6 lg:pb-12 lg:pl-12 lg:peer-data-[slot=group-header]:pt-6 lg:has-data-[layout=wide]:max-w-(--app-content-max) xl:px-10",
+          "lg:pt-8 lg:pr-6 lg:pb-12 lg:pl-12 lg:peer-data-[slot=group-header]:max-w-(--app-content-max) lg:peer-data-[slot=group-header]:pt-6 lg:has-data-[layout=wide]:max-w-(--app-content-max) xl:px-10",
         className,
       )}
     >
