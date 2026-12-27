@@ -131,7 +131,7 @@
   --chart-3: oklch(0.84 0.08 205);
   --chart-4: oklch(0.86 0.06 267);
   --chart-5: oklch(0.4 0.08 319);
-  --sidebar: var(--accent-menu-dark, oklch(0.34 0.1 30));
+  --sidebar: oklch(0.34 0.09 319);
   --sidebar-foreground: oklch(0.977 0.007 85);
   --sidebar-positive-ink: oklch(0.87 0.12 167);
   --sidebar-negative-ink: oklch(0.83 0.095 25);
@@ -157,6 +157,7 @@
   --accent: oklch(0.26 0.04 319);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
+  --sidebar: var(--accent-menu-dark, oklch(0.34 0.1 30));
   --sidebar-accent: oklch(0.26 0.04 319);
   --sidebar-border: oklch(1 0 0 / 10%);
 }
@@ -181,7 +182,7 @@
     --muted-foreground: oklch(0.84 0.03 319);
     --border: oklch(1 0 0 / 38%);
     --input: oklch(1 0 0 / 42%);
-    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
+    --sidebar: oklch(0.3 0.09 319);
     --sidebar-negative-ink: oklch(0.87 0.07 25);
     --sidebar-border: oklch(1 0 0 / 38%);
     --primary-ink: var(--accent-ink-more-dark, oklch(0.847 0.084 30));
@@ -189,6 +190,11 @@
     --negative-ink: oklch(0.85 0.082 32);
     --payer-ink: oklch(0.87 0.118 78);
     --neutral-balance-ink: oklch(0.84 0.03 319);
+  }
+
+  /* Midnight keeps the accent's menu; the block above has just made it plum. */
+  :root.dark[data-dark="midnight"] {
+    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
   }
 }
 
@@ -1741,8 +1747,8 @@ a[aria-current="page"] .nav-icon--primary {
   --page-negative-ink: var(--negative-ink);
   --page-neutral-ink: var(--neutral-balance-ink);
 }
-/* The menu: a deep shade of the reader's accent, everything on it cream, and
-   the balances in their own lighter green and red. `.on-tide` in the app's
+/* The menu: a deep shade of the reader's accent (plum on the Plum surface,
+   whatever the accent), everything on it cream, and the balances in their own lighter green and red. `.on-tide` in the app's
    globals.css re-points the same tokens. */
 .sidebar {
   --foreground: var(--sidebar-foreground);

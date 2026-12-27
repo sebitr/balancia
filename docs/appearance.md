@@ -92,6 +92,11 @@ amount, a balance bar or the chip above a figure. What it does colour is the
 buttons, the links, the ticks and the "you" pill, in an ink computed per theme
 to read at 4.5:1, plus the "you" series in a chart.
 
+It also colours the desktop menu, in a deep shade, **except on Plum, where the
+menu is plum whichever accent is chosen.** That page is already a strong colour
+nearly as deep as the menu, and a rust, green or blue one beside it clashed.
+Cream and Midnight are close to neutral, so there the menu follows the accent.
+
 The seeds and the derivation are `src/modules/profile/accent.ts`; the reasoning
 above, with the numbers behind it, is at the top of
 `src/modules/profile/accent.test.ts`.

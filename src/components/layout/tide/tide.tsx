@@ -13,8 +13,9 @@ import { cn } from "@/lib/utils";
 import { createTide } from "./tide-motion";
 
 /**
- * The desktop menu's body: a column of the accent's own colour, with the page
- * flowing into it around the place the reader is at.
+ * The desktop menu's body: a column of the accent's own colour — plum on the
+ * Plum surface, whatever the accent — with the page flowing into it around the
+ * place the reader is at.
  *
  * The list of places is drawn three times. The first is the menu, and the only
  * one that is real: ordinary links and buttons, complete on their own. The

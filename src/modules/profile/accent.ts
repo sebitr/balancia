@@ -221,7 +221,11 @@ export interface AccentPalette {
   readonly ink: Record<Theme, Oklch>;
   /** The same at 7:1, for the increased-contrast setting. */
   readonly inkMore: Record<Theme, Oklch>;
-  /** The desktop menu's own colour, per theme; `--sidebar`. */
+  /**
+   * The desktop menu's own colour, per theme; `--sidebar`. The dark one is
+   * for Midnight: on Plum the menu is plum whatever the accent, which
+   * `globals.css` writes as a literal.
+   */
   readonly menu: Record<Theme, Oklch>;
   /** The same for the increased-contrast setting, in either theme. */
   readonly menuMore: Oklch;
