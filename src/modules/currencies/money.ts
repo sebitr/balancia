@@ -301,19 +301,25 @@ export function formatMoney(
   const { locale, display = "symbol", signDisplay } = options;
   const digits = options.fractionDigits ?? currencyExponent(value.currency);
   const decimalText = toMajorString(value);
-  if (display === "none") {
-    return numberFormat(locale, {
-      minimumFractionDigits: digits,
-      maximumFractionDigits: digits,
-      signDisplay,
-    }).format(decimalText as unknown as number);
-  }
-  return numberFormat(locale, {
+  const written = numberFormat(locale, {
     style: "currency",
     currency: value.currency,
     currencyDisplay: "symbol",
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
     signDisplay,
-  }).format(decimalText as unknown as number);
+  });
+  if (display === "symbol") {
+    return written.format(decimalText as unknown as number);
+  }
+  // The same figure with its currency taken off, rather than a plain number:
+  // some notations separate the two differently — Swiss French writes money
+  // "1 750.00 CHF" and a bare number "1 750,00" — and the two forms stand side
+  // by side on one row.
+  return written
+    .formatToParts(decimalText as unknown as number)
+    .filter(({ type }) => type !== "currency")
+    .map(({ value: text }) => text)
+    .join("")
+    .trim();
 }

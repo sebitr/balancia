@@ -114,30 +114,63 @@ export function RemindButton({
         {label ?? t("action")}
       </Button>
 
-      <Sheet open={open} onOpenChange={setOpen}>
-        {/* The sheet closes from the X in the step's own header, where the
-            design puts it, so the floating one would be a second control on
-            top of the first. */}
-        <SheetContent
-          side="bottom"
-          showCloseButton={false}
-          desk="md"
-          // The room above the title is the grabber's, and a desk dialog has
-          // no grabber, so the title takes its own from `lg`.
-          className="mx-auto max-w-[390px] gap-0 overflow-y-auto rounded-t-3xl bg-background px-5 pb-[22px] max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0 lg:pt-5"
-        >
-          {/* The step's own heading is the sheet's title — a second, hidden
-              one would only make a screen reader say it twice. */}
-          <RemindSheet
-            groupId={groupId}
-            groupName={groupName}
-            senderName={senderName}
-            recipients={recipients}
-            onDone={() => setOpen(false)}
-          />
-        </SheetContent>
-      </Sheet>
+      <RemindDialog
+        groupId={groupId}
+        groupName={groupName}
+        senderName={senderName}
+        recipients={recipients}
+        open={open}
+        onOpenChange={setOpen}
+      />
     </>
+  );
+}
+
+/**
+ * The sheet the button opens, for a caller whose own control cannot hold it.
+ *
+ * The People screen offers Remind inside a person's menu, and the menu closes
+ * for the sheet: a sheet mounted in there would go with it.
+ */
+export function RemindDialog({
+  groupId,
+  groupName,
+  senderName,
+  recipients,
+  open,
+  onOpenChange,
+}: {
+  groupId: string;
+  groupName: string;
+  senderName: string;
+  recipients: readonly RemindRecipient[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      {/* The sheet closes from the X in the step's own header, where the
+          design puts it, so the floating one would be a second control on
+          top of the first. */}
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        desk="md"
+        // The room above the title is the grabber's, and a desk dialog has
+        // no grabber, so the title takes its own from `lg`.
+        className="mx-auto max-w-[390px] gap-0 overflow-y-auto rounded-t-3xl bg-background px-5 pb-[22px] max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0 lg:pt-5"
+      >
+        {/* The step's own heading is the sheet's title — a second, hidden
+            one would only make a screen reader say it twice. */}
+        <RemindSheet
+          groupId={groupId}
+          groupName={groupName}
+          senderName={senderName}
+          recipients={recipients}
+          onDone={() => onOpenChange(false)}
+        />
+      </SheetContent>
+    </Sheet>
   );
 }
 

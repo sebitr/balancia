@@ -3061,320 +3061,644 @@ a[aria-current="page"] .nav-icon--primary {
   </section>
 
   <section>
-    <h2>People at width — from lg up</h2>
+    <h2>People — who is in, who is not yet</h2>
     <p class="note" style="margin-bottom: 1rem">
-      From 1024px the People card is a table over the same people, under the
-      group's header with People lit, in the same order: who they are, their
-      role, what they paid and what their share came to, where they stand, and
-      what the reader can do about them. Not a second list — the menu at the end
-      of a row opens the very panel the phone opens under it, and a link made
-      there is revealed there. The name opens the person's page and the row is
-      its link, as in the transactions table.
+      Two lists over one group. "In the group" is everybody who can see it: an
+      account, or a guest who has opened a link. "Not here yet" is everybody
+      whose share already counts and who cannot: a link not opened, a request
+      not answered, no access at all. The screen opens on the one sentence that
+      matters, who owes the reader or what the reader owes, with the group's
+      Remind beside it. From <code>lg</code> each list is a table; below it, a
+      list whose rows open in place. It is the same people either way: the menu
+      at the end of a table's row opens the very panel the phone opens under it.
     </p>
     <!-- Read as Sébastien, owner of Lisbon, March: six people, EUR and CHF. -->
     <div class="frame" style="max-width: 64rem">
-      <div class="group-head">
-        <div style="display: flex; align-items: center; gap: 1rem">
-          <div class="group-head-title" style="flex: 1">
-            <span class="group-head-tile">LM</span>
-            <div>
-              <p class="group-head-name">
-                Lisbon, March
-                <span class="badge badge--outline">EUR · CHF</span>
+      <div
+        class="desk-screen"
+        style="display: flex; flex-direction: column; gap: 1rem"
+      >
+        <div class="tbl-box">
+          <div
+            style="
+              display: flex;
+              align-items: center;
+              gap: 0.75rem;
+              padding: 1.25rem;
+            "
+          >
+            <div style="flex: 1">
+              <p style="margin: 0; font-size: 1.125rem; font-weight: 600">
+                3 people owe you €295.00
               </p>
-              <p class="group-head-meta">
-                6 people · 42 expenses · 2 – 12 August
+              <p class="note" style="margin: 0.25rem 0 0">
+                €1,060.00 and CHF 124.40 spent between 6 people since the start
               </p>
             </div>
+            <span class="btn btn--outline">Add someone</span>
+            <span class="btn btn--default">Remind</span>
           </div>
-          <span class="btn btn--outline btn--lg">Settle up</span>
-        </div>
-        <nav aria-label="Group sections">
-          <ul class="group-tabs">
-            <li><a href="#">Overview</a></li>
-            <li><a href="#">Transactions</a></li>
-            <li><a href="#" aria-current="page">People</a></li>
-            <li><a href="#">Statistics</a></li>
-            <li><a href="#">Activity</a></li>
-            <li><a href="#">Settings</a></li>
-          </ul>
-        </nav>
-      </div>
-      <div class="desk-screen">
-        <div
-          style="
-            display: grid;
-            grid-template-columns: minmax(0, 1fr) 20rem;
-            gap: 1.125rem 1.5rem;
-            align-items: start;
-          "
-        >
-          <div style="display: flex; flex-direction: column; gap: 1.125rem">
-            <div>
-              <h2 class="sr-only">People</h2>
-              <p class="note" style="margin: 0">
-                Everyone who shares expenses in this group. Open a person to see
-                what is between you, or their options to rename them, manage
-                their access, or remove them.
-              </p>
-            </div>
-            <div class="tbl-box">
-              <table class="tbl" style="table-layout: auto">
-                <thead>
-                  <tr>
-                    <th scope="col" style="width: 100%">Person</th>
-                    <th scope="col">Role</th>
-                    <th scope="col" class="num">Paid</th>
-                    <th scope="col" class="num">Share</th>
-                    <th scope="col" class="num">Position</th>
-                    <th scope="col"><span class="sr-only">Actions</span></th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr class="tbl-row">
-                    <td>
-                      <span class="row" style="gap: 0.625rem"
-                        ><span
-                          class="avatar"
-                          style="
-                            background: var(--primary);
-                            color: var(--primary-foreground);
-                          "
-                          >S</span
-                        ><span
-                          ><a class="tbl-link" href="#">Sébastien B.</a
-                          ><span class="tbl-sub">you</span></span
-                        ></span
-                      >
-                    </td>
-                    <td><span class="badge badge--secondary">Owner</span></td>
-                    <td class="num">€586.60</td>
-                    <td class="num">€338.60</td>
-                    <td
-                      class="num"
-                      style="font-size: 0.75rem; font-weight: 500"
-                    >
-                      <span style="display: block; color: var(--positive-ink)"
-                        ><b style="font-size: 0.875rem; font-weight: 600"
-                          >€248.00</b
-                        >
-                        you get back</span
-                      ><span style="display: block; color: var(--negative-ink)"
-                        ><b style="font-size: 0.875rem; font-weight: 600"
-                          >CHF 62.20</b
-                        >
-                        you owe</span
-                      >
-                    </td>
-                    <td class="num">
-                      <span class="btn btn--ghost btn--sm" aria-hidden="true"
-                        >⋯</span
-                      >
-                    </td>
-                  </tr>
-                  <tr class="tbl-row">
-                    <td>
-                      <span class="row" style="gap: 0.625rem"
-                        ><span class="avatar">R</span
-                        ><span
-                          ><a class="tbl-link" href="#">Ravi</a
-                          ><span class="tbl-sub">ravi@home.lan</span></span
-                        ></span
-                      >
-                    </td>
-                    <td>
-                      <span
-                        style="
-                          font-size: 0.75rem;
-                          color: var(--muted-foreground);
-                        "
-                        >Member</span
-                      >
-                    </td>
-                    <td class="num">€76.40</td>
-                    <td class="num">€175.80</td>
-                    <td
-                      class="num"
-                      style="font-size: 0.75rem; font-weight: 500"
-                    >
-                      <span style="display: block; color: var(--negative-ink)"
-                        ><b style="font-size: 0.875rem; font-weight: 600"
-                          >€99.40</b
-                        >
-                        owes</span
-                      ><span style="display: block; color: var(--positive-ink)"
-                        ><b style="font-size: 0.875rem; font-weight: 600"
-                          >CHF 62.20</b
-                        >
-                        gets back</span
-                      >
-                    </td>
-                    <td class="num" style="white-space: nowrap">
-                      <span class="btn btn--outline btn--sm">Remind</span>
-                      <span class="btn btn--ghost btn--sm" aria-hidden="true"
-                        >⋯</span
-                      >
-                    </td>
-                  </tr>
-                  <tr
-                    class="tbl-row"
+          <table class="tbl" style="table-layout: fixed">
+            <colgroup>
+              <col style="width: 27%" />
+              <col />
+              <col style="width: 9rem" />
+              <col style="width: 13rem" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th scope="col">In the group</th>
+                <th scope="col">
+                  <span class="sr-only">Contribution</span
+                  ><span
                     style="
-                      background: color-mix(
-                        in oklch,
-                        var(--foreground) 6%,
-                        transparent
-                      );
+                      display: flex;
+                      flex-wrap: wrap;
+                      gap: 0 0.75rem;
+                      text-transform: none;
+                      letter-spacing: 0;
                     "
-                  >
-                    <td>
-                      <span class="row" style="gap: 0.625rem"
-                        ><span
-                          class="avatar"
-                          style="border: 1px dashed var(--border)"
-                          >T</span
-                        ><span
-                          ><a class="tbl-link" href="#">Tomás</a
-                          ><span class="tbl-sub"
-                            >No account · joined</span
-                          ></span
-                        ></span
-                      >
-                    </td>
-                    <td><span class="badge badge--outline">Guest</span></td>
-                    <td class="num">€115.00</td>
-                    <td class="num">€230.00</td>
-                    <td
-                      class="num"
-                      style="font-size: 0.75rem; font-weight: 500"
-                    >
-                      <span style="color: var(--negative-ink)"
-                        ><b style="font-size: 0.875rem; font-weight: 600"
-                          >€115.00</b
-                        >
-                        owes</span
-                      >
-                    </td>
-                    <td class="num">
-                      <span class="btn btn--ghost btn--sm" aria-hidden="true"
-                        >⋯</span
-                      >
-                    </td>
-                  </tr>
-                  <tr class="tbl-row">
-                    <td>
-                      <span class="row" style="gap: 0.625rem"
-                        ><span class="avatar">J</span
-                        ><span
-                          ><a class="tbl-link" href="#">Jonas</a
-                          ><span class="tbl-sub">jonas@home.lan</span></span
-                        ></span
-                      >
-                    </td>
-                    <td>
-                      <span
+                    ><span class="row" style="gap: 0.375rem"
+                      ><span
                         style="
-                          font-size: 0.75rem;
-                          color: var(--muted-foreground);
+                          width: 0.875rem;
+                          height: 0.5rem;
+                          border-radius: 999px;
+                          background: var(--neutral-balance);
                         "
-                        >Member</span
-                      >
-                    </td>
-                    <td class="num">€0.00</td>
-                    <td class="num">€268.60</td>
-                    <td
-                      class="num"
-                      style="font-size: 0.75rem; font-weight: 500"
-                    >
-                      <span style="color: var(--negative-ink)"
-                        ><b style="font-size: 0.875rem; font-weight: 600"
-                          >€148.60</b
-                        >
-                        owes</span
-                      >
-                    </td>
-                    <td class="num" style="white-space: nowrap">
-                      <span
-                        class="btn btn--outline btn--sm"
-                        aria-disabled="true"
-                        >Reminded</span
-                      >
-                      <span class="btn btn--ghost btn--sm" aria-hidden="true"
-                        >⋯</span
-                      >
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
-              <a
-                class="list-row"
-                href="#"
-                style="
-                  justify-content: flex-start;
-                  gap: 0.625rem;
-                  border-top: 1px solid var(--border);
-                  color: var(--primary-ink);
-                  font-weight: 600;
-                "
-                ><span
-                  class="avatar"
-                  style="
-                    background: transparent;
-                    border: 1px dashed var(--primary);
-                    color: var(--primary-ink);
-                  "
-                  >+</span
-                >Add someone</a
-              >
-              <div class="tbl-foot">
-                <span>6 people · 1 person has no account yet</span>
-                <span>Paid and share in EUR · CHF on each person’s page</span>
-              </div>
-            </div>
-            <p class="note" style="margin: 0; font-size: 0.75rem">
-              Expenses keep the name of whoever paid, even after someone leaves
-              the group.
+                      ></span
+                      >Already covered</span
+                    ><span class="row" style="gap: 0.375rem"
+                      ><span
+                        style="
+                          width: 0.875rem;
+                          height: 0.5rem;
+                          border-radius: 999px;
+                          background: var(--positive);
+                        "
+                      ></span
+                      >Paid ahead</span
+                    ><span class="row" style="gap: 0.375rem"
+                      ><span
+                        style="
+                          width: 0.875rem;
+                          height: 0.5rem;
+                          border-radius: 999px;
+                          border: 1px solid var(--negative);
+                        "
+                      ></span
+                      >Still owed</span
+                    ><span class="row" style="gap: 0.375rem"
+                      ><span
+                        style="
+                          width: 2px;
+                          height: 0.75rem;
+                          background: var(--foreground);
+                        "
+                      ></span
+                      >Their share</span
+                    ></span
+                  >
+                </th>
+                <th scope="col" class="num">Position</th>
+                <th scope="col"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="tbl-row">
+                <td>
+                  <span class="row" style="gap: 0.75rem"
+                    ><span
+                      class="avatar"
+                      style="
+                        background: var(--primary);
+                        color: var(--primary-foreground);
+                      "
+                      >S</span
+                    ><span
+                      ><a class="tbl-link" href="#">Sébastien B.</a
+                      ><span class="tbl-sub">You, owner</span></span
+                    ></span
+                  >
+                </td>
+                <td>
+                  <span
+                    style="
+                      position: relative;
+                      display: block;
+                      height: 0.625rem;
+                      border-radius: 999px;
+                      background: var(--muted);
+                    "
+                    ><span
+                      style="
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        left: 0%;
+                        width: 53.4%;
+                        border-radius: 999px;
+                        background: var(--neutral-balance);
+                      "
+                    ></span
+                    ><span
+                      style="
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        left: 53.4%;
+                        width: 46.6%;
+                        border-radius: 999px;
+                        background: var(--positive);
+                      "
+                    ></span
+                    ><span
+                      style="
+                        position: absolute;
+                        top: -0.25rem;
+                        bottom: -0.25rem;
+                        left: 53.4%;
+                        width: 2px;
+                        background: var(--foreground);
+                      "
+                    ></span></span
+                  ><span
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      gap: 1rem;
+                      margin-top: 0.375rem;
+                      font-size: 0.75rem;
+                      color: var(--muted-foreground);
+                    "
+                    ><span>753.60 paid, 120.00 got back</span
+                    ><span>Share 338.60</span></span
+                  >
+                </td>
+                <td class="num" style="font-size: 0.75rem; font-weight: 500">
+                  <span style="display: block; color: var(--positive-ink)"
+                    ><b
+                      style="display: block; font-size: 1rem; font-weight: 600"
+                      >+ €295.00</b
+                    >you get back</span
+                  ><span style="display: block; color: var(--negative-ink)"
+                    ><b
+                      style="display: block; font-size: 1rem; font-weight: 600"
+                      >− CHF 62.20</b
+                    >you owe</span
+                  >
+                </td>
+                <td class="num" style="white-space: nowrap">
+                  <span class="btn btn--ghost btn--sm" aria-hidden="true"
+                    >⋯</span
+                  >
+                </td>
+              </tr>
+              <tr class="tbl-row">
+                <td>
+                  <span class="row" style="gap: 0.75rem"
+                    ><span class="avatar" style="">R</span
+                    ><span
+                      ><a class="tbl-link" href="#">Ravi</a
+                      ><span class="tbl-sub">ravi@home.lan</span></span
+                    ></span
+                  >
+                </td>
+                <td>
+                  <span
+                    style="
+                      position: relative;
+                      display: block;
+                      height: 0.625rem;
+                      border-radius: 999px;
+                      background: var(--muted);
+                    "
+                    ><span
+                      style="
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        left: 0%;
+                        width: 12.1%;
+                        border-radius: 999px;
+                        background: var(--neutral-balance);
+                      "
+                    ></span
+                    ><span
+                      style="
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        left: 12.1%;
+                        width: 15.6%;
+                        border-radius: 999px;
+                        border: 1px solid var(--negative);
+                        background: color-mix(
+                          in oklch,
+                          var(--negative) 15%,
+                          transparent
+                        );
+                      "
+                    ></span
+                    ><span
+                      style="
+                        position: absolute;
+                        top: -0.25rem;
+                        bottom: -0.25rem;
+                        left: 27.7%;
+                        width: 2px;
+                        background: var(--foreground);
+                      "
+                    ></span></span
+                  ><span
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      gap: 1rem;
+                      margin-top: 0.375rem;
+                      font-size: 0.75rem;
+                      color: var(--muted-foreground);
+                    "
+                    ><span>76.40 paid</span><span>Share 175.80</span></span
+                  >
+                </td>
+                <td class="num" style="font-size: 0.75rem; font-weight: 500">
+                  <span style="display: block; color: var(--negative-ink)"
+                    ><b
+                      style="display: block; font-size: 1rem; font-weight: 600"
+                      >− €99.40</b
+                    >owes</span
+                  ><span style="display: block; color: var(--positive-ink)"
+                    ><b
+                      style="display: block; font-size: 1rem; font-weight: 600"
+                      >+ CHF 62.20</b
+                    >gets back</span
+                  >
+                </td>
+                <td class="num" style="white-space: nowrap">
+                  <span class="btn btn--outline btn--sm">Remind</span>
+                  <span class="btn btn--ghost btn--sm" aria-hidden="true"
+                    >⋯</span
+                  >
+                </td>
+              </tr>
+              <tr class="tbl-row">
+                <td>
+                  <span class="row" style="gap: 0.75rem"
+                    ><span class="avatar" style="">J</span
+                    ><span
+                      ><a class="tbl-link" href="#">Jonas</a
+                      ><span class="tbl-sub"
+                        >No account, joined with a link</span
+                      ></span
+                    ></span
+                  >
+                </td>
+                <td>
+                  <span
+                    style="
+                      position: relative;
+                      display: block;
+                      height: 0.625rem;
+                      border-radius: 999px;
+                      background: var(--muted);
+                    "
+                    ><span
+                      style="
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        left: 0%;
+                        width: 18.9%;
+                        border-radius: 999px;
+                        background: var(--neutral-balance);
+                      "
+                    ></span
+                    ><span
+                      style="
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        left: 18.9%;
+                        width: 23.5%;
+                        border-radius: 999px;
+                        border: 1px solid var(--negative);
+                        background: color-mix(
+                          in oklch,
+                          var(--negative) 15%,
+                          transparent
+                        );
+                      "
+                    ></span
+                    ><span
+                      style="
+                        position: absolute;
+                        top: -0.25rem;
+                        bottom: -0.25rem;
+                        left: 42.4%;
+                        width: 2px;
+                        background: var(--foreground);
+                      "
+                    ></span></span
+                  ><span
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      gap: 1rem;
+                      margin-top: 0.375rem;
+                      font-size: 0.75rem;
+                      color: var(--muted-foreground);
+                    "
+                    ><span>120.00 repaid</span><span>Share 268.60</span></span
+                  >
+                </td>
+                <td class="num" style="font-size: 0.75rem; font-weight: 500">
+                  <span style="display: block; color: var(--negative-ink)"
+                    ><b
+                      style="display: block; font-size: 1rem; font-weight: 600"
+                      >− €148.60</b
+                    >owes</span
+                  >
+                </td>
+                <td class="num" style="white-space: nowrap">
+                  <span class="btn btn--outline btn--sm">Reminded</span>
+                  <span class="btn btn--ghost btn--sm" aria-hidden="true"
+                    >⋯</span
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="tbl-box">
+          <div style="padding: 1.25rem">
+            <p style="margin: 0; font-weight: 600">Not here yet</p>
+            <p class="note" style="margin: 0.25rem 0 0">
+              Their share already counts, but they cannot see the group yet.
             </p>
           </div>
-          <div class="card">
-            <div class="card-header">
-              <div class="card-title">Group link</div>
-            </div>
-            <div class="card-content">
-              <p class="note" style="margin: 0">
-                The group link card, exactly as on a phone and in settings.
-              </p>
-            </div>
+          <table class="tbl" style="table-layout: fixed">
+            <colgroup>
+              <col style="width: 27%" />
+              <col />
+              <col style="width: 9rem" />
+              <col style="width: 13rem" />
+            </colgroup>
+            <tbody>
+              <tr class="tbl-row">
+                <td>
+                  <span class="row" style="gap: 0.75rem"
+                    ><span
+                      class="avatar"
+                      style="border: 1px dashed var(--muted-foreground)"
+                      >L</span
+                    ><span
+                      ><a class="tbl-link" href="#">Léa</a
+                      ><span class="tbl-sub"
+                        >Request sent, no answer yet</span
+                      ></span
+                    ></span
+                  >
+                </td>
+                <td>
+                  <span
+                    style="
+                      position: relative;
+                      display: block;
+                      height: 0.625rem;
+                      border-radius: 999px;
+                      background: var(--muted);
+                    "
+                    ><span
+                      style="
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        left: 0%;
+                        width: 36.3%;
+                        border-radius: 999px;
+                        background: var(--neutral-balance);
+                      "
+                    ></span
+                    ><span
+                      style="
+                        position: absolute;
+                        top: -0.25rem;
+                        bottom: -0.25rem;
+                        left: 36.3%;
+                        width: 2px;
+                        background: var(--foreground);
+                      "
+                    ></span></span
+                  ><span
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      gap: 1rem;
+                      margin-top: 0.375rem;
+                      font-size: 0.75rem;
+                      color: var(--muted-foreground);
+                    "
+                    ><span>230.00 paid</span><span>Share 230.00</span></span
+                  >
+                </td>
+                <td class="num" style="font-size: 0.75rem; font-weight: 500">
+                  <span
+                    style="display: block; color: var(--neutral-balance-ink)"
+                    ><b
+                      style="display: block; font-size: 1rem; font-weight: 600"
+                      >Settled up</b
+                    ></span
+                  >
+                </td>
+                <td class="num" style="white-space: nowrap">
+                  <span class="btn btn--outline btn--sm"
+                    >Withdraw the request</span
+                  >
+                  <span class="btn btn--ghost btn--sm" aria-hidden="true"
+                    >⋯</span
+                  >
+                </td>
+              </tr>
+              <tr class="tbl-row">
+                <td>
+                  <span class="row" style="gap: 0.75rem"
+                    ><span
+                      class="avatar"
+                      style="border: 1px dashed var(--muted-foreground)"
+                      >N</span
+                    ><span
+                      ><a class="tbl-link" href="#">Nina</a
+                      ><span class="tbl-sub"
+                        >Personal link not opened yet</span
+                      ></span
+                    ></span
+                  >
+                </td>
+                <td>
+                  <span
+                    style="
+                      position: relative;
+                      display: block;
+                      height: 0.625rem;
+                      border-radius: 999px;
+                      background: var(--muted);
+                    "
+                    ><span
+                      style="
+                        position: absolute;
+                        top: 0;
+                        bottom: 0;
+                        left: 0%;
+                        width: 7.4%;
+                        border-radius: 999px;
+                        border: 1px solid var(--negative);
+                        background: color-mix(
+                          in oklch,
+                          var(--negative) 15%,
+                          transparent
+                        );
+                      "
+                    ></span
+                    ><span
+                      style="
+                        position: absolute;
+                        top: -0.25rem;
+                        bottom: -0.25rem;
+                        left: 7.4%;
+                        width: 2px;
+                        background: var(--foreground);
+                      "
+                    ></span></span
+                  ><span
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      gap: 1rem;
+                      margin-top: 0.375rem;
+                      font-size: 0.75rem;
+                      color: var(--muted-foreground);
+                    "
+                    ><span>Nothing paid yet</span><span>Share 47.00</span></span
+                  >
+                </td>
+                <td class="num" style="font-size: 0.75rem; font-weight: 500">
+                  <span style="display: block; color: var(--negative-ink)"
+                    ><b
+                      style="display: block; font-size: 1rem; font-weight: 600"
+                      >− €47.00</b
+                    >owes</span
+                  >
+                </td>
+                <td class="num" style="white-space: nowrap">
+                  <span class="btn btn--outline btn--sm">Replace link</span>
+                  <span class="btn btn--ghost btn--sm" aria-hidden="true"
+                    >⋯</span
+                  >
+                </td>
+              </tr>
+              <tr class="tbl-row">
+                <td>
+                  <span class="row" style="gap: 0.75rem"
+                    ><span
+                      class="avatar"
+                      style="border: 1px dashed var(--muted-foreground)"
+                      >T</span
+                    ><span
+                      ><a class="tbl-link" href="#">Tomás</a
+                      ><span class="tbl-sub">No access yet</span></span
+                    ></span
+                  >
+                </td>
+                <td>
+                  <span
+                    style="
+                      position: relative;
+                      display: block;
+                      height: 0.625rem;
+                      border-radius: 999px;
+                      background: var(--muted);
+                    "
+                  ></span
+                  ><span
+                    style="
+                      display: flex;
+                      justify-content: space-between;
+                      gap: 1rem;
+                      margin-top: 0.375rem;
+                      font-size: 0.75rem;
+                      color: var(--muted-foreground);
+                    "
+                    ><span>Nothing paid yet</span><span>Share 0.00</span></span
+                  >
+                </td>
+                <td class="num" style="font-size: 0.75rem; font-weight: 500">
+                  <span
+                    style="display: block; color: var(--neutral-balance-ink)"
+                    ><b
+                      style="display: block; font-size: 1rem; font-weight: 600"
+                      >Settled up</b
+                    ></span
+                  >
+                </td>
+                <td class="num" style="white-space: nowrap">
+                  <span class="btn btn--outline btn--sm">Create a link</span>
+                  <span class="btn btn--ghost btn--sm" aria-hidden="true"
+                    >⋯</span
+                  >
+                </td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="tbl-foot" style="align-items: center">
+            <span
+              ><b style="display: block">Group link, expires in 7 days</b>One
+              link to send: each person opens it and picks their name.</span
+            ><span
+              ><span class="btn btn--outline btn--sm">Copy the link</span>
+            </span>
           </div>
         </div>
       </div>
     </div>
     <dl class="dl" style="margin-top: 1rem">
-      <dt>columns</dt>
+      <dt>access</dt>
       <dd>
-        Laid out to what they hold: every column but the person's is as wide as
-        its widest cell and never wraps, so a figure is never cut short; the
-        person's column takes the rest and is the one that truncates. Under
-        48rem of table — a 1024px window beside an expanded sidebar — Share goes
-        first; the person's page has it.
+        One line under the name, an icon and words, never a pill: the address,
+        or "Has an account"; "No account, joined with a link"; "Personal link
+        not opened yet"; "Request sent, no answer yet"; "No access yet". An
+        address may be cut short, a sentence about getting in never is. Somebody
+        not in yet wears a dashed ring.
+      </dd>
+      <dt>bar</dt>
+      <dd>
+        What the person has covered of their share, after repayments: neutral up
+        to the share, positive past it, an outlined negative for what is still
+        owed, and a tick where the share stands. Every bar in both lists is
+        drawn to the longest one. In one currency, the one the group spends in
+        most often (a converted group's base currency first); the others are
+        named under the lists. No bars for a group that has spent nothing.
+      </dd>
+      <dt>caption</dt>
+      <dd>
+        "753.60 paid, 120.00 got back" and "Share 338.60" at the desk; "76.40
+        covered of 175.80" on a phone and under 56rem of table, a 1024px window
+        beside an expanded sidebar. Bare figures: the position names the
+        currency.
       </dd>
       <dt>position</dt>
       <dd>
-        One line per currency the person is not square in, the figure and its
-        word in the tone's ink and the figure unsigned — "€99.40 owes", "€248.00
-        you get back" on the reader's own row. "Settled up" in the neutral ink,
-        never a zero. Each line is one message, so French can say "doit 99,40
-        €".
-      </dd>
-      <dt>paid, share</dt>
-      <dd>
-        In one currency, the one the group spends in most often (a converted
-        group's base currency first); the others are named in the footer. Read
-        off the balances the screen already loads. Spending only.
+        One line per currency the person is not square in: the signed figure,
+        and its word beneath in the same ink. "Settled up" in the neutral ink,
+        never a zero.
       </dd>
       <dt>actions</dt>
       <dd>
-        Remind, for whoever owes the reader — the settle screen's own button,
-        "Reminded" for a day after. Then ⋯, "Options for Tomás": the phone's
+        One button, the next useful thing. In the group it is Remind, for
+        whoever owes the reader, "Reminded" for a day after. Not here yet, it is
+        the way in: Create a link, Replace link or Withdraw the request, and
+        Remind moves to the top of the menu. A reader who cannot hand out links
+        keeps Remind in both lists. Then ⋯, "Options for Tomás": the phone's
         open row in a popover — name and address, the personal link, "Link to an
         account" on a seat with none (the owner's: a radio list from "From your
         groups" and a button naming who is asked, or the request waiting with
@@ -3383,14 +3707,17 @@ a[aria-current="page"] .nav-icon--primary {
         with an account of its own held shut with a people glyph and "Also has
         an account: two people", and "Show what moves", which opens the merge's
         preview; a place is never merged from here), Remove from group, Leave
-        this group — or no button at all when that panel would be empty. A row
-        whose menu is open is washed a step darker than a hovered one, never in
-        the accent: it carries a balance.
+        this group — or no button at all when that panel would be empty. A new
+        link is revealed there, whichever button made it. A row whose menu is
+        open is washed a step darker than a hovered one, never in the accent: it
+        carries a balance.
       </dd>
       <dt>group link</dt>
       <dd>
-        Beside the table once the screen is 64rem wide, under it until then.
-        Placed by the grid, never moved in the document.
+        The last row of "Not here yet", being how everybody in that list gets in
+        at once; on a card of its own, and quieter, once the list is empty.
+        Share and copy while it works, "Create a new link" when it does not. Its
+        expiry and switching it off are in the group's settings.
       </dd>
     </dl>
   </section>

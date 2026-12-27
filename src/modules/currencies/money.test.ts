@@ -294,6 +294,18 @@ describe("formatMoney", () => {
     expect(write(6000n, "USD", "fr-FR")).not.toBe(write(6000n, "CAD", "fr-FR"));
   });
 
+  it("writes a bare figure in the separators its currency form uses", () => {
+    // Intl gives Swiss French a decimal comma for a number and a point for
+    // money, which put "1 750,00" beside "1 049.99 CHF" on one row.
+    const bare = (locale: string, minorUnits = 175000n) =>
+      formatMoney(money(minorUnits, "CHF"), { locale, display: "none" });
+
+    expect(bare("fr-CH")).toMatch(/^1.750\.00$/u);
+    expect(bare("de-CH")).toMatch(/^1.750\.00$/u);
+    expect(bare("fr-FR")).toMatch(/^1.750,00$/u);
+    expect(bare("nl-NL", -1050n)).toBe("-10,50");
+  });
+
   it("can render a bare number for tabular layouts", () => {
     expect(
       formatMoney(money(-1050n, "EUR"), { locale: "en-US", display: "none" }),

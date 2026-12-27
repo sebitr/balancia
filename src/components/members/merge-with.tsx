@@ -8,6 +8,7 @@ import { RowCard } from "@/components/entries/row-card";
 import { Button } from "@/components/ui/button";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
+import { useAccessText } from "./access-line";
 import type { PersonView } from "./people-card";
 import { LABEL } from "@/components/ui/section-heading";
 
@@ -41,6 +42,7 @@ export function MergeWith({
   viewerId: string | null;
 }) {
   const t = useTranslations("membersPage");
+  const accessText = useAccessText();
   const router = useRouter();
   const labelId = useId();
   const [picked, setPicked] = useState<string | null>(null);
@@ -121,11 +123,7 @@ export function MergeWith({
                     </span>
                   ) : (
                     <span className="truncate text-xs text-muted-foreground">
-                      {other.link?.lastUsedAt
-                        ? t("metaNoAccountJoined")
-                        : other.access === "link"
-                          ? t("metaNoAccountInvited")
-                          : t("metaNoAccount")}
+                      {accessText(other)}
                     </span>
                   )}
                 </span>
