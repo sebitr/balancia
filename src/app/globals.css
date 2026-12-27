@@ -2,6 +2,14 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/*
+ * Tailwind takes class names from every file git does not ignore, prose
+ * included: a class named in a todo item was compiled into the stylesheet. CI
+ * skips the build on a pull request that changes only Markdown, which is sound
+ * only while Markdown cannot change what is built. See scripts/ci-scope.sh.
+ */
+@source not "../../**/*.md";
+
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {

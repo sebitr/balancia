@@ -14,6 +14,16 @@ name: CI
 # with the repository checked out — in release.yml, with the Docker Hub token
 # in reach. Dependabot's github-actions entry moves the SHA and the comment
 # together, so pinned is not the same as frozen.
+#
+# A pull request that changes nothing but prose skips the slow half: the
+# integration, build, Playwright and Docker jobs ask scripts/ci-scope.sh first,
+# and their other steps stand aside if it says so. It is done step by step,
+# inside jobs that always run, because of what the ruleset makes of the
+# alternatives. A workflow that `paths-ignore` keeps from starting leaves the
+# required checks pending for good. A job that is skipped counts as passed, and
+# a job is skipped by a false `if:` and also by a failure in a job it needs, so
+# a broken change detector would turn everything after it green. Here a job
+# whose script fails is a failed job, and a missing answer runs every step.
 on:
   pull_request:
   workflow_call:
@@ -94,9 +104,19 @@ jobs:
 
       - run: pnpm test
 
-  integration:
-    name: Integration tests
+  # Half the integration suite on each of two runners. The files run one at a
+  # time, because they share a PostgreSQL, and one runner took over nine minutes
+  # on them when the next slowest job took six. Each runner here has a
+  # PostgreSQL to itself. Vitest deals the files out, so a new one needs nothing
+  # done here, and a third runner is a `3` in the list.
+  integration-shards:
+    name: Integration shard ${{ matrix.shard }}
     runs-on: ubuntu-latest
+    strategy:
+      # One shard failing says nothing about the other. Let both report.
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
 
     services:
       postgres:
@@ -121,15 +141,46 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The merge and its two parents: what the script below compares.
+          fetch-depth: 2
+
+      # Every step after this one carries the same condition. The top of this
+      # file says why the job does not carry it once.
+      - id: scope
+        run: ./scripts/ci-scope.sh
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.scope.outputs.text_only != 'true'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.scope.outputs.text_only != 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.scope.outputs.text_only != 'true'
 
       # These run the committed migrations, so migrations are under test too.
-      - run: pnpm test:integration
+      - run: pnpm test:integration --shard=${{ matrix.shard }}/${{ strategy.job-total }}
+        if: steps.scope.outputs.text_only != 'true'
+
+  # The check the ruleset asks for by name; a matrix reports under names of its
+  # own. `always()` is what makes it a check. Without it, a failed shard would
+  # skip this job, and the ruleset takes a skipped job for a passed one.
+  # `success` is the result only when every shard succeeded: one that failed, was
+  # cancelled or never ran makes it something else, and fails this job.
+  integration:
+    name: Integration tests
+    runs-on: ubuntu-latest
+    needs: integration-shards
+    if: always()
+    steps:
+      - name: Require every shard to have passed
+        env:
+          SHARDS: ${{ needs.integration-shards.result }}
+        run: |
+          echo "integration shards: $SHARDS"
+          test "$SHARDS" = success
 
   build:
     name: Production build
@@ -142,15 +193,26 @@ jobs:
       AUTH_SECRET: ci-only-secret-0123456789abcdef0123456789abcdef
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - id: scope
+        run: ./scripts/ci-scope.sh
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.scope.outputs.text_only != 'true'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.scope.outputs.text_only != 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.scope.outputs.text_only != 'true'
       - run: pnpm build
+        if: steps.scope.outputs.text_only != 'true'
 
       - name: Check the service worker was produced
+        if: steps.scope.outputs.text_only != 'true'
         run: test -f public/sw.js
 
   e2e:
@@ -180,19 +242,32 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - id: scope
+        run: ./scripts/ci-scope.sh
+
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.scope.outputs.text_only != 'true'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        if: steps.scope.outputs.text_only != 'true'
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+        if: steps.scope.outputs.text_only != 'true'
 
       - run: pnpm exec playwright install --with-deps chromium
+        if: steps.scope.outputs.text_only != 'true'
 
       - run: pnpm db:migrate
+        if: steps.scope.outputs.text_only != 'true'
       - run: pnpm build
+        if: steps.scope.outputs.text_only != 'true'
 
       - run: pnpm test:e2e
+        if: steps.scope.outputs.text_only != 'true'
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
@@ -231,8 +306,14 @@ jobs:
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+
+      - id: scope
+        run: ./scripts/ci-scope.sh
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.scope.outputs.text_only != 'true'
 
       # Build only, into the runner's own Docker. Publishing is release.yml's
       # job, and release.yml runs this one before it builds anything.
@@ -249,6 +330,7 @@ jobs:
       # tag it is the tag, which nothing reads either, and an empty `cache-to`
       # exports nothing.
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        if: steps.scope.outputs.text_only != 'true'
         with:
           context: .
           push: false
@@ -262,6 +344,7 @@ jobs:
           cache-to: ${{ github.ref == 'refs/heads/main' && 'type=gha,mode=max' || '' }}
 
       - name: Smoke-test the image
+        if: steps.scope.outputs.text_only != 'true'
         run: |
           # The migrator should run and report a missing database cleanly
           # rather than crashing on a malformed bundle.
@@ -274,6 +357,7 @@ jobs:
           "
 
       - name: Confirm the app runs as a non-root user
+        if: steps.scope.outputs.text_only != 'true'
         run: |
           test "$(docker run --rm --entrypoint id balancia:ci -u)" != "0"
 
@@ -289,6 +373,7 @@ jobs:
       # Asserting its absence would be asserting that Next.js shipped without
       # its image optimizer, which is not this job's business to demand.
       - name: Confirm no dev dependencies were shipped
+        if: steps.scope.outputs.text_only != 'true'
         run: |
           for pkg in typescript @typescript/native esbuild vitest jsdom drizzle-kit @playwright/test \
                      prettier eslint tailwindcss tsx; do
@@ -310,6 +395,7 @@ jobs:
       # RUN_WORKER_IN_WEB is left at its default, so the web process also
       # starts the jobs itself, as a single-container install does.
       - name: Boot the web role against PostgreSQL
+        if: steps.scope.outputs.text_only != 'true'
         env:
           NETWORK: ${{ job.services.postgres.network }}
         run: |
@@ -342,6 +428,7 @@ jobs:
       # The homepage states the version for search engines, read from the same
       # place as the help screen.
       - name: Confirm the app reports the version it was built with
+        if: steps.scope.outputs.text_only != 'true'
         run: |
           page=$(curl -fsS http://127.0.0.1:3000/)
           case "$page" in
@@ -358,6 +445,7 @@ jobs:
       # database and every queue is subscribed. It migrates too, and must find
       # the schema the web container left already current.
       - name: Boot the worker role against PostgreSQL
+        if: steps.scope.outputs.text_only != 'true'
         env:
           NETWORK: ${{ job.services.postgres.network }}
         run: |

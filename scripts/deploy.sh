@@ -320,7 +320,7 @@ else
     'without asking.'
 
   # One `name|status|conclusion` line per check run. A hundred is far more
-  # than one commit collects here: CI's seven jobs and the publish jobs.
+  # than one commit collects here: CI's nine jobs and the publish jobs.
   if ! runs=$(gh api "repos/$repo/commits/$target/check-runs?per_page=100" \
     --jq '.check_runs[] | [.name, .status, (.conclusion // "")] | join("|")' 2>&1); then
     die "Could not read the checks on $short from GitHub ($repo)." \

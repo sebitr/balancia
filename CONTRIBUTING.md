@@ -57,7 +57,10 @@ pnpm build
 ```
 
 Playwright journeys (`pnpm test:e2e`) run in CI too; run them locally if you
-touched a user-facing flow.
+touched a user-facing flow. A pull request that changes only Markdown in
+`docs/`, in `todo/` or at the root passes the slow checks without running them;
+[docs/development.md](docs/development.md#what-ci-does-with-them) says how that
+is decided.
 
 ## House rules
 
