@@ -27,7 +27,7 @@ import { haptic } from "@/lib/haptics";
  * ## Why this does not ask first when the detail screen does
  *
  * `DeleteEntryButton` opens a confirmation, and its reasoning is sound for
- * where it sits: a 46px square with a bin in it, on a screen where the entry's
+ * where it sits: a 44px square with a bin in it, on a screen where the entry's
  * description is the only thing saying which entry you are about to lose. A
  * mis-tap there is one pixel away from the edit button beside it.
  *

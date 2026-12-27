@@ -121,7 +121,7 @@ export async function ComparisonPage({
       <main>
         <section className="bg-marketing-plum px-6 pt-[clamp(48px,6vw,88px)] pb-[clamp(56px,7vw,96px)] text-marketing-cream">
           <div className="mx-auto w-full max-w-[860px]">
-            <Eyebrow>{comparison.eyebrow}</Eyebrow>
+            <Eyebrow onPlum>{comparison.eyebrow}</Eyebrow>
             <h1 className="mt-[18px] text-[clamp(34px,4.6vw,56px)] leading-[1.05] font-semibold tracking-[-0.035em] text-balance">
               {comparison.title}
               <span className="font-editorial mt-1.5 block text-primary">
@@ -313,7 +313,7 @@ export async function ComparisonPage({
                     {question}
                     <span
                       aria-hidden="true"
-                      className="shrink-0 text-xl font-medium text-primary transition-transform group-open:rotate-45 motion-reduce:transition-none"
+                      className="shrink-0 text-xl font-medium text-marketing-display transition-transform group-open:rotate-45 motion-reduce:transition-none"
                     >
                       +
                     </span>

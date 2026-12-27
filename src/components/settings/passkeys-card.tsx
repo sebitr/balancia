@@ -12,6 +12,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { ConfirmSheet } from "./confirm-sheet";
 import {
   fetchPasskeys,
+  passkeyServerMessage,
   registerPasskey,
   removePasskey,
   type PasskeyRecord,
@@ -87,8 +88,7 @@ export function PasskeysCard({
         return;
       }
       toast.error(
-        (registerError instanceof Error ? registerError.message : "") ||
-          tPasskeys("registerFailed"),
+        passkeyServerMessage(registerError) || tPasskeys("registerFailed"),
       );
     } finally {
       setRegistering(false);
@@ -102,8 +102,7 @@ export function PasskeysCard({
       refresh();
     } catch (deleteError) {
       toast.error(
-        (deleteError instanceof Error ? deleteError.message : "") ||
-          tPasskeys("removeFailed"),
+        passkeyServerMessage(deleteError) || tPasskeys("removeFailed"),
       );
     } finally {
       setRemoving(null);

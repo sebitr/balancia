@@ -761,7 +761,7 @@ export default async function LandingPage() {
         <section className="bg-marketing-plum px-6 py-[clamp(72px,9vw,116px)] text-marketing-cream">
           <div className="mx-auto grid w-full max-w-[1120px] grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-[clamp(32px,5vw,64px)]">
             <div className="mk-reveal">
-              <Eyebrow>{t("selfHosting.eyebrow")}</Eyebrow>
+              <Eyebrow onPlum>{t("selfHosting.eyebrow")}</Eyebrow>
               <h2 className="mt-3 text-[clamp(30px,3.6vw,44px)] leading-[1.1] font-semibold tracking-[-0.03em] text-balance">
                 {t("selfHosting.title")}
               </h2>
@@ -813,7 +813,10 @@ export default async function LandingPage() {
                         {String(index + 1).padStart(2, "0")}
                       </span>
                       <div className="min-w-0">
-                        <code className="marketing-command-scroll block overflow-x-auto font-mono text-[13px] whitespace-nowrap text-marketing-cream">
+                        <code
+                          tabIndex={0}
+                          className="marketing-command-scroll block overflow-x-auto font-mono text-[13px] whitespace-nowrap text-marketing-cream"
+                        >
                           {/* The short one types itself: it is the line that
                               does everything, and the only one that fits. */}
                           {index === INSTALL_COMMANDS.length - 1 ? (
@@ -910,7 +913,7 @@ export default async function LandingPage() {
                     {question}
                     <span
                       aria-hidden="true"
-                      className="shrink-0 text-xl font-medium text-primary transition-transform group-open:rotate-45 motion-reduce:transition-none"
+                      className="shrink-0 text-xl font-medium text-marketing-display transition-transform group-open:rotate-45 motion-reduce:transition-none"
                     >
                       +
                     </span>

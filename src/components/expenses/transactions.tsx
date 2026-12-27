@@ -762,11 +762,12 @@ export function Transactions({
                   // The band is the only way in and out of a category filter
                   // now that the chips below the total have gone, so it says
                   // which of the two a press would be.
-                  aria-label={
-                    isActive(band)
-                      ? t("removeFilter", { category: labelOf(band) })
-                      : t("filterBy", { category: labelOf(band) })
-                  }
+                  // The name holds the share as well as the category, both
+                  // of them printed on the band: somebody speaking the words
+                  // they can see has to reach the button.
+                  aria-label={t(isActive(band) ? "removeFilter" : "filterBy", {
+                    category: `${labelOf(band)} ${formatShare(band.share, locale)}`,
+                  })}
                   // The height is the share; the floor is what keeps a 1%
                   // category legible and tappable, and is also why the figure
                   // is printed on every band rather than read off its height.
@@ -800,8 +801,8 @@ export function Transactions({
                       knows the language. */}
                   <span className="line-clamp-2 text-2xs leading-[1.15] font-semibold tracking-[-0.01em] [overflow-wrap:anywhere] hyphens-auto">
                     {labelOf(band)}
-                  </span>
-                  <span className="mt-px text-2xs leading-none font-semibold tabular-nums opacity-70">
+                  </span>{" "}
+                  <span className="mt-px text-2xs leading-none font-semibold tabular-nums">
                     {formatShare(band.share, locale)}
                   </span>
                 </button>
@@ -945,6 +946,9 @@ export function Transactions({
                             }
                             date={byDay ? null : dayLabel(row.date)}
                             payerLine={payerLine}
+                            selfPaid={
+                              self !== null && row.payers.includes(self)
+                            }
                             editors={editorsOf(row.kind, row.id)}
                             divided={index > 0}
                             query={filterQuery}
@@ -1508,6 +1512,7 @@ function Row({
   name,
   date,
   payerLine,
+  selfPaid,
   editors,
   divided,
   query,
@@ -1521,6 +1526,8 @@ function Row({
   /** The row's own date, when the list is not grouped under days. */
   date: string | null;
   payerLine: (row: RowView) => string | null;
+  /** The reader is among its payers, which changes what its position means. */
+  selfPaid: boolean;
   /** Who else has it open to change it, which takes the place of who paid. */
   editors: readonly LivePerson[];
   /** Not the first in its card, so a hairline parts it from the one above. */
@@ -1621,6 +1628,7 @@ function Row({
                 minorUnits={row.position}
                 currency={row.currency}
                 kind={kindOf(row)}
+                selfPaid={selfPaid}
                 className="shrink-0"
               />
             )}

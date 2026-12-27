@@ -64,6 +64,7 @@
   --color-marketing-link: var(--marketing-link);
   --color-marketing-link-hover: var(--marketing-link-hover);
   --color-marketing-label: var(--marketing-label);
+  --color-marketing-display: var(--marketing-display);
   --color-marketing-dark-muted: var(--marketing-dark-muted);
   --color-marketing-dark-dim: var(--marketing-dark-dim);
   --color-marketing-dark-trust: var(--marketing-dark-trust);
@@ -325,9 +326,14 @@
   --marketing-soft: oklch(0.96 0.012 82);
   --marketing-row: oklch(0.94 0.008 82);
   --marketing-primary-hover: oklch(0.78 0.15 30);
-  --marketing-link: oklch(0.62 0.16 30);
-  --marketing-link-hover: oklch(0.5 0.14 30);
+  /* Coral dark enough to be read on the cream and white grounds: the link and
+     the small label at 4.5:1, the display coral — large glyphs, not text to
+     be read — at 3:1. The plain accent is about 2.5:1 there and stays on
+     plum. */
+  --marketing-link: oklch(0.54 0.16 30);
+  --marketing-link-hover: oklch(0.45 0.14 30);
   --marketing-label: oklch(0.48 0.14 30);
+  --marketing-display: oklch(0.65 0.17 30);
   --marketing-dark-muted: oklch(0.82 0.03 319);
   --marketing-dark-dim: oklch(0.72 0.035 319);
   --marketing-dark-trust: oklch(0.86 0.02 319);
@@ -654,10 +660,10 @@
    * The sidebar's two widths, from `lg` up — where it replaces the header and
    * the bottom bar on every signed-in screen — and the one it has now.
    *
-   * Stated here for the same reason as the header's height: the shell's grid,
-   * the position strip and the entry detail's docked actions all have to
-   * start where the sidebar stops, and none of them can measure it. They read
-   * `--app-sidebar-w`, which the frame points at the folded width with
+   * Stated here for the same reason as the header's height: the shell's grid
+   * and the position strip both have to start where the sidebar stops, and
+   * neither can measure it. They read `--app-sidebar-w`, which the frame
+   * points at the folded width with
    * `data-sidebar="collapsed"` (below), so a press on the toggle moves all of
    * them at once without any of them being told. Below `lg` there is no
    * sidebar, and nothing reads them.
@@ -741,6 +747,15 @@
   --positive: oklch(0.654 0.13 167);
   --negative: oklch(0.6 0.2 25);
   --neutral-balance: oklch(0.62 0.035 319);
+}
+
+/* The inks on the page's white cards, for a reader whose system is dark: the
+   page stays light, so they are the light theme's, as literals. */
+.dark .marketing-page {
+  --positive-ink: oklch(0.496 0.13 167);
+  --negative-ink: oklch(0.53 0.2 25);
+  --neutral-balance-ink: oklch(0.525 0.035 319);
+  --destructive-ink: oklch(0.515 0.2 25);
 }
 
 .marketing-page ::selection {

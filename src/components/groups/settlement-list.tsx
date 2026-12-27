@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Banknote, ChevronRight } from "lucide-react";
 import { Amount } from "@/components/money/amount";
-import { TONE } from "@/components/money/balance-tone";
+import { WordedBalance } from "@/components/groups/balance-list";
 import { RemindButton } from "@/components/reminders/remind-button";
 import { settleIntentPath } from "@/components/entries/settle-intent";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -32,7 +32,13 @@ export interface SettlementSuggestionView {
   readonly toIsSelf: boolean;
 }
 
-/** Explicit transfers; net balances remain in the section above. */
+/**
+ * The transfers the reader is in; net balances remain in the section above.
+ *
+ * Other people's debts were listed here too, and on a large group buried the
+ * reader's own. They are one row now, counted, leading to the screen that
+ * writes them all out.
+ */
 export function SettlementList({
   suggestions,
   groupId,
@@ -52,6 +58,11 @@ export function SettlementList({
 
   if (suggestions.length === 0) return null;
 
+  const own = suggestions.filter(
+    (suggestion) => suggestion.fromIsSelf || suggestion.toIsSelf,
+  );
+  const others = suggestions.length - own.length;
+
   /**
    * The transfer as a sentence, from the reader's side of it.
    *
@@ -63,12 +74,7 @@ export function SettlementList({
   const sentenceFor = (suggestion: SettlementSuggestionView) =>
     suggestion.fromIsSelf
       ? tSettle("youPayBack", { name: suggestion.toName })
-      : suggestion.toIsSelf
-        ? tSettle("personRepaysYou", { name: suggestion.fromName })
-        : tSettle("paysBack", {
-            from: suggestion.fromName,
-            to: suggestion.toName,
-          });
+      : tSettle("personRepaysYou", { name: suggestion.fromName });
 
   /**
    * Where recording this transfer goes: the add-entry drawer, over the group,
@@ -115,62 +121,39 @@ export function SettlementList({
         </div>
 
         <ul className="overflow-hidden rounded-2xl bg-card ring-1 ring-border">
-          {suggestions.map((suggestion, index) => {
+          {own.map((suggestion, index) => {
             const key = `${suggestion.fromParticipantId}-${suggestion.toParticipantId}-${suggestion.currency}-${index}`;
             const surface =
-              "flex min-h-14 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0";
-            // The settle-up screen's colours for the same three cases: what
-            // the reader pays out, what comes back to them, and a debt that is
-            // neither, which is not theirs to read as good or bad news.
-            const tone = suggestion.fromIsSelf
-              ? TONE.negative.ink
-              : suggestion.toIsSelf
-                ? TONE.positive.ink
-                : TONE.neutral.ink;
+              "flex min-h-16 w-full items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0";
+            // The other party: on the reader's own row their own initial
+            // would say nothing.
+            const [otherId, otherName] = suggestion.fromIsSelf
+              ? [suggestion.toParticipantId, suggestion.toName]
+              : [suggestion.fromParticipantId, suggestion.fromName];
             const inside = (
               <>
-                {/* Dimmed between two other people, as the settle-up screen
-                    dims its "Not your concern" rows. */}
-                <Avatar
-                  className={cn(
-                    "size-7 shrink-0",
-                    !suggestion.fromIsSelf &&
-                      !suggestion.toIsSelf &&
-                      "opacity-60",
-                  )}
-                >
+                <Avatar className="size-7 shrink-0">
                   <AvatarFallback
-                    hueKey={
-                      suggestion.fromIsSelf
-                        ? suggestion.toParticipantId
-                        : suggestion.fromParticipantId
-                    }
+                    hueKey={otherId}
                     className="bg-accent text-2xs font-semibold text-accent-foreground"
                   >
-                    {/* The other party: on the reader's own row their own
-                        initial would say nothing. */}
-                    {initialOf(
-                      suggestion.fromIsSelf
-                        ? suggestion.toName
-                        : suggestion.fromName,
-                    )}
+                    {initialOf(otherName)}
                   </AvatarFallback>
                 </Avatar>
-                {/* Wraps rather than truncating: two names and a verb do not
-                    always fit beside a figure on a phone, and the end of the
-                    sentence is the receiver — the half that says where the
-                    money goes. */}
-                <span className="min-w-0 flex-1 text-sm font-medium wrap-anywhere">
-                  {sentenceFor(suggestion)}
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="text-sm font-medium wrap-anywhere">
+                    {sentenceFor(suggestion)}
+                  </span>
+                  <WordedBalance
+                    tone={suggestion.fromIsSelf ? "negative" : "positive"}
+                    minorUnits={suggestion.minorUnits}
+                    currency={suggestion.currency}
+                    word={t(suggestion.fromIsSelf ? "youOwe" : "youGetBack")}
+                  />
                 </span>
-                <Amount
-                  minorUnits={suggestion.minorUnits}
-                  currency={suggestion.currency}
-                  className={cn("shrink-0 text-sm font-semibold", tone)}
-                />
                 <ChevronRight
                   aria-hidden="true"
-                  className="-ml-1 size-4 shrink-0 text-muted-foreground"
+                  className="size-4 shrink-0 text-muted-foreground"
                 />
               </>
             );
@@ -178,10 +161,9 @@ export function SettlementList({
             return (
               <li key={key} className="border-t first:border-t-0">
                 {/* The reader's own debt is the one they can act on, so its row
-                    is the action: straight into the drawer, prefilled. Anybody
-                    else's opens the sheet, which is where the little that can
-                    be done about someone else's debt lives. Both open
-                    something, so both carry the chevron that says so. */}
+                    is the action: straight into the drawer, prefilled. One
+                    owed to them opens the sheet, which holds the reminder.
+                    Both open something, so both carry the chevron. */}
                 {suggestion.fromIsSelf ? (
                   <Link href={recordHref(suggestion)} className={surface}>
                     {inside}
@@ -198,6 +180,11 @@ export function SettlementList({
               </li>
             );
           })}
+          {others > 0 && (
+            <li className="border-t first:border-t-0">
+              <BetweenOthersLink groupId={groupId} count={others} />
+            </li>
+          )}
         </ul>
       </section>
 
@@ -254,7 +241,7 @@ export function SettlementList({
                     {t("recordPayment")}
                   </Link>
                 </Button>
-                {active.toIsSelf && activeRecipients.length > 0 && (
+                {activeRecipients.length > 0 && (
                   <RemindButton
                     groupId={groupId}
                     groupName={groupName}
@@ -271,6 +258,32 @@ export function SettlementList({
         </SheetContent>
       </Sheet>
     </>
+  );
+}
+
+/** The repayments the reader is no part of, as one quiet way to them all. */
+export function BetweenOthersLink({
+  groupId,
+  count,
+  className,
+}: {
+  groupId: string;
+  count: number;
+  className?: string;
+}) {
+  const t = useTranslations("group");
+  return (
+    <Link
+      href={`/groups/${groupId}/settle`}
+      transitionTypes={PUSH}
+      className={cn(
+        "flex min-h-12 items-center justify-between gap-3 px-3 text-sm text-muted-foreground transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        className,
+      )}
+    >
+      {t("repaymentsBetweenOthers", { count })}
+      <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
+    </Link>
   );
 }
 

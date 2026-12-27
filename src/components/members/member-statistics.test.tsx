@@ -420,6 +420,25 @@ describe("the statistics island", () => {
     });
   });
 
+  // `definition-list` and `dlitem` in axe: a term or a value belongs to the
+  // list itself or to one group directly inside it, with nothing else there.
+  it("nests every term and value the way a definition list allows", () => {
+    const { container } = renderWithIntl(
+      <MemberStatistics name="Nora" viewingSelf stats={stats()} />,
+    );
+
+    const lists = container.querySelectorAll("dl");
+    expect(lists.length).toBeGreaterThan(1);
+    for (const list of lists) {
+      for (const group of list.children) {
+        expect(group.tagName).toBe("DIV");
+        for (const child of group.children) {
+          expect(["DT", "DD"]).toContain(child.tagName);
+        }
+      }
+    }
+  });
+
   it("folds a long tail of categories into one row", () => {
     renderWithIntl(
       <MemberStatistics

@@ -2857,7 +2857,7 @@ a[aria-current="page"] .nav-icon--primary {
                 class="balance--positive tabular-nums"
                 style="margin: 0; font-weight: 600"
               >
-                + CHF 1,978.85
+                &#8601; CHF 1,978.85 gets back
               </dd>
             </div>
             <div>
@@ -3372,9 +3372,11 @@ a[aria-current="page"] .nav-icon--primary {
   <section>
     <h2>A person's page at width</h2>
     <p class="note" style="margin-bottom: 1rem">
-      From 1024px the page stands in two columns: what is between you, what to
-      do about it and the entries behind it on the left, the statistics on the
-      right. The left comes first in the document, as it reads on a phone.
+      From 1024px what is between you and the entries behind it share a row of
+      two columns, as tall as each other; with an even number of currencies the
+      entries take the row under them. Statistics follows at full width, its
+      range tabs at the end of the heading, its cards in two balanced columns
+      and Activity beside Records. The document's order is the phone's.
     </p>
     <div class="frame frame--desk">
       <div class="desk-screen">
@@ -3383,72 +3385,57 @@ a[aria-current="page"] .nav-icon--primary {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
             gap: 1.5rem;
-            align-items: start;
+            align-items: stretch;
           "
         >
-          <div style="display: flex; flex-direction: column; gap: 0.875rem">
-            <div
-              style="
-                display: flex;
-                flex-direction: column;
-                gap: 0.75rem;
-                border-radius: 17px;
-                background: var(--card);
-                padding: 0.875rem;
-                box-shadow: 0 0 0 1px var(--border);
-              "
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 0.75rem;
+              border-radius: 17px;
+              background: var(--card);
+              padding: 0.875rem;
+              box-shadow: 0 0 0 1px var(--border);
+            "
+          >
+            <div class="spec-label" style="margin: 0">Between you two</div>
+            <span
+              class="balance balance--positive"
+              style="font-size: 1.5rem; font-weight: 600"
+              ><span class="tabular-nums">€99.40</span></span
             >
-              <div class="spec-label" style="margin: 0">Between you two</div>
-              <span
-                class="balance balance--positive"
-                style="font-size: 1.5rem; font-weight: 600"
-                ><span class="tabular-nums">€99.40</span></span
+            <span style="font-weight: 500">Ravi owes you</span>
+            <div class="row" style="gap: 0.625rem">
+              <span class="btn btn--default" style="flex: 1"
+                >I was paid back</span
               >
-              <span style="font-weight: 500">Ravi owes you</span>
-              <div class="row" style="gap: 0.625rem">
-                <span class="btn btn--default" style="flex: 1"
-                  >I was paid back</span
-                >
-                <span class="btn btn--outline">Remind</span>
-              </div>
+              <span class="btn btn--outline">Remind</span>
             </div>
-            <div
-              style="
-                display: flex;
-                flex-direction: column;
-                gap: 0.75rem;
-                border-radius: 17px;
-                background: var(--card);
-                padding: 0.875rem;
-                box-shadow: 0 0 0 1px var(--border);
-              "
-            >
-              <div class="spec-label" style="margin: 0">Between you two</div>
-              <span
-                class="balance balance--negative"
-                style="font-size: 1.5rem; font-weight: 600"
-                ><span class="tabular-nums">CHF 62.20</span></span
-              >
-              <span style="font-weight: 500">You owe Ravi</span>
-              <span class="btn btn--default">I paid Ravi</span>
-            </div>
-            <a
-              href="#"
-              class="list-row"
-              style="
-                border-radius: 1rem;
-                background: var(--card);
-                box-shadow: 0 0 0 1px var(--border);
-              "
-              ><span class="list-main"
-                ><span class="list-title">Entries with Ravi</span
-                ><span class="list-sub"
-                  >Everything Ravi paid for or has a share in</span
-                ></span
-              ></a
-            >
           </div>
-          <div style="display: flex; flex-direction: column; gap: 0.875rem">
+          <a
+            href="#"
+            class="list-row"
+            style="
+              border-radius: 1rem;
+              background: var(--card);
+              box-shadow: 0 0 0 1px var(--border);
+            "
+            ><span class="list-main"
+              ><span class="list-title">Entries with Ravi</span
+              ><span class="list-sub"
+                >Everything Ravi paid for or has a share in</span
+              ></span
+            ></a
+          >
+          <div
+            style="
+              display: flex;
+              flex-direction: column;
+              gap: 0.875rem;
+              grid-column: 1 / -1;
+            "
+          >
             <div class="spec-label" style="margin: 0">Statistics</div>
             <dl class="list" style="margin: 0">
               <div class="list-row" style="padding: 0.625rem 0.75rem">
@@ -3476,14 +3463,14 @@ a[aria-current="page"] .nav-icon--primary {
             </dl>
             <p class="note" style="margin: 0">
               The statistics as on a phone — paid against share, where their
-              share went, who they split with — in the column beside.
+              share went, who they split with — two columns across the page.
             </p>
           </div>
         </div>
       </div>
     </div>
     <p class="note" style="margin-top: 0.75rem">
-      Below <code>lg</code> the two columns are not boxes at all (<code
+      Below <code>lg</code> the row is not a box at all (<code
         >display: contents</code
       >), so the phone's single column is exactly what it was.
     </p>

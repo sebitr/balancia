@@ -1,5 +1,6 @@
 import { Download, Minus } from "lucide-react";
 import { Amount } from "@/components/money/amount";
+import { BalanceArrow } from "@/components/money/balance-arrow";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { initialOf } from "./initials";
 import { cn } from "@/lib/utils";
@@ -718,7 +719,7 @@ export function ChangeRow({
               TONE[toneFor(balance)].ink,
             )}
           >
-            <span aria-hidden="true">{balance > 0n ? "+" : "−"}</span>
+            <BalanceArrow tone={toneFor(balance)} className="size-3.5" />
             <Amount minorUnits={magnitude.toString()} currency={currency} />
           </span>
           <span className="text-2xs text-muted-foreground">
@@ -798,65 +799,25 @@ export function FileGlyph() {
 }
 
 /**
- * The actions, docked above the group's navigation.
+ * Edit and Delete at the far end of the header, at every width.
  *
- * Fixed rather than at the end of the column: on a transaction with several
- * people and a receipt the files are below the fold, and editing or removing
- * the entry should not be something you have to scroll past them to reach.
- *
- * The `5rem` is the bottom bar's own height, the same constant `Screen`'s
- * inset is built from. Nothing here is translucent — the bar is what content
- * scrolls under, and a blur would show the rows sliding behind the buttons.
- *
- * Below `lg` only. From `lg` up the same two actions sit in the screen's
- * header, at the top right, inside `HeaderActions`: a desk window shows the
- * whole entry without scrolling past anything, so the reason for docking them
- * is gone, and a bar pinned to the foot of a 900px window put Edit as far from
- * the entry's name as the screen allows. #438 had docked this bar at the foot
- * of the window beside the rail; the desktop design moved it up (board 08).
- */
-export const ACTION =
-  "inline-flex h-[46px] shrink-0 items-center justify-center gap-2 rounded-[13px] text-sm font-semibold transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none";
-
-/** Edit: outlined, and the only one of the two that takes the width. */
-export const ACTION_NEUTRAL =
-  "flex-1 border border-input bg-wash-2 active:bg-wash-3";
-
-/** Remove: square, tinted, and carrying no border of its own. */
-export const ACTION_DESTRUCTIVE =
-  "size-[46px] bg-destructive/12 text-destructive active:bg-destructive/20";
-
-export function ActionBar({
-  above,
-  children,
-}: {
-  /** What has to be read before either is pressed. */
-  above?: React.ReactNode;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className="fixed inset-x-0 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-20 bg-background lg:hidden">
-      {above}
-      <div className="mx-auto flex w-full max-w-3xl gap-2 px-4 pt-2.5 pb-3.5">
-        {children}
-      </div>
-    </div>
-  );
-}
-
-/**
- * Edit and Delete at the far end of the header, from `lg` up.
- *
- * The same two actions `ActionBar` docks on a phone, as labelled buttons: a
- * desk has the width for the word "Delete" beside its bin, which the 46px
- * square below `lg` does not. Exactly one of the two is ever shown, so a
- * screen reader and the tab order meet each action once at any width.
+ * One set of controls, so there is one confirmation dialog and one tab stop
+ * each. Below `lg` they are two 44px squares, their words kept for a screen
+ * reader: a bar docked above the group's navigation took a quarter of a phone
+ * and put Edit under the Add button. From `lg` they are labelled buttons.
  */
 export function HeaderActions({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="hidden shrink-0 items-center gap-2 lg:flex">{children}</div>
-  );
+  return <div className="flex shrink-0 items-center gap-2">{children}</div>;
 }
+
+/*
+ * The square below `lg`. The `md:max-lg` pair is there because the button's
+ * own `md:` sizes would otherwise win on a tablet.
+ */
+export const HEADER_ACTION =
+  "max-lg:size-11 max-lg:rounded-xl max-lg:px-0 md:max-lg:size-11 md:max-lg:px-0";
+export const HEADER_ACTION_ICON = "size-4.5 lg:size-4";
+export const HEADER_ACTION_LABEL = "sr-only lg:not-sr-only";
 
 /**
  * The facts a desk header carries under the title, one after another.

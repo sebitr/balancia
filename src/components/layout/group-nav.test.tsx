@@ -289,16 +289,16 @@ describe("the bar and the tabs together", () => {
   );
 
   /**
-   * A screen reached by a push opens on its own way back, as it does on a
+   * One thing inside the group opens on its own way back, as it does on a
    * phone, so the header and its tabs are not drawn there at all. The bar is
    * untouched by this: below `lg` it is still on every screen of the group.
    */
   it("drops the header and its tabs on a screen reached by a push", () => {
     for (const pathname of [
       "/groups/g1/expenses/e1",
-      "/groups/g1/settle",
+      "/groups/g1/settlements/s1",
+      "/groups/g1/recurring/r1",
       "/groups/g1/members/p1",
-      "/groups/g1/stats",
     ]) {
       const done = renderGroup(pathname, DESK);
       try {
@@ -325,6 +325,34 @@ describe("the bar and the tabs together", () => {
       }
     }
   });
+
+  /**
+   * Settle up and its like are about the whole group, so a desk keeps the
+   * header there. None of the four places is where the reader is, so none is
+   * lit — not even by the entry drawer, whose address is under Transactions.
+   */
+  it.each(["settle", "stats", "activity", "recurring"])(
+    "keeps the header on %s with no tab lit",
+    (screenName) => {
+      cleanup();
+      nav.pathname = `/groups/g1/${screenName}`;
+      const group = () => (
+        <GroupHeader groupId="g1">
+          <p>Lisbon, March</p>
+        </GroupHeader>
+      );
+      const { rerender } = renderWithIntl(group());
+      const lit = () =>
+        within(screen.getByRole("navigation", { name: "Group sections" }))
+          .getAllByRole("link")
+          .filter((link) => link.hasAttribute("aria-current"));
+      expect(lit()).toEqual([]);
+
+      nav.pathname = "/groups/g1/expenses/new";
+      rerender(group());
+      expect(lit()).toEqual([]);
+    },
+  );
 
   /**
    * The entry drawer opens over the screen it was opened from, and the

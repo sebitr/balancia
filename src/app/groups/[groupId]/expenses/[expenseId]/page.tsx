@@ -18,12 +18,12 @@ import { getDateFormatter, getNumberLocale } from "@/i18n/preferences";
 import { Amount } from "@/components/money/amount";
 import { PageHeader } from "@/components/ui/page-header";
 import {
-  ACTION,
-  ACTION_NEUTRAL,
-  ActionBar,
   BigAmount,
   CountChip,
   DetailCard,
+  HEADER_ACTION,
+  HEADER_ACTION_ICON,
+  HEADER_ACTION_LABEL,
   HeaderActions,
   MetaChip,
   MetaField,
@@ -63,7 +63,7 @@ import { listQuery, withQuery } from "@/components/expenses/list-query";
 import { withFragment } from "@/components/entries/drawer-fragment";
 import { PUSH } from "@/components/motion/transitions";
 import { cn } from "@/lib/utils";
-import { EditorsClearance, EntryEditors } from "@/components/live/editing";
+import { EntryEditors } from "@/components/live/editing";
 import { titleAccess } from "../../title-access";
 
 /**
@@ -219,10 +219,7 @@ export default async function TransactionDetailPage({
   const hasAside = Boolean(expense.notes) || attachments.length > 0;
 
   return (
-    // Clears the docked action bar, which the screen's own bottom inset only
-    // knows to clear the navigation under it. From `lg` the actions are in
-    // the header and there is no bar to clear.
-    <div className="flex flex-col gap-3 pb-[4.5rem] lg:gap-4 lg:pb-0">
+    <div className="flex flex-col gap-3 lg:gap-4">
       {/* The entry names the screen, so the card below it does not say the
           description again — it opens on the figure, which is what the reader
           came back for. */}
@@ -232,8 +229,8 @@ export default async function TransactionDetailPage({
           href: backTo,
           label: tCommon("backToTransactions"),
         }}
-        // Board 08: on a desk the header states the entry's facts in one line
-        // and carries its two actions, which a phone docks at its foot.
+        // Board 08: on a desk the header also states the entry's facts in one
+        // line.
         meta={
           <MetaLine
             items={[
@@ -245,10 +242,15 @@ export default async function TransactionDetailPage({
         }
         trailing={
           <HeaderActions>
-            <Button asChild variant="outline" size="lg">
+            <Button
+              asChild
+              variant="outline"
+              size="lg"
+              className={HEADER_ACTION}
+            >
               <Link href={editHref} transitionTypes={PUSH}>
-                <Pencil aria-hidden="true" />
-                {t("edit")}
+                <Pencil aria-hidden="true" className={HEADER_ACTION_ICON} />
+                <span className={HEADER_ACTION_LABEL}>{t("edit")}</span>
               </Link>
             </Button>
             <DeleteEntryButton
@@ -257,18 +259,12 @@ export default async function TransactionDetailPage({
               id={expenseId}
               description={expense.description}
               backTo={backTo}
-              placement="header"
             />
           </HeaderActions>
         }
       />
 
-      {/* A phone reads this in the bar with Edit in it. */}
-      <EntryEditors
-        entity="expense"
-        id={expenseId}
-        className="hidden lg:not-empty:block"
-      />
+      <EntryEditors entity="expense" id={expenseId} />
 
       {/*
        * From `xl` the entry and its split on the left, the notes and files in
@@ -528,33 +524,6 @@ export default async function TransactionDetailPage({
           </Section>
         </div>
       </div>
-
-      <EditorsClearance entity="expense" id={expenseId} />
-      <ActionBar
-        above={
-          <EntryEditors
-            entity="expense"
-            id={expenseId}
-            className="mx-auto w-full max-w-3xl px-4 pt-2.5"
-          />
-        }
-      >
-        <Link
-          href={editHref}
-          transitionTypes={PUSH}
-          className={`${ACTION} ${ACTION_NEUTRAL}`}
-        >
-          <Pencil aria-hidden="true" className="size-4" />
-          {t("edit")}
-        </Link>
-        <DeleteEntryButton
-          groupId={groupId}
-          kind="expense"
-          id={expenseId}
-          description={expense.description}
-          backTo={backTo}
-        />
-      </ActionBar>
     </div>
   );
 }

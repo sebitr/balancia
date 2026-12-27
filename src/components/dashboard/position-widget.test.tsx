@@ -152,15 +152,14 @@ describe("PositionWidget", () => {
   });
 
   /**
-   * Four currencies used to arrive as four display-size figures stacked on top
-   * of one another, and the list of groups they came from was pushed off the
-   * screen. One of them leads now; the rest are rows.
+   * Nothing converts these, so none of them can be called the bigger one:
+   * each open currency gets a row of its own, all at one size.
    */
   const NO_RATE = {
     net: null,
     owedToYou: null,
     youOwe: null,
-    // CHF 2,161.00 owed, $180.00 owed, €632.00 owing.
+    // CHF 2,161.00 owing, $180.00 owing, €632.00 owed.
     currencyTotals: [
       { currency: "CHF", owedToYou: "0", youOwe: "216100" },
       { currency: "EUR", owedToYou: "63200", youOwe: "0" },
@@ -168,63 +167,58 @@ describe("PositionWidget", () => {
     ],
   } satisfies Partial<PositionWidgetProps>;
 
-  it("leads on the largest debt and keeps the rest as rows", () => {
+  const rowTexts = () =>
+    screen.getAllByRole("listitem").map((row) => row.textContent);
+
+  it("gives every currency a row of one size, and none of them a lead", () => {
     renderWidget(NO_RATE);
 
-    // The one figure sized like an answer, and the only one the disclosure
-    // sits behind.
-    const lead = screen.getByRole("button", { name: /CHF\s*2,161\.00/ });
-    expect(lead).toBeVisible();
-    expect(screen.getByText("$180.00")).toBeVisible();
-    expect(screen.getByText("€632.00")).toBeVisible();
-    expect(
-      screen.queryByRole("button", { name: /180\.00|632\.00/ }),
-    ).toBeNull();
+    expect(rowTexts()).toHaveLength(3);
+    for (const figure of [/CHF\s*2,161\.00/, "$180.00", "€632.00"]) {
+      expect(screen.getByText(figure)).toHaveClass("text-[1.625rem]");
+    }
+  });
+
+  it("draws two currencies larger than three", () => {
+    renderWidget({
+      ...NO_RATE,
+      currencyTotals: NO_RATE.currencyTotals.slice(0, 2),
+    });
+
+    expect(screen.getByText("€632.00")).toHaveClass("text-[2.125rem]");
+    expect(screen.getByText(/CHF\s*2,161\.00/)).toHaveClass("text-[2.125rem]");
   });
 
   /** A debt is the fact the reader can act on, so it goes first. */
-  it("ranks what is owed before what is owing, largest first", () => {
+  it("lists what is owed before what is owing, each with its word", () => {
     renderWidget(NO_RATE);
 
-    const rows = screen.getAllByRole("listitem").map((row) => row.textContent);
-    expect(rows).toEqual(["you owe$180.00", "you are owed€632.00"]);
+    expect(rowTexts()).toEqual([
+      "CHF\u00a02,161.00you owe",
+      "$180.00you owe",
+      "€632.00you are owed",
+    ]);
   });
 
-  /**
-   * Minor units are not a common unit: ¥4,500 is "4500" and €50.00 is "5000",
-   * so comparing them as stored would put the smaller figure on top.
-   */
-  it("ranks currencies by the figure on the screen, not by its minor units", () => {
-    renderWidget({
-      net: null,
-      owedToYou: null,
-      youOwe: null,
-      displayCurrency: "USD",
-      currencyTotals: [
-        { currency: "EUR", owedToYou: "0", youOwe: "5000" },
-        { currency: "JPY", owedToYou: "0", youOwe: "4500" },
-      ],
-    });
-
-    expect(screen.getByRole("button", { name: /¥4,500/ })).toBeVisible();
-    expect(screen.getAllByRole("listitem")).toHaveLength(1);
-    expect(screen.getByText("€50.00")).toBeVisible();
-  });
-
-  it("leads on the display currency ahead of a bigger raw number", () => {
+  /** ¥4,500 is not more than CHF 3,080.74, and no rate here can say so. */
+  it("orders by display currency then code, never by the size of the number", () => {
     renderWidget({
       net: null,
       owedToYou: null,
       youOwe: null,
       displayCurrency: "EUR",
       currencyTotals: [
-        { currency: "EUR", owedToYou: "0", youOwe: "17610" },
         { currency: "JPY", owedToYou: "0", youOwe: "4500" },
+        { currency: "EUR", owedToYou: "0", youOwe: "5000" },
+        { currency: "CHF", owedToYou: "0", youOwe: "100" },
       ],
     });
 
-    expect(screen.getByRole("button", { name: /€176\.10/ })).toBeVisible();
-    expect(screen.getByText("¥4,500")).toBeVisible();
+    expect(rowTexts()).toEqual([
+      "€50.00you owe",
+      "CHF\u00a01.00you owe",
+      "¥4,500you owe",
+    ]);
   });
 
   it("still puts a debt in another currency ahead of the display currency's credit", () => {
@@ -239,7 +233,19 @@ describe("PositionWidget", () => {
       ],
     });
 
-    expect(screen.getByRole("button", { name: /¥4,500/ })).toBeVisible();
+    expect(rowTexts()).toEqual(["¥4,500you owe", "€176.10you are owed"]);
+  });
+
+  it("draws a single currency as the one large figure", () => {
+    renderWidget({
+      ...NO_RATE,
+      currencyTotals: NO_RATE.currencyTotals.slice(0, 1),
+    });
+
+    expect(
+      screen.getByRole("button", { name: /CHF\s*2,161\.00.*you owe/ }),
+    ).toBeVisible();
+    expect(screen.queryByRole("list")).toBeNull();
   });
 
   it("counts the currencies rather than adding them up", () => {
@@ -252,7 +258,9 @@ describe("PositionWidget", () => {
     renderWidget(NO_RATE);
 
     await userEvent.click(
-      screen.getByRole("button", { name: /CHF\s*2,161\.00/ }),
+      screen.getByRole("button", {
+        name: "Why there is one figure per currency",
+      }),
     );
 
     expect(
@@ -270,7 +278,7 @@ describe("PositionWidget", () => {
   it("says each direction in a word, and signs no figure", () => {
     renderWidget(NO_RATE);
 
-    // Twice: once as the headline's caption, once on the dollar row.
+    // Once per currency owing, once per currency owed.
     expect(screen.getAllByText("you owe")).toHaveLength(2);
     expect(screen.getAllByText("you are owed")).toHaveLength(1);
     expect(screen.queryByText(/^[+−]/)).toBeNull();
@@ -357,54 +365,30 @@ describe("PositionWidget from lg", () => {
   it("stands two currencies side by side, the debt first, at one size", () => {
     renderWidget(PAIR);
 
-    const region = screen.getByRole("region", { name: "Total balance" });
-    expect(region.firstElementChild).toHaveClass("lg:flex-row", "lg:flex-wrap");
-
-    // The debt still leads, and still opens the reason there are two.
-    const lead = screen.getByRole("button", { name: /CHF\s*103\.50/ });
-    expect(lead).toBeVisible();
-    // The credit beside it takes the lead's size from `lg`.
-    expect(screen.getByText("€223.70")).toHaveClass(
-      "text-base",
-      "lg:text-[2.125rem]",
-    );
-  });
-
-  /**
-   * Half the card each, but never less than the figure: two five-figure
-   * amounts in the 1280px column wrap one under the other rather than run
-   * into each other.
-   */
-  it("gives each of the pair half the card, and lets them wrap", () => {
-    renderWidget(PAIR);
-
-    const half = "lg:basis-[calc(50%_-_0.75rem)]";
-    expect(screen.getByRole("button", { name: /CHF\s*103\.50/ })).toHaveClass(
-      half,
-    );
-    expect(screen.getByRole("list")).toHaveClass(half);
-    expect(screen.getByRole("listitem")).toHaveClass(
-      "lg:grid-cols-[26px_auto]",
-    );
+    expect(screen.getByRole("list")).toHaveClass("lg:flex-row", "lg:flex-wrap");
+    const rows = screen.getAllByRole("listitem");
+    expect(rows.map((row) => row.textContent)).toEqual([
+      "CHF\u00a0103.50you owe",
+      "€223.70you are owed",
+    ]);
+    // Half the card each, but never less than the figure.
+    for (const row of rows) {
+      expect(row).toHaveClass("lg:basis-[calc(50%_-_0.75rem)]", "lg:grow");
+    }
   });
 
   it("puts each word under its figure in the tone's ink", () => {
     renderWidget(PAIR);
 
-    const [row] = screen.getAllByRole("listitem");
-    expect(row).toHaveClass("lg:grid", "text-positive-ink");
-    expect(screen.getByText("you are owed")).toHaveClass(
-      "lg:row-start-2",
-      "lg:text-inherit",
-    );
-    expect(screen.getByText("you owe")).toHaveClass("lg:text-inherit");
+    const [owing, owed] = screen.getAllByRole("listitem");
+    expect(owing).toHaveClass("text-negative-ink");
+    expect(owed).toHaveClass("text-positive-ink");
     expect(screen.getByText("you owe").parentElement).toHaveClass(
-      "text-negative-ink",
+      "lg:flex-col",
     );
   });
 
-  /** Four answer-sized figures in a row is the stack #323 took away. */
-  it("keeps the lead and the rows for three currencies or more", () => {
+  it("keeps the rows one under the other for three currencies or more", () => {
     renderWidget({
       net: null,
       owedToYou: null,
@@ -416,9 +400,7 @@ describe("PositionWidget from lg", () => {
       ],
     });
 
-    const region = screen.getByRole("region", { name: "Total balance" });
-    expect(region.firstElementChild).not.toHaveClass("lg:flex-row");
-    expect(screen.getByText("€632.00")).not.toHaveClass("lg:text-[2.125rem]");
+    expect(screen.getByRole("list")).not.toHaveClass("lg:flex-row");
   });
 
   it("keeps the reason behind the figure rather than as a standing line", () => {

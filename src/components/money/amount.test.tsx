@@ -3,7 +3,7 @@ import { screen } from "@testing-library/react";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { FormatPreferencesProvider } from "@/i18n/format-context";
 import { DEFAULT_DATE_FORMAT, DEFAULT_NUMBER_FORMAT } from "@/i18n/format";
-import { Amount } from "./amount";
+import { Amount, BalanceAmount } from "./amount";
 
 /**
  * The sign in front of a figure, in the app's own hand.
@@ -78,5 +78,29 @@ describe("Amount", () => {
       />,
     );
     expect(screen.getByText("− CHF 961")).toBeVisible();
+  });
+});
+
+describe("BalanceAmount", () => {
+  it.each([
+    ["4200", "lucide-arrow-down-left", "gets back"],
+    ["-4200", "lucide-arrow-up-right", "owes"],
+    ["0", "lucide-minus", "settled up"],
+  ])("says %s with an arrow and a word, unsigned", (minorUnits, icon, word) => {
+    for (const showLabel of [true, false]) {
+      const { container, unmount } = renderWithIntl(
+        <BalanceAmount
+          minorUnits={minorUnits}
+          currency="EUR"
+          showLabel={showLabel}
+        />,
+      );
+      const arrow = container.querySelector(`svg.${icon}`);
+      expect(arrow).toHaveAttribute("aria-hidden", "true");
+      expect(container.textContent).not.toMatch(/[+−-]/);
+      const label = screen.getByText(word);
+      expect(label.classList.contains("sr-only")).toBe(!showLabel);
+      unmount();
+    }
   });
 });

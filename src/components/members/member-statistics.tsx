@@ -227,7 +227,9 @@ export function MemberStatistics({
                 {...rangeKeys(candidate)}
                 onClick={() => setRange(candidate)}
                 className={cn(
-                  "rounded-full px-2.5 py-1 text-xs font-semibold transition-colors active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0",
+                  // 36px drawn, 44px to a finger; the minimum width keeps a
+                  // short label's target from reaching over its neighbour.
+                  "tap-target h-9 min-w-11 rounded-full px-2.5 text-xs font-semibold transition-colors active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0",
                   active
                     ? "bg-card text-foreground shadow-[0_1px_2px_color-mix(in_oklch,var(--foreground)_12%,transparent)]"
                     : "text-muted-foreground",
@@ -269,19 +271,22 @@ export function MemberStatistics({
         )}
       </div>
 
-      <ActivityCard
-        days={stats.activity.days}
-        longestRun={stats.activity.longestRun}
-        currentRun={stats.activity.currentRun}
-      />
-
-      {stats.records.map((records) => (
-        <RecordsCard
-          key={records.currency}
-          records={records}
-          showCurrency={stats.records.length > 1}
+      {/* All time, so outside the panel; a pair from `lg`. */}
+      <div className="flex flex-col gap-3.5 lg:grid lg:grid-cols-2 lg:gap-x-6">
+        <ActivityCard
+          days={stats.activity.days}
+          longestRun={stats.activity.longestRun}
+          currentRun={stats.activity.currentRun}
         />
-      ))}
+
+        {stats.records.map((records) => (
+          <RecordsCard
+            key={records.currency}
+            records={records}
+            showCurrency={stats.records.length > 1}
+          />
+        ))}
+      </div>
 
       <p className="text-xs leading-relaxed text-pretty text-muted-foreground">
         {t("method")}
@@ -304,8 +309,15 @@ function CurrencyBlock({
   showCurrency: boolean;
 }) {
   return (
-    <div className="flex flex-col gap-3.5">
-      {showCurrency && <CurrencyHeading currency={entry.currency} />}
+    // Two balanced columns from `lg`, rather than rows: there are five cards
+    // of very different heights, and rows would leave a hole beside the last.
+    <div className="flex flex-col gap-3.5 lg:block lg:columns-2 lg:gap-6 lg:*:mb-3.5 lg:*:break-inside-avoid">
+      {showCurrency && (
+        <CurrencyHeading
+          currency={entry.currency}
+          className="lg:[column-span:all]"
+        />
+      )}
       <StatStrip entry={entry} viewingSelf={viewingSelf} />
       <PaidAgainstShare
         entry={entry}
@@ -1052,16 +1064,18 @@ function RecordsCard({
 
       <dl className="flex flex-col divide-y divide-border">
         {rows.map((row) => (
-          <div key={row.key} className="flex items-center gap-3 py-2">
-            <div className="min-w-0 flex-1">
-              <dt className="text-sm font-medium">{row.label}</dt>
-              <dd className="truncate text-xs text-muted-foreground">
-                {row.sub}
-              </dd>
-            </div>
-            <span className="shrink-0 text-sm font-semibold tabular-nums">
+          // Terms and values directly in the group, as a `dl` requires.
+          <div
+            key={row.key}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 py-2"
+          >
+            <dt className="col-start-1 text-sm font-medium">{row.label}</dt>
+            <dd className="col-start-1 truncate text-xs text-muted-foreground">
+              {row.sub}
+            </dd>
+            <dd className="col-start-2 row-span-2 row-start-1 text-sm font-semibold tabular-nums">
               {row.value}
-            </span>
+            </dd>
           </div>
         ))}
       </dl>

@@ -30,7 +30,8 @@ vi.mock("next/navigation", () => ({
 vi.mock("./use-passkey-support", () => ({
   usePasskeySupport: () => passkeySupport(),
 }));
-vi.mock("@/modules/auth/passkey-client", () => ({
+vi.mock("@/modules/auth/passkey-client", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   supportsPasskeyAutofill: async () => false,
   armPasskeyAutofill: () => new Promise<never>(() => {}),
   cancelPasskeyCeremony: vi.fn(),
@@ -97,6 +98,20 @@ describe("on a browser that can do passkeys", () => {
 
     await user.click(passkeyButtons()[0]!);
     expect(signInWithPasskey).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the generic text when the browser fails the passkey button", async () => {
+    const user = userEvent.setup();
+    const failure = new TypeError("Failed to fetch");
+    signInWithPasskey.mockRejectedValue(failure);
+    renderWithIntl(<SignInForm mailEnabled={false} />);
+
+    await user.click(passkeyButtons()[0]!);
+
+    expect(
+      await screen.findByText(en.auth.errors.passkeyFailed),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Failed to fetch")).not.toBeInTheDocument();
   });
 });
 

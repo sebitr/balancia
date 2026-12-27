@@ -292,8 +292,10 @@ describe("Transactions at width", () => {
 
     // Under the amount where the table is folded, and in For you at width:
     // the same sentence twice in the DOM, one of them hidden by CSS.
-    expect(within(dinner).getAllByText("You owe €42.80")[0]).toHaveClass(
-      "text-negative-ink",
+    // Amélie paid the dinner, so what is under it is Seb's share and not a
+    // debt: neutral.
+    expect(within(dinner).getAllByText("Your share €42.80")[0]).toHaveClass(
+      "text-neutral-balance-ink",
     );
     expect(within(cleaning).getAllByText("You get back €32.50")[0]).toHaveClass(
       "text-positive-ink",
@@ -308,6 +310,14 @@ describe("Transactions at width", () => {
     expect(within(dinner).getByText("€128.40")).not.toHaveClass(
       "text-negative-ink",
     );
+  });
+
+  it("says You owe, not Your share, where the reader paid part of it", () => {
+    renderTable([row({ payers: ["amelie", "seb"], position: "-1250" })]);
+
+    expect(
+      within(bodyRows()[0]!).getAllByText("You owe €12.50")[0],
+    ).toHaveClass("text-neutral-balance-ink");
   });
 
   it("shows a row's year only when it is not this one", () => {

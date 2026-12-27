@@ -16,7 +16,10 @@ export interface ToneStyle {
   readonly fill: string;
   /** The wash a badge or chip sits on, with `ink` on top of it. */
   readonly tint: string;
-  /** The arithmetic sign that goes in front of the magnitude. */
+  /**
+   * The arithmetic sign for a bare figure with no word beside it. A worded
+   * balance takes `BalanceArrow` instead.
+   */
   readonly sign: "+" | "−";
   /** The word in the `money` namespace that says it without colour. */
   readonly labelKey: "getsBack" | "owes" | "settledUp";

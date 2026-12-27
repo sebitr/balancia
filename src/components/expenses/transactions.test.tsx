@@ -267,12 +267,19 @@ function renderList(
   );
 }
 
+/**
+ * A band's name carries the words it prints, share included, so the pattern
+ * allows for the figure after the category.
+ */
+const bandName = (lead: string, name: string) =>
+  new RegExp(`^${lead} ${name.replace("+", "\\+")} [\\d.]+%$`);
+
 const band = (name: string) =>
-  screen.getByRole("button", { name: `Show only ${name}` });
+  screen.getByRole("button", { name: bandName("Show only", name) });
 
 /** The same band once it is on: it names the press that would let go. */
 const pressedBand = (name: string) =>
-  screen.getByRole("button", { name: `Stop filtering by ${name}` });
+  screen.getByRole("button", { name: bandName("Stop filtering by", name) });
 
 /** A kind chip, named by the label it wears. */
 const kind = (name: string) => screen.getByRole("button", { name });
@@ -386,9 +393,7 @@ describe("Transactions", () => {
     await user.click(band("Lodging"));
     // The band is the whole control: pressed it filters, pressed again it
     // says so, and lets go.
-    await user.click(
-      screen.getByRole("button", { name: "Stop filtering by Lodging" }),
-    );
+    await user.click(pressedBand("Lodging"));
 
     expect(screen.getAllByRole("listitem")).toHaveLength(ROWS.length);
     expect(window.location.search).toBe("");
@@ -425,17 +430,59 @@ describe("Transactions", () => {
   it("says what each row left the reader holding, in words", () => {
     renderList([
       row({ id: "back", title: "Back", position: "1250" }),
-      row({ id: "owed", title: "Owed", position: "-1250" }),
+      row({ id: "owed", title: "Owed", position: "-1250", payers: ["padi"] }),
     ]);
 
     const back = within(screen.getByText("Back").closest("li")!);
     const owed = within(screen.getByText("Owed").closest("li")!);
     expect(back.getByText("You get back €12.50")).toBeVisible();
-    expect(owed.getByText("You owe €12.50")).toBeVisible();
+    expect(owed.getByText("Your share €12.50")).toBeVisible();
     expect(back.getByText("You get back €12.50")).toHaveClass(
       "text-positive-ink",
     );
-    expect(owed.getByText("You owe €12.50")).toHaveClass("text-negative-ink");
+  });
+
+  /**
+   * One expense somebody else paid is not a debt: the group may well be
+   * settled. So it is never worded or coloured as one — red is for balances.
+   */
+  describe("a row that left the reader short", () => {
+    function read(overrides: Partial<RowView>) {
+      window.history.replaceState(null, "", "/groups/g1/expenses");
+      const rows = [row({ title: "Short", position: "-1250", ...overrides })];
+      renderWithIntl(
+        <Transactions
+          groupId="g1"
+          eyebrow={<h1>Transactions</h1>}
+          bands={null}
+          kinds={kindsOf(rows)}
+          rows={rows}
+          cursor={null}
+          self="seb"
+          {...sheetProps(rows)}
+        />,
+      );
+      return within(screen.getByText("Short").closest("li")!);
+    }
+
+    it.each([
+      ["somebody else paid", { payers: ["padi"] }, "Your share €12.50"],
+      ["the reader paid part", { payers: ["padi", "seb"] }, "You owe €12.50"],
+      ["the reader paid, and owes more", {}, "You owe €12.50"],
+      [
+        "the reader collected income",
+        { revenue: true, payers: ["seb"] },
+        "You owe €12.50",
+      ],
+      [
+        "somebody else collected income",
+        { revenue: true, payers: ["padi"] },
+        "You owe €12.50",
+      ],
+    ])("is neutral when %s", (_, overrides, words) => {
+      const item = read(overrides);
+      expect(item.getByText(words)).toHaveClass("text-neutral-balance-ink");
+    });
   });
 
   it("drops the sign once the words say which way it goes", () => {
@@ -556,7 +603,7 @@ describe("Transactions", () => {
     // The figure follows the reader's own notation, which a test without
     // that provider leaves at its default; the words are what is French.
     expect(screen.getByText("Tu récupères €12.50")).toBeVisible();
-    expect(screen.getByText("Tu dois €12.50")).toBeVisible();
+    expect(screen.getByText("Ta part €12.50")).toBeVisible();
   });
 
   it("says what a repayment was for, beside the date", () => {

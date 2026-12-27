@@ -42,7 +42,8 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, refresh: vi.fn() }),
 }));
 vi.mock("./use-passkey-support", () => ({ usePasskeySupport: () => false }));
-vi.mock("@/modules/auth/passkey-client", () => ({
+vi.mock("@/modules/auth/passkey-client", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   supportsPasskeyAutofill: () => supportsPasskeyAutofill(),
   armPasskeyAutofill: () => armPasskeyAutofill(),
   cancelPasskeyCeremony: () => cancelPasskeyCeremony(),
@@ -539,4 +540,46 @@ describe("passkey autofill", () => {
     );
     expect(armPasskeyAutofill).toHaveBeenCalledTimes(2);
   });
+
+  it("shows our server's sentence as it was written", async () => {
+    supportsPasskeyAutofill.mockResolvedValue(true);
+    armPasskeyAutofill.mockRejectedValue(
+      new Error("No passkey is registered on this account."),
+    );
+
+    renderWithIntl(<SignInForm mailEnabled={false} />);
+
+    await waitFor(() =>
+      expect(
+        screen.getByText("No passkey is registered on this account."),
+      ).toBeInTheDocument(),
+    );
+  });
+
+  it.each([
+    [
+      "a fetch the browser could not make",
+      named("TypeError", "Failed to fetch"),
+    ],
+    [
+      "a WebAuthn refusal from the browser",
+      named("SecurityError", "The operation is insecure."),
+    ],
+    ["a DOMException", new DOMException("Unexpected failure.", "UnknownError")],
+  ])(
+    "shows the generic text, not the browser's words, for %s",
+    async (_label, error) => {
+      supportsPasskeyAutofill.mockResolvedValue(true);
+      armPasskeyAutofill.mockRejectedValue(error);
+
+      renderWithIntl(<SignInForm mailEnabled={false} />);
+
+      await waitFor(() =>
+        expect(
+          screen.getByText(en.auth.errors.passkeyFailed),
+        ).toBeInTheDocument(),
+      );
+      expect(screen.queryByText(error.message)).not.toBeInTheDocument();
+    },
+  );
 });

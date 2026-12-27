@@ -4,20 +4,16 @@ import Link from "next/link";
 import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import {
-  ArrowDownLeft,
   ArrowRight,
-  ArrowUpRight,
   ChevronDown,
   ChevronRight,
   Minus,
   Wallet,
 } from "lucide-react";
 import { Amount } from "@/components/money/amount";
-import {
-  TONE,
-  toneFor,
-  type BalanceTone,
-} from "@/components/money/balance-tone";
+import { BalanceArrow } from "@/components/money/balance-arrow";
+import { TONE, toneFor } from "@/components/money/balance-tone";
+import { BetweenOthersLink } from "@/components/groups/settlement-list";
 import { RemindButton } from "@/components/reminders/remind-button";
 import { settleIntentPath } from "@/components/entries/settle-intent";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
@@ -220,6 +216,11 @@ function CurrencyRow({
   const outstanding = entry.members.filter(
     (member) => BigInt(member.minorUnits) !== 0n,
   );
+  // Only the reader's own repayments are written out; the rest are counted.
+  const own = entry.transfers.filter(
+    (transfer) => transfer.fromIsSelf || transfer.toIsSelf,
+  );
+  const others = entry.transfers.length - own.length;
   // Nobody owes anybody here: nothing to list, so nothing to open.
   const square = outstanding.length === 0;
 
@@ -255,7 +256,7 @@ function CurrencyRow({
               TONE[tone].ink,
             )}
           >
-            <DirectionArrow tone={tone} className="size-[14px]" />
+            <BalanceArrow tone={tone} className="size-[14px]" />
             {/* The section heading names no side, so every amount under it
                 carries its own words — hidden here only because the arrow and
                 the colour already say it to anyone who can see them, and the
@@ -319,7 +320,7 @@ function CurrencyRow({
               currency={entry.currency}
             />
           ))}
-          {entry.transfers.map((transfer) => (
+          {own.map((transfer) => (
             <TransferLine
               key={`${transfer.fromParticipantId}-${transfer.toParticipantId}`}
               transfer={transfer}
@@ -330,21 +331,17 @@ function CurrencyRow({
               recipients={recipients}
             />
           ))}
+          {others > 0 && (
+            <BetweenOthersLink
+              groupId={groupId}
+              count={others}
+              className="min-h-11 rounded-lg"
+            />
+          )}
         </div>
       </Collapse>
     </div>
   );
-}
-
-function DirectionArrow({
-  tone,
-  className,
-}: {
-  tone: BalanceTone;
-  className: string;
-}) {
-  const Glyph = tone === "positive" ? ArrowDownLeft : ArrowUpRight;
-  return <Glyph aria-hidden="true" className={cn("shrink-0", className)} />;
 }
 
 /**
@@ -421,7 +418,7 @@ function MemberLine({
             TONE[tone].ink,
           )}
         >
-          <DirectionArrow tone={tone} className="size-[15px]" />
+          <BalanceArrow tone={tone} className="size-[15px]" />
           <Amount
             minorUnits={magnitude.toString()}
             currency={currency}
@@ -434,12 +431,8 @@ function MemberLine({
 }
 
 /**
- * One transfer that would clear part of this currency, with the one thing the
- * reader can do about it attached.
- *
- * A debt between two other people gets no button: reminding on someone else's
- * behalf is deliberately absent from this app, and paying it is not the
- * reader's to do.
+ * One of the reader's own transfers in this currency, with the one thing they
+ * can do about it attached: pay it, or remind whoever owes it.
  */
 function TransferLine({
   transfer,
@@ -463,25 +456,29 @@ function TransferLine({
   );
 
   // The settle-up screen's own sentences, so a repayment is worded the same
-  // here, in the overview's list and on the screen that records it — and an
-  // arrow between two names no longer leaves the reader to work out which
-  // way it points, or that "you" is one of them.
+  // here, in the overview's list and on the screen that records it.
   const sentence = transfer.fromIsSelf
     ? tSettle("youPayBack", { name: transfer.toName })
-    : transfer.toIsSelf
-      ? tSettle("personRepaysYou", { name: transfer.fromName })
-      : tSettle("paysBack", { from: transfer.fromName, to: transfer.toName });
+    : tSettle("personRepaysYou", { name: transfer.fromName });
+  const tone = transfer.fromIsSelf ? "negative" : "positive";
 
   return (
     <div className="flex items-center justify-between gap-3 rounded-lg bg-muted/60 px-3 py-2.5">
       <span className="flex min-w-0 items-center gap-2 text-xs font-medium">
         <span className="truncate">{sentence}</span>
-        <Amount
-          minorUnits={transfer.minorUnits}
-          currency={currency}
-          display="none"
-          className="shrink-0 font-semibold"
-        />
+        <span
+          className={cn(
+            "flex shrink-0 items-center gap-1 font-semibold",
+            TONE[tone].ink,
+          )}
+        >
+          <BalanceArrow tone={tone} className="size-[13px]" />
+          <Amount
+            minorUnits={transfer.minorUnits}
+            currency={currency}
+            display="none"
+          />
+        </span>
       </span>
 
       {transfer.fromIsSelf ? (
@@ -503,7 +500,7 @@ function TransferLine({
             {t("payTransfer")}
           </Link>
         </Button>
-      ) : transfer.toIsSelf && debtor.length > 0 ? (
+      ) : debtor.length > 0 ? (
         <RemindButton
           groupId={groupId}
           groupName={groupName}

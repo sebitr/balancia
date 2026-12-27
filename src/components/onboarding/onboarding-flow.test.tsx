@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { OnboardingFlow } from "./onboarding-flow";
@@ -220,8 +220,16 @@ const members = [
   },
 ];
 
+/** The screen's buttons in reading order, the header's back arrow aside. */
+const screenButtons = () =>
+  within(screen.getByRole("main")).getAllByRole("button");
+const buttonNames = () =>
+  screenButtons().map((button) => button.textContent?.trim());
+const filledButtons = () =>
+  screenButtons().filter((button) => button.dataset.variant === "default");
+
 describe("the personal invitation", () => {
-  it("names who added them, and offers all three ways in", () => {
+  it("names who added them, and offers the guest way in first", () => {
     renderWithIntl(
       <OnboardingFlow arrival="personal" group={group} inviterName="Léa" />,
     );
@@ -235,11 +243,14 @@ describe("the personal invitation", () => {
       screen.getByRole("button", { name: "Create an account" }),
     ).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
-    // Two lines inside one control, which jsdom and screen readers both run
-    // together — hence the stated accessible name.
-    expect(
-      screen.getByRole("button", { name: /Continue as a guest — Just a name/ }),
-    ).toBeInTheDocument();
+    const guest = screen.getByRole("button", { name: "Continue as a guest" });
+    expect(guest).toHaveAccessibleDescription(/^Just a name\./);
+    expect(buttonNames()).toEqual([
+      "Continue as a guest",
+      "Create an account",
+      "Sign in",
+    ]);
+    expect(filledButtons()).toEqual([guest]);
   });
 
   it("shows the group it is inviting somebody to", () => {
@@ -260,7 +271,33 @@ describe("the personal invitation", () => {
       screen.queryByRole("button", { name: "Create an account" }),
     ).toBeNull();
     expect(screen.getByRole("button", { name: "Sign in" })).toBeInTheDocument();
+    expect(filledButtons()).toEqual([
+      screen.getByRole("button", { name: "Continue as a guest" }),
+    ]);
   });
+
+  it.each([
+    [true, "Create an account"],
+    [false, "Sign in"],
+  ])(
+    "keeps one filled button for somebody already a guest (registration %s)",
+    (registrationAllowed, filled) => {
+      renderWithIntl(
+        <OnboardingFlow
+          arrival="personal"
+          group={group}
+          registrationAllowed={registrationAllowed}
+          alreadyGuest
+        />,
+      );
+      expect(
+        screen.queryByRole("button", { name: "Continue as a guest" }),
+      ).toBeNull();
+      expect(filledButtons()).toEqual([
+        screen.getByRole("button", { name: filled }),
+      ]);
+    },
+  );
 
   it("asks a guest for a name and nothing else", async () => {
     const user = userEvent.setup();
@@ -588,11 +625,17 @@ describe("the shared link", () => {
     expect(
       screen.getByRole("button", { name: "Not you? Back to the list" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByRole("button", {
-        name: /Continue as a guest — Stays in this browser\. Nothing you add is lost if you create an account later\./,
-      }),
-    ).toBeInTheDocument();
+    const guest = screen.getByRole("button", { name: "Continue as a guest" });
+    expect(guest).toHaveAccessibleDescription(
+      "Stays in this browser. Nothing you add is lost if you create an account later.",
+    );
+    expect(buttonNames().slice(-4)).toEqual([
+      "Continue as a guest",
+      "Create an account",
+      "I already have an account",
+      "Not you? Back to the list",
+    ]);
+    expect(filledButtons()).toEqual([guest]);
 
     await user.click(
       screen.getByRole("button", { name: /Continue as a guest/ }),

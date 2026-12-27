@@ -52,7 +52,7 @@ describe("GroupList", () => {
     expect(word).toHaveClass("sr-only");
   });
 
-  it("uses minus and plus signs for owing and owed amounts", () => {
+  it("uses the arrow pair, not signs, for owing and owed amounts", () => {
     renderWithIntl(
       <GroupList
         groups={[
@@ -67,12 +67,12 @@ describe("GroupList", () => {
       />,
     );
 
-    expect(
-      within(screen.getByText("Flatshare").closest("li")!).getByText("−"),
-    ).toBeVisible();
-    expect(
-      within(screen.getByText("Lisbon, March").closest("li")!).getByText("+"),
-    ).toBeVisible();
+    const owing = screen.getByText("Flatshare").closest("li")!;
+    const owed = screen.getByText("Lisbon, March").closest("li")!;
+    expect(owing.querySelector("svg.lucide-arrow-up-right")).toBeVisible();
+    expect(owed.querySelector("svg.lucide-arrow-down-left")).toBeVisible();
+    expect(within(owing).queryByText(/[+−]/)).toBeNull();
+    expect(within(owed).queryByText(/[+−]/)).toBeNull();
   });
 
   it("draws an amount the same size whichever way it points", () => {
@@ -221,15 +221,14 @@ describe("GroupList from lg", () => {
     expect(owe.parentElement).toHaveTextContent("CHF 62");
   });
 
-  it("drops the sign where the word stands beside the figure", () => {
-    renderWithIntl(<GroupList groups={[mixed]} now={NOW} />);
-
-    const sign = screen.getByText("+");
-    expect(sign).toHaveAttribute("aria-hidden", "true");
-    // The figure's box hides its one decorative child from `lg`: the sign.
-    expect(sign.parentElement?.className).toContain(
-      "lg:[&>[aria-hidden=true]]:hidden",
+  it("keeps the arrow at every width, beside the word", () => {
+    const { container } = renderWithIntl(
+      <GroupList groups={[mixed]} now={NOW} />,
     );
+
+    const arrow = container.querySelector("svg.lucide-arrow-down-left")!;
+    expect(arrow).toHaveAttribute("aria-hidden", "true");
+    expect(arrow.parentElement?.className).not.toContain("hidden");
   });
 
   it("counts the people beside the faces", () => {

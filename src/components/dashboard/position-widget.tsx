@@ -3,7 +3,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { useFormatter, useTranslations } from "next-intl";
-import { ArrowDownLeft, ArrowUpRight, ReceiptText, Users } from "lucide-react";
+import { ReceiptText, Users } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,9 +12,9 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Amount } from "@/components/money/amount";
+import { BalanceArrow } from "@/components/money/balance-arrow";
 import { AddExpenseSheet, type PickableGroup } from "./add-expense-sheet";
 import { cn } from "@/lib/utils";
-import { currencyExponent } from "@/modules/currencies/iso-4217";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 
 /**
@@ -35,19 +35,22 @@ import { TONE, toneFor } from "@/components/money/balance-tone";
  * A converted total is rounded to whole units. A rate has already been applied
  * to it, so centimes on a five-digit approximation are noise, and the exact
  * amount is a tap away inside the group that owes it. The per-currency figures
- * keep theirs: nothing was converted to reach them, each is the amount that
- * would actually settle that currency, and the header leads on one of them
- * precisely so it can be acted on.
+ * keep theirs: nothing was converted to reach them, and each is the amount
+ * that would actually settle that currency.
+ *
+ * ## Without a rate
+ *
+ * The currencies cannot be compared, so none of them leads: each open one is a
+ * row of its own, all at one size, the size stepping down with the count. One
+ * alone is the large figure.
  *
  * ## From `lg` up
  *
- * The desktop board "01 · Home" draws this card wider and with less in it.
- * Two currencies with no rate stand side by side, each with its arrow and its
- * word (`LeadFigure`); the badge counting them sits against the label; and the
- * action strip goes, because the sidebar and the title row hold both of its
- * buttons. The board also prints "Shown per currency…" as a standing line
- * under the figures. That is not drawn: `FigureDisclosure` below is why, and
- * the figure still opens the sentence at every width.
+ * Two currencies stand side by side, as the desktop board "01 · Home" draws
+ * them, and the action strip goes, because the sidebar and the title row hold
+ * both of its buttons. The board also prints "Shown per currency…" as a
+ * standing line under the figures. That is not drawn: the figures open the
+ * sentence instead, at every width.
  */
 
 interface Figure {
@@ -93,232 +96,126 @@ interface CurrencyNet {
 }
 
 /**
- * The currencies with something outstanding, in the order the header reads
- * them.
- *
- * What the reader owes comes first — a debt is the fact they can act on, and
- * the header leads on it. Within a direction the reader's own display currency
- * comes next, then the largest amount. The size comparison is not a real one:
- * there is no rate here, which is the whole reason this header exists, and it
- * puts ¥4,500 (about €27) ahead of €176.10 because 4,500 is the bigger
- * number. So it is only the tie-break, after the one currency the reader has
- * said they think in. The first row is also the large lead figure, so this
- * order decides what the header leads on, not only how the rows stack; no
- * figure derived for it is ever shown.
- *
- * The magnitudes are scaled to the widest exponent in the set before they are
- * compared, because minor units are not a common unit either: ¥1000 and €10.00
- * are both "1000" until they are.
+ * The currencies with something outstanding, in the order the card lists them:
+ * what the reader owes first, because a debt is what they can act on, then
+ * their display currency, then by code. Never by amount — with no rate, ¥4,500
+ * and CHF 3,080.74 cannot be compared.
  *
  * A currency that nets to zero is dropped. It is settled — the reader is owed
  * in one group exactly what they owe in another — and a "0" competes with the
  * lines that are not. When every one of them nets to zero the caller has
- * nothing left to lead on and says the word instead.
+ * nothing left to show and says the word instead.
  */
 function outstandingByCurrency(
   totals: PositionWidgetProps["currencyTotals"],
   preferred: string | null = null,
 ): CurrencyNet[] {
-  const outstanding = totals
+  const owing = ({ net }: CurrencyNet) => (net < 0n ? 0 : 1);
+  const home = ({ currency }: CurrencyNet) => (currency === preferred ? 0 : 1);
+
+  return totals
     .map((total) => ({
       currency: total.currency,
       net: BigInt(total.owedToYou) - BigInt(total.youOwe),
     }))
-    .filter((entry) => entry.net !== 0n);
-
-  const widest = outstanding.reduce(
-    (digits, entry) => Math.max(digits, currencyExponent(entry.currency)),
-    0,
-  );
-  const size = ({ currency, net }: CurrencyNet) =>
-    (net < 0n ? -net : net) *
-    10n ** BigInt(widest - currencyExponent(currency));
-  const owing = ({ net }: CurrencyNet) => (net < 0n ? 0 : 1);
-
-  return outstanding.sort((a, b) => {
-    if (owing(a) !== owing(b)) return owing(a) - owing(b);
-    const home = (entry: CurrencyNet) => (entry.currency === preferred ? 0 : 1);
-    if (home(a) !== home(b)) return home(a) - home(b);
-    const difference = size(b) - size(a);
-    return difference === 0n ? 0 : difference < 0n ? -1 : 1;
-  });
+    .filter((entry) => entry.net !== 0n)
+    .sort(
+      (a, b) =>
+        owing(a) - owing(b) ||
+        home(a) - home(b) ||
+        a.currency.localeCompare(b.currency),
+    );
 }
 
 /**
- * Which way a balance runs, as a picture.
- *
- * Out of the reader's hands and up to the right when they owe; back down to
- * them when they are owed. It is one of three cues that say the same thing —
- * the arrow, the word beside it and the ink — so none of them is carrying the
- * meaning alone, and the figures themselves stay unsigned.
- */
-function DirectionArrow({
-  owed,
-  className,
-}: {
-  owed: boolean;
-  className?: string;
-}) {
-  const Glyph = owed ? ArrowDownLeft : ArrowUpRight;
-  return <Glyph aria-hidden="true" className={cn("shrink-0", className)} />;
-}
-
-/**
- * The one figure the header leads on when there is no rate to combine the
- * currencies into one total.
- *
- * Every currency used to get a display-size numeral of its own, so an account
- * holding four of them arrived at four competing headlines, and the list of
- * groups underneath was pushed off the screen. One of them leads now and the
- * rest are rows: the reader still gets every figure, but only the one they can
- * act on is sized like an answer.
- *
- * From `lg`, a pair is the exception (`paired`): two currencies stand side by
- * side at one size, the debt first, as the owner's desktop direction draws
- * Home — "↗ CHF 103.50 you owe" beside "↙ €223.70 you are owed". The width
- * that pushed the groups off a phone's screen is not short there, and two
- * figures in a row read as one answer in two currencies rather than as a
- * stack of headlines. Three or more keep the lead and the rows at every
- * width, which is the case this was written for.
+ * The one open currency, at the size of an answer.
  *
  * Spans throughout, because this sits inside the button that opens its
  * footnote, and a button holds phrasing content only.
  */
-function LeadFigure({
-  entry,
-  paired = false,
-}: {
-  entry: CurrencyNet;
-  paired?: boolean;
-}) {
+function SoleFigure({ entry }: { entry: CurrencyNet }) {
   const t = useTranslations("dashboard");
-  const owed = entry.net > 0n;
+  const tone = toneFor(entry.net);
   const magnitude = entry.net < 0n ? -entry.net : entry.net;
-  const ink = TONE[toneFor(entry.net)].ink;
 
   return (
-    // The ink is set here as well as on the figure so that the word can take
-    // it from `lg` by inheriting it; below `lg` the word says muted.
-    <span className={cn("flex flex-col gap-1", paired && ink)}>
-      <span className={cn("flex items-center gap-2", ink)}>
-        <DirectionArrow owed={owed} className="size-[26px]" />
-        {/* Steps down rather than wrapping mid-number where the screen is
-            narrower than the 376px this was drawn at. */}
+    <span className={cn("flex flex-col gap-1", TONE[tone].ink)}>
+      <span className="flex items-center gap-2">
+        <BalanceArrow tone={tone} className="size-[26px]" />
+        {/* Steps down where the screen is narrower than the 376px this was
+            drawn at; a figure still too long breaks rather than overflows. */}
         <Amount
           minorUnits={magnitude.toString()}
           currency={entry.currency}
           signDisplay="never"
-          className="text-[2.125rem] leading-[1.05] font-semibold tracking-[-0.02em] max-[359px]:text-[1.75rem]"
+          className="min-w-0 text-[2.125rem] leading-[1.05] font-semibold tracking-[-0.02em] wrap-anywhere max-[359px]:text-[1.75rem]"
         />
       </span>
-      {/* Indented to the figure, so the word reads as its caption rather than
-          as the first of the rows below it. Beside a second figure from `lg`
-          it is that figure's equal, and says itself in the tone's ink at a
-          reading size, as the board draws both. */}
-      <span
-        className={cn(
-          "block pl-[34px] text-xs text-muted-foreground",
-          paired && "lg:text-sm lg:font-medium lg:text-inherit",
-        )}
-      >
-        {owed ? t("wordOwedToYou") : t("wordYouOwe")}
+      {/* Indented to the figure, so it reads as the figure's caption. */}
+      <span className="block pl-[34px] text-sm font-medium">
+        {entry.net > 0n ? t("wordOwedToYou") : t("wordYouOwe")}
       </span>
     </span>
   );
 }
 
 /**
- * Half the card, less half the gap between the two, for each of a pair from
- * `lg`. A basis rather than a column: a figure wider than its half keeps its
- * width, and the pair wraps to one under the other instead of running into
- * each other.
- */
-const PAIR_CELL = "lg:grow lg:basis-[calc(50%_-_0.75rem)]";
-
-/**
- * The currencies the header did not lead on, one compact line each.
+ * Two or more currencies: a ruled row each, the word at the far end, or under
+ * the figure where the two do not fit on one line.
  *
- * A row says the same three things the headline does — direction as an arrow,
- * as a word and as ink, then the amount — at the size of a list rather than of
- * an answer. Nothing here is a link: a currency is not a screen, and the
- * groups behind it are already listed below.
- *
- * `paired` is the one row beside the lead from `lg` (see `LeadFigure`): the
- * same three cues laid out as the lead lays them out — the arrow and the
- * figure at the lead's size, the word under the figure in the tone's ink. The
- * markup is the phone's row, placed on a grid, so the words still come before
- * the figure for a screen reader as they always have, and nothing is drawn
- * twice for the two widths.
+ * From `lg` a pair stands side by side, each word under its figure. A basis
+ * rather than a column, so a figure wider than its half wraps the pair instead
+ * of running into its neighbour.
  */
-function CurrencyRows({
-  entries,
-  paired = false,
-}: {
-  entries: readonly CurrencyNet[];
-  paired?: boolean;
-}) {
+function CurrencyRows({ entries }: { entries: readonly CurrencyNet[] }) {
   const t = useTranslations("dashboard");
+  const pair = entries.length === 2;
 
   return (
     <ul
       className={cn(
-        "flex flex-col gap-0.5 border-t pt-3",
-        paired && cn("lg:border-t-0 lg:pt-0", PAIR_CELL),
+        "flex flex-col",
+        pair && "lg:flex-row lg:flex-wrap lg:gap-x-6 lg:gap-y-3",
       )}
     >
       {entries.map((entry) => {
-        const owed = entry.net > 0n;
-        const ink = TONE[toneFor(entry.net)].ink;
+        const tone = toneFor(entry.net);
         const magnitude = entry.net < 0n ? -entry.net : entry.net;
         return (
           <li
             key={entry.currency}
             className={cn(
-              "flex items-center justify-between gap-3 py-[7px]",
-              // The row's own ink, for the word to inherit from `lg`. The
-              // figure's track is `auto`, so the row is as wide as its figure
-              // and the pair wraps before the figure is squeezed.
-              paired &&
-                cn(
-                  "lg:grid lg:grid-cols-[26px_auto] lg:justify-start lg:gap-x-2 lg:gap-y-1 lg:py-0",
-                  ink,
-                ),
+              "flex min-h-14 items-center gap-2.5 border-t py-2",
+              TONE[tone].ink,
+              pair &&
+                "lg:min-h-0 lg:grow lg:basis-[calc(50%_-_0.75rem)] lg:items-start lg:border-t-0 lg:py-0",
             )}
           >
+            <BalanceArrow
+              tone={tone}
+              className={cn("size-[22px]", pair && "lg:mt-1 lg:size-[26px]")}
+            />
             <span
               className={cn(
-                "flex items-center gap-[7px] text-xs text-muted-foreground",
-                paired && "lg:contents lg:text-inherit",
+                "flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3",
+                pair && "lg:flex-col lg:items-start lg:gap-y-1",
               )}
             >
-              <DirectionArrow
-                owed={owed}
+              <Amount
+                minorUnits={magnitude.toString()}
+                currency={entry.currency}
+                signDisplay="never"
                 className={cn(
-                  "size-[15px]",
-                  ink,
-                  paired && "lg:col-start-1 lg:row-start-1 lg:size-[26px]",
+                  "min-w-0 leading-[1.15] font-semibold tracking-[-0.02em] wrap-anywhere",
+                  pair
+                    ? "text-[2.125rem] max-[359px]:text-2xl"
+                    : "text-[1.625rem] max-[359px]:text-xl",
                 )}
               />
-              <span
-                className={cn(
-                  paired &&
-                    "lg:col-start-2 lg:row-start-2 lg:text-sm lg:font-medium lg:text-inherit",
-                )}
-              >
-                {owed ? t("wordOwedToYou") : t("wordYouOwe")}
+              <span className="text-sm font-medium whitespace-nowrap">
+                {entry.net > 0n ? t("wordOwedToYou") : t("wordYouOwe")}
               </span>
             </span>
-            <Amount
-              minorUnits={magnitude.toString()}
-              currency={entry.currency}
-              signDisplay="never"
-              className={cn(
-                "text-base font-semibold",
-                ink,
-                paired &&
-                  "lg:col-start-2 lg:row-start-1 lg:text-[2.125rem] lg:leading-[1.05] lg:tracking-[-0.02em]",
-              )}
-            />
           </li>
         );
       })}
@@ -338,27 +235,48 @@ function CurrencyRows({
 function FigureDisclosure({
   label,
   note,
-  className,
   children,
 }: {
   /** What the tap does, for a screen reader; the figures are the visible name. */
   label: string;
   note: string;
-  /** Where the figure sits in the card, when that is the card's to say. */
-  className?: string;
   children: React.ReactNode;
 }) {
   return (
     <Popover>
-      <PopoverTrigger
-        className={cn(
-          "self-start rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-          className,
-        )}
-      >
+      <PopoverTrigger className="self-start rounded-md text-left focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
         {children}
         <span className="sr-only">{label}</span>
       </PopoverTrigger>
+      <PopoverContent align="start" className="w-auto max-w-[17rem]">
+        <p className="text-muted-foreground">{note}</p>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * The same footnote for the rows. A list cannot sit inside a button, so the
+ * button is laid over it: a tap on any figure opens the sentence, and the list
+ * stays a list to a screen reader.
+ */
+function RowsDisclosure({
+  label,
+  note,
+  children,
+}: {
+  label: string;
+  note: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Popover>
+      <div className="relative -mt-2">
+        {children}
+        <PopoverTrigger className="absolute inset-0 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">
+          <span className="sr-only">{label}</span>
+        </PopoverTrigger>
+      </div>
       <PopoverContent align="start" className="w-auto max-w-[17rem]">
         <p className="text-muted-foreground">{note}</p>
       </PopoverContent>
@@ -397,7 +315,7 @@ export function PositionWidget({
   const positive = netUnits !== null && netUnits > 0n;
 
   const outstanding = outstandingByCurrency(currencyTotals, displayCurrency);
-  const [lead, ...rest] = outstanding;
+  const [first] = outstanding;
 
   /*
    * Three states, and they are not the same absence. Square everywhere is a
@@ -416,8 +334,6 @@ export function PositionWidget({
     (net === null && outstanding.length === 0);
   const ratesUnavailable = net === null && outstanding.length > 0;
   const showTotals = !allSquare && net !== null;
-  /** Two currencies and no rate: side by side from `lg` (see `LeadFigure`). */
-  const paired = ratesUnavailable && outstanding.length === 2;
 
   /** The rate the figure was converted at, phrased for the day it is from. */
   const disclosure =
@@ -432,15 +348,23 @@ export function PositionWidget({
 
   const figure =
     net && netUnits !== null ? (
-      <Amount
-        minorUnits={(netUnits < 0n ? -netUnits : netUnits).toString()}
-        currency={net.currency}
-        fractionDigits={0}
+      <span
         className={cn(
-          "text-[2.875rem] leading-none font-semibold tracking-[-0.035em]",
+          "flex items-center gap-2",
           TONE[positive ? "positive" : "negative"].ink,
         )}
-      />
+      >
+        <BalanceArrow
+          tone={positive ? "positive" : "negative"}
+          className="size-[30px]"
+        />
+        <Amount
+          minorUnits={(netUnits < 0n ? -netUnits : netUnits).toString()}
+          currency={net.currency}
+          fractionDigits={0}
+          className="min-w-0 text-[2.875rem] leading-none font-semibold tracking-[-0.035em] wrap-anywhere"
+        />
+      </span>
     ) : null;
 
   return (
@@ -448,27 +372,14 @@ export function PositionWidget({
       aria-labelledby={labelId}
       className="overflow-hidden rounded-[20px] bg-card shadow-[inset_0_1px_0_0_var(--border)] ring-1 ring-foreground/10"
     >
-      <div
-        className={cn(
-          "flex flex-col gap-[18px] px-[18px] pt-5 pb-4",
-          // A pair of figures takes half the card each from `lg`, under the
-          // label — and wraps to one under the other rather than overflowing
-          // where two five-figure amounts do not fit the 1280px column.
-          paired && "lg:flex-row lg:flex-wrap lg:gap-x-6",
-        )}
-      >
+      <div className="flex flex-col gap-[18px] px-[18px] pt-5 pb-4">
         {/* The label names the region as well as the figure, and the badge
             beside it says how many currencies are in play — the one number
             that would otherwise have to be counted off the rows. It is never a
             total: these currencies are not added up anywhere. From `lg` the
             badge sits against the label it qualifies, as the board draws it,
             rather than at the far end of a card three times as wide. */}
-        <div
-          className={cn(
-            "flex items-center justify-between gap-2.5 lg:justify-start",
-            paired && "lg:basis-full",
-          )}
-        >
+        <div className="flex items-center justify-between gap-2.5 lg:justify-start">
           <p
             id={labelId}
             className="text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase"
@@ -493,24 +404,28 @@ export function PositionWidget({
                 everything was paid back, and only the second is settled. */}
             {unstarted ? t("noExpensesWord") : tMoney("settledUpBadge")}
           </p>
-        ) : ratesUnavailable && lead ? (
-          <FigureDisclosure
-            label={t("perCurrencyDisclosureLabel")}
-            note={t("ratesUnavailable")}
-            className={paired ? PAIR_CELL : undefined}
-          >
-            <LeadFigure entry={lead} paired={paired} />
-          </FigureDisclosure>
+        ) : ratesUnavailable && first ? (
+          outstanding.length === 1 ? (
+            <FigureDisclosure
+              label={t("perCurrencyDisclosureLabel")}
+              note={t("ratesUnavailable")}
+            >
+              <SoleFigure entry={first} />
+            </FigureDisclosure>
+          ) : (
+            <RowsDisclosure
+              label={t("perCurrencyDisclosureLabel")}
+              note={t("ratesUnavailable")}
+            >
+              <CurrencyRows entries={outstanding} />
+            </RowsDisclosure>
+          )
         ) : disclosure ? (
           <FigureDisclosure label={t("rateDisclosureLabel")} note={disclosure}>
             {figure}
           </FigureDisclosure>
         ) : (
           figure
-        )}
-
-        {ratesUnavailable && rest.length > 0 && (
-          <CurrencyRows entries={rest} paired={paired} />
         )}
 
         {showTotals && (

@@ -76,37 +76,13 @@ export function EditorOnIcon({ who }: { who: LivePerson }) {
   );
 }
 
-/**
- * What the line below takes from the foot of a phone's page while it is in the
- * docked bar, given back so that the last card can still be read.
- */
-export function EditorsClearance({
-  entity,
-  id,
-}: {
-  entity: Entity;
-  id: string;
-}) {
-  return useEditors()(entity, id).length > 0 ? (
-    <div aria-hidden="true" className="h-12 lg:hidden" />
-  ) : null;
-}
-
-/** The same on the entry's own screen, above what would open it to edit. */
-export function EntryEditors({
-  entity,
-  id,
-  className,
-}: {
-  entity: Entity;
-  id: string;
-  className?: string;
-}) {
+/** The same on the entry's own screen, under the header that holds Edit. */
+export function EntryEditors({ entity, id }: { entity: Entity; id: string }) {
   const t = useTranslations("group.live");
   const names = useNames();
   const editors = useEditors()(entity, id);
   return (
-    <div role="status" className={cn("empty:hidden", className)}>
+    <div role="status" className="empty:hidden">
       {editors.length > 0 && (
         <div className="flex min-h-11 live-arrive items-center gap-3">
           <LiveFace who={editors[0]!} doing="writing" className="size-[30px]" />

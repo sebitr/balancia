@@ -12,6 +12,7 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { useScreenPath } from "@/components/motion/screen";
 import {
   POP,
   SWITCH_BACK,
@@ -193,8 +194,10 @@ export function useOfflineAddFallback(): (
  * is lit or which way a tap moves the screen — the tabs list their places in
  * the bar's own order, left to right, so "forward" still means further along.
  */
-function useTabs(groupId: string): { tabs: Tab[]; name: string } {
-  const pathname = usePathname();
+function useTabs(
+  groupId: string,
+  pathname: string,
+): { tabs: Tab[]; name: string } {
   const t = useTranslations("nav");
   const base = `/groups/${groupId}`;
   const activeIndex = activeIndexOf(pathname, base);
@@ -229,7 +232,7 @@ function useTabs(groupId: string): { tabs: Tab[]; name: string } {
 
 /** The bar along the bottom of a phone. Gone from `lg` up — see `GroupTabs`. */
 export function GroupNav({ groupId }: { groupId: string }) {
-  const { tabs, name } = useTabs(groupId);
+  const { tabs, name } = useTabs(groupId, usePathname());
 
   return (
     <nav
@@ -316,12 +319,13 @@ export function GroupNav({ groupId }: { groupId: string }) {
  * the reader is is said twice and never by colour alone. 34px tall at the
  * desk, with the 44px hit area every target in the app keeps.
  *
- * Rendered by `GroupHeader`, which only draws on the four places themselves:
- * a screen reached by a push — an expense, a person, Settle up — opens on its
- * own way back instead, as it does on a phone.
+ * Rendered by `GroupHeader`, which also draws them on screens that are none of
+ * the four — Settle up, Statistics, Activity, Recurring. None is lit there.
  */
 export function GroupTabs({ groupId }: { groupId: string }) {
-  const { tabs, name } = useTabs(groupId);
+  // The screen under the entry drawer, not the drawer's address: opened over
+  // Settle up, `/expenses/new` would otherwise light Transactions.
+  const { tabs, name } = useTabs(groupId, useScreenPath());
   const places = tabs.filter((tab) => !tab.item.primary);
 
   return (

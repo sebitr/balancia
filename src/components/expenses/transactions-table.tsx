@@ -342,6 +342,7 @@ function TableRow({
       : dates.plain(row.date);
 
   const names = namesOf(row);
+  const selfPaid = self !== null && row.payers.includes(self);
 
   const category = repayment ? null : nameOf(row.category ?? "");
   const Glyph =
@@ -494,6 +495,7 @@ function TableRow({
               minorUnits={row.position}
               currency={row.currency}
               kind={kindOf(row)}
+              selfPaid={selfPaid}
               className="@min-[68rem]:hidden"
             />
           )}
@@ -506,6 +508,7 @@ function TableRow({
             minorUnits={row.position}
             currency={row.currency}
             kind={kindOf(row)}
+            selfPaid={selfPaid}
           />
         )}
       </td>

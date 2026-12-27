@@ -325,10 +325,10 @@ export function createTide(elements: TideElements, onOpen: () => void) {
      * The page is laid out once, at the width it will have, and slides there:
      * laying it out again for every frame is what makes a fold stutter. By
      * `left` and never a transform, because an element with a transform is
-     * what everything `fixed` inside it hangs from — the actions docked under
-     * an entry would leave the foot of the window for as long as it moved.
-     * In whole pixels of the screen: a fraction is rounded by each thing on
-     * the page for itself, and they shift against one another as it slides.
+     * what everything `fixed` inside it hangs from: anything pinned to the
+     * window would leave its place for as long as it moved. In whole pixels of
+     * the screen: a fraction is rounded by each thing on the page for itself,
+     * and they shift against one another as it slides.
      */
     const pixels = window.devicePixelRatio || 1;
     const behind = Math.round((edge.x - edge.to) * pixels) / pixels;

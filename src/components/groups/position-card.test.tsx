@@ -314,7 +314,7 @@ describe("the headline", () => {
   it("leads with the currency the reader is not square in, and names the level one", () => {
     renderCard([level("EUR"), CHALET]);
 
-    expect(screen.getByText(chf(1310533n))).toBeVisible();
+    expect(screen.getByText(raw(1310533n))).toBeVisible();
     expect(screen.getByText("You get back")).toBeVisible();
     expect(screen.getByText("Settled up in EUR")).toBeVisible();
     // Named, never drawn: "€0.00" is a figure the reader has to parse to
@@ -338,21 +338,25 @@ describe("the headline", () => {
     const { unmount } = renderCard([CHALET, level("EUR")]);
 
     expect(screen.getAllByText("You get back")).toHaveLength(1);
-    expect(screen.getByText(chf(1310533n)).parentElement).not.toHaveTextContent(
+    expect(screen.getByText(raw(1310533n)).parentElement).not.toHaveTextContent(
       /You get back/,
     );
     unmount();
 
     renderCard([CHALET, OWED]);
 
-    expect(screen.getByText("− €45.00")).toBeVisible();
-    expect(screen.getByText(chf(1310533n)).parentElement).toHaveTextContent(
+    // The arrow in place of a sign.
+    const owes = screen.getByText("€45.00").parentElement!;
+    expect(owes.querySelector(".lucide-arrow-up-right")).not.toBeNull();
+    expect(owes).not.toHaveTextContent("−");
+    expect(screen.getByText("€45.00")).toBeVisible();
+    expect(screen.getByText(raw(1310533n)).parentElement).toHaveTextContent(
       /You get back/,
     );
-    expect(screen.getByText("− €45.00").parentElement).toHaveTextContent(
+    expect(screen.getByText("€45.00").parentElement).toHaveTextContent(
       /You owe/,
     );
-    // Visible, not sr-only: a sign and a colour alone are not enough.
+    // Visible, not sr-only: an arrow and a colour alone are not enough.
     expect(screen.getByText(/^\s*You owe$/)).toBeVisible();
     expect(screen.getByText(/^\s*You owe$/)).not.toHaveClass("sr-only");
   });

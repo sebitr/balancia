@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, useInView, useReducedMotion } from "motion/react";
+import { AnimatePresence, useInView } from "motion/react";
 import * as m from "motion/react-m";
 import { useLocale, useTranslations } from "next-intl";
 import { cn } from "@/lib/utils";
 import { formatEuros, untangle, type PersonId } from "./assistant-scenes";
+import { useReducedMotion } from "./use-reduced-motion";
 
 /**
  * Twelve debts becoming three repayments, which is the one thing the product
@@ -18,6 +19,9 @@ import { formatEuros, untangle, type PersonId } from "./assistant-scenes";
 
 const EASE = [0.23, 1, 0.32, 1] as const;
 const TURN_MS = 4_200;
+
+/** The settled debts step back, but stay text: 4.5:1 on the white card. */
+const FADED = 0.62;
 
 /** How far each IOU sits off straight: a pile, not a table. */
 const CROOKED = [-3, 2, -1.5, 3.5, -2.5, 1.5, 3, -3.5, 2.5, -1, 1, -2];
@@ -62,7 +66,7 @@ export function Untangle() {
               initial={false}
               animate={
                 untangled
-                  ? { rotate: 0, opacity: 0.38, scale: 0.96 }
+                  ? { rotate: 0, opacity: FADED, scale: 0.96 }
                   : {
                       rotate: CROOKED[index % CROOKED.length],
                       opacity: 1,

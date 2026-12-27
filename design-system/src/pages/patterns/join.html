@@ -435,44 +435,38 @@
                   class="btn btn--default"
                   style="height: 3.375rem; width: 100%; font-size: 1rem"
                 >
-                  Create an account
+                  Continue as a guest
                 </button>
+                <p
+                  class="note"
+                  style="margin: 0; font-size: 0.75rem; text-align: center"
+                >
+                  Stays in this browser. Nothing you add is lost if you create
+                  an account later.
+                </p>
+                <div
+                  class="note"
+                  style="text-align: center; font-size: 0.75rem"
+                >
+                  OR
+                </div>
                 <button
                   type="button"
                   class="btn btn--outline"
                   style="height: 3.125rem; width: 100%; font-size: 1rem"
                 >
-                  I already have an account
+                  Create an account
                 </button>
                 <button
                   type="button"
+                  class="btn btn--ghost"
                   style="
-                    display: flex;
-                    align-items: center;
-                    gap: 0.75rem;
+                    height: 2.75rem;
                     width: 100%;
-                    min-height: 3.375rem;
-                    padding: 0.75rem 1rem;
-                    border: 1px dashed var(--input);
-                    border-radius: var(--radius-xl);
-                    background: var(--card);
-                    color: inherit;
-                    font: inherit;
-                    text-align: left;
+                    color: var(--primary-ink);
                   "
                 >
-                  <span style="flex: 1">
-                    <span style="display: block; font-weight: 500"
-                      >Continue as a guest</span
-                    >
-                    <span
-                      class="note"
-                      style="display: block; font-size: 0.75rem"
-                      >Stays in this browser. Nothing you add is lost if you
-                      create an account later.</span
-                    >
-                  </span>
-                  <span class="note" aria-hidden="true">›</span>
+                  I already have an account
                 </button>
                 <button
                   type="button"
@@ -720,9 +714,10 @@
             <span class="list-main">
               <span class="list-title">Signed out, a listed name</span>
               <span class="list-sub"
-                >"Alex, how do you want to join Flat share?" — Create an account
-                · I already have an account · Continue as a guest. The guest
-                option is the join itself.</span
+                >"Alex, how do you want to join Flat share?" — Continue as a
+                guest · or · Create an account · I already have an account. The
+                guest button is the filled one, and it is the join itself:
+                nobody has to register to take part.</span
               >
             </span>
           </div>
@@ -904,19 +899,22 @@
               Tomás, how do you want to join Lisbon, March?
             </p>
             <span class="btn btn--default" style="width: 100%"
-              >Create an account</span
+              >Continue as a guest</span
+            >
+            <span class="note" style="text-align: center; font-size: 0.75rem"
+              >Stays in this browser. Nothing you add is lost if you create an
+              account later.</span
+            >
+            <span class="note" style="text-align: center; font-size: 0.75rem"
+              >OR</span
             >
             <span class="btn btn--outline" style="width: 100%"
-              >I already have an account</span
+              >Create an account</span
             >
             <span
-              class="btn"
-              style="
-                width: 100%;
-                border: 1px dashed var(--input);
-                background: var(--card);
-              "
-              >Continue as a guest</span
+              class="btn btn--ghost"
+              style="width: 100%; color: var(--primary-ink)"
+              >I already have an account</span
             >
             <span class="btn btn--link" style="align-self: center"
               >Not you? Back to the list</span

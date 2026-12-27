@@ -28,8 +28,8 @@ import {
  *
  * The frame is the shell's outermost box, and it states the choice as
  * `data-sidebar`, so everything that has to start where the sidebar stops can
- * read the width from CSS rather than from React: the shell's own grid, the
- * position strip, the docked actions under an entry. They all use
+ * read the width from CSS rather than from React: the shell's own grid and the
+ * position strip. Both use
  * `--app-sidebar-w`, which `globals.css` points at the collapsed width under
  * `[data-sidebar="collapsed"]`. Below `lg` there is no sidebar to be narrow,
  * and nothing reads it.

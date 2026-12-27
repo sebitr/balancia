@@ -81,7 +81,8 @@ describe("MemberPosition", () => {
     expect(headline).toHaveClass("text-neutral-balance-ink");
     // The headline is the sentence alone; the figures below it are context.
     expect(headline.previousElementSibling?.tagName).toBe("H2");
-    expect(headline.nextElementSibling?.tagName).toBe("DL");
+    expect(headline.nextElementSibling).toBeNull();
+    expect(headline.parentElement?.nextElementSibling?.tagName).toBe("DL");
   });
 
   it("speaks to the reader on their own page", () => {
@@ -113,6 +114,15 @@ describe("MemberPosition", () => {
     expect(figure()).not.toHaveTextContent("−");
   });
 
+  it("writes their balance as an arrow, an unsigned figure and a word", () => {
+    render(position({ between: "-96084", net: "-12514" }), "between");
+
+    const cell = screen.getByText("CHF 125.14").closest("dd")!;
+    expect(cell).toHaveTextContent("CHF 125.14 owes");
+    expect(cell).toHaveClass("text-negative-ink");
+    expect(cell.querySelector(".lucide-arrow-up-right")).not.toBeNull();
+  });
+
   it("writes French as whole sentences", () => {
     render(position({ between: "-96084" }), "between", "fr");
     expect(screen.getByText("Tu dois à Marta")).toBeVisible();
@@ -137,7 +147,8 @@ describe("MemberPosition", () => {
 
     const button = screen.getByRole("button", { name: "I paid Marta" });
     expect(button.previousElementSibling).toHaveTextContent("You owe Marta");
-    expect(button.nextElementSibling?.tagName).toBe("DL");
+    expect(button.nextElementSibling).toBeNull();
+    expect(button.parentElement?.nextElementSibling?.tagName).toBe("DL");
   });
 
   describe("in plain words", () => {

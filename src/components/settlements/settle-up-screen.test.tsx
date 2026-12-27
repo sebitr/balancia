@@ -167,14 +167,15 @@ describe("the transfers", () => {
       },
     ]);
 
-    expect(screen.getByText("Not your concern")).toBeInTheDocument();
+    // Once in the share bar's legend, once as the section heading.
+    expect(screen.getAllByText("Between others")).toHaveLength(2);
     expect(screen.getByText("Ravi pays Lena")).toBeInTheDocument();
   });
 
   it("says nothing about other people when there are none in the plan", () => {
     render();
 
-    expect(screen.queryByText("Not your concern")).not.toBeInTheDocument();
+    expect(screen.queryByText("Between others")).not.toBeInTheDocument();
   });
 });
 
@@ -350,7 +351,7 @@ describe("the actions on a row", () => {
 
     expect(screen.queryByRole("button", { name: /remind/i })).toBeNull();
     expect(
-      screen.getByRole("link", { name: "Record Ravi's repayment to Lena" }),
+      screen.getByRole("link", { name: /Ravi pays Lena Record for them/ }),
     ).toBeInTheDocument();
   });
 
@@ -467,8 +468,10 @@ describe("on a desk", () => {
       { currency: "CHF", yours: [ravi], others: [] },
     ]);
 
-    const columns = container.querySelector('[data-layout="wide"]');
-    expect(columns).toHaveClass("lg:grid-cols-2");
+    const columns = container.querySelector(
+      '[data-layout="wide"] > .lg\\:grid-cols-2',
+    );
+    expect(columns).not.toBeNull();
     const [left, right] = Array.from(columns?.children ?? []);
     expect(
       within(left as HTMLElement).getByRole("heading", { name: "EUR" }),
@@ -508,6 +511,64 @@ describe("on a desk", () => {
     expect(
       screen.queryByText("Each currency is settled on its own"),
     ).toBeNull();
+  });
+
+  const theirs = transfer({
+    fromParticipantId: "ravi",
+    fromName: "Ravi",
+    toParticipantId: "lena",
+    toName: "Lena",
+    fromIsSelf: false,
+  });
+
+  it("splits one currency between the reader's part and everybody else's", () => {
+    const { container } = render({}, [
+      { currency: "EUR", yours: [transfer()], others: [theirs] },
+    ]);
+
+    const section = screen.getByRole("region", { name: "EUR" });
+    expect(section).toHaveClass("lg:grid-cols-2");
+    expect(container.querySelector('[data-layout="wide"]')).not.toBeNull();
+    const [left, right] = Array.from(section.children) as HTMLElement[];
+    expect(within(left!).getByText("Pay Amélie back")).toBeInTheDocument();
+    expect(within(right!).getByText("Ravi pays Lena")).toBeInTheDocument();
+    expect(
+      within(right!).getByText(/^A repayment moves balances/),
+    ).toBeInTheDocument();
+  });
+
+  it("puts the note under the hero when the reader has nothing to pay", () => {
+    render({}, [{ currency: "EUR", yours: [], others: [theirs] }]);
+
+    const [left] = Array.from(
+      screen.getByRole("region", { name: "EUR" }).children,
+    ) as HTMLElement[];
+    expect(
+      within(left!).getByText(/^A repayment moves balances/),
+    ).toBeInTheDocument();
+  });
+
+  it("keeps the readable column when there is nothing to put beside it", () => {
+    const { container } = render();
+
+    // Wide like the group's other screens, so its header does not move; the
+    // plan itself is held to the readable measure.
+    expect(container.querySelector('[data-layout="wide"]')).toHaveClass(
+      "lg:max-w-3xl",
+    );
+    expect(screen.getByRole("region", { name: "EUR" })).not.toHaveClass(
+      "lg:grid-cols-2",
+    );
+    expect(screen.getAllByText(/^A repayment moves balances/)).toHaveLength(1);
+  });
+
+  it("names a row between others by what it shows", () => {
+    render({}, [{ currency: "EUR", yours: [], others: [theirs] }]);
+
+    const row = screen.getByRole("link", { name: /Ravi pays Lena/ });
+    expect(row).toHaveAccessibleName(
+      "R Ravi pays Lena Record for them €148.60",
+    );
   });
 
   it("explains what a repayment does, beside the plan and not on a phone", () => {

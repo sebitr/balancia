@@ -3,15 +3,9 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useFormatter, useTranslations } from "next-intl";
-import {
-  Archive,
-  ArrowDownLeft,
-  ArrowUpRight,
-  ChevronRight,
-  HandCoins,
-  Plus,
-} from "lucide-react";
+import { Archive, ChevronRight, HandCoins, Plus } from "lucide-react";
 import { Amount } from "@/components/money/amount";
+import { BalanceArrow } from "@/components/money/balance-arrow";
 import { RemindButton } from "@/components/reminders/remind-button";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,11 +16,12 @@ import {
   openOnContent,
 } from "@/components/ui/sheet";
 import { useNumberLocale } from "@/i18n/format-context";
+import { formatMoney, money } from "@/modules/currencies/money";
 import type { RemindRecipient } from "@/modules/reminders/types";
 import { PUSH } from "@/components/motion/transitions";
 import { PositionBreakdown, type PositionView } from "./position-breakdown";
 import { cn } from "@/lib/utils";
-import { TONE } from "@/components/money/balance-tone";
+import { TONE, toneFor } from "@/components/money/balance-tone";
 
 export type { PositionView as PositionHeroView } from "./position-breakdown";
 
@@ -138,20 +133,25 @@ export function PositionHero({
               see `<Screen>` — so the figure lines up with the card it copies. */}
           <div className="mx-auto flex w-full max-w-3xl items-baseline gap-2.5 px-4 py-2 lg:max-w-(--app-content-max) lg:px-6 xl:px-10">
             <span className="flex shrink-0 items-baseline gap-2.5">
-              {open.map((position) => (
-                <Amount
-                  key={position.currency}
-                  minorUnits={position.minorUnits}
-                  currency={position.currency}
-                  signDisplay="exceptZero"
-                  className={cn(
-                    "text-sm font-semibold tabular-nums",
-                    TONE[
-                      BigInt(position.minorUnits) > 0n ? "positive" : "negative"
-                    ].ink,
-                  )}
-                />
-              ))}
+              {open.map((position) => {
+                const tone = toneFor(position.minorUnits);
+                return (
+                  <span
+                    key={position.currency}
+                    className={cn(
+                      "flex items-center gap-1 text-sm font-semibold",
+                      TONE[tone].ink,
+                    )}
+                  >
+                    <BalanceArrow tone={tone} className="size-3.5" />
+                    <Amount
+                      minorUnits={position.minorUnits}
+                      currency={position.currency}
+                      signDisplay="never"
+                    />
+                  </span>
+                );
+              })}
             </span>
             {/* Truncated rather than wrapped: the strip is one line under the
                 header, and a second line would push it over the content it is
@@ -181,48 +181,20 @@ export function PositionHero({
         ) : (
           <div className="flex flex-col gap-2.5">
             <div className="flex flex-col gap-1.5">
-              {open.map((position) => {
-                const incoming = BigInt(position.minorUnits) > 0n;
-                return (
-                  <HeroAmount
-                    key={position.currency}
-                    currency={position.currency}
-                    minorUnits={
-                      incoming
-                        ? position.minorUnits
-                        : (-BigInt(position.minorUnits)).toString()
-                    }
-                    incoming={incoming}
-                    // One line is already worded by the sentence under it.
-                    // With several, each needs its own: a group can be owed
-                    // in one currency and owe in another.
-                    worded={open.length > 1}
-                  />
-                );
-              })}
+              {open.map((position) => (
+                <HeroBalance
+                  key={position.currency}
+                  currency={position.currency}
+                  minorUnits={position.minorUnits}
+                  // One line is already worded by the sentence under it.
+                  // With several, each needs its own: a group can be owed
+                  // in one currency and owe in another.
+                  worded={open.length > 1}
+                />
+              ))}
             </div>
 
-            <p className="flex items-center gap-2 text-sm">
-              <span
-                className={cn(
-                  "flex size-[18px] shrink-0 items-center justify-center rounded-full",
-                  single && BigInt(single.minorUnits) < 0n
-                    ? cn(TONE.negative.tint, TONE.negative.ink)
-                    : cn(TONE.positive.tint, TONE.positive.ink),
-                )}
-              >
-                {/* The app's one pair: out and up when the reader owes, back
-                    down to them when they are owed — the dashboard, the
-                    per-currency list and the member page point the same
-                    way for the same debt. */}
-                {single && BigInt(single.minorUnits) < 0n ? (
-                  <ArrowUpRight aria-hidden="true" className="size-3" />
-                ) : (
-                  <ArrowDownLeft aria-hidden="true" className="size-3" />
-                )}
-              </span>
-              <span className="truncate">{subline}</span>
-            </p>
+            <p className="truncate text-sm">{subline}</p>
           </div>
         )}
 
@@ -350,65 +322,52 @@ export function PositionHero({
 }
 
 /**
- * The screen's headline figure: the ISO code as a qualifier on the baseline,
- * the numeral bare beside it, as the entry's total is drawn. It is one of the
- * two exceptions written out at `formatMoney`; every other figure on this
- * screen, the strip above included, is in the app's one notation.
+ * The screen's headline figure: the arrow and the amount as written everywhere
+ * else. The type steps down as the figure grows, so that "CHF 1,234,567.89"
+ * still fits a 320px phone.
  */
-function HeroAmount({
+function HeroBalance({
   currency,
   minorUnits,
-  incoming,
-  worded = false,
+  worded,
 }: {
   currency: string;
   minorUnits: string;
-  incoming: boolean;
-  /** Say which way it runs, in an arrow and a word, beside the figure. */
-  worded?: boolean;
+  /** Say which way it runs, in a word, beside the figure. */
+  worded: boolean;
 }) {
   const t = useTranslations("money");
   const locale = useNumberLocale();
-  const parts = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    currencyDisplay: "code",
-  }).formatToParts(1);
-  const codeFirst =
-    parts.findIndex((part) => part.type === "currency") <
-    parts.findIndex((part) => part.type === "integer");
-  const code = (
-    <span className="text-xl leading-none font-semibold tracking-[-0.01em]">
-      {currency}
-    </span>
+  const tone = toneFor(minorUnits);
+  const signed = BigInt(minorUnits);
+  const { length } = formatMoney(
+    money(signed < 0n ? -signed : signed, currency),
+    { locale },
   );
-  const amount = (
-    <Amount
-      minorUnits={minorUnits}
-      currency={currency}
-      display="none"
-      className="text-[2.5rem] leading-[0.95] font-semibold tracking-[-0.03em]"
-    />
-  );
+  const size =
+    length <= 10
+      ? "text-[2.5rem]"
+      : length <= 13
+        ? "text-[2.5rem] max-[359px]:text-[2rem]"
+        : "text-[2rem] max-[359px]:text-2xl sm:text-[2.5rem]";
 
   return (
     <p
       className={cn(
-        "flex flex-wrap items-baseline gap-x-2 gap-y-1",
-        TONE[incoming ? "positive" : "negative"].ink,
+        "flex flex-wrap items-center gap-x-2 gap-y-1",
+        size,
+        TONE[tone].ink,
       )}
     >
-      {codeFirst ? code : amount}
-      {codeFirst ? amount : code}
+      <BalanceArrow tone={tone} className="size-[0.7em]" />
+      <Amount
+        minorUnits={minorUnits}
+        currency={currency}
+        signDisplay="never"
+        className="leading-[0.95] font-semibold tracking-[-0.03em]"
+      />
       {worded && (
-        <span className="flex items-center gap-1 text-sm font-medium">
-          {incoming ? (
-            <ArrowDownLeft aria-hidden="true" className="size-3.5" />
-          ) : (
-            <ArrowUpRight aria-hidden="true" className="size-3.5" />
-          )}
-          {t(TONE[incoming ? "positive" : "negative"].labelKey)}
-        </span>
+        <span className="text-sm font-medium">{t(TONE[tone].labelKey)}</span>
       )}
     </p>
   );

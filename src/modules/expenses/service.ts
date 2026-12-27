@@ -1,4 +1,5 @@
 import "server-only";
+import { z } from "zod";
 import {
   and,
   count,
@@ -1246,6 +1247,9 @@ export async function getExpense(
 ): Promise<
   (ExpenseSummary & { splitInput: SplitInput | null; version: string }) | null
 > {
+  // A malformed id names no expense, and the column would answer it with an
+  // error (22P02) rather than a miss, so it is a miss here, before any query.
+  if (!z.uuid().safeParse(expenseId).success) return null;
   const db = options.db ?? getDb();
   const [row] = await db
     .select({

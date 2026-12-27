@@ -277,9 +277,8 @@ export function convertMoney(
  * - `display: "none"`, a bare number, where the row, column or heading has
  *   already named the currency: a currency's row on a multi-currency
  *   overview, the compact spending lines, a legend under its own figure.
- * - The display-size headline of a screen (`BigAmount` on an entry,
- *   `HeroAmount` on the group's position) sets the ISO code on the numeral's
- *   baseline as a qualifier and draws the numeral bare beside it, as
+ * - The display-size total of an entry (`BigAmount`) sets the ISO code on the
+ *   numeral's baseline as a qualifier and draws the numeral bare beside it, as
  *   `design-system/src/pages/patterns/money.html` draws it under "One entry".
  *
  * Both are written out on that page; a new exception goes there and here.

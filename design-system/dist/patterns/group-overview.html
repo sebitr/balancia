@@ -2911,46 +2911,60 @@ a[aria-current="page"] .nav-icon--primary {
             </button>
           </div>
 
-          <!-- One row per person: who, and the verb under the name; a centred
-               bar for the group's shape; the figure, unsigned, in the tone's
-               ink. The reader is "You". -->
+          <!-- One row per person, two lines: the name and the balance (arrow,
+               unsigned figure, word), then the centred bar for the group's
+               shape across the whole row. The reader's row carries "you". -->
           <ul class="list" style="background: var(--card)">
             <li>
               <a
                 class="list-row"
                 href="#"
                 style="
-                  display: grid;
-                  grid-template-columns:
-                    minmax(0, 1fr) minmax(68px, 0.85fr)
-                    auto;
-                  gap: 0.625rem;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: stretch;
+                  gap: 0.5rem;
                 "
-              >
-                <span
-                  style="
-                    display: flex;
-                    align-items: center;
-                    gap: 0.625rem;
-                    min-width: 0;
-                  "
+                ><span style="display: flex; align-items: center; gap: 0.5rem"
                   ><span class="avatar">J</span
-                  ><span
-                    style="display: flex; flex-direction: column; min-width: 0"
-                    ><span style="font-weight: 500">Jonas</span
+                  ><span style="font-weight: 500">Jonas</span
+                  ><span style="margin-left: auto"
                     ><span
+                      class="tabular-nums"
                       style="
-                        font-size: 0.6875rem;
-                        color: var(--muted-foreground);
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 0.25rem;
+                        white-space: nowrap;
+                        font-size: 0.875rem;
+                        font-weight: 600;
+                        color: var(--negative-ink);
                       "
-                      >owes</span
+                      ><svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="flex-shrink: 0"
+                      >
+                        <path d="M7 7h10v10" />
+                        <path d="M7 17 17 7" /></svg
+                      >€148.60
+                      <span style="font-size: 0.75rem; font-weight: 500"
+                        >owes</span
+                      ></span
                     ></span
                   ></span
-                >
-                <span
+                ><span
                   aria-hidden="true"
                   style="
                     position: relative;
+                    display: block;
                     height: 3px;
                     border-radius: 9999px;
                     background: var(--muted);
@@ -2974,51 +2988,59 @@ a[aria-current="page"] .nav-icon--primary {
                       width: 30%;
                       background: var(--negative);
                     "
-                  ></span
-                ></span>
-                <span
-                  class="tabular-nums"
-                  style="font-weight: 600; color: var(--negative-ink)"
-                  >€148.60</span
-                >
-              </a>
+                  ></span></span
+              ></a>
             </li>
             <li>
               <a
                 class="list-row"
                 href="#"
                 style="
-                  display: grid;
-                  grid-template-columns:
-                    minmax(0, 1fr) minmax(68px, 0.85fr)
-                    auto;
-                  gap: 0.625rem;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: stretch;
+                  gap: 0.5rem;
                 "
-              >
-                <span
-                  style="
-                    display: flex;
-                    align-items: center;
-                    gap: 0.625rem;
-                    min-width: 0;
-                  "
+                ><span style="display: flex; align-items: center; gap: 0.5rem"
                   ><span class="avatar">R</span
-                  ><span
-                    style="display: flex; flex-direction: column; min-width: 0"
-                    ><span style="font-weight: 500">Ravi</span
+                  ><span style="font-weight: 500">Ravi</span
+                  ><span style="margin-left: auto"
                     ><span
+                      class="tabular-nums"
                       style="
-                        font-size: 0.6875rem;
-                        color: var(--muted-foreground);
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 0.25rem;
+                        white-space: nowrap;
+                        font-size: 0.875rem;
+                        font-weight: 600;
+                        color: var(--negative-ink);
                       "
-                      >owes</span
+                      ><svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="flex-shrink: 0"
+                      >
+                        <path d="M7 7h10v10" />
+                        <path d="M7 17 17 7" /></svg
+                      >€99.40
+                      <span style="font-size: 0.75rem; font-weight: 500"
+                        >owes</span
+                      ></span
                     ></span
                   ></span
-                >
-                <span
+                ><span
                   aria-hidden="true"
                   style="
                     position: relative;
+                    display: block;
                     height: 3px;
                     border-radius: 9999px;
                     background: var(--muted);
@@ -3042,34 +3064,20 @@ a[aria-current="page"] .nav-icon--primary {
                       width: 20%;
                       background: var(--negative);
                     "
-                  ></span
-                ></span>
-                <span
-                  class="tabular-nums"
-                  style="font-weight: 600; color: var(--negative-ink)"
-                  >€99.40</span
-                >
-              </a>
+                  ></span></span
+              ></a>
             </li>
             <li>
               <a
                 class="list-row"
                 href="#"
                 style="
-                  display: grid;
-                  grid-template-columns:
-                    minmax(0, 1fr) minmax(68px, 0.85fr)
-                    auto;
-                  gap: 0.625rem;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: stretch;
+                  gap: 0.5rem;
                 "
-              >
-                <span
-                  style="
-                    display: flex;
-                    align-items: center;
-                    gap: 0.625rem;
-                    min-width: 0;
-                  "
+                ><span style="display: flex; align-items: center; gap: 0.5rem"
                   ><span
                     class="avatar"
                     style="
@@ -3081,22 +3089,58 @@ a[aria-current="page"] .nav-icon--primary {
                       color: var(--primary-ink);
                     "
                     >A</span
+                  ><span style="font-weight: 500">Ada</span
                   ><span
-                    style="display: flex; flex-direction: column; min-width: 0"
-                    ><span style="font-weight: 500">You</span
+                    style="
+                      border-radius: 9999px;
+                      padding: 0 0.375rem;
+                      font-size: 0.6875rem;
+                      font-weight: 600;
+                      background: color-mix(
+                        in oklch,
+                        var(--primary) 15%,
+                        transparent
+                      );
+                      color: var(--primary-ink);
+                    "
+                    >you</span
+                  ><span style="margin-left: auto"
                     ><span
+                      class="tabular-nums"
                       style="
-                        font-size: 0.6875rem;
-                        color: var(--muted-foreground);
+                        display: inline-flex;
+                        align-items: center;
+                        gap: 0.25rem;
+                        white-space: nowrap;
+                        font-size: 0.875rem;
+                        font-weight: 600;
+                        color: var(--positive-ink);
                       "
-                      >get back</span
+                      ><svg
+                        aria-hidden="true"
+                        viewBox="0 0 24 24"
+                        width="14"
+                        height="14"
+                        fill="none"
+                        stroke="currentColor"
+                        stroke-width="2.4"
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        style="flex-shrink: 0"
+                      >
+                        <path d="M17 7 7 17" />
+                        <path d="M17 17H7V7" /></svg
+                      >€248.00
+                      <span style="font-size: 0.75rem; font-weight: 500"
+                        >You get back</span
+                      ></span
                     ></span
                   ></span
-                >
-                <span
+                ><span
                   aria-hidden="true"
                   style="
                     position: relative;
+                    display: block;
                     height: 3px;
                     border-radius: 9999px;
                     background: var(--muted);
@@ -3120,44 +3164,39 @@ a[aria-current="page"] .nav-icon--primary {
                       width: 50%;
                       background: var(--positive);
                     "
-                  ></span
-                ></span>
-                <span
-                  class="tabular-nums"
-                  style="font-weight: 600; color: var(--positive-ink)"
-                  >€248.00</span
-                >
-              </a>
+                  ></span></span
+              ></a>
             </li>
             <li>
               <a
                 class="list-row"
                 href="#"
                 style="
-                  display: grid;
-                  grid-template-columns:
-                    minmax(0, 1fr) minmax(68px, 0.85fr)
-                    auto;
-                  gap: 0.625rem;
+                  display: flex;
+                  flex-direction: column;
+                  align-items: stretch;
+                  gap: 0.5rem;
                 "
-              >
-                <span
-                  style="
-                    display: flex;
-                    align-items: center;
-                    gap: 0.625rem;
-                    min-width: 0;
-                  "
+                ><span style="display: flex; align-items: center; gap: 0.5rem"
                   ><span class="avatar">C</span
                   ><span
                     style="font-weight: 500; color: var(--muted-foreground)"
                     >Chloé</span
+                  ><span style="margin-left: auto"
+                    ><span
+                      style="
+                        font-size: 0.75rem;
+                        font-weight: 500;
+                        color: var(--neutral-balance-ink);
+                      "
+                      >Settled up</span
+                    ></span
                   ></span
-                >
-                <span
+                ><span
                   aria-hidden="true"
                   style="
                     position: relative;
+                    display: block;
                     height: 3px;
                     border-radius: 9999px;
                     background: var(--muted);
@@ -3173,17 +3212,8 @@ a[aria-current="page"] .nav-icon--primary {
                         transparent
                       );
                     "
-                  ></span
-                ></span>
-                <span
-                  style="
-                    font-size: 0.75rem;
-                    font-weight: 500;
-                    color: var(--neutral-balance-ink);
-                  "
-                  >Settled up</span
-                >
-              </a>
+                  ></span></span
+              ></a>
             </li>
           </ul>
         </section>
@@ -3210,21 +3240,52 @@ a[aria-current="page"] .nav-icon--primary {
             </h3>
             <button class="btn btn--ghost btn--sm">View all</button>
           </div>
-          <!-- A sentence from the reader's side, the settle-up screen's own
-               words, and a chevron: every row opens something. -->
+          <!-- Only the reader's own repayments, each a sentence over its figure,
+               then one row counting the rest. -->
           <ul class="list" style="background: var(--card)">
             <li>
-              <a class="list-row" href="#" style="justify-content: flex-start">
-                <span class="avatar">J</span>
-                <span style="flex: 1; min-width: 0; font-weight: 500"
-                  >Jonas pays you back</span
-                >
-                <span
-                  class="tabular-nums"
-                  style="font-weight: 600; color: var(--positive-ink)"
-                  >€148.60</span
-                >
-                <svg
+              <a class="list-row" href="#" style="justify-content: flex-start"
+                ><span class="avatar">J</span
+                ><span
+                  style="
+                    flex: 1;
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.125rem;
+                  "
+                  ><span style="font-weight: 500">Jonas pays you back</span
+                  ><span
+                    class="tabular-nums"
+                    style="
+                      display: inline-flex;
+                      align-items: center;
+                      gap: 0.25rem;
+                      white-space: nowrap;
+                      font-size: 0.875rem;
+                      font-weight: 600;
+                      color: var(--positive-ink);
+                    "
+                    ><svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="flex-shrink: 0"
+                    >
+                      <path d="M17 7 7 17" />
+                      <path d="M17 17H7V7" /></svg
+                    >€148.60
+                    <span style="font-size: 0.75rem; font-weight: 500"
+                      >You get back</span
+                    ></span
+                  ></span
+                ><svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
                   width="16"
@@ -3236,22 +3297,52 @@ a[aria-current="page"] .nav-icon--primary {
                   stroke-linejoin="round"
                   style="color: var(--muted-foreground); flex-shrink: 0"
                 >
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </a>
+                  <path d="m9 18 6-6-6-6" /></svg
+              ></a>
             </li>
             <li>
-              <a class="list-row" href="#" style="justify-content: flex-start">
-                <span class="avatar">R</span>
-                <span style="flex: 1; min-width: 0; font-weight: 500"
-                  >Ravi pays you back</span
-                >
-                <span
-                  class="tabular-nums"
-                  style="font-weight: 600; color: var(--positive-ink)"
-                  >€99.40</span
-                >
-                <svg
+              <a class="list-row" href="#" style="justify-content: flex-start"
+                ><span class="avatar">R</span
+                ><span
+                  style="
+                    flex: 1;
+                    min-width: 0;
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.125rem;
+                  "
+                  ><span style="font-weight: 500">Ravi pays you back</span
+                  ><span
+                    class="tabular-nums"
+                    style="
+                      display: inline-flex;
+                      align-items: center;
+                      gap: 0.25rem;
+                      white-space: nowrap;
+                      font-size: 0.875rem;
+                      font-weight: 600;
+                      color: var(--positive-ink);
+                    "
+                    ><svg
+                      aria-hidden="true"
+                      viewBox="0 0 24 24"
+                      width="14"
+                      height="14"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="2.4"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                      style="flex-shrink: 0"
+                    >
+                      <path d="M17 7 7 17" />
+                      <path d="M17 17H7V7" /></svg
+                    >€99.40
+                    <span style="font-size: 0.75rem; font-weight: 500"
+                      >You get back</span
+                    ></span
+                  ></span
+                ><svg
                   aria-hidden="true"
                   viewBox="0 0 24 24"
                   width="16"
@@ -3263,9 +3354,31 @@ a[aria-current="page"] .nav-icon--primary {
                   stroke-linejoin="round"
                   style="color: var(--muted-foreground); flex-shrink: 0"
                 >
-                  <path d="m9 18 6-6-6-6" />
-                </svg>
-              </a>
+                  <path d="m9 18 6-6-6-6" /></svg
+              ></a>
+            </li>
+            <li>
+              <a
+                class="list-row"
+                href="#"
+                style="
+                  justify-content: space-between;
+                  color: var(--muted-foreground);
+                "
+                >2 repayments between others<svg
+                  aria-hidden="true"
+                  viewBox="0 0 24 24"
+                  width="16"
+                  height="16"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  style="color: var(--muted-foreground); flex-shrink: 0"
+                >
+                  <path d="m9 18 6-6-6-6" /></svg
+              ></a>
             </li>
           </ul>
         </section>
@@ -3515,7 +3628,7 @@ a[aria-current="page"] .nav-icon--primary {
       >
         <div class="overview-col" style="gap: 1.25rem">
           <!-- Two currencies: the position card, its figures one under the
-               other with their own signs, as on a phone. Only the actions
+               other with their own arrows, as on a phone. Only the actions
                change at width: their own width, and the way into the sheet
                at the far end of the same row. -->
           <div class="card">
@@ -3534,7 +3647,22 @@ a[aria-current="page"] .nav-icon--primary {
                     letter-spacing: -0.035em;
                     color: var(--positive-ink);
                   "
-                  >+ €248.00</span
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="0.7em"
+                    height="0.7em"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="flex-shrink: 0; vertical-align: -0.02em"
+                  >
+                    <path d="M17 7 7 17" />
+                    <path d="M17 17H7V7" />
+                  </svg>
+                  €248.00</span
                 >
                 <span
                   class="tabular-nums"
@@ -3545,7 +3673,22 @@ a[aria-current="page"] .nav-icon--primary {
                     letter-spacing: -0.035em;
                     color: var(--negative-ink);
                   "
-                  >− CHF 62.20</span
+                  ><svg
+                    aria-hidden="true"
+                    viewBox="0 0 24 24"
+                    width="0.7em"
+                    height="0.7em"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2.4"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    style="flex-shrink: 0; vertical-align: -0.02em"
+                  >
+                    <path d="M7 7h10v10" />
+                    <path d="M7 17 17 7" />
+                  </svg>
+                  CHF 62.20</span
                 >
               </div>
               <div class="position-actions">
@@ -3632,7 +3775,7 @@ a[aria-current="page"] .nav-icon--primary {
               <li>
                 <span class="list-row" style="background: var(--muted)">
                   <span class="list-title" style="font-size: 0.75rem"
-                    >Jonas pays you back 148.60</span
+                    >Jonas pays you back ↙ 148.60</span
                   >
                   <button class="btn btn--outline btn--xs">Remind</button>
                 </span>
@@ -3803,7 +3946,7 @@ a[aria-current="page"] .nav-icon--primary {
       <dt>position</dt>
       <dd>
         One currency keeps the hero and its one figure; several keep the
-        position card, each figure on its own line with its own sign. At width
+        position card, each figure on its own line with its own arrow. At width
         only the actions move: the buttons stop being halves of the card and sit
         at their own width, with "How this is calculated" at the far end of
         their row. The hero's position strip lines up with the wide column.
@@ -3834,8 +3977,10 @@ a[aria-current="page"] .nav-icon--primary {
     <dl class="dl">
       <dt>1 — Your position</dt>
       <dd>
-        One card per currency, <code>size="large"</code>. The question people
-        opened the app to answer.
+        The question people opened the app to answer. In one currency, the arrow
+        and the amount as written everywhere else ("↙ €281.90"), large, stepping
+        down for a long figure, with the sentence that names who underneath. In
+        several, a line per currency.
       </dd>
       <dt>2 — Total spending</dt>
       <dd>
@@ -3844,22 +3989,22 @@ a[aria-current="page"] .nav-icon--primary {
       </dd>
       <dt>3 — Balances</dt>
       <dd>
-        One row per person, most owed first. The verb sits under the name in the
-        muted label style — "owes", "gets back" — and the reader's own row says
-        "You", never their own name cut short. The figure is unsigned, in the
-        tone's ink, because the word has already said which way it goes; the
-        centred bar shows the group's shape. A settled person reads "Settled
-        up", not a zero. Name and verb are one message with two tags, so French
-        says "Tu / récupères" rather than "Toi / récupères".
+        One row per person, most owed first, two lines each. The name and the
+        balance — arrow, unsigned figure, word, in the tone's ink — then the
+        centred bar across the whole row. The bar sat between the two once and
+        cut names to "Maximili…" on a phone; a name now wraps to two lines
+        before it is cut. The reader's row carries the "you" pill and says "You
+        owe" or "You get back". A settled person reads "Settled up", not a zero.
       </dd>
       <dt>3b — Suggested repayments</dt>
       <dd>
-        The transfers that clear the group, in the settle-up screen's sentences
-        from the reader's side: "You pay Marta back", "Sam pays you back",
-        "Yusuf pays Marta back". The figure takes the settle-up screen's colours
-        — out, in, or neutral between two others. Every row opens something, so
-        every row has a chevron: the reader's own debt goes straight to the
-        repayment form, anybody else's to a sheet.
+        The reader's own only: "You pay Marta back", "Sam pays you back", each
+        over its figure in the same form. Every row opens something, so every
+        row has a chevron: the reader's own debt goes straight to the repayment
+        form, one owed to them to a sheet with the reminder. The repayments
+        between other people are one quiet last row, "2 repayments between
+        others", to the settle-up screen — present even when it is the only row.
+        The per-currency rows do the same.
       </dd>
       <dt>4 — Recent expenses</dt>
       <dd>

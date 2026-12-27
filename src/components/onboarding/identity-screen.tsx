@@ -14,7 +14,10 @@ import {
   usePasskeySupport,
   usePlatformAuthenticator,
 } from "@/components/auth/use-passkey-support";
-import { signInWithPasskey } from "@/modules/auth/passkey-client";
+import {
+  passkeyServerMessage,
+  signInWithPasskey,
+} from "@/modules/auth/passkey-client";
 import {
   requestSignInCodeAction,
   signInWithCodeAction,
@@ -240,9 +243,7 @@ export function IdentityScreen({
         setBusy(false);
         return;
       }
-      fail(
-        (thrown instanceof Error ? thrown.message : "") || t("passkeyFailed"),
-      );
+      fail(passkeyServerMessage(thrown) || t("passkeyFailed"));
     }
   };
 

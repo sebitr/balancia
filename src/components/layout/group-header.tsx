@@ -7,6 +7,14 @@ import { GroupTabs } from "./group-nav";
 /** The group's four places, as paths under the group: the tabs' own. */
 const PLACES = ["", "/expenses", "/members", "/settings"] as const;
 
+/** Screens about the group as a whole that no tab leads to. */
+const ABOUT_THE_GROUP = [
+  "/settle",
+  "/stats",
+  "/activity",
+  "/recurring",
+] as const;
+
 /**
  * The top of a group's screen on a desktop window: the group's tile and name,
  * what it holds, and its places as tabs.
@@ -17,12 +25,13 @@ const PLACES = ["", "/expenses", "/members", "/settings"] as const;
  * at all — `display: none`, so the bar stays the one "Group sections" a
  * screen reader finds there.
  *
- * Only on the four places themselves. A screen reached by a push — an entry, a
- * person, Settle up, Statistics — opens on its own way back instead, the way
- * it does on a phone, so the reader is never shown tabs for a place they are
- * not on. Read from the screen being shown rather than the address: with the
- * entry drawer open over the transactions, the address is the drawer's, and
- * the transactions — and their header — are still what is underneath.
+ * On the four places, and on Settle up, Statistics, Activity and Recurring:
+ * those are about the whole group, and a desk has the room to keep saying
+ * which one and to keep its places a click away. No tab is lit there, the
+ * reader being on none of them. One thing inside the group — an entry, a
+ * recurring rule, a person — opens on its own way back instead. Read from the
+ * screen being shown rather than the address: with the entry drawer open, the
+ * address is the drawer's, and the screen underneath is what counts.
  *
  * It sits above the screen, outside the part that moves on a navigation, so a
  * switch between tabs fades the screen through and leaves the tabs where they
@@ -42,7 +51,8 @@ export function GroupHeader({
 }) {
   const shown = useScreenPath();
   const base = `/groups/${groupId}`;
-  if (!PLACES.some((place) => shown === `${base}${place}`)) return null;
+  const headed = [...PLACES, ...ABOUT_THE_GROUP];
+  if (!headed.some((path) => shown === `${base}${path}`)) return null;
 
   return (
     <header

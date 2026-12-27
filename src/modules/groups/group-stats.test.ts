@@ -488,6 +488,90 @@ describe("computeGroupStats", () => {
     );
   });
 
+  /*
+   * A group that started seven months ago, read through a year. The months
+   * before its first entry are not months it spent nothing in.
+   */
+  describe("the mean and the trend of a young group", () => {
+    const spend = (expenseDate: string, amount: bigint) =>
+      entry({
+        expenseDate,
+        payers: [{ participantId: "nora", amount }],
+        shares: [{ participantId: "nora", amount }],
+      });
+
+    /** February to August 2026, which leaves the window's first six empty. */
+    const sevenMonths = [
+      spend("2026-02-05", 479827n),
+      spend("2026-03-05", 294051n),
+      spend("2026-04-05", 294591n),
+      spend("2026-05-05", 435647n),
+      spend("2026-06-05", 304072n),
+      spend("2026-07-05", 407297n),
+      spend("2026-08-05", 248860n),
+    ];
+
+    it("reads both from the group's first entry, not the window's start", () => {
+      const block = eur(computeGroupStats(input({ facts: sevenMonths })));
+
+      // The chart still draws the whole window.
+      expect(block.buckets).toHaveLength(13);
+      expect(block.bucketMean).toBe(352049n);
+      expect(block.trendPercent).toBe(-15);
+    });
+
+    it("still counts an empty month after the first entry", () => {
+      const block = eur(
+        computeGroupStats(
+          input({
+            facts: sevenMonths.filter(
+              (fact) => fact.expenseDate !== "2026-04-05",
+            ),
+          }),
+        ),
+      );
+      // Six months with something in them, spread over seven.
+      expect(block.bucketMean).toBe(309965n);
+    });
+
+    it("says no trend when too few buckets remain", () => {
+      const block = eur(
+        computeGroupStats(input({ facts: sevenMonths.slice(2) })),
+      );
+      expect(block.trendPercent).toBeNull();
+    });
+
+    it("counts from the group's start for a currency that came later", () => {
+      const block = year(
+        computeGroupStats(
+          input({
+            facts: [
+              ...sevenMonths,
+              entry({
+                currency: "CHF",
+                expenseDate: "2026-08-05",
+                payers: [{ participantId: "nora", amount: 7000n }],
+                shares: [{ participantId: "nora", amount: 7000n }],
+              }),
+            ],
+          }),
+        ),
+      ).currencies.find((one) => one.currency === "CHF");
+      expect(block?.bucketMean).toBe(1000n);
+    });
+
+    it("counts the whole window for a group older than it", () => {
+      const block = eur(
+        computeGroupStats(
+          input({
+            facts: [spend("2025-01-05", 100n), spend("2026-08-05", 13000n)],
+          }),
+        ),
+      );
+      expect(block.bucketMean).toBe(1000n);
+    });
+  });
+
   describe("per person per month", () => {
     const spend = (expenseDate: string) =>
       entry({

@@ -25,6 +25,7 @@ import { requireGroupAccess } from "@/lib/actions";
 import { listRecurringExpenses } from "@/modules/recurring/service";
 import { todayIn } from "@/modules/recurring/schedule";
 import { listParticipants } from "@/modules/groups/service";
+import { cn } from "@/lib/utils";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("recurringPage");
@@ -120,8 +121,9 @@ export default async function RecurringPage({
     </Button>
   ) : null;
 
-  const back =
-    from === "settings"
+  // Below `lg` only: from there up the group's tabs are above the screen.
+  const back = {
+    ...(from === "settings"
       ? {
           href: `/groups/${groupId}/settings`,
           label: tCommon("backToGroupSettings"),
@@ -129,15 +131,20 @@ export default async function RecurringPage({
       : {
           href: `/groups/${groupId}/expenses`,
           label: tCommon("backToTransactions"),
-        };
+        }),
+    until: "lg" as const,
+  };
 
   const listed = rows.length > 0;
 
   return (
     // `data-layout="wide"` asks the screen for the room the table needs from
-    // `lg` up, only when there is a table; the empty state keeps the readable
-    // column. Below `lg` the screen does not read it.
-    <div data-layout={listed ? "wide" : undefined} className="space-y-6">
+    // `lg` up, and keeps the group's header where its other screens have it;
+    // with no table the column stays readable inside it.
+    <div
+      data-layout="wide"
+      className={cn("space-y-6", !listed && "lg:max-w-3xl")}
+    >
       <div>
         <PageHeader
           title={t("title")}
@@ -153,7 +160,7 @@ export default async function RecurringPage({
             ) : undefined
           }
         />
-        <p className="pl-10.5 text-sm text-muted-foreground">
+        <p className="pl-10.5 text-sm text-muted-foreground lg:pl-0">
           {t("intro", { timezone: access.group.timezone })}
         </p>
       </div>

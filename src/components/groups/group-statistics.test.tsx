@@ -275,7 +275,7 @@ describe("the group statistics island", () => {
         />,
       );
 
-      const row = screen.getByText("Income").closest("div")!.parentElement!;
+      const row = screen.getByText("Income").closest("div")!;
       expect(within(row).getByText("nothing came in")).toBeInTheDocument();
       expect(row.innerHTML).not.toMatch(/positive/);
       expect(within(row).queryByText(/€0\.00/)).toBeNull();
@@ -285,7 +285,7 @@ describe("the group statistics island", () => {
   it("draws income that came in without the gets-back green", () => {
     renderWithIntl(<GroupStatistics stats={stats()} />);
 
-    const row = screen.getByText("Income").closest("div")!.parentElement!;
+    const row = screen.getByText("Income").closest("div")!;
     expect(row.innerHTML).not.toMatch(/positive/);
     expect(row.innerHTML).toMatch(/text-foreground/);
   });
@@ -526,6 +526,33 @@ describe("the group statistics island", () => {
     );
 
     expect(screen.getByText("Nothing to report yet")).toBeInTheDocument();
+  });
+
+  // `definition-list` and `dlitem` in axe: a term or a value belongs to the
+  // list itself or to one group directly inside it, with nothing else there.
+  it("nests every term and value the way a definition list allows", () => {
+    const { container } = renderWithIntl(<GroupStatistics stats={stats()} />);
+
+    for (const list of container.querySelectorAll("dl")) {
+      for (const group of list.children) {
+        expect(group.tagName).toBe("DIV");
+        for (const child of group.children) {
+          expect(["DT", "DD"]).toContain(child.tagName);
+        }
+      }
+    }
+  });
+
+  it("starts the average line at the group's first entry", () => {
+    const { container } = renderWithIntl(
+      <GroupStatistics stats={stats({ firstEntry: "2026-07-14" })} />,
+    );
+
+    // June is before the group, so one bar of three is skipped.
+    const line = container.querySelector<HTMLElement>(
+      '[data-slot="mean-line"]',
+    );
+    expect(line!.style.left).toContain(String(1 / 3).slice(0, 5));
   });
 
   it("reports the all-time records under their own heading", () => {

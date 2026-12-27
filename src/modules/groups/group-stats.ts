@@ -135,11 +135,14 @@ export interface GroupCurrencyStats {
   readonly netPerPersonMonth: bigint;
   readonly flows: GroupFlows;
   readonly buckets: readonly SpendBucket[];
-  /** Mean of the buckets, which the chart draws as a line. */
+  /**
+   * Mean of the buckets since the group's first entry, which the chart draws
+   * as a line.
+   */
   readonly bucketMean: bigint;
   /**
-   * The last three buckets against the average of everything before them, as
-   * a whole percentage. Null when the series is too short to say anything.
+   * The last three buckets against the average of those before them, back to
+   * the group's first entry, as a whole percentage. Null when the series is too short to say anything.
    */
   readonly trendPercent: number | null;
   readonly members: readonly MemberStanding[];
@@ -283,7 +286,7 @@ function trendOf(buckets: readonly SpendBucket[]): number | null {
   const recent = divide(sum(buckets.slice(split)), BigInt(TREND_BUCKETS));
   const earlier = divide(sum(buckets.slice(0, split)), BigInt(split));
   if (earlier <= 0n) return null;
-  return Number(((recent - earlier) * 100n) / earlier);
+  return Number(divide((recent - earlier) * 100n, earlier));
 }
 
 /** Inside the window, in one currency — either direction. */
@@ -347,6 +350,7 @@ function statsForCurrency(
   from: string | null,
   to: string,
   months: number | null,
+  activeStart: string | null,
 ): GroupCurrencyStats {
   const { names, memberIds, openBalances, selfParticipantId, timezone } = input;
   const selected = selectFacts(input.facts, currency, from, to);
@@ -513,6 +517,13 @@ function statsForCurrency(
     .slice(0, 3)
     .reduce((sum, slice) => sum + slice.amount, 0n);
 
+  // The mean and the trend start where `activeMonths` does: the months before
+  // the group's first entry are not months it spent nothing in. Empty ones
+  // after it are, and stay. The chart keeps the whole window.
+  const active = buckets.slice(
+    activeStart === null ? 0 : (bucketIndexOf(starts, activeStart) ?? 0),
+  );
+
   const netTotalSpent = totalSpent - revenue;
   const divisor =
     BigInt(Math.max(1, input.memberIds.length)) * BigInt(months ?? 1);
@@ -535,10 +546,10 @@ function statsForCurrency(
     },
     buckets,
     bucketMean: divide(
-      buckets.reduce((sum, bucket) => sum + bucket.amount, 0n),
-      BigInt(buckets.length),
+      active.reduce((sum, bucket) => sum + bucket.amount, 0n),
+      BigInt(active.length),
     ),
-    trendPercent: trendOf(buckets),
+    trendPercent: trendOf(active),
     members,
     categories,
     topThreePercent: percentOf(topThree, totalSpent),
@@ -602,7 +613,15 @@ function rangeStats(
     granularity,
     months,
     currencies: currencies.map((currency) =>
-      statsForCurrency(input, currency, granularity, from, to, activeMonths),
+      statsForCurrency(
+        input,
+        currency,
+        granularity,
+        from,
+        to,
+        activeMonths,
+        activeStart,
+      ),
     ),
   };
 }
