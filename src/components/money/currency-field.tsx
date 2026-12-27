@@ -83,7 +83,7 @@ export function CurrencyField({
           // Opening on the search field would put a keyboard over the
           // favourites the sheet exists to show. Same reason as every other
           // sheet in the app that leads with a field.
-          onOpenAutoFocus={openOnContent}
+          openOn={openOnContent}
           className="h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))] max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground"
         >
           <CurrencyPicker

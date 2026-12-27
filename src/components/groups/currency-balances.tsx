@@ -483,22 +483,22 @@ function TransferLine({
 
       {transfer.fromIsSelf ? (
         <Button
-          asChild
+          render={
+            <Link
+              href={settleIntentPath(groupId, {
+                fromParticipantId: transfer.fromParticipantId,
+                toParticipantId: transfer.toParticipantId,
+                currency,
+              })}
+            />
+          }
           size="sm"
           // 28px tall as drawn, with the hit target the pattern owes a thumb
           // grown around it rather than into the layout.
           className="relative h-7 shrink-0 rounded-full px-2.5 text-2xs font-semibold after:absolute after:inset-x-0 after:-inset-y-2 after:content-['']"
         >
-          <Link
-            href={settleIntentPath(groupId, {
-              fromParticipantId: transfer.fromParticipantId,
-              toParticipantId: transfer.toParticipantId,
-              currency,
-            })}
-          >
-            <Wallet aria-hidden="true" className="size-[13px]" />
-            {t("payTransfer")}
-          </Link>
+          <Wallet aria-hidden="true" className="size-[13px]" />
+          {t("payTransfer")}
         </Button>
       ) : debtor.length > 0 ? (
         <RemindButton

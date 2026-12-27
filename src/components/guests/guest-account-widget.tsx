@@ -86,8 +86,8 @@ export async function GuestAccountWidget({
         <input type="hidden" name="groupId" value={groupId} />
         <Button type="submit">{t("cta")}</Button>
         {payoutsHref && (
-          <Button asChild variant="outline">
-            <Link href={payoutsHref}>{t("payouts")}</Link>
+          <Button render={<Link href={payoutsHref} />} variant="outline">
+            {t("payouts")}
           </Button>
         )}
       </form>

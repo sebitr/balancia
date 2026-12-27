@@ -162,8 +162,8 @@ export function ShareScreen({
         <p className="max-w-xs text-sm text-pretty text-muted-foreground">
           {t("emptyBody")}
         </p>
-        <Button asChild variant="outline">
-          <a href="/dashboard">{t("toGroups")}</a>
+        <Button render={<a href="/dashboard" />} variant="outline">
+          {t("toGroups")}
         </Button>
       </div>
     );

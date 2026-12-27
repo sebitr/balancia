@@ -316,10 +316,12 @@ describe("the drawer", () => {
    * close button, so the most repeated action in the app opened on the one
    * control that records nothing.
    */
-  it("opens on the amount", () => {
+  it("opens on the amount", async () => {
     renderForm();
 
-    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Amount" })).toHaveFocus(),
+    );
   });
 
   it("marks the description field with a decorative glyph", () => {
@@ -3039,9 +3041,14 @@ describe("editing an entry", () => {
    * already there is not one the reader came to type, so the drawer opens the
    * way it always did rather than dropping a caret into their existing number.
    */
-  it("does not steal focus into an amount that is already filled", () => {
+  it("does not steal focus into an amount that is already filled", async () => {
     renderForm({ editing: EXPENSE });
 
+    await waitFor(() =>
+      expect(screen.getByRole("dialog").contains(document.activeElement)).toBe(
+        true,
+      ),
+    );
     expect(screen.getByRole("textbox", { name: "Amount" })).not.toHaveFocus();
   });
 
@@ -3324,9 +3331,9 @@ describe("editing an entry", () => {
     // The list it comes back to shows which one came back.
     await vi.waitFor(() => expect(markSaved).toHaveBeenLastCalledWith("e1"));
 
-    // And the confirmation is gone. A modal dialog holds the page down with
-    // `pointer-events: none` on the body, and the toaster hangs off the body
-    // too — an Undo offered underneath one takes no taps at all.
+    // And the confirmation is gone. Everything outside a modal dialog is
+    // out of reach, and the toaster is outside it like the rest of the page —
+    // an Undo offered underneath one takes no taps at all.
     expect(screen.queryByRole("alertdialog")).toBeNull();
   });
 

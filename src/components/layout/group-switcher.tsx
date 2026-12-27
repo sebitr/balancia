@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -8,7 +8,6 @@ import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronLeft, ChevronRight, House } from "lucide-react";
 import {
   Popover,
-  PopoverAnchor,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
@@ -91,6 +90,8 @@ export function GroupSwitcher({
   const [openedAt, setOpenedAt] = useState<string | null>(null);
   const open = openedAt === pathname;
   const setOpen = (next: boolean) => setOpenedAt(next ? pathname : null);
+  /** The foot of the header, edge to edge: what the panel hangs from. */
+  const foot = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (!open || groups || failed) return;
@@ -180,34 +181,35 @@ export function GroupSwitcher({
             A genuinely long name still truncates, which is correct: the header
             is a secondary display of a name the page states in full in its
             `h1`, and this trigger opens a panel that spells it out. */}
-        <PopoverTrigger className="tap-target group/trigger -my-1 inline-flex min-w-0 items-center gap-1 rounded-xl px-1.5 py-1 transition-colors duration-[140ms] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-[state=open]:bg-accent motion-reduce:transition-none">
+        <PopoverTrigger className="tap-target group/trigger -my-1 inline-flex min-w-0 items-center gap-1 rounded-xl px-1.5 py-1 transition-colors duration-[140ms] hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-popup-open:bg-accent motion-reduce:transition-none">
           <span className="truncate font-heading text-lg font-semibold tracking-tight">
             {groupName}
           </span>
           <ChevronDown
             aria-hidden="true"
             strokeWidth={2.2}
-            className="size-[15px] shrink-0 text-muted-foreground transition-transform duration-[160ms] group-data-[state=open]/trigger:rotate-180 motion-reduce:transition-none"
+            className="size-[15px] shrink-0 text-muted-foreground transition-transform duration-[160ms] group-data-popup-open/trigger:rotate-180 motion-reduce:transition-none"
           />
         </PopoverTrigger>
 
         {/* Anchored to the header row rather than to the name, so the panel
-          spans the header's width instead of the trigger's. It comes after
-          the trigger because the last anchor mounted is the one Radix keeps:
-          declared first, the trigger's own anchor would win instead. */}
-        <PopoverAnchor asChild>
-          <span aria-hidden="true" className="absolute inset-x-0 bottom-0" />
-        </PopoverAnchor>
+          spans the header's width instead of the trigger's. */}
+        <span
+          ref={foot}
+          aria-hidden="true"
+          className="absolute inset-x-0 bottom-0"
+        />
 
         <Scrim open={open} />
 
         <PopoverContent
+          anchor={foot}
           align="start"
           alignOffset={12}
           sideOffset={2}
           collisionPadding={12}
           aria-label={t("yourGroups")}
-          className="w-[calc(var(--radix-popover-trigger-width)-24px)] gap-0 overflow-hidden rounded-[17px] p-0 shadow-[0_12px_28px_-8px_rgb(0_0_0/0.45)] motion-reduce:animate-none"
+          className="w-[calc(var(--anchor-width)-24px)] gap-0 overflow-hidden rounded-[17px] p-0 shadow-[0_12px_28px_-8px_rgb(0_0_0/0.45)] motion-reduce:animate-none"
         >
           <span className="px-3.5 pt-[11px] pb-[7px] text-2xs font-semibold tracking-[0.08em] text-muted-foreground uppercase">
             {t("yourGroups")}
@@ -270,9 +272,9 @@ export function GroupSwitcher({
  * The dim behind the panel.
  *
  * Portalled to the body and left under the header's own layer, so the control
- * that opened the panel stays lit while the screen below it recedes. Radix
- * treats a press here as a press outside the panel, which is what dismisses
- * it — the scrim itself handles nothing.
+ * that opened the panel stays lit while the screen below it recedes. A
+ * press here is a press outside the panel, which is what dismisses it — the
+ * scrim itself handles nothing.
  */
 function Scrim({ open }: { open: boolean }) {
   if (!open || typeof document === "undefined") return null;
@@ -281,7 +283,7 @@ function Scrim({ open }: { open: boolean }) {
     <div
       aria-hidden="true"
       className="fixed inset-0 z-30 motion-backdrop bg-foreground/20"
-      data-state="open"
+      data-open=""
     />,
     document.body,
   );

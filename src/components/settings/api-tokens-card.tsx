@@ -76,6 +76,8 @@ export function ApiTokensCard({
   const [copied, setCopied] = useState(false);
   const [revoking, setRevoking] = useState<SerializedApiToken | null>(null);
 
+  const scopes = { read: t("scopeRead"), write: t("scopeWrite") };
+
   const onCreate = () => {
     startTransition(async () => {
       const result = await createApiTokenAction({
@@ -211,7 +213,8 @@ export function ApiTokensCard({
         <div className="flex gap-2">
           <Select
             value={scope}
-            onValueChange={(value) => setScope(value as TokenScope)}
+            onValueChange={(value) => value && setScope(value)}
+            items={scopes}
           >
             <SelectTrigger
               className="h-11 flex-1 md:h-8"
@@ -220,12 +223,21 @@ export function ApiTokensCard({
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="read">{t("scopeRead")}</SelectItem>
-              <SelectItem value="write">{t("scopeWrite")}</SelectItem>
+              <SelectItem value="read">{scopes.read}</SelectItem>
+              <SelectItem value="write">{scopes.write}</SelectItem>
             </SelectContent>
           </Select>
 
-          <Select value={groupId} onValueChange={setGroupId}>
+          <Select
+            value={groupId}
+            onValueChange={(value) => value && setGroupId(value)}
+            items={{
+              all: t("allGroups"),
+              ...Object.fromEntries(
+                groups.map((group) => [group.id, group.name]),
+              ),
+            }}
+          >
             <SelectTrigger
               className="h-11 flex-1 md:h-8"
               aria-label={t("groupLabel")}

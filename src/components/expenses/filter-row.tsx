@@ -309,13 +309,12 @@ function CategoryMenu({
           return (
             <DropdownMenuCheckboxItem
               key={category}
-              checked={
-                whole ? true : partOf(category) ? "indeterminate" : false
-              }
+              checked={whole}
+              indeterminate={!whole && partOf(category)}
               onCheckedChange={() => onChange(withCategory(applied, category))}
               // Stays open: the next category is one more press, not one more
               // trip to the trigger.
-              onSelect={(event) => event.preventDefault()}
+              closeOnClick={false}
               className="min-h-9 gap-2"
             >
               <Glyph
@@ -474,11 +473,15 @@ function AddExpense({ groupId }: { groupId: string }) {
   };
 
   return (
-    <Button asChild size="lg" className="rounded-xl px-3.5 font-semibold">
-      <Link href={`/groups/${groupId}/expenses/new`} onClick={onClick}>
-        <Plus aria-hidden="true" className="size-4" strokeWidth={2.2} />
-        {t("addExpense")}
-      </Link>
+    <Button
+      render={
+        <Link href={`/groups/${groupId}/expenses/new`} onClick={onClick} />
+      }
+      size="lg"
+      className="rounded-xl px-3.5 font-semibold"
+    >
+      <Plus aria-hidden="true" className="size-4" strokeWidth={2.2} />
+      {t("addExpense")}
     </Button>
   );
 }

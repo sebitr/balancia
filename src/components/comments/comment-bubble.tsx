@@ -1,6 +1,5 @@
 "use client";
 
-import { useRef } from "react";
 import { useTranslations } from "next-intl";
 import { Ellipsis, Pencil, Reply, Trash2 } from "lucide-react";
 import { PersonAvatar } from "@/components/entries/detail-blocks";
@@ -17,6 +16,7 @@ import { plainText, splitMentions } from "@/modules/comments/mentions";
 import { REACTIONS, type Reaction } from "@/modules/comments/reactions";
 import type { CommentView } from "@/modules/comments/types";
 import { cn } from "@/lib/utils";
+import { useAfterClosing } from "@/components/ui/after-closing";
 
 /** The element a quote leads to. */
 const idOf = (commentId: string) => `comment-${commentId}`;
@@ -217,31 +217,27 @@ function Menu({
   onReact: (emoji: Reaction, on: boolean) => void;
 }) {
   const t = useTranslations("transactionDetail.comments");
-  /** Run once the menu is gone and has let go of the focus. */
-  const next = useRef<(() => void) | null>(null);
+  const { afterClosing, finalFocus } = useAfterClosing();
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={label}
-          className="text-muted-foreground"
-        >
-          <Ellipsis aria-hidden="true" />
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon-xs"
+            aria-label={label}
+            className="text-muted-foreground"
+          />
+        }
+      >
+        <Ellipsis aria-hidden="true" />
       </DropdownMenuTrigger>
       <DropdownMenuContent
         align={comment.mine ? "end" : "start"}
         collisionPadding={12}
         className="w-max"
-        onCloseAutoFocus={(event) => {
-          if (!next.current) return;
-          event.preventDefault();
-          next.current();
-          next.current = null;
-        }}
+        finalFocus={finalFocus}
       >
         <div className="grid grid-cols-6">
           {REACTIONS.map((emoji) => {
@@ -254,7 +250,7 @@ function Menu({
                 checked={own}
                 aria-label={t("react", { emoji })}
                 onCheckedChange={(on) => onReact(emoji, on)}
-                className="size-11 justify-center p-0 text-lg data-[state=checked]:bg-primary/15 md:size-9 [&>[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
+                className="size-11 justify-center p-0 text-lg md:size-9 data-checked:bg-primary/15 [&>[data-slot=dropdown-menu-checkbox-item-indicator]]:hidden"
               >
                 {emoji}
               </DropdownMenuCheckboxItem>
@@ -274,7 +270,7 @@ function Menu({
         <DropdownMenuSeparator />
         <DropdownMenuItem
           className={ITEM}
-          onSelect={() => (next.current = onReply)}
+          onClick={() => afterClosing(onReply)}
         >
           <Reply aria-hidden="true" />
           {t("reply")}
@@ -282,7 +278,7 @@ function Menu({
         {comment.mine && (
           <DropdownMenuItem
             className={ITEM}
-            onSelect={() => (next.current = onEdit)}
+            onClick={() => afterClosing(onEdit)}
           >
             <Pencil aria-hidden="true" />
             {t("edit")}
@@ -292,7 +288,7 @@ function Menu({
           <DropdownMenuItem
             variant="destructive"
             className={ITEM}
-            onSelect={onDelete}
+            onClick={onDelete}
           >
             <Trash2 aria-hidden="true" />
             {t("delete")}

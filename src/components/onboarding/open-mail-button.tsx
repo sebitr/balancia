@@ -45,15 +45,13 @@ export function OpenMailButton({ className }: { className?: string }) {
 
   return (
     <Button
-      asChild
+      render={<a href={HREF[phone]} />}
       size="lg"
       variant="outline"
       className={className ?? SECONDARY}
     >
-      <a href={HREF[phone]}>
-        <Mail aria-hidden="true" className="size-4" />
-        {t("openMail")}
-      </a>
+      <Mail aria-hidden="true" className="size-4" />
+      {t("openMail")}
     </Button>
   );
 }

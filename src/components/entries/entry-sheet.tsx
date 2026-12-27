@@ -80,11 +80,10 @@ export const ENTRY_DESK = "lg" satisfies DialogSize;
  *
  * Only when the field is empty. A drawer opened to edit an entry, or opened
  * from a stated debt with the outstanding figure already in it, is not one the
- * reader came to type a number into; those keep the default, which puts focus
- * at the top of the drawer.
+ * reader came to type a number into; those answer `null` and keep the default,
+ * which puts focus at the top of the drawer.
  *
- * `preventDefault` is how Radix is told the scope should not place focus
- * itself. Note that iOS only raises the keyboard for focus it can attribute to
+ * Note that iOS only raises the keyboard for focus it can attribute to
  * a gesture, and a drawer that arrives with a route transition has spent that:
  * there the caret lands and the keyboard may still wait for the first tap.
  * Desktop and Android open ready to type, and neither platform is worse off
@@ -95,26 +94,11 @@ export const ENTRY_DESK = "lg" satisfies DialogSize;
  * moment the signal went would be a different drawer wearing the routed one's
  * clothes.
  */
-export function openOnAmount(event: Event): void {
-  /*
-   * Narrowed rather than asserted. Radix raises this one itself, from the
-   * focus scope rather than from the DOM, so `currentTarget` is typed
-   * `EventTarget | null` and carries no `querySelector` — and a cast here
-   * would be a promise about a value this file does not own. `openOnContent`
-   * in `components/ui/sheet.tsx` guards the same way, and every other sheet in
-   * the app goes through it.
-   *
-   * Failing the guard returns without preventing the default, so focus lands
-   * where the scope would have put it: the behaviour of a drawer that never
-   * asked for anything else.
-   */
-  if (!(event.currentTarget instanceof HTMLElement)) return;
-  const amount = event.currentTarget.querySelector<HTMLInputElement>(
+export function openOnAmount(drawer: HTMLElement): HTMLElement | null {
+  const amount = drawer.querySelector<HTMLInputElement>(
     "input[data-entry-amount]",
   );
-  if (!amount || amount.value !== "") return;
-  event.preventDefault();
-  amount.focus({ preventScroll: true });
+  return amount?.value === "" ? amount : null;
 }
 
 /**

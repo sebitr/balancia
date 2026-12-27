@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { isPageSealed } from "@/components/ui/page-sealed";
 
 /**
  * Drag the left edge to go back.
@@ -127,9 +128,9 @@ export function SwipeBack() {
         // away from under the reader without moving anything would be worse
         // than not answering the gesture at all.
         !document.querySelector('[data-slot="app-screen"]') ||
-        // Radix seals the page behind an open dialog; the edge is part of the
-        // page, so it stays sealed too.
-        document.body.style.pointerEvents === "none"
+        // The page behind an open dialog is out of reach, and the edge is part
+        // of the page.
+        isPageSealed()
       ) {
         return;
       }

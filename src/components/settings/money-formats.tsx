@@ -280,7 +280,7 @@ export function MoneyFormats({
           showCloseButton={false}
           // Opening on the search field would put a keyboard over the
           // favourites the sheet exists to show.
-          onOpenAutoFocus={openOnContent}
+          openOn={openOnContent}
           className="h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))] max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground"
         >
           <CurrencyPicker
@@ -308,7 +308,7 @@ export function MoneyFormats({
  * of the label instead, because a chip reading "suit ton navigateur" would be
  * three times the width of the four it sits beside.
  *
- * Radix is not involved: it is drawn as a `radiogroup` of buttons with
+ * Base UI is not involved: it is drawn as a `radiogroup` of buttons with
  * `aria-checked`, which is what it actually is, and `rovingChoice` gives it the
  * keyboard a radio group owes — one Tab stop, the arrows between the chips.
  *

@@ -216,14 +216,12 @@ export function SettleUpScreen({
         trailing={
           transferCount > 0 && (
             <Button
-              asChild
+              render={<Link href={recordRepaymentPath(shared.groupId)} />}
               variant="outline"
               size="sm"
               className="hidden lg:inline-flex"
             >
-              <Link href={recordRepaymentPath(shared.groupId)}>
-                {t("recordRepayment")}
-              </Link>
+              {t("recordRepayment")}
             </Button>
           )
         }
@@ -852,15 +850,15 @@ function NothingToSettle({
           {t("allSettledDescription")}
         </p>
         <Button
-          asChild
+          render={
+            <Link href={`/groups/${groupId}/expenses`} transitionTypes={PUSH} />
+          }
           variant="outline"
           size="lg"
           className="mt-1 h-[46px] rounded-[14px] px-4.5 font-semibold"
         >
-          <Link href={`/groups/${groupId}/expenses`} transitionTypes={PUSH}>
-            <Receipt aria-hidden="true" className="size-4" />
-            {t("seeTransactions")}
-          </Link>
+          <Receipt aria-hidden="true" className="size-4" />
+          {t("seeTransactions")}
         </Button>
       </section>
 

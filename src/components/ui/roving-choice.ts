@@ -13,7 +13,7 @@ import type { KeyboardEvent } from "react";
  * This puts both back without touching how any of them look. The chosen item
  * is the one Tab lands on — the first, while nothing is chosen — and the
  * arrows, Home and End move to another item and choose it, which is what a
- * radio and an automatically activated tab both do, and what Radix does for
+ * radio and an automatically activated tab both do, and what Base UI does for
  * the controls it draws itself. A disabled item is stepped over.
  *
  * A grid says how many `columns` it has, and then up and down move a row

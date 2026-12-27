@@ -68,13 +68,20 @@ export function BackupBanner({
             : t("attention.revoked")}
         </AlertDescription>
         <div className="col-start-2 mt-2.5">
-          <Button asChild size="sm" className="font-semibold">
-            {target.kind === "oauth" ? (
-              // A plain anchor: see `reconnect.ts` for why it cannot be a Link.
-              <a href={target.href}>{t("attention.reconnect")}</a>
-            ) : (
-              <Link href={target.href}>{t("attention.reconnect")}</Link>
-            )}
+          <Button
+            render={
+              target.kind === "oauth" ? (
+                // A plain anchor: see `reconnect.ts` for why it cannot be a
+                // Link.
+                <a href={target.href} />
+              ) : (
+                <Link href={target.href} />
+              )
+            }
+            size="sm"
+            className="font-semibold"
+          >
+            {t("attention.reconnect")}
           </Button>
         </div>
       </Alert>

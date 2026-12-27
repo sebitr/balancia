@@ -195,7 +195,7 @@ export function SettlementList({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          onOpenAutoFocus={openOnContent}
+          openOn={openOnContent}
           className="mx-auto max-w-[430px] gap-0 rounded-t-[26px] bg-background px-5 pb-7 data-[side=bottom]:border-t-0"
         >
           {/* The grabber comes from `SheetContent`; `gap-0` above means the
@@ -231,15 +231,15 @@ export function SettlementList({
                     the bottom bar's Add stops opening the drawer, and so does
                     everything else, with nothing on screen to say why. */}
                 <Button
-                  asChild
+                  render={
+                    <Link
+                      href={recordHref(active)}
+                      onClick={() => setActive(null)}
+                    />
+                  }
                   className="h-[46px] w-full rounded-[13px] font-semibold"
                 >
-                  <Link
-                    href={recordHref(active)}
-                    onClick={() => setActive(null)}
-                  >
-                    {t("recordPayment")}
-                  </Link>
+                  {t("recordPayment")}
                 </Button>
                 {activeRecipients.length > 0 && (
                   <RemindButton

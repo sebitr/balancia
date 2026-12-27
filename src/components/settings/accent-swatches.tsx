@@ -2,7 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { useTranslations } from "next-intl";
-import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { Check } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -78,14 +79,16 @@ export function AccentSwatches({
 }) {
   const t = useTranslations("userSettings");
   return (
-    <RadioGroupPrimitive.Root
+    <RadioGroup
       aria-labelledby={labelledBy}
       value={chosen}
       onValueChange={(next) => onChoose(next as AccentColor)}
       className={cn("flex items-center justify-between gap-1", className)}
     >
       {ACCENT_COLORS.map((accent) => (
-        <RadioGroupPrimitive.Item
+        <Radio.Root
+          nativeButton
+          render={<button />}
           key={accent}
           value={accent}
           aria-label={t(`accents.${accent}` as Parameters<typeof t>[0])}
@@ -104,11 +107,11 @@ export function AccentSwatches({
               lightness, which is exactly why the palette stops there. */}
           <Check
             aria-hidden="true"
-            className="size-3.5 text-primary-foreground opacity-0 group-data-[state=checked]:opacity-100"
+            className="size-3.5 text-primary-foreground opacity-0 group-data-checked:opacity-100"
             strokeWidth={3}
           />
-        </RadioGroupPrimitive.Item>
+        </Radio.Root>
       ))}
-    </RadioGroupPrimitive.Root>
+    </RadioGroup>
   );
 }

@@ -149,7 +149,7 @@ export function FilterSheet({
         // On the sheet itself rather than on its first control, which would be
         // Reset — a button that is inert on arrival, and the one thing here
         // nobody opened the sheet to press.
-        onOpenAutoFocus={openOnContent}
+        openOn={openOnContent}
         // A fixed frame with a scrolling middle: the header and the apply
         // button hold their places, and only the sections move.
         className="mx-auto flex max-h-[88dvh] max-w-[430px] flex-col gap-0 overflow-hidden rounded-t-[22px] px-0 pb-0"

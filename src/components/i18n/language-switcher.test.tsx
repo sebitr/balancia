@@ -47,7 +47,7 @@ describe("MarketingLanguageSwitcher", () => {
       screen.getByRole("button", { name: "EN – Language: English" }),
     );
 
-    const menu = screen.getByRole("menu", { name: "EN – Language: English" });
+    const menu = await screen.findByRole("menu", { name: "Language" });
     expect(
       within(menu).getByText("English").closest("[role=menuitem]"),
     ).toHaveAttribute("aria-current", "true");
@@ -75,7 +75,7 @@ describe("MarketingLanguageSwitcher", () => {
     await user.click(
       screen.getByRole("button", { name: "FR – Langue: Français" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: /English/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /English/ }));
 
     await waitFor(() => expect(loadDocument).toHaveBeenCalledWith("/"));
     expect(localeAction.set).toHaveBeenCalledWith("en");
@@ -95,7 +95,7 @@ describe("MarketingLanguageSwitcher", () => {
     await user.click(
       screen.getByRole("button", { name: "EN – Language: English" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: /Français/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /Français/ }));
 
     await waitFor(() => expect(loadDocument).toHaveBeenCalledWith("/fr"));
     expect(navigation.refresh).not.toHaveBeenCalled();
@@ -110,7 +110,7 @@ describe("MarketingLanguageSwitcher", () => {
     await user.click(
       screen.getByRole("button", { name: "EN – Language: English" }),
     );
-    await user.click(screen.getByRole("menuitem", { name: /English/ }));
+    await user.click(await screen.findByRole("menuitem", { name: /English/ }));
 
     expect(localeAction.set).not.toHaveBeenCalled();
     expect(loadDocument).not.toHaveBeenCalled();

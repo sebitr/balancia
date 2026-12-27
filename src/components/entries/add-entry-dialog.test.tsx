@@ -365,8 +365,8 @@ describe("the entry dialog on a desk", () => {
 });
 
 /**
- * A press on the dimmed screen beside the dialog, as Radix hears one: a
- * pointer going down outside the layer.
+ * A press on the dimmed screen beside the dialog, as Base UI hears one: a
+ * pointer going down outside the layer, and the click that ends it.
  */
 async function clickBeside() {
   const overlay = document.querySelector('[data-slot="sheet-overlay"]');
@@ -377,7 +377,7 @@ async function clickBeside() {
   fireEvent.pointerDown(target);
   fireEvent.pointerUp(target);
   fireEvent.click(target);
-  // Radix decides on the next tick, and the sheet then takes its exit. Long
+  // The close is decided at once, and the sheet then takes its exit. Long
   // enough to catch a close that should not happen; one that should is waited
   // for, since a busy machine can take longer than this over the exit.
   await new Promise((resolve) => setTimeout(resolve, 450));

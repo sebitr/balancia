@@ -149,7 +149,14 @@ export function PositionCard({
               the card rather than sharing it. */}
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
-              asChild={!settled}
+              render={
+                settled ? undefined : (
+                  <Link
+                    href={`/groups/${groupId}/settle`}
+                    transitionTypes={PUSH}
+                  />
+                )
+              }
               disabled={settled}
               aria-disabled={settled || undefined}
               size="lg"
@@ -158,16 +165,11 @@ export function PositionCard({
               {/* Settled keeps the tick — it is the one state that is done.
                   The live button shows money changing hands instead. */}
               {settled ? (
-                <>
-                  <Check aria-hidden="true" className="size-4" />
-                  {t("settleUp")}
-                </>
+                <Check aria-hidden="true" className="size-4" />
               ) : (
-                <Link href={`/groups/${groupId}/settle`} transitionTypes={PUSH}>
-                  <HandCoins aria-hidden="true" className="size-4" />
-                  {t("settleUp")}
-                </Link>
+                <HandCoins aria-hidden="true" className="size-4" />
               )}
+              {t("settleUp")}
             </Button>
 
             {/* Only a reader who is owed something has anyone to remind:
@@ -215,7 +217,7 @@ export function PositionCard({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          onOpenAutoFocus={openOnContent}
+          openOn={openOnContent}
           className="mx-auto max-h-[90svh] max-w-[430px] gap-0 overflow-y-auto rounded-t-[26px] bg-background px-5 pb-7 data-[side=bottom]:border-t-0"
         >
           {/* `SheetContent` draws the grabber itself on a bottom sheet. Its
@@ -227,8 +229,8 @@ export function PositionCard({
           </SheetTitle>
           {/* The rule the card used to state under its tiles. It belongs
               here, where the ledgers it is about are drawn one under the
-              other — and it is the description Radix wants the sheet to
-              have, so it is read out on the way in. */}
+              other — and it is the sheet's description, so it is read out on
+              the way in. */}
           <SheetDescription className="mt-1.5 text-sm text-pretty text-muted-foreground">
             {t("keptApart")}
           </SheetDescription>

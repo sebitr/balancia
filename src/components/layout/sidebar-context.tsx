@@ -121,7 +121,7 @@ export function SidebarFrame({
       {/* The folded sidebar names every icon in a tip; one provider for all
           of them, so moving along the column does not wait out the delay
           again at each stop. */}
-      <TooltipProvider delayDuration={200}>
+      <TooltipProvider delay={200}>
         <div
           data-slot="app-frame"
           data-sidebar={collapsed ? "collapsed" : "expanded"}
@@ -166,7 +166,7 @@ export function SidebarTip({
 
   return (
     <Tooltip open={state.collapsed && open} onOpenChange={setOpen}>
-      <TooltipTrigger asChild>{children}</TooltipTrigger>
+      <TooltipTrigger render={children} />
       <TooltipContent side="right" sideOffset={10}>
         {content}
       </TooltipContent>

@@ -21,9 +21,7 @@ export default async function NotFound() {
             {t("title")}
           </h1>
           <p className="text-pretty text-muted-foreground">{t("body")}</p>
-          <Button asChild>
-            <Link href="/dashboard">{t("goToGroups")}</Link>
-          </Button>
+          <Button render={<Link href="/dashboard" />}>{t("goToGroups")}</Button>
         </div>
       </main>
     </div>

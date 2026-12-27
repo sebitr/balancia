@@ -56,6 +56,38 @@ type Exit =
   | { readonly kind: "saved" }
   | { readonly kind: "gone"; readonly to: string };
 
+type OpenChange = Parameters<
+  NonNullable<React.ComponentProps<typeof Sheet>["onOpenChange"]>
+>[1];
+
+/** The two ways out that are not a decision to leave. */
+function staysOpen(
+  { reason, event }: OpenChange,
+  /** The form holds work that no draft keeps. */
+  unkept: boolean,
+): boolean {
+  // A field that closes itself on Esc takes the key, and the dialog stays: the
+  // split's new-person name, which is on the dialog itself on a desk rather
+  // than in a sheet above it.
+  if (reason === "escape-key") {
+    return (
+      event.target instanceof Element &&
+      event.target.closest("[data-own-escape]") !== null
+    );
+  }
+  // On a desk, a click beside the dialog does not close it over work that no
+  // draft keeps. A new expense goes as its draft and can go on any click; an
+  // edit or a repayment would be gone without a word, and a pointer drifting
+  // off a 720px dialog is not a decision to drop it. Esc, ✕ and Cancel still
+  // close — those are. A phone's sheet is pushed away on purpose, by a swipe
+  // or a tap above it, and keeps doing so.
+  return (
+    reason === "outside-press" &&
+    unkept &&
+    window.matchMedia(DESK_QUERY).matches
+  );
+}
+
 export function AddEntryDrawer({
   dismissTo,
   ...form
@@ -221,7 +253,11 @@ export function AddEntryDrawer({
   return (
     <Sheet
       open={exit === null}
-      onOpenChange={(open) => !open && setExit({ kind: "dismiss" })}
+      onOpenChange={(open, change) => {
+        if (open) return;
+        if (staysOpen(change, unkept)) return change.cancel();
+        setExit({ kind: "dismiss" });
+      }}
     >
       <SheetContent
         side="bottom"
@@ -232,30 +268,7 @@ export function AddEntryDrawer({
         // on the way out (see `draftable` on the form).
         desk={ENTRY_DESK}
         className={ENTRY_SHEET_CLASS}
-        onOpenAutoFocus={openOnAmount}
-        // A field that closes itself on Esc takes the key, and the dialog
-        // stays: the split's new-person name, which is on the dialog itself
-        // on a desk rather than in a sheet above it.
-        onEscapeKeyDown={(event) => {
-          if (
-            event.target instanceof Element &&
-            event.target.closest("[data-own-escape]")
-          ) {
-            event.preventDefault();
-          }
-        }}
-        // On a desk, a click beside the dialog does not close it over work
-        // that no draft keeps. A new expense goes as its draft and can go on
-        // any click; an edit or a repayment would be gone without a word, and
-        // a pointer drifting off a 720px dialog is not a decision to drop it.
-        // Esc, ✕ and Cancel still close — those are. A phone's sheet is
-        // pushed away on purpose, by a swipe or a tap above it, and keeps
-        // doing so.
-        onInteractOutside={(event) => {
-          if (unkept && window.matchMedia(DESK_QUERY).matches) {
-            event.preventDefault();
-          }
-        }}
+        openOn={openOnAmount}
       >
         {draft !== undefined && (
           <AddEntryForm

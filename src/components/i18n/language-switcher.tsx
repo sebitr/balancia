@@ -82,7 +82,7 @@ export function MarketingLanguageSwitcher({
         // Begins with the code the button shows, so that somebody speaking to
         // their computer can name what they see (WCAG 2.5.3).
         aria-label={`${activeLocale.toUpperCase()} – ${t("language")}: ${activeLabel}`}
-        className="tap-target group inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-input px-2.5 text-sm font-semibold text-marketing-cream transition-colors hover:bg-wash-3 data-open:bg-wash-3"
+        className="tap-target group inline-flex h-9 items-center gap-1.5 rounded-[10px] border border-input px-2.5 text-sm font-semibold text-marketing-cream transition-colors hover:bg-wash-3 data-popup-open:bg-wash-3"
       >
         <span aria-hidden="true" className="text-sm leading-none">
           {LOCALE_FLAGS[activeLocale]}
@@ -90,7 +90,7 @@ export function MarketingLanguageSwitcher({
         <span>{activeLocale.toUpperCase()}</span>
         <ChevronDown
           aria-hidden="true"
-          className="size-3.5 opacity-65 transition-transform group-data-open:rotate-180"
+          className="size-3.5 opacity-65 transition-transform group-data-popup-open:rotate-180"
         />
       </DropdownMenuTrigger>
       <DropdownMenuContent
@@ -105,7 +105,7 @@ export function MarketingLanguageSwitcher({
             <DropdownMenuItem
               key={locale}
               disabled={isPending}
-              onSelect={() => choose(locale)}
+              onClick={() => choose(locale)}
               aria-current={isActive ? "true" : undefined}
               className="gap-2 rounded-lg px-2.5 py-2 text-sm focus:bg-marketing-cream-deep focus:text-marketing-plum"
               {...track({ name: "language", to: locale })}

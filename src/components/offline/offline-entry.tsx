@@ -148,7 +148,7 @@ function OfflineEntrySheet({
         showCloseButton={false}
         desk={ENTRY_DESK}
         className={ENTRY_SHEET_CLASS}
-        onOpenAutoFocus={openOnAmount}
+        openOn={openOnAmount}
       >
         {snapshot === "loading" ? null : snapshot ? (
           <Suspense fallback={<FormArriving />}>

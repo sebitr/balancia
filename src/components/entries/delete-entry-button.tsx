@@ -112,10 +112,9 @@ export function DeleteEntryButton({
         return;
       }
       /*
-       * Close before anything else. A modal dialog holds the page down with
-       * `pointer-events: none` on the body, and the toaster is a child of the
-       * body like everything else — so a toast raised while this is still open
-       * is one nobody can press. Leaving the navigation to unmount the dialog
+       * Close before anything else. Everything outside a modal dialog is out
+       * of reach, and the toaster is outside it like the rest of the page — so
+       * a toast raised while this is still open is one nobody can press. Leaving the navigation to unmount the dialog
        * was not enough: the Undo was on screen and inert for as long as that
        * took, which is exactly the moment it is reached for.
        */
@@ -137,26 +136,28 @@ export function DeleteEntryButton({
 
   return (
     <AlertDialog open={confirmOpen} onOpenChange={setConfirmOpen}>
-      <AlertDialogTrigger asChild>
-        {/* Below `lg` the outlined square beside Edit's, its bin in the
-            destructive ink; the tinted, labelled button from there up. */}
-        <Button
-          variant="destructive"
-          size="lg"
-          disabled={pending}
-          className={cn(
-            HEADER_ACTION,
-            "max-lg:border-border max-lg:bg-background dark:max-lg:border-input dark:max-lg:bg-input/30",
-          )}
+      <AlertDialogTrigger
+        disabled={pending}
+        // Below `lg` the outlined square beside Edit's, its bin in the
+        // destructive ink; the tinted, labelled button from there up.
+        render={
+          <Button
+            variant="destructive"
+            size="lg"
+            className={cn(
+              HEADER_ACTION,
+              "max-lg:border-border max-lg:bg-background dark:max-lg:border-input dark:max-lg:bg-input/30",
+            )}
+          />
+        }
+      >
+        <BusyLabel
+          busy={pending}
+          icon={<Trash2 aria-hidden="true" className={HEADER_ACTION_ICON} />}
+          spinnerClassName={HEADER_ACTION_ICON}
         >
-          <BusyLabel
-            busy={pending}
-            icon={<Trash2 aria-hidden="true" className={HEADER_ACTION_ICON} />}
-            spinnerClassName={HEADER_ACTION_ICON}
-          >
-            <span className={HEADER_ACTION_LABEL}>{t("trigger")}</span>
-          </BusyLabel>
-        </Button>
+          <span className={HEADER_ACTION_LABEL}>{t("trigger")}</span>
+        </BusyLabel>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

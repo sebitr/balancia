@@ -1,6 +1,6 @@
 import { useInsertionEffect, type ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { DeviceActorProvider } from "@/components/offline/device-actor";
 import { listQuery } from "@/components/expenses/list-query";
@@ -228,9 +228,11 @@ describe("a drawer that commits together with its URL", () => {
     ).toHaveValue("Half a taxi");
   });
 
-  it("puts the caret in the amount of a blank expense", () => {
+  it("puts the caret in the amount of a blank expense", async () => {
     openFrom("/groups/g1/expenses/new");
 
-    expect(screen.getByRole("textbox", { name: "Amount" })).toHaveFocus();
+    await waitFor(() =>
+      expect(screen.getByRole("textbox", { name: "Amount" })).toHaveFocus(),
+    );
   });
 });

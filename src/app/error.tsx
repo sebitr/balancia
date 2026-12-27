@@ -24,8 +24,8 @@ export default function AppError({
 
   return (
     <RouteError error={error} retry={retry} className="min-h-dvh">
-      <Button variant="outline" asChild>
-        <a href="/dashboard">{t("goToGroups")}</a>
+      <Button variant="outline" render={<a href="/dashboard" />}>
+        {t("goToGroups")}
       </Button>
     </RouteError>
   );

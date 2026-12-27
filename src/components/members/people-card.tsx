@@ -265,7 +265,7 @@ export function PeopleCard({
           side="bottom"
           showCloseButton={false}
           className="gap-3.5"
-          onCloseAutoFocus={(event) => {
+          finalFocus={() => {
             /*
              * Back to the menu the removal was asked from. On a phone the open
              * row is still under the sheet and focus returns into it on its
@@ -275,13 +275,12 @@ export function PeopleCard({
              */
             const id = askedFrom.current;
             askedFrom.current = null;
-            if (id === null) return;
-            const trigger = document.querySelector<HTMLElement>(
-              `[data-person-menu="${id}"]`,
+            if (id === null) return true;
+            return (
+              document.querySelector<HTMLElement>(
+                `[data-person-menu="${id}"]`,
+              ) ?? true
             );
-            if (!trigger) return;
-            event.preventDefault();
-            trigger.focus();
           }}
         >
           <SheetHeader className="gap-1.5 pb-0">

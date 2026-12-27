@@ -84,7 +84,7 @@ export function OfflineGroups({
           showCloseButton={false}
           desk={ENTRY_DESK}
           className={ENTRY_SHEET_CLASS}
-          onOpenAutoFocus={openOnAmount}
+          openOn={openOnAmount}
         >
           {adding && (
             /*

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { DeleteEntryButton } from "./delete-entry-button";
 import { markSaved } from "./just-saved";
+import { isPageSealed } from "@/components/ui/page-sealed";
 
 /**
  * The detail screen's bin, at the level a person uses it: it asks, it deletes,
@@ -136,10 +137,9 @@ describe("deleting the entry on screen", () => {
   });
 
   /**
-   * The Undo was on screen and inert: nothing closed the confirmation, and a
-   * modal dialog holds the whole page down with `pointer-events: none` on the
-   * body. The toaster hangs off the body like everything else, so the button
-   * took no taps until the navigation got round to unmounting the dialog —
+   * The Undo was on screen and inert: nothing closed the confirmation, and
+   * everything outside a modal dialog is out of reach. The toaster is outside
+   * it like the rest of the page, so the button took no taps until the navigation got round to unmounting the dialog —
    * which is well after the reader has reached for it and concluded it does
    * not work.
    */
@@ -150,7 +150,7 @@ describe("deleting the entry on screen", () => {
     await confirmDelete(user);
 
     expect(screen.queryByRole("alertdialog")).toBeNull();
-    expect(document.body.style.pointerEvents).not.toBe("none");
+    expect(isPageSealed()).toBe(false);
   });
 
   it("keeps the confirmation up when the deletion is refused", async () => {

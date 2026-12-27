@@ -112,7 +112,7 @@ describe("⌘K", () => {
     render(
       <>
         <Harness />
-        <div role="dialog" data-state="open" aria-label="Add expense" />
+        <div role="dialog" data-open="" aria-label="Add expense" />
       </>,
     );
     press({ key: "k", ctrlKey: true });
@@ -185,7 +185,7 @@ describe("N and S", () => {
     render(
       <>
         <Harness />
-        <div role="menu" data-state="open" aria-label="More" />
+        <div role="menu" data-open="" aria-label="More" />
       </>,
     );
     press({ key: "n" });

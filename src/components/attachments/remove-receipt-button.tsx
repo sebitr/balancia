@@ -74,19 +74,21 @@ export function RemoveReceiptButton({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger asChild>
-        <button
-          type="button"
-          disabled={pending}
-          aria-label={t("trigger", { name })}
-          className="grid w-12 shrink-0 place-items-center pr-1.5 text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset active:bg-accent disabled:opacity-50"
-        >
-          {pending ? (
-            <Loader2 aria-hidden="true" className="size-[18px] animate-spin" />
-          ) : (
-            <Trash2 aria-hidden="true" className="size-[18px]" />
-          )}
-        </button>
+      <AlertDialogTrigger
+        render={
+          <button
+            type="button"
+            disabled={pending}
+            aria-label={t("trigger", { name })}
+            className="grid w-12 shrink-0 place-items-center pr-1.5 text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset active:bg-accent disabled:opacity-50"
+          />
+        }
+      >
+        {pending ? (
+          <Loader2 aria-hidden="true" className="size-[18px] animate-spin" />
+        ) : (
+          <Trash2 aria-hidden="true" className="size-[18px]" />
+        )}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

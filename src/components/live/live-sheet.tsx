@@ -163,12 +163,15 @@ function Entry({
                 : who.name}
           </p>
           {state === "saved" && entry.entityId && (
-            <Button asChild variant="outline">
-              <Link
-                href={`/groups/${groupId}/${entry.entity === "settlement" ? "settlements" : "expenses"}/${entry.entityId}`}
-              >
-                {t("view")}
-              </Link>
+            <Button
+              render={
+                <Link
+                  href={`/groups/${groupId}/${entry.entity === "settlement" ? "settlements" : "expenses"}/${entry.entityId}`}
+                />
+              }
+              variant="outline"
+            >
+              {t("view")}
             </Button>
           )}
         </div>

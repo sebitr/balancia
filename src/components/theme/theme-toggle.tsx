@@ -77,16 +77,18 @@ function AnimatedThemeToggle({ className }: { className?: string }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          ref={ref}
-          variant="ghost"
-          size="icon"
-          className={className}
-          aria-label={`${t("menu")}: ${labels[active]}`}
-        >
-          {isDark ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
-        </Button>
+      <DropdownMenuTrigger
+        render={
+          <Button
+            ref={ref}
+            variant="ghost"
+            size="icon"
+            className={className}
+            aria-label={`${t("menu")}: ${labels[active]}`}
+          />
+        }
+      >
+        {isDark ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-40">
         <DropdownMenuRadioGroup

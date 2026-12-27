@@ -2,10 +2,12 @@
 
 import * as React from "react";
 import { useTranslations } from "next-intl";
-import { Dialog as DialogPrimitive } from "radix-ui";
+import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import type { PropsOf } from "@/components/ui/props-of";
+import { useOpeningFocus, type OpenOn } from "@/components/ui/opening-focus";
 import { useKeyboardInset } from "@/components/ui/use-keyboard-inset";
 import { DIALOG_WIDTH, type DialogSize } from "@/components/ui/dialog-size";
 import { XIcon } from "lucide-react";
@@ -16,35 +18,33 @@ const HEADROOM = 16;
 function Dialog({
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Root>) {
-  return <DialogPrimitive.Root data-slot="dialog" {...props} />;
+  return <DialogPrimitive.Root {...props} />;
 }
 
-function DialogTrigger({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
+function DialogTrigger({ ...props }: PropsOf<typeof DialogPrimitive.Trigger>) {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
 }
 
-function DialogPortal({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+function DialogPortal({ ...props }: PropsOf<typeof DialogPrimitive.Portal>) {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
 }
 
-function DialogClose({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Close>) {
+function DialogClose({ ...props }: PropsOf<typeof DialogPrimitive.Close>) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-/** Inert once closed, for the reason spelled out in `alert-dialog.tsx`. */
+/**
+ * Inert once closed, and drawn over a dialog as well as over a page, both for
+ * the reasons spelled out in `alert-dialog.tsx`.
+ */
 function DialogOverlay({
   className,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+}: PropsOf<typeof DialogPrimitive.Backdrop>) {
   return (
-    <DialogPrimitive.Overlay
+    <DialogPrimitive.Backdrop
       data-slot="dialog-overlay"
+      forceRender
       className={cn(
         "fixed inset-0 isolate z-50 motion-backdrop bg-black/10 supports-backdrop-filter:backdrop-blur-xs data-closed:pointer-events-none!",
         className,
@@ -59,15 +59,18 @@ function DialogContent({
   children,
   showCloseButton = true,
   size = "sm",
+  openOn,
   style,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Content> & {
+}: PropsOf<typeof DialogPrimitive.Popup> & {
   showCloseButton?: boolean;
   /**
    * How wide it may grow, by what it holds — see `dialog-size.ts`. `sm`, a
    * question and its answer, unless it says otherwise.
    */
   size?: DialogSize;
+  /** Where the focus goes as it opens; its first control, unless said. */
+  openOn?: OpenOn;
 }) {
   /**
    * A dialog centres itself in the room the keyboard has left.
@@ -84,14 +87,17 @@ function DialogContent({
    * because nothing has overflowed.
    */
   const keyboard = useKeyboardInset();
+  const { surfaceRef, initialFocus } = useOpeningFocus(openOn);
   // The close button's name, in the reader's language — see `SheetContent`.
   const tCommon = useTranslations("common");
 
   return (
     <DialogPortal>
       <DialogOverlay />
-      <DialogPrimitive.Content
+      <DialogPrimitive.Popup
+        ref={surfaceRef}
         data-slot="dialog-content"
+        initialFocus={initialFocus}
         className={cn(
           "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 motion-dialog gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 outline-none",
           DIALOG_WIDTH[size],
@@ -106,18 +112,21 @@ function DialogContent({
       >
         {children}
         {showCloseButton && (
-          <DialogPrimitive.Close data-slot="dialog-close" asChild>
-            <Button
-              variant="ghost"
-              className="absolute top-2 right-2"
-              size="icon-sm"
-            >
-              <XIcon />
-              <span className="sr-only">{tCommon("close")}</span>
-            </Button>
+          <DialogPrimitive.Close
+            data-slot="dialog-close"
+            render={
+              <Button
+                variant="ghost"
+                className="absolute top-2 right-2"
+                size="icon-sm"
+              />
+            }
+          >
+            <XIcon />
+            <span className="sr-only">{tCommon("close")}</span>
           </DialogPrimitive.Close>
         )}
-      </DialogPrimitive.Content>
+      </DialogPrimitive.Popup>
     </DialogPortal>
   );
 }
@@ -153,8 +162,8 @@ function DialogFooter({
     >
       {children}
       {showCloseButton && (
-        <DialogPrimitive.Close asChild>
-          <Button variant="outline">{tCommon("close")}</Button>
+        <DialogPrimitive.Close render={<Button variant="outline" />}>
+          {tCommon("close")}
         </DialogPrimitive.Close>
       )}
     </div>
@@ -164,7 +173,7 @@ function DialogFooter({
 function DialogTitle({
   className,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
+}: PropsOf<typeof DialogPrimitive.Title>) {
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
@@ -180,7 +189,7 @@ function DialogTitle({
 function DialogDescription({
   className,
   ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description>) {
+}: PropsOf<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"

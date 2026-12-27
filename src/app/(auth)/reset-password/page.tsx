@@ -34,8 +34,8 @@ export default async function ResetPasswordPage({
         <p className="text-sm text-pretty text-muted-foreground">
           {t("noTokenBody")}
         </p>
-        <Button asChild className="w-full">
-          <Link href="/forgot-password">{t("askAgain")}</Link>
+        <Button render={<Link href="/forgot-password" />} className="w-full">
+          {t("askAgain")}
         </Button>
       </div>
     );

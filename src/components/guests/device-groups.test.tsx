@@ -119,7 +119,7 @@ describe("DeviceGroups", () => {
       })[0]!,
     );
     await user.click(
-      screen.getByRole("menuitem", { name: "Remove from this device" }),
+      await screen.findByRole("menuitem", { name: "Remove from this device" }),
     );
 
     await waitFor(() =>
@@ -155,7 +155,7 @@ describe("DeviceGroups", () => {
       })[0]!,
     );
     await user.click(
-      screen.getByRole("menuitem", { name: "Remove from this device" }),
+      await screen.findByRole("menuitem", { name: "Remove from this device" }),
     );
 
     await waitFor(() =>
@@ -175,7 +175,7 @@ describe("DeviceGroups", () => {
       })[0]!,
     );
     await user.click(
-      screen.getByRole("menuitem", { name: "Remove from this device" }),
+      await screen.findByRole("menuitem", { name: "Remove from this device" }),
     );
 
     expect(

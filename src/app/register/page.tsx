@@ -47,8 +47,12 @@ export default async function RegisterPage() {
         <Alert>
           <AlertDescription>{t("closedBody")}</AlertDescription>
         </Alert>
-        <Button asChild variant="outline" className="w-full">
-          <Link href="/sign-in">{t("goToSignIn")}</Link>
+        <Button
+          render={<Link href="/sign-in" />}
+          variant="outline"
+          className="w-full"
+        >
+          {t("goToSignIn")}
         </Button>
       </div>
     );

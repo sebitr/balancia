@@ -4,10 +4,10 @@ import { describe, expect, it } from "vitest";
 /**
  * A closed overlay never takes a click.
  *
- * Radix keeps an overlay mounted while it plays the exit animation and
+ * An overlay stays mounted while it plays the exit animation, and the library
  * unmounts it when the animation ends. An overlay nested inside an open sheet
- * has been seen to miss that event and stay mounted for good — `data-state`
- * reading "closed", still `fixed inset-0`, still swallowing everything.
+ * has been seen to miss that event and stay mounted for good — marked closed,
+ * still `fixed inset-0`, still swallowing everything.
  *
  * Ten percent black over a sheet that is already dimmed looks like nothing at
  * all, so the reader does not get a covered screen, they get a dead one. That

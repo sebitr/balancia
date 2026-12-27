@@ -566,8 +566,8 @@
    * and the designed sizes are untouched; `1em` keeps a control nested in
    * something larger at its inherited size rather than shrinking it to the
    * floor. `type="file"` is exempt — the browser only zooms for controls it
-   * can type into — as are buttons and Radix triggers, which are not these
-   * three elements.
+   * can type into — as are buttons and the triggers drawn as them, which
+   * are not these three elements.
    */
   @media (width < 48rem) {
     input:not([type="file"]),
@@ -703,21 +703,31 @@
  * as a scrollbar: an empty box that always has one is exactly that wide, and
  * nothing wide where scrollbars take no room.
  *
- * The lock (react-remove-scroll, inside Radix) means to do this with a margin
- * on the body, which is set aside here. It measures the bar that is showing,
- * so it comes to nothing on a screen that has only the gutter.
+ * The lock is Base UI's: `overflow: hidden`, inline, on the body. Where a bar
+ * was showing it writes a gutter on the root as well, which is the strip this
+ * is here to avoid, and is set aside. It has to be that spelling: a moment
+ * before it locks, it tries `overflow-y` alone to see what the browser makes
+ * of it, and must not find its answer changed by this. And a browser that
+ * knows no gutter is left alone. There the root keeps a bar of its own while it
+ * is locked, and says so with `data-base-ui-scroll-locked`.
  */
 @media (width >= 64rem) {
-  :root:has([data-slot="app-frame"]):not(:has(> body[data-scroll-locked])) {
+  :root:has([data-slot="app-frame"]) {
     scrollbar-gutter: stable;
   }
-  body[data-scroll-locked]:has([data-slot="app-frame"]) {
-    margin-right: 0 !important;
+  :root:not([data-base-ui-scroll-locked]):has(
+      > body[style*="overflow: hidden"] [data-slot="app-frame"]
+    ) {
+    scrollbar-gutter: auto !important;
   }
-  body[data-scroll-locked] [data-slot="app-frame"] {
+  :root:not([data-base-ui-scroll-locked])
+    > body[style*="overflow: hidden"]
+    [data-slot="app-frame"] {
     grid-template-columns: var(--app-sidebar-w) minmax(0, 1fr) auto;
   }
-  body[data-scroll-locked] [data-slot="app-frame"]::after {
+  :root:not([data-base-ui-scroll-locked])
+    > body[style*="overflow: hidden"]
+    [data-slot="app-frame"]::after {
     content: "";
     grid-column: 3;
     grid-row: 1;
@@ -1341,9 +1351,9 @@
  *  `motion-*` and nothing else about how they move. Written by hand at each
  *  one, they had drifted to six durations and three curves.
  *
- *  Radix puts `data-state` on the surface and unmounts a closing one when its
- *  animation ends, which is why these are keyframes and not transitions, and
- *  why "no motion" is 1ms and never `none` on the way out.
+ *  Base UI marks the surface `data-open` or `data-closed` and unmounts a closing
+ *  one when its animations have ended, which is why "no motion" is 1ms and the
+ *  way out is always one of these.
  * -------------------------------------------------------------------------- */
 
 @keyframes motion-fade-in {
@@ -1391,41 +1401,41 @@
 
 /* A menu, a popover, a select: grows from the edge that touches its trigger. */
 @utility motion-popup {
-  &[data-state="open"] {
+  &[data-open] {
     animation: motion-scale-in 160ms var(--ease-enter);
   }
-  &[data-state="closed"] {
+  &[data-closed] {
     animation: motion-scale-out 110ms var(--ease-exit) forwards;
   }
 }
 
 /* A tooltip answers a hover. Once one is showing its neighbours come at once
-   (`instant-open`), because they are being read one after the other. */
+   (`data-instant`), because they are being read one after the other. */
 @utility motion-tooltip {
-  &[data-state="delayed-open"] {
+  &[data-open]:not([data-instant]) {
     animation: motion-scale-in 120ms var(--ease-enter);
   }
-  &[data-state="closed"] {
+  &[data-closed] {
     animation: motion-fade-out 80ms var(--ease-exit) forwards;
   }
 }
 
 /* What dims behind a dialog or a sheet. */
 @utility motion-backdrop {
-  &[data-state="open"] {
+  &[data-open] {
     animation: motion-fade-in 220ms ease-out;
   }
-  &[data-state="closed"] {
+  &[data-closed] {
     animation: motion-fade-out 160ms ease-in forwards;
   }
 }
 
 /* A dialog, centred: the same gesture as a menu, from its own middle. */
 @utility motion-dialog {
-  &[data-state="open"] {
+  &[data-open] {
     animation: motion-scale-in 200ms var(--ease-enter);
   }
-  &[data-state="closed"] {
+  &[data-closed] {
     animation: motion-scale-out 140ms var(--ease-exit) forwards;
   }
 }
@@ -1442,10 +1452,10 @@
   &[data-side="right"] {
     --motion-from: 100% 0;
   }
-  &[data-state="open"] {
+  &[data-open] {
     animation: motion-travel-in 380ms var(--ease-screen);
   }
-  &[data-state="closed"] {
+  &[data-closed] {
     animation: motion-travel-out 260ms var(--ease-screen) forwards;
   }
 }
@@ -1456,10 +1466,10 @@
 @utility motion-desk-dialog {
   --motion-from: 0 0.5rem;
   --motion-opacity: 0;
-  &[data-state="open"] {
+  &[data-open] {
     animation: motion-travel-in 200ms var(--ease-enter);
   }
-  &[data-state="closed"] {
+  &[data-closed] {
     animation: motion-travel-out 140ms var(--ease-exit) forwards;
   }
 }
@@ -1948,7 +1958,7 @@ tr[data-saved] > :first-child::before {
 /* ---- Nothing the keyboard does is animated ------------------------------- *
  *
  *  `data-input` is kept by `input-modality.ts`. Cut to 1ms and not removed:
- *  Radix is waiting for these to end.
+ *  Base UI is waiting for these to end.
  * -------------------------------------------------------------------------- */
 :root[data-input="keyboard"]
   :is(
@@ -2290,15 +2300,14 @@ tr[data-saved] > :first-child::before {
  *
  *  A bottom sheet is the same move at the same scale — a full-height surface
  *  travelling the height of the viewport — so it goes with them. The sheet
- *  still opens, still traps focus and still dismisses; Radix is untouched. It
- *  simply does not travel to get there.
+ *  still opens, still traps focus and still dismisses. It simply does not travel to get there.
  * -------------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),
   ::view-transition-old(*),
   ::view-transition-new(*),
-  /* Cut rather than removed. Radix unmounts a closing surface on its
-     animation ending, and an animation that never runs never ends. */
+  /* Cut rather than removed. Base UI unmounts a closing surface when
+     its animation has ended. */
   .motion-popup,
   .motion-tooltip,
   .motion-backdrop,

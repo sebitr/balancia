@@ -509,12 +509,12 @@ export function IdentityScreen({
                     </p>
                   )}
                   <Button
-                    asChild
+                    render={<Link href="/sign-in" />}
                     size="lg"
                     variant={passkeys ? "ghost" : "outline"}
                     className={SECONDARY}
                   >
-                    <Link href="/sign-in">{t("usePassword")}</Link>
+                    {t("usePassword")}
                   </Button>
                 </>
               ) : (

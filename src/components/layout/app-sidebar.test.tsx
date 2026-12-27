@@ -111,7 +111,7 @@ afterEach(() => {
  */
 function shownTips() {
   return [...document.querySelectorAll("[data-slot=tooltip-content]")].map(
-    // The visible words; Radix repeats them after for a screen reader.
+    // The words, and not the arrow after them.
     (tip) => tip.firstChild?.textContent,
   );
 }
@@ -363,7 +363,12 @@ describe("AppSidebar", () => {
     await act(async () => {
       within(side).getByRole("button", { name: "Add expense" }).focus();
     });
-    expect(await screen.findByRole("tooltip")).toHaveTextContent("Add expense");
+    // The button is named the same, so the tip has no role of its own.
+    await waitFor(() =>
+      expect(
+        document.querySelector("[data-slot=tooltip-content]"),
+      ).toHaveTextContent("Add expense"),
+    );
   });
 
   /**

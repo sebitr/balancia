@@ -98,7 +98,7 @@ describe("the rows of a list", () => {
     vi.restoreAllMocks();
     Reflect.deleteProperty(HTMLElement.prototype, "animate");
     Reflect.deleteProperty(HTMLElement.prototype, "getAnimations");
-    document.body.style.pointerEvents = "";
+    document.querySelector("[data-slot=sheet-overlay]")?.remove();
   });
 
   describe("one that is deleted", () => {
@@ -223,8 +223,10 @@ describe("the rows of a list", () => {
       }) as unknown as typeof HTMLElement.prototype.animate;
       const { rerender } = render(<List days={[LIST[0]!, LIST[2]!]} />);
 
-      // What Radix does to the page under an open dialog.
-      document.body.style.pointerEvents = "none";
+      // The scrim of a sheet that is on its way out.
+      const scrim = document.createElement("div");
+      scrim.dataset.slot = "sheet-overlay";
+      document.body.append(scrim);
       rerender(<List days={LIST} arrived="d" />);
       expect(started).toEqual([260, 260]);
     });

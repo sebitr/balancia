@@ -2,6 +2,7 @@
 
 import { Component, createRef, type ReactNode } from "react";
 import { shouldAnimate } from "./input-modality";
+import { isPageSealed } from "@/components/ui/page-sealed";
 
 /**
  * Rows leaving a list and arriving in it.
@@ -132,10 +133,8 @@ export class RowMotion extends Component<
     if (!shouldAnimate()) return;
     if (!sameList(before, after, newcomer ? arrived : null, gone)) return;
 
-    // Under a sheet that is still sliding away, nobody would see it. Radix
-    // seals the page for exactly as long as one is there.
-    const delay =
-      document.body.style.pointerEvents === "none" ? SHEET_EXIT_MS : 0;
+    // Under a sheet that is still sliding away, nobody would see it.
+    const delay = isPageSealed() ? SHEET_EXIT_MS : 0;
 
     const arrive = ({ element }: Place) =>
       play(

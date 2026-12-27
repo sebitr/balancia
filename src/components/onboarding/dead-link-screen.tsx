@@ -31,12 +31,10 @@ export function DeadLinkScreen() {
         </p>
       </div>
       <div className="flex flex-wrap justify-center gap-3">
-        <Button asChild variant="outline">
-          <Link href="/">{t("home")}</Link>
+        <Button render={<Link href="/" />} variant="outline">
+          {t("home")}
         </Button>
-        <Button asChild>
-          <Link href="/sign-in">{t("signIn")}</Link>
-        </Button>
+        <Button render={<Link href="/sign-in" />}>{t("signIn")}</Button>
       </div>
     </div>
   );

@@ -329,7 +329,7 @@ describe("pushing a bottom sheet away", () => {
 
   /**
    * Also the guard on the binding itself. The gesture used to read the sheet
-   * from a ref on a commit where Radix's portal had not rendered the content
+   * from a ref on a commit where the portal had not rendered the content
    * yet, so the listeners went nowhere and this moved nothing.
    */
   it("follows a downward drag that starts at the top of the body", () => {

@@ -102,15 +102,15 @@ export function PositionHero({
    */
   const settlement = (primary: boolean) => (
     <Button
-      asChild
+      render={
+        <Link href={`/groups/${groupId}/settle`} transitionTypes={PUSH} />
+      }
       variant={primary ? "default" : "outline"}
       size="lg"
       className={ACTION}
     >
-      <Link href={`/groups/${groupId}/settle`} transitionTypes={PUSH}>
-        <HandCoins aria-hidden="true" className="size-4" />
-        {t("settleUp")}
-      </Link>
+      <HandCoins aria-hidden="true" className="size-4" />
+      {t("settleUp")}
     </Button>
   );
 
@@ -214,26 +214,28 @@ export function PositionHero({
           <div className="flex flex-wrap items-center gap-2">
             {settled ? (
               <>
-                <Button asChild size="lg" className={ACTION}>
-                  <Link href={`/groups/${groupId}/expenses/new`}>
-                    <Plus aria-hidden="true" className="size-4" />
-                    {t("addExpense")}
-                  </Link>
+                <Button
+                  render={<Link href={`/groups/${groupId}/expenses/new`} />}
+                  size="lg"
+                  className={ACTION}
+                >
+                  <Plus aria-hidden="true" className="size-4" />
+                  {t("addExpense")}
                 </Button>
                 {canArchive && (
                   <Button
-                    asChild
+                    render={
+                      <Link
+                        href={`/groups/${groupId}/settings`}
+                        transitionTypes={PUSH}
+                      />
+                    }
                     variant="outline"
                     size="lg"
                     className={ACTION}
                   >
-                    <Link
-                      href={`/groups/${groupId}/settings`}
-                      transitionTypes={PUSH}
-                    >
-                      <Archive aria-hidden="true" className="size-4" />
-                      {t("archiveGroup")}
-                    </Link>
+                    <Archive aria-hidden="true" className="size-4" />
+                    {t("archiveGroup")}
                   </Button>
                 )}
               </>
@@ -290,7 +292,7 @@ export function PositionHero({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          onOpenAutoFocus={openOnContent}
+          openOn={openOnContent}
           className="mx-auto max-h-[90svh] max-w-[430px] gap-0 overflow-y-auto rounded-t-[26px] bg-background px-5 pb-7 data-[side=bottom]:border-t-0"
         >
           {/* `SheetContent` draws the grabber itself on a bottom sheet. Its
@@ -301,7 +303,7 @@ export function PositionHero({
             {t("positionSheetTitle")}
           </SheetTitle>
           {/* The sentences below explain the sheet; this stays for the screen
-              reader, which Radix requires to have something to name. */}
+              reader, which hears it as what the dialog is about. */}
           <SheetDescription className="sr-only">
             {t("positionSheetDescription")}
           </SheetDescription>

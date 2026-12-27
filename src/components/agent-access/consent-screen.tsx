@@ -270,8 +270,13 @@ export async function ConsentProblem({
         {t("errorTitle")}
       </h1>
       <p className="text-sm text-pretty text-muted-foreground">{sentence}</p>
-      <Button asChild variant="outline" size="lg" className="rounded-xl">
-        <Link href="/">{t("errorBack")}</Link>
+      <Button
+        render={<Link href="/" />}
+        variant="outline"
+        size="lg"
+        className="rounded-xl"
+      >
+        {t("errorBack")}
       </Button>
     </div>
   );
@@ -321,8 +326,13 @@ export async function ConsentRefused({
       <p className="text-xs break-words text-muted-foreground">
         {t("errorRefusedDetail", { detail })}
       </p>
-      <Button asChild variant="outline" size="lg" className="rounded-xl">
-        <a href={returnTo}>{t("errorReturn", { where: label })}</a>
+      <Button
+        render={<a href={returnTo} />}
+        variant="outline"
+        size="lg"
+        className="rounded-xl"
+      >
+        {t("errorReturn", { where: label })}
       </Button>
     </div>
   );

@@ -1,6 +1,7 @@
 "use client";
 
-import { RadioGroup as RadioGroupPrimitive } from "radix-ui";
+import { Radio } from "@base-ui/react/radio";
+import { RadioGroup } from "@base-ui/react/radio-group";
 import { cn } from "@/lib/utils";
 
 /**
@@ -62,7 +63,7 @@ export function SwatchCards<T extends string>({
       >
         {label}
       </h2>
-      <RadioGroupPrimitive.Root
+      <RadioGroup
         aria-labelledby={`${name}-label`}
         value={value ?? ""}
         disabled={disabled}
@@ -70,7 +71,9 @@ export function SwatchCards<T extends string>({
         className={cn("grid gap-2.25", COLUMNS[columns])}
       >
         {items.map((item) => (
-          <RadioGroupPrimitive.Item
+          <Radio.Root
+            nativeButton
+            render={<button />}
             key={item.value}
             value={item.value}
             className={cn(
@@ -101,9 +104,9 @@ export function SwatchCards<T extends string>({
                 {item.description}
               </span>
             </span>
-          </RadioGroupPrimitive.Item>
+          </Radio.Root>
         ))}
-      </RadioGroupPrimitive.Root>
+      </RadioGroup>
     </section>
   );
 }

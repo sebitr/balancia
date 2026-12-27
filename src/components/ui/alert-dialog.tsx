@@ -1,10 +1,16 @@
 "use client";
 
 import * as React from "react";
-import { AlertDialog as AlertDialogPrimitive } from "radix-ui";
+import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import type { PropsOf } from "@/components/ui/props-of";
+import {
+  openOnCancel,
+  useOpeningFocus,
+  type OpenOn,
+} from "@/components/ui/opening-focus";
 import { useKeyboardInset } from "@/components/ui/use-keyboard-inset";
 
 /** Page left showing around a dialog the keyboard has pushed up. */
@@ -13,12 +19,12 @@ const HEADROOM = 16;
 function AlertDialog({
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Root>) {
-  return <AlertDialogPrimitive.Root data-slot="alert-dialog" {...props} />;
+  return <AlertDialogPrimitive.Root {...props} />;
 }
 
 function AlertDialogTrigger({
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Trigger>) {
+}: PropsOf<typeof AlertDialogPrimitive.Trigger>) {
   return (
     <AlertDialogPrimitive.Trigger data-slot="alert-dialog-trigger" {...props} />
   );
@@ -26,7 +32,7 @@ function AlertDialogTrigger({
 
 function AlertDialogPortal({
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Portal>) {
+}: PropsOf<typeof AlertDialogPrimitive.Portal>) {
   return (
     <AlertDialogPrimitive.Portal data-slot="alert-dialog-portal" {...props} />
   );
@@ -35,32 +41,32 @@ function AlertDialogPortal({
 /**
  * The scrim behind a dialog — and nothing once the dialog is closed.
  *
- * The `!` is the whole of the fix. Radix keeps the overlay mounted while it
- * plays the exit animation and unmounts it on `animationend`; an overlay
- * nested inside an open sheet has been seen to miss that event and stay
- * mounted for good, `data-state="closed"` and still `fixed inset-0`. What
- * makes that fatal rather than untidy is the second half: while the body is
- * locked to `pointer-events: none`, each layer re-enables itself with an
- * **inline** `pointer-events: auto`, and an inline style outranks every class
- * we could write. So the abandoned scrim goes on taking every click, and no
- * ordinary utility can take it back.
+ * The `!` is the whole of it. A scrim stays mounted while it fades out, and it
+ * is still `fixed inset-0` while it does, so without this it takes the click
+ * made just after the dialog was answered. That is a hundred milliseconds when
+ * all goes well, and there was once a way for it not to: a scrim nested inside
+ * an open sheet could miss the end of its own fade and stay for good.
  *
  * Ten percent black over a sheet that is already dimmed is invisible, so what
- * the reader gets is not a covered screen but a dead one — the dictate
- * consent dialog was answered once and nothing on the form responded again
- * until the page was reloaded.
+ * the reader got was not a covered screen but a dead one — the dictate consent
+ * dialog was answered once and nothing on the form responded again until the
+ * page was reloaded.
  *
  * A closed overlay has no business receiving input whether it lingers for a
- * hundred milliseconds or forever. Worth having even where the unmount works:
- * for the length of the fade the scrim used to swallow the click after it.
+ * hundred milliseconds or forever.
+ *
+ * `forceRender`, because Base UI draws no scrim for a dialog opened from
+ * inside another. Here the second one dims the first: the entry sheet behind
+ * "Delete this?" is the thing being asked about, and it steps back.
  */
 function AlertDialogOverlay({
   className,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Overlay>) {
+}: PropsOf<typeof AlertDialogPrimitive.Backdrop>) {
   return (
-    <AlertDialogPrimitive.Overlay
+    <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
+      forceRender
       className={cn(
         "fixed inset-0 z-50 motion-backdrop bg-black/10 supports-backdrop-filter:backdrop-blur-xs data-closed:pointer-events-none!",
         className,
@@ -73,10 +79,13 @@ function AlertDialogOverlay({
 function AlertDialogContent({
   className,
   size = "default",
+  openOn = openOnCancel,
   style,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
+}: PropsOf<typeof AlertDialogPrimitive.Popup> & {
   size?: "default" | "sm";
+  /** Where the focus goes as it opens; the way out, unless said. */
+  openOn?: OpenOn;
 }) {
   /**
    * Centred in the room the keyboard has left, for the same reason
@@ -86,12 +95,15 @@ function AlertDialogContent({
    * than shortens.
    */
   const keyboard = useKeyboardInset();
+  const { surfaceRef, initialFocus } = useOpeningFocus(openOn);
 
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
-      <AlertDialogPrimitive.Content
+      <AlertDialogPrimitive.Popup
+        ref={surfaceRef}
         data-slot="alert-dialog-content"
+        initialFocus={initialFocus}
         data-size={size}
         className={cn(
           "group/alert-dialog-content fixed top-1/2 left-1/2 z-50 grid w-full -translate-x-1/2 -translate-y-1/2 motion-dialog gap-4 overflow-y-auto overscroll-contain rounded-xl bg-popover p-4 text-popover-foreground ring-1 ring-foreground/10 outline-none data-[size=default]:max-w-xs data-[size=sm]:max-w-xs data-[size=default]:sm:max-w-sm",
@@ -159,7 +171,7 @@ function AlertDialogMedia({
 function AlertDialogTitle({
   className,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Title>) {
+}: PropsOf<typeof AlertDialogPrimitive.Title>) {
   return (
     <AlertDialogPrimitive.Title
       data-slot="alert-dialog-title"
@@ -175,7 +187,7 @@ function AlertDialogTitle({
 function AlertDialogDescription({
   className,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Description>) {
+}: PropsOf<typeof AlertDialogPrimitive.Description>) {
   return (
     <AlertDialogPrimitive.Description
       data-slot="alert-dialog-description"
@@ -188,39 +200,45 @@ function AlertDialogDescription({
   );
 }
 
+/**
+ * Goes ahead, and closes the dialog.
+ *
+ * Unless the handler calls `event.preventDefault()`, which keeps it open: the
+ * ones that wait on the server do, so that a refusal has a dialog to come back
+ * to, and close it themselves once the answer is yes.
+ */
 function AlertDialogAction({
-  className,
   variant = "default",
   size = "default",
+  onClick,
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Action> &
+}: PropsOf<typeof AlertDialogPrimitive.Close> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
   return (
-    <Button variant={variant} size={size} asChild>
-      <AlertDialogPrimitive.Action
-        data-slot="alert-dialog-action"
-        className={cn(className)}
-        {...props}
-      />
-    </Button>
+    <AlertDialogPrimitive.Close
+      data-slot="alert-dialog-action"
+      render={<Button variant={variant} size={size} />}
+      onClick={(event) => {
+        onClick?.(event);
+        if (event.defaultPrevented) event.preventBaseUIHandler();
+      }}
+      {...props}
+    />
   );
 }
 
 function AlertDialogCancel({
-  className,
   variant = "outline",
   size = "default",
   ...props
-}: React.ComponentProps<typeof AlertDialogPrimitive.Cancel> &
+}: PropsOf<typeof AlertDialogPrimitive.Close> &
   Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
   return (
-    <Button variant={variant} size={size} asChild>
-      <AlertDialogPrimitive.Cancel
-        data-slot="alert-dialog-cancel"
-        className={cn(className)}
-        {...props}
-      />
-    </Button>
+    <AlertDialogPrimitive.Close
+      data-slot="alert-dialog-cancel"
+      render={<Button variant={variant} size={size} />}
+      {...props}
+    />
   );
 }
 

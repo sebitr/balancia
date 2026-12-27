@@ -148,7 +148,7 @@ the size — and an override is exactly how this bug gets back in. Note that the
 phone scale is a point larger than the desk one, so `text-sm` is 15px on a
 phone: still under the line.
 
-Buttons and Radix triggers are exempt, as is `<input type="file">` — the
+Buttons, and the triggers drawn as them, are exempt, as is `<input type="file">` — the
 browser only zooms for controls it can type into.
 
 `src/components/ui/text-entry-size.test.ts` fails the build on a control that

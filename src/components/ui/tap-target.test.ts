@@ -39,11 +39,11 @@ import { describe, expect, it } from "vitest";
 const MINIMUM = 44;
 
 /**
- * Things you can tap, including the Radix triggers that render as one.
+ * Things you can tap, including the triggers that render as one.
  *
- * A trigger with `asChild` renders whatever is inside it — almost always a
- * `Button`, which brings its own target — so `asChild` is treated as a
- * handover and the child is checked on its own line instead.
+ * A trigger with `render` is drawn as whatever it is given — almost always a
+ * `Button`, which brings its own target — so `render` is treated as a handover
+ * and that element is checked on its own line instead.
  */
 const INTERACTIVE =
   /<(button|a|Link|[A-Z][A-Za-z]*Trigger|SettingsControlRow|Toggle)\b/g;
@@ -140,8 +140,8 @@ describe("tappable controls on a phone", () => {
   for (const file of sourceFiles("src")) {
     const source = readFileSync(file, "utf8");
     for (const { tag, line } of openingTags(source)) {
-      // A trigger that hands its rendering to a child is that child's problem.
-      if (/\basChild\b/.test(tag)) continue;
+      // A trigger that is drawn as something else is that element's problem.
+      if (/\brender=/.test(tag)) continue;
 
       const classes = classesFor(tag, source);
       if (classes.includes("tap-target")) continue;
