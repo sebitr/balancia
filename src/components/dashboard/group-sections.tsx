@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { BalanceAmount } from "@/components/money/amount";
 import { TONE, toneFor } from "@/components/money/balance-tone";
+import { IntentLink } from "@/components/ui/intent-link";
 import { GroupIconTile } from "@/components/groups/group-icon";
 import { cn } from "@/lib/utils";
 import type { GroupIcon, GroupIconColor } from "@/modules/groups/icons";
@@ -115,7 +115,7 @@ export function GroupList({
         // Every row has a top border, including the first, so the section
         // label always sits above a hairline.
         <li key={group.id} className="border-t">
-          <Link
+          <IntentLink
             href={`/groups/${group.id}`}
             transitionTypes={PUSH}
             // The padding belongs to the link rather than the item, so the
@@ -169,7 +169,7 @@ export function GroupList({
                 </span>
               ))}
             </span>
-          </Link>
+          </IntentLink>
         </li>
       ))}
     </ul>

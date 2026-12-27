@@ -7,6 +7,7 @@ import {
   isProviderQuotedRate,
   lookupRate,
   refreshActiveRates,
+  resetRateFailures,
 } from "@/modules/currencies/rates";
 import { createTestGroup, createTestUser } from "../helpers/factories";
 
@@ -72,6 +73,7 @@ beforeAll(() => {
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  resetRateFailures();
   enableProvider();
 });
 
@@ -146,6 +148,52 @@ describe("lookupRate", () => {
       to: "EUR",
       on: "2026-08-13",
       now: later,
+    });
+
+    expect(failing).toHaveBeenCalledTimes(1);
+    expect(quote?.rate).toBe("0.86618");
+  });
+
+  /*
+   * Home and the sidebar convert on every render. With a provider that hung,
+   * each of those waited out its whole timeout, every time.
+   */
+  it("asks a failing provider once a minute for a screen, always for a person", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now });
+    try {
+      const failing = failingProvider();
+      const pair = { from: "USD", to: "EUR", on: "2026-08-13" };
+
+      await lookupRate({ ...pair, skipIfFailing: true });
+      await lookupRate({ ...pair, skipIfFailing: true });
+      expect(failing).toHaveBeenCalledTimes(1);
+
+      await lookupRate(pair);
+      expect(failing).toHaveBeenCalledTimes(2);
+
+      vi.setSystemTime(now.getTime() + 61_000);
+      vi.unstubAllGlobals();
+      stubProvider(usdQuotes());
+      const quote = await lookupRate({ ...pair, skipIfFailing: true });
+      expect(quote?.rate).toBe("0.86618");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("still serves a screen the stale quote while the provider is failing", async () => {
+    stubProvider(usdQuotes("2026-08-12"));
+    const pair = { from: "USD", to: "EUR", on: "2026-08-13" };
+    await lookupRate({ ...pair, now });
+    vi.unstubAllGlobals();
+    const failing = failingProvider();
+    const later = new Date(now.getTime() + 5 * 60 * 60 * 1000);
+
+    await lookupRate({ ...pair, now: later, skipIfFailing: true });
+    const quote = await lookupRate({
+      ...pair,
+      now: later,
+      skipIfFailing: true,
     });
 
     expect(failing).toHaveBeenCalledTimes(1);

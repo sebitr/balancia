@@ -5,7 +5,7 @@ import {
   type GuestActor,
   type UserActor,
 } from "@/lib/security/authorization";
-import type { GroupBalances } from "@/modules/balances/service";
+import type { GroupStandings } from "@/modules/balances/service";
 import type { GroupSummary } from "@/modules/groups/service";
 
 /**
@@ -93,23 +93,31 @@ const OLD_LISBON = group("old-lisbon", "Lisbon 2019", {
 });
 
 /** The reader is owed €12 in every group asked about. */
-function owed(summary: GroupSummary): GroupBalances {
+function owed(summary: GroupSummary): GroupStandings {
   return {
     currencies: [
       {
         currency: "EUR",
         balances: [
-          { participantId: summary.participantId, amount: 1200n },
-          { participantId: `${summary.id}-other`, amount: -1200n },
+          {
+            participantId: summary.participantId,
+            amount: 1200n,
+            currency: "EUR",
+          },
+          {
+            participantId: `${summary.id}-other`,
+            amount: -1200n,
+            currency: "EUR",
+          },
         ],
         totalOutstanding: 1200n,
       },
     ],
     suggestionsByCurrency: new Map(),
     totalSpend: new Map(),
-    spendingFacts: [],
+    expenseCount: 0,
     participantNames: new Map(),
-  } as unknown as GroupBalances;
+  };
 }
 
 /** A query builder that answers the people search with nobody. */

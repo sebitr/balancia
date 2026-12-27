@@ -23,16 +23,15 @@ import {
   type Money,
 } from "@/modules/currencies/money";
 import { isSupportedCurrency } from "@/modules/currencies/iso-4217";
-import { isSpending } from "@/modules/expenses/direction";
 import { todayIso } from "@/modules/currencies/provider";
 import { lookupRate } from "@/modules/currencies/rates";
 import { listGroupsForUser, type GroupSummary } from "@/modules/groups/service";
-import { loadBalancesForGroups, loadGroupBalances } from "./service";
+import { loadBalancesForGroups, type GroupStandings } from "./service";
 
 /**
  * The home screen's read model: where the user stands across every group.
  *
- * Per-group arithmetic is not repeated here — `loadGroupBalances` remains the
+ * Per-group arithmetic is not repeated here — `loadBalancesForGroups` remains the
  * one place balances are derived, and this module only picks the user's own row
  * out of each group's result, converts it, and ranks the groups.
  *
@@ -330,30 +329,24 @@ export function resolveDisplayCurrency(
   return winner;
 }
 
-/** Memoised per request: several groups usually share a currency pair. */
-type RateCache = Map<string, { rate: string; quotedOn: string } | null>;
+type Quote = { rate: string; quotedOn: string } | null;
 
-async function rateFor(
-  from: string,
-  to: string,
-  on: string,
-  cache: RateCache,
-): Promise<{ rate: string; quotedOn: string } | null> {
-  const key = `${from}>${to}`;
-  const cached = cache.get(key);
-  if (cached !== undefined) return cached;
-
-  let quote: { rate: string; quotedOn: string } | null = null;
+async function rateFor(from: string, to: string, on: string): Promise<Quote> {
   try {
-    const looked = await lookupRate({ from, to, on });
-    quote = looked ? { rate: looked.rate, quotedOn: looked.quotedOn } : null;
+    const looked = await lookupRate({
+      from,
+      to,
+      on,
+      // A screen being drawn, not somebody asking for a rate: with the provider
+      // down it goes without, rather than waiting out the timeout every time.
+      skipIfFailing: true,
+    });
+    return looked ? { rate: looked.rate, quotedOn: looked.quotedOn } : null;
   } catch {
     // An unknown currency or a misconfigured provider is a missing rate, not
     // a broken home screen.
-    quote = null;
+    return null;
   }
-  cache.set(key, quote);
-  return quote;
 }
 
 /**
@@ -365,7 +358,7 @@ async function rateFor(
  */
 function counterpartyOf(
   group: GroupSummary,
-  balances: Awaited<ReturnType<typeof loadGroupBalances>>,
+  balances: GroupStandings,
 ): Counterparty | null {
   const creditors = new Set<string>();
   for (const suggestions of balances.suggestionsByCurrency.values()) {
@@ -393,7 +386,7 @@ function counterpartyOf(
  */
 function settleWithOf(
   group: GroupSummary,
-  balances: Awaited<ReturnType<typeof loadGroupBalances>>,
+  balances: GroupStandings,
 ): GroupPosition["settleWith"] {
   return balances.currencies.flatMap((entry) =>
     (balances.suggestionsByCurrency.get(entry.currency) ?? [])
@@ -430,7 +423,7 @@ function settleWithOf(
 /** The user's own balances in one group, zero-filtered. */
 function ownAmounts(
   group: GroupSummary,
-  currencies: Awaited<ReturnType<typeof loadGroupBalances>>["currencies"],
+  currencies: GroupStandings["currencies"],
 ): Money[] {
   const amounts: Money[] = [];
   for (const entry of currencies) {
@@ -506,9 +499,7 @@ async function readPositions(
     return {
       // Off the rows and the plan already in hand: no query of its own.
       settleWith: settleWithOf(group, balances),
-      expenseCount: balances.spendingFacts.filter((fact) =>
-        isSpending(fact.direction),
-      ).length,
+      expenseCount: balances.expenseCount,
       totalSpent: [...balances.totalSpend]
         .filter(([, amount]) => amount !== 0n)
         .map(([currency, amount]) => money(amount, currency)),
@@ -537,9 +528,26 @@ async function convertPositions(
   displayCurrency: string,
   now: Date,
 ): Promise<{ positions: GroupPosition[]; quotedOnDates: string[] }> {
-  const cache: RateCache = new Map();
   const on = todayIso(now);
   const quotedOnDates: string[] = [];
+
+  // Each currency once, since several groups usually share one, and all at the
+  // same time: one after another, a slow provider was as slow as the reader
+  // has currencies.
+  const foreign = new Set(
+    unconverted
+      .filter((position) => position.group.archivedAt === null)
+      .flatMap((position) => position.amounts.map((amount) => amount.currency))
+      .filter((currency) => currency !== displayCurrency),
+  );
+  const quotes = new Map<string, Quote>(
+    await Promise.all(
+      [...foreign].map(
+        async (currency) =>
+          [currency, await rateFor(currency, displayCurrency, on)] as const,
+      ),
+    ),
+  );
 
   const positions: GroupPosition[] = [];
   for (const position of unconverted) {
@@ -555,7 +563,7 @@ async function convertPositions(
         net = addMoney(net, amount);
         continue;
       }
-      const quote = await rateFor(amount.currency, displayCurrency, on, cache);
+      const quote = quotes.get(amount.currency);
       if (!quote) {
         net = null;
         break;

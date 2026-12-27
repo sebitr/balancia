@@ -8,6 +8,7 @@ import { Check, ChevronRight } from "lucide-react";
 import { GroupIconTile } from "@/components/groups/group-icon";
 import { TONE, toneFor } from "@/components/money/balance-tone";
 import { PUSH, SWITCH_FORWARD } from "@/components/motion/transitions";
+import { IntentLink } from "@/components/ui/intent-link";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNumberLocale } from "@/i18n/format-context";
 import { formatMoney, money } from "@/modules/currencies/money";
@@ -233,7 +234,7 @@ export function GroupRow({
       poured={words}
       className="min-h-12 py-1.5"
       control={(row) => (
-        <Link
+        <IntentLink
           href={href}
           transitionTypes={transitionTypes}
           // What the page flows in around, so the group being read is on the
