@@ -37,3 +37,13 @@ export async function describeError(error: Error): Promise<string> {
   const params = (error as { params?: Record<string, string | number> }).params;
   return t(key, params);
 }
+
+/**
+ * A schema's message in the reader's language, for the schemas whose messages
+ * are keys under `serverValidation`; anything else becomes "Check the form."
+ */
+export async function describeIssue(key: string | undefined): Promise<string> {
+  const t = await getTranslations("serverValidation");
+  const known = key as Parameters<typeof t.has>[0] | undefined;
+  return known && t.has(known) ? t(known) : t("checkForm");
+}

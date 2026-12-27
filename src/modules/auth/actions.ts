@@ -15,8 +15,6 @@ import {
 import { guardSignUp } from "@/lib/security/signup-guard";
 import {
   AuthError,
-  changePassword,
-  setFirstPassword,
   deleteAccount,
   registerUser,
   requestEmailChange,
@@ -25,6 +23,11 @@ import {
   signInWithPassword,
   unlinkAppleIdentity,
 } from "./service";
+import {
+  firstPasswordSchema,
+  passwordChangeSchema,
+  saveOwnPassword,
+} from "./own-password";
 import { revokeSession } from "./sessions";
 import { afterResponse } from "./deliver";
 import {
@@ -49,6 +52,7 @@ import { normalizeCode } from "./code-format";
 import { applyStoredPreferences } from "@/i18n/cookie";
 import { resolveRequestLocale } from "@/i18n/request";
 import { getEnv } from "@/lib/env";
+import { describeIssue } from "@/lib/server-errors";
 import { matchesDemoCredential } from "@/modules/demo/credentials";
 import { startDemoAction } from "@/modules/demo/actions";
 import { signOutDestination } from "@/modules/demo/exit";
@@ -92,9 +96,7 @@ const signInSchema = z.object({
 
 /** Translates the first Zod issue, falling back to a generic prompt. */
 async function validationError(issueKey: string | undefined) {
-  const t = await getTranslations("serverValidation");
-  const key = issueKey as Parameters<typeof t.has>[0] | undefined;
-  return actionError(key && t.has(key) ? t(key) : t("checkForm"));
+  return actionError(await describeIssue(issueKey));
 }
 
 async function requestContext(): Promise<{
@@ -301,40 +303,17 @@ export async function unlinkAppleAction(): Promise<ActionResult> {
 export async function changePasswordAction(
   input: unknown,
 ): Promise<ActionResult> {
-  const parsed = z
-    .object({
-      currentPassword: z.string().min(1, "currentPassword"),
-      newPassword: z.string().min(10, "passwordMin").max(512),
-    })
-    .safeParse(input);
+  const parsed = passwordChangeSchema.safeParse(input);
   if (!parsed.success) {
     return validationError(parsed.error.issues[0]?.message);
   }
 
-  const context = await requestContext();
   return runAction("auth.changePassword", async () => {
     const user = await getCurrentUser();
     if (!user) {
       throw new AuthError("Sign in to change your password.", "signInRequired");
     }
-    // Keyed by account, before the current password is checked: a session is
-    // all this needs, and a stolen one must not be a way to guess with.
-    const limit = await consumeRateLimit("passwordChange", user.userId);
-    if (!limit.allowed) {
-      throw new RateLimitedError(limit.retryAfterSeconds);
-    }
-    // The cookie this request arrived with is the one session the change
-    // keeps; see `revokeOtherSessionsForUser`.
-    await changePassword(
-      user.userId,
-      parsed.data.currentPassword,
-      parsed.data.newPassword,
-      {
-        currentSessionToken: await readSessionCookie(),
-        locale: context.locale,
-        deliver: afterResponse,
-      },
-    );
+    await saveOwnPassword(user.userId, parsed.data);
     revalidatePath("/settings/security");
   });
 }
@@ -342,35 +321,24 @@ export async function changePasswordAction(
 /**
  * The first password on an account that signed up without one.
  *
- * No current password to ask for, so the rate limit is the same one
- * `changePasswordAction` uses, keyed by account: the policy check and the hash
- * are real work, and a borrowed session should not be a way to burn it.
+ * No current password to ask for, and the same rate limit as
+ * `changePasswordAction` (`saveOwnPassword`): the policy check and the hash are
+ * real work, and a borrowed session should not be a way to burn it.
  */
 export async function setFirstPasswordAction(
   input: unknown,
 ): Promise<ActionResult> {
-  const parsed = z
-    .object({ newPassword: z.string().min(10, "passwordMin").max(512) })
-    .safeParse(input);
+  const parsed = firstPasswordSchema.safeParse(input);
   if (!parsed.success) {
     return validationError(parsed.error.issues[0]?.message);
   }
 
-  const context = await requestContext();
   return runAction("auth.setFirstPassword", async () => {
     const user = await getCurrentUser();
     if (!user) {
       throw new AuthError("Sign in to set a password.", "signInRequired");
     }
-    const limit = await consumeRateLimit("passwordChange", user.userId);
-    if (!limit.allowed) {
-      throw new RateLimitedError(limit.retryAfterSeconds);
-    }
-    await setFirstPassword(user.userId, parsed.data.newPassword, {
-      currentSessionToken: await readSessionCookie(),
-      locale: context.locale,
-      deliver: afterResponse,
-    });
+    await saveOwnPassword(user.userId, parsed.data);
     revalidatePath("/settings/security");
   });
 }
