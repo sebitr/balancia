@@ -48,7 +48,7 @@ export async function NotificationBell({
     return (
       <SidebarLink
         href="/notifications"
-        icon={<Bell aria-hidden="true" className="size-[18px] shrink-0" />}
+        icon={<Bell aria-hidden="true" className="size-[18px]" />}
         label={t("bell")}
         // The count is drawn as a pill, which says nothing to a screen
         // reader; the name says it instead, starting with the visible label.

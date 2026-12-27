@@ -76,8 +76,9 @@ export function Screen({
   inset?: boolean;
   /**
    * The screen sits beside the sidebar from `lg` up, where the bottom bar has
-   * gone: the inset that cleared it goes too, the gutters open up — 24px at
-   * `lg`, where the sidebar leaves 784px, and 40px from `xl` — and a screen
+   * gone: the inset that cleared it goes too, the gutters open up — 40px from
+   * `xl`, and at `lg`, where the sidebar leaves 768px, 24px and the 48px the
+   * button that folds it stands in — and a screen
    * that holds a wide layout, the overview's two columns marked
    * `data-layout="wide"`, gets the room for it, up to `--app-content-max`.
    * Every other screen keeps the one readable column it has on a phone,
@@ -113,7 +114,7 @@ export function Screen({
         // regular `py-6` inset above.
         inset && "pb-[calc(8rem+env(safe-area-inset-bottom))]",
         sidebar &&
-          "lg:px-6 lg:pt-8 lg:pb-12 lg:peer-data-[slot=group-header]:pt-6 lg:has-data-[layout=wide]:max-w-(--app-content-max) xl:px-10",
+          "lg:pt-8 lg:pr-6 lg:pb-12 lg:pl-12 lg:peer-data-[slot=group-header]:pt-6 lg:has-data-[layout=wide]:max-w-(--app-content-max) xl:px-10",
         className,
       )}
     >

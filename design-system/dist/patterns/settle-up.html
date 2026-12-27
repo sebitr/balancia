@@ -57,8 +57,11 @@
   --chart-4: oklch(0.62 0.05 250);
   --chart-5: oklch(0.82 0.04 319);
   --radius: 0.75rem;
-  --sidebar: oklch(0.96 0.01 85);
-  --sidebar-foreground: oklch(0.226 0.072 319);
+  --sidebar: var(--accent-menu-light, oklch(0.4 0.1 30));
+  --sidebar-foreground: oklch(0.977 0.007 85);
+  --sidebar-positive-ink: oklch(0.87 0.12 167);
+  --sidebar-negative-ink: oklch(0.83 0.095 25);
+  --sidebar-neutral-ink: oklch(0.9 0.015 85);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: oklch(0.226 0.072 319);
   --sidebar-accent: oklch(0.9 0.018 319);
@@ -128,8 +131,11 @@
   --chart-3: oklch(0.84 0.08 205);
   --chart-4: oklch(0.86 0.06 267);
   --chart-5: oklch(0.4 0.08 319);
-  --sidebar: oklch(0.27 0.068 319);
+  --sidebar: var(--accent-menu-dark, oklch(0.34 0.1 30));
   --sidebar-foreground: oklch(0.977 0.007 85);
+  --sidebar-positive-ink: oklch(0.87 0.12 167);
+  --sidebar-negative-ink: oklch(0.83 0.095 25);
+  --sidebar-neutral-ink: oklch(0.9 0.015 85);
   --sidebar-primary: var(--primary);
   --sidebar-primary-foreground: oklch(0.226 0.072 319);
   --sidebar-accent: oklch(0.33 0.06 319);
@@ -151,7 +157,6 @@
   --accent: oklch(0.26 0.04 319);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 14%);
-  --sidebar: oklch(0.2 0.035 319);
   --sidebar-accent: oklch(0.26 0.04 319);
   --sidebar-border: oklch(1 0 0 / 10%);
 }
@@ -161,6 +166,8 @@
     --muted-foreground: oklch(0.4 0.035 319);
     --border: oklch(0.62 0.02 82);
     --input: oklch(0.58 0.02 82);
+    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
+    --sidebar-negative-ink: oklch(0.87 0.07 25);
     --sidebar-border: oklch(0.62 0.02 82);
     --primary-ink: var(--accent-ink-more-light, oklch(0.442 0.168 30));
     --positive-ink: oklch(0.409 0.084 167);
@@ -174,6 +181,8 @@
     --muted-foreground: oklch(0.84 0.03 319);
     --border: oklch(1 0 0 / 38%);
     --input: oklch(1 0 0 / 42%);
+    --sidebar: var(--accent-menu-more, oklch(0.3 0.1 30));
+    --sidebar-negative-ink: oklch(0.87 0.07 25);
     --sidebar-border: oklch(1 0 0 / 38%);
     --primary-ink: var(--accent-ink-more-dark, oklch(0.847 0.084 30));
     --positive-ink: oklch(0.83 0.13 167);
@@ -186,7 +195,7 @@
 /* ── the accent, painted ──
    The app paints the reader's accent inline on <html>, over the coral the
    blocks above draw, and a reader who has never chosen is painted plum. These
-   are the six variables `accentTokens("plum")` writes, so every page here
+   are the ten variables `accentTokens("plum")` writes, so every page here
    shows the app as most people see it. `html:root` outranks `:root` and
    `.dark` the way an inline declaration does; the inks reach `--primary-ink`
    through the `var(--accent-ink-…)` it is declared with above.
@@ -199,6 +208,9 @@ html:root {
   --accent-ink-more-light: oklch(0.415 0.09 319);
   --accent-ink-dark: oklch(0.69 0.09 319);
   --accent-ink-more-dark: oklch(0.81 0.09 319);
+  --accent-menu-light: oklch(0.4 0.09 319);
+  --accent-menu-dark: oklch(0.34 0.09 319);
+  --accent-menu-more: oklch(0.3 0.09 319);
 }
 
 /* ── base ── */
@@ -1699,15 +1711,35 @@ a[aria-current="page"] .nav-icon--primary {
   display: flex;
   max-width: 64rem;
   min-height: 27rem;
+  /* The page's own colours, held for the row of the menu the page flows into. */
+  --page-foreground: var(--foreground);
+  --page-muted-foreground: var(--muted-foreground);
+  --page-primary: var(--primary);
+  --page-primary-foreground: var(--primary-foreground);
+  --page-positive-ink: var(--positive-ink);
+  --page-negative-ink: var(--negative-ink);
+  --page-neutral-ink: var(--neutral-balance-ink);
 }
+/* The menu: a deep shade of the reader's accent, everything on it cream, and
+   the balances in their own lighter green and red. `.on-tide` in the app's
+   globals.css re-points the same tokens. */
 .sidebar {
-  flex: 0 0 15rem;
+  --foreground: var(--sidebar-foreground);
+  --muted-foreground: var(--sidebar-foreground);
+  --primary: var(--sidebar-foreground);
+  --primary-foreground: oklch(0.226 0.072 319);
+  --accent: oklch(1 0 0 / 14%);
+  --accent-foreground: var(--sidebar-foreground);
+  --positive-ink: var(--sidebar-positive-ink);
+  --negative-ink: var(--sidebar-negative-ink);
+  --neutral-balance-ink: var(--sidebar-neutral-ink);
+  position: relative;
+  flex: 0 0 16rem;
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
   padding: 0.75rem;
-  border-right: 1px solid var(--sidebar-border);
   background: var(--sidebar);
   color: var(--sidebar-foreground);
   font-size: 0.875rem;
@@ -1751,13 +1783,16 @@ a[aria-current="page"] .nav-icon--primary {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  height: 2.25rem;
+  height: 2.5rem;
   margin: 6px 0 2px;
-  padding: 0 6px 0 10px;
-  border: 1px solid var(--input);
-  border-radius: 10px;
-  background: var(--card);
+  padding: 0 0.75rem;
+  border-radius: 12px;
+  background: var(--accent);
   color: var(--muted-foreground);
+}
+.sidebar-search .kbd {
+  background: none;
+  box-shadow: none;
 }
 .sidebar-search span:first-of-type {
   flex: 1;
@@ -1819,9 +1854,46 @@ a[aria-current="page"] .nav-icon--primary {
 .sidebar-row span:first-of-type {
   flex: 1;
 }
-.sidebar-row[aria-current] {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
+/* Where the reader is: the page flows in around it, out to the menu's edge and
+   round two corners. Drawn still here; `tide-shape.ts` draws it moving. */
+.sidebar :is(.sidebar-row, .sidebar-group, .sidebar-fold-btn)[aria-current] {
+  --foreground: var(--page-foreground);
+  --muted-foreground: var(--page-muted-foreground);
+  --primary: var(--page-primary);
+  --primary-foreground: var(--page-primary-foreground);
+  --positive-ink: var(--page-positive-ink);
+  --negative-ink: var(--page-negative-ink);
+  --neutral-balance-ink: var(--page-neutral-ink);
+  position: relative;
+  margin-right: -0.75rem;
+  padding-right: 1.25rem;
+  border-radius: 11px 0 0 11px;
+  background: var(--background);
+  color: var(--foreground);
+}
+.sidebar [aria-current]::before,
+.sidebar [aria-current]::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  width: 14px;
+  height: 14px;
+}
+.sidebar [aria-current]::before {
+  bottom: 100%;
+  background: radial-gradient(
+    circle at 0 0,
+    transparent 13.5px,
+    var(--background) 14px
+  );
+}
+.sidebar [aria-current]::after {
+  top: 100%;
+  background: radial-gradient(
+    circle at 0 100%,
+    transparent 13.5px,
+    var(--background) 14px
+  );
 }
 .sidebar-count {
   display: inline-flex;
@@ -1865,9 +1937,6 @@ a[aria-current="page"] .nav-icon--primary {
   border-radius: 10px;
   color: inherit;
   text-decoration: none;
-}
-.sidebar-group[aria-current] {
-  background: var(--sidebar-accent);
 }
 .sidebar-group-text {
   display: flex;
@@ -1930,19 +1999,31 @@ a[aria-current="page"] .nav-icon--primary {
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  margin: auto -0.75rem 0;
-  padding: 0.625rem 0.75rem 0;
-  border-top: 1px solid var(--sidebar-border);
+  margin-top: auto;
+  padding: 0.625rem 0.25rem 0;
+}
+.sidebar-foot .avatar {
+  background: var(--primary);
+  color: var(--sidebar);
 }
 .sidebar-foot small {
   display: block;
   color: var(--muted-foreground);
   font-size: 0.75rem;
 }
-/* Folded: 4rem of 44px targets. Every label stays the control's name and
-   comes back as a tip; a group's tile carries no colour that means money. */
+/* The button that folds it, on the page beside the title and riding with the
+   menu's edge. */
+.sidebar-toggle {
+  position: absolute;
+  top: 1.75rem;
+  left: calc(100% + 6px);
+  color: var(--page-muted-foreground);
+}
+/* Folded: 4.5rem of icons. Every label stays the control's name; a place pours
+   its name out over the page, and a group's tile carries no colour that means
+   money. */
 .sidebar--folded {
-  flex-basis: 4rem;
+  flex-basis: 4.5rem;
   align-items: center;
   padding: 0.75rem 0.5rem;
 }
@@ -1968,9 +2049,11 @@ a[aria-current="page"] .nav-icon--primary {
   width: 1.125rem;
   height: 1.125rem;
 }
-.sidebar-fold-btn[aria-current] {
-  background: var(--sidebar-accent);
-  color: var(--sidebar-accent-foreground);
+.sidebar--folded .sidebar-fold-btn[aria-current] {
+  align-self: flex-end;
+  width: 3.75rem;
+  margin-right: -0.5rem;
+  padding: 0 1rem 0 0;
 }
 .sidebar-fold-btn--add {
   background: var(--primary);
@@ -1978,40 +2061,49 @@ a[aria-current="page"] .nav-icon--primary {
 }
 .sidebar-fold-btn .sidebar-count {
   position: absolute;
-  top: 2px;
-  right: 0;
-  min-width: 1.125rem;
-  height: 1.125rem;
-  padding: 0 0.25rem;
+  top: 8px;
+  right: 10px;
+  min-width: 0;
+  width: 8px;
+  height: 8px;
+  padding: 0;
+  font-size: 0;
 }
-.sidebar-fold-btn .sidebar-tile {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 10px;
+/* Room beside the title for the button that folds the menu. */
+.sidebar + .desk-screen {
+  padding-left: 3rem;
 }
 .sidebar-rule {
-  width: 2rem;
+  width: 18px;
   height: 1px;
   margin: 0.625rem 0;
-  background: var(--sidebar-border);
+  background: currentColor;
+  opacity: 0.5;
 }
-.sidebar-tip {
+/* A name the folded menu pours out: its own colour, past its own edge. */
+.sidebar-poured {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 0.5rem);
+  z-index: 1;
   display: flex;
-  flex-direction: column;
-  width: fit-content;
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--radius-xl);
-  background: var(--popover);
-  box-shadow:
-    0 0 0 1px var(--border),
-    var(--shadow-card);
-  line-height: 1.35;
+  align-items: baseline;
+  gap: 0.5rem;
+  height: 2.375rem;
+  padding: 0 0.875rem 0 0.75rem;
+  border-radius: 0 12px 12px 0;
+  background: var(--sidebar);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 2.375rem;
+  white-space: nowrap;
+  translate: 0 -50%;
 }
 
 /* The command palette — src/components/layout/command-palette.tsx. "Search
    or jump to", over the screen from lg up: a field, the list under it in
    sections, and the keys along the foot. 40rem, anchored by its top. A row is
-   44px and lit with the sidebar's wash where ↵ will go; a figure in it is a
+   44px and lit with the accent wash where ↵ will go; a figure in it is a
    total in neutral ink, a position the sidebar's phrase in the tone's. */
 .palette {
   display: flex;

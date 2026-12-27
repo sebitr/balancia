@@ -217,3 +217,78 @@ test("Escape closes a dialog at once, and takes it away", async ({ page }) => {
   await expect(drawer).toHaveCount(0);
   await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCount(0);
 });
+
+/**
+ * The desktop menu, which the page flows into around the group being read.
+ *
+ * What is asserted is where the shapes come to rest, in a browser that lays
+ * them out: the springs between are `spring.test.ts`'s, and a list whose three
+ * copies had drifted apart would still pass every test without a layout.
+ */
+test("the page flows into the menu around the group being read", async ({
+  page,
+}) => {
+  await registerAndSignIn(page);
+  await createGroup(page, { name: "Lisbon" });
+  const id = await createGroup(page, { name: "Flat 4B" });
+  await page.goto(`/groups/${id}`);
+
+  const menu = page.locator("[data-slot=app-sidebar]");
+  /** The row under each edge of the bay, and how far its two copies are apart. */
+  const bay = () =>
+    menu.evaluate((side) => {
+      const row = side.querySelector<HTMLElement>(
+        "[data-tide-row][aria-current]",
+      );
+      const ink = side.querySelector<HTMLElement>(
+        `[data-tide-ink="${row?.dataset.tideRow}"]`,
+      );
+      if (!row || !ink) return null;
+      const box = row.getBoundingClientRect();
+      const water = side.querySelector(".tide-shape")!;
+      const shape = getComputedStyle(water).clipPath;
+      return {
+        apart: Math.round(
+          Math.abs(box.top - ink.getBoundingClientRect().top) +
+            Math.abs(box.left - ink.getBoundingClientRect().left),
+        ),
+        // Every number in the outline, to see the row's own edges among them.
+        reaches: [box.top, box.bottom].every((edge) =>
+          (shape.match(/-?\d+(\.\d+)?/g) ?? []).some(
+            (n) => Math.abs(Number(n) - edge) < 1,
+          ),
+        ),
+      };
+    });
+
+  await expect.poll(bay).toEqual({ apart: 0, reaches: true });
+
+  // A group with nothing in it is settled, and folded away with the others.
+  await menu.getByRole("button", { name: /^Settled up/ }).click();
+  await menu.getByRole("link", { name: /^Lisbon/ }).click();
+  await expect(menu.getByRole("link", { name: /^Lisbon/ })).toHaveAttribute(
+    "aria-current",
+    "true",
+  );
+  await expect.poll(bay).toEqual({ apart: 0, reaches: true });
+
+  // Folded, the name of what is pointed at comes out past the menu's edge.
+  await page.getByRole("button", { name: "Collapse the sidebar" }).click();
+  await expect
+    .poll(async () => Math.round((await menu.boundingBox())!.width))
+    .toBe(72);
+  await menu.getByRole("link", { name: "Home", exact: true }).hover();
+  const poured = menu.locator(`[data-tide-name="/dashboard"]`);
+  await expect
+    .poll(() =>
+      poured.evaluate((name) => {
+        const layer = name.closest(".tide-shape")!;
+        const right = name.getBoundingClientRect().right;
+        const reach = (getComputedStyle(layer).clipPath.match(/[\d.]+/g) ?? [])
+          .map(Number)
+          .some((n) => n >= right);
+        return reach && right > 72;
+      }),
+    )
+    .toBe(true);
+});

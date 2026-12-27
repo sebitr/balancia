@@ -7,6 +7,7 @@ import { rememberOrigin } from "@/components/settings/settings-origin";
 import { DrawnInitials } from "@/components/ui/drawn-initials";
 import { cn } from "@/lib/utils";
 import { SidebarTip, useSidebar } from "./sidebar-context";
+import { TideLabel } from "./tide/tide";
 
 function initialsOf(label: string): string {
   const parts = label.trim().split(/\s+/).slice(0, 2);
@@ -110,33 +111,29 @@ function SidebarAccount({
   const avatar = (
     <span
       aria-hidden="true"
-      className="flex size-8 shrink-0 items-center justify-center rounded-full bg-accent text-xs font-medium text-accent-foreground"
+      // Cream on the menu, with the menu's own colour for the letters.
+      className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-semibold text-sidebar"
     >
       <DrawnInitials initials={initialsOf(label)} />
     </span>
   );
   const words = (secondary: string) => (
-    <span
-      className={cn(
-        "flex min-w-0 flex-col leading-tight",
-        collapsed && "sr-only",
-      )}
-    >
+    <TideLabel className="flex min-w-0 flex-col leading-tight">
       {/* A space between the two lines, which a flex column does not draw:
           the link's name says them as two words, so its text has to. */}
       <span className="truncate text-sm font-medium">{label}</span>{" "}
       <span className="truncate text-xs text-muted-foreground">
         {secondary}
       </span>
-    </span>
+    </TideLabel>
   );
 
   if (isGuest) {
     return (
       <span
         className={cn(
-          "flex min-w-0 items-center gap-2.5 px-1.5 py-1",
-          collapsed ? "justify-center" : "flex-1",
+          "flex min-w-0 items-center gap-2.5 p-1",
+          collapsed ? "w-11" : "flex-1",
         )}
       >
         {avatar}
@@ -155,10 +152,8 @@ function SidebarAccount({
         // pause between them that the stacking only shows.
         aria-label={`${label}, ${t("title")}`}
         className={cn(
-          "tap-target flex min-w-0 items-center rounded-[10px] transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
-          collapsed
-            ? "mx-auto size-11 justify-center"
-            : "flex-1 gap-2.5 px-1.5 py-1",
+          "tap-target flex min-w-0 items-center gap-2.5 overflow-hidden rounded-[14px] p-1 whitespace-nowrap transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none",
+          collapsed ? "w-11" : "flex-1",
         )}
       >
         {avatar}
