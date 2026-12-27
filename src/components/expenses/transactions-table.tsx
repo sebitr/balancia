@@ -11,6 +11,8 @@ import {
   FALLBACK_GLYPH,
   hasGlyph,
 } from "@/components/expenses/category-icon";
+import { RowEditors, useEditors } from "@/components/live/editing";
+import type { LivePerson } from "@/modules/live/entry-shape";
 import { PUSH } from "@/components/motion/transitions";
 import { findPaymentMethod } from "@/modules/settlements/payment-methods";
 import { EmptyArt } from "@/components/ui/empty-art";
@@ -127,6 +129,7 @@ export function TransactionsTable({
   // Made once for the table and handed to every row.
   const namesOf = usePayerNames(self);
   const payerLine = usePayerLine(self);
+  const editorsOf = useEditors();
 
   // Nothing matches only once there is nothing left to read — the same rule
   // the phone's list keeps, for the same reason.
@@ -243,6 +246,7 @@ export function TransactionsTable({
               nameOf={nameOf}
               namesOf={namesOf}
               payerLine={payerLine}
+              editors={editorsOf(row.kind, row.id)}
             />
           ))}
         </tbody>
@@ -309,6 +313,7 @@ function TableRow({
   nameOf,
   namesOf,
   payerLine,
+  editors,
 }: {
   row: RowView;
   saved: boolean;
@@ -321,6 +326,7 @@ function TableRow({
   nameOf: (category: string) => string;
   namesOf: (row: RowView) => string;
   payerLine: (row: RowView) => string | null;
+  editors: readonly LivePerson[];
 }) {
   const t = useTranslations("expensesList.table");
   const tMethods = useTranslations("paymentMethods");
@@ -413,14 +419,25 @@ function TableRow({
           )}
         </span>
         <span className="mt-0.5 block truncate text-xs text-muted-foreground @min-[60rem]:hidden">
-          {folded.filter(Boolean).join(" · ")}
+          {editors.length > 0 ? (
+            <RowEditors editors={editors} />
+          ) : (
+            folded.filter(Boolean).join(" · ")
+          )}
         </span>
         {/* At width a repayment's own words still need a line: they are not
             a column, and the phone's row keeps them under the names too. */}
-        {repayment && row.note && (
+        {editors.length > 0 ? (
           <span className="mt-0.5 hidden truncate text-xs text-muted-foreground @min-[60rem]:block">
-            {row.note}
+            <RowEditors editors={editors} />
           </span>
+        ) : (
+          repayment &&
+          row.note && (
+            <span className="mt-0.5 hidden truncate text-xs text-muted-foreground @min-[60rem]:block">
+              {row.note}
+            </span>
+          )
         )}
       </td>
 

@@ -304,7 +304,9 @@ Four IndexedDB stores, in a database called `balancia-offline`:
   read, stale after an hour.
 
 All four are on the device and are never sent anywhere except as the expense
-they become. Signing out deletes the database, and so does clearing site data;
+they become. What the group is shown of an open form while there is a network
+([Entries being written](live-updates.md#entries-being-written)) comes from the
+form and not from here, and a draft set aside is shown to nobody. Signing out deletes the database, and so does clearing site data;
 either one, while entries are queued, loses those entries — they exist nowhere
 else until the server has them.
 

@@ -24,7 +24,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/lib/live/listen", () => ({ listenToGroup: listen }));
 
 const hear = (count: number) =>
-  act(() => listen.mock.lastCall![0].onCount(count));
+  act(() => listen.mock.lastCall![0].onCount!(count));
 const button = () => screen.queryByRole("button");
 const page = (mark: string | null) => (
   <main>

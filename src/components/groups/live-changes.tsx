@@ -7,6 +7,8 @@ import { RefreshCw } from "lucide-react";
 import { useOnline } from "@/components/offline/use-online";
 import { Button } from "@/components/ui/button";
 import { BusyLabel } from "@/components/ui/busy-label";
+import { useLiveSource } from "@/components/live/live-group";
+import { LivePill } from "@/components/live/live-pill";
 import { listenToGroup } from "@/lib/live/listen";
 
 /**
@@ -16,6 +18,9 @@ import { listenToGroup } from "@/lib/live/listen";
  * The page never moves by itself. A figure that changes under somebody's eyes,
  * or a row that slides away from under their finger, is worse than one that is
  * a minute old, so the reader is told and decides.
+ *
+ * Above it, for as long as it is true, who is adding an entry at that moment
+ * (`LivePill`): both arrive on the one stream this holds.
  *
  * `mark` is what the page was rendered from, and a count belongs to a mark. So
  * nothing here has to know why the page was rendered again: whatever did it
@@ -67,6 +72,7 @@ function Offer({
   const button = useRef<HTMLButtonElement>(null);
   const hadFocus = useRef(false);
   const place = useRef<HTMLSpanElement>(null);
+  const onEntries = useLiveSource();
 
   useEffect(
     () =>
@@ -74,12 +80,14 @@ function Offer({
         groupId,
         mark,
         onCount: (count) => setHeard({ mark, count }),
+        onEntries,
       }),
-    [groupId, mark],
+    [groupId, mark, onEntries],
   );
 
   const count = heard.mark === mark ? heard.count : 0;
-  const offered = count > 0 && online && pathname === path;
+  const inView = online && pathname === path;
+  const offered = count > 0 && inView;
 
   // The button is gone once the page has caught up, and the focus with it. It
   // goes to where this stands, the start of the page, or the next Tab would
@@ -101,10 +109,11 @@ function Offer({
       <span ref={place} tabIndex={-1} aria-live="polite" className="sr-only">
         {offered ? t("announce") : caughtUp === mark && t("upToDate")}
       </span>
-      {offered && (
-        /* Over the page and out of its flow. Above the phone's bar and the
-           raised Add on it, below everything that opens over the page. */
-        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-20 flex justify-center px-4 lg:bottom-6 lg:left-(--app-sidebar-w)">
+      {/* Over the page and out of its flow. Above the phone's bar and the
+          raised Add on it, below everything that opens over the page. */}
+      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-2 px-4 lg:bottom-6 lg:left-(--app-sidebar-w)">
+        <LivePill hidden={!inView} />
+        {offered && (
           <Button
             ref={button}
             data-state="open"
@@ -125,8 +134,8 @@ function Offer({
               {t("show", { count })}
             </BusyLabel>
           </Button>
-        </div>
-      )}
+        )}
+      </div>
     </>
   );
 }

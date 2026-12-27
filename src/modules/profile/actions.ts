@@ -18,6 +18,7 @@ import {
   writeSurfaceCookies,
 } from "@/i18n/cookie";
 import { isDateFormat, isNumberFormat } from "@/i18n/format";
+import { setSharesLiveEntries } from "@/modules/live/entries";
 import { isAccentColor } from "@/modules/profile/accent";
 import {
   isDarkSurface,
@@ -196,5 +197,21 @@ export async function setSurfaceAction(
 
   return runAction("setSurface", async () => {
     await writeSurfaceCookies(choice as Partial<SurfacePreferences>);
+  });
+}
+
+/** Whether this person's groups see an entry while they are writing it. */
+export async function setSharesLiveEntriesAction(
+  on: boolean,
+): Promise<ActionResult> {
+  const t = await getTranslations("serverErrors");
+
+  const user = await getCurrentUser();
+  if (!user) return actionError(t("signedInRequired"));
+
+  return runAction("setSharesLiveEntries", async () => {
+    await setSharesLiveEntries(user.userId, on === true);
+    // A group visited before is told of the choice by its layout.
+    revalidatePath("/groups/[groupId]", "layout");
   });
 }

@@ -50,6 +50,7 @@ export type RateLimitBucket =
   | "agentToken"
   | "agentClientMetadata"
   | "agentWrite"
+  | "liveEntry"
   | "pushSubscribe"
   | "pushTest"
   | "backupTest"
@@ -278,6 +279,12 @@ function policies(): Record<RateLimitBucket, RateLimitPolicy> {
      * in one sitting and nowhere near a loop.
      */
     agentWrite: { limit: 100, windowSeconds: 3600 },
+    /*
+     * What an open entry form says about itself, per person. It speaks every
+     * twenty seconds and after each pause in the typing, so somebody who never
+     * stops comes to about fifty a minute at the very most.
+     */
+    liveEntry: { limit: 600, windowSeconds: 600 },
     // Subscribing happens once per device, plus the odd re-subscribe when a
     // browser rotates an endpoint.
     pushSubscribe: { limit: 30, windowSeconds: 600 },

@@ -40,7 +40,7 @@ useful guide.
 | [Automatic categorization](categorization.md)     | Local rules, confidence and learned overrides                                      |
 | [Offline expense entry](offline.md)               | Recording with no network, the send queue and writing an expense exactly once      |
 | [Comments](comments.md)                           | Talking about an expense: who reads, who is told, and what leaves them out         |
-| [Live groups](live-updates.md)                    | Offering what somebody else changed while a page is open, and what may be heard    |
+| [Live groups](live-updates.md)                    | Offering what others changed, showing what they are writing, and who may hear it   |
 | [Settling up](settling-up.md)                     | Payment codes and links, which schemes are supported, and why the rest are not     |
 | [Appearance](appearance.md)                       | Theme, surfaces, contrast and the accent, and why the money colours never move     |
 | [Being found](seo.md)                             | The public pages, their addresses per language, and what crawlers are told         |
