@@ -54,6 +54,8 @@ a second push.
 - **Deleting hides.** The maintenance sweep removes for good what was deleted
   more than thirty days ago.
 - **500 comments** on one entry, 2,000 characters each.
+- **A native client** reads and writes them over
+  [the mobile API](mobile-api.md#comments), by the same rules.
 
 What others write appears on an open page by itself: it asks every twenty
 seconds, while it is the page being looked at, and when the reader comes back
