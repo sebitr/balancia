@@ -66,10 +66,11 @@ itself tomorrow morning does not belong beside a switch.
 ### A request to take a seat
 
 Adding a person on the People screen, in an entry's split or on the new-group
-sheet offers "From your groups": account holders the reader shares an open
-group with now (`src/modules/groups/known-people.ts`, and
+sheet offers "From your groups": people the reader shares an open group with
+now (`src/modules/groups/known-people.ts`, and
 [design/people-across-groups.md](design/people-across-groups.md) §4 C). Picking
-one makes the seat at once — expenses can name it straight away — and writes an
+a guest adds a name and notifies nobody. Picking an account holder, which is
+the owner's to do, makes the seat at once — expenses can name it straight away — and writes an
 `invitation.received` notification to that account. The seat is theirs only
 when they press **Accept**; **Not me** leaves it a plain name in the group and
 writes `invitation.declined` to whoever asked.

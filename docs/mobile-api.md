@@ -948,7 +948,7 @@ claim that drifts away from what is minted reports nothing anywhere.
 
 ## Requests to take a seat
 
-An owner can add somebody they already share a group with by picking them, or
+An owner can add an account holder they already share a group with by picking them, or
 ask an account to take a guest seat that is already there. Either way the seat
 exists at once — entries can name it straight away — and the account it is
 meant for gets a request. The seat becomes theirs only when they press

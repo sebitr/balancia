@@ -34,6 +34,7 @@ import {
   KnownFace,
   KnownPeopleList,
   matchKnownPeople,
+  useKnownFrom,
   useKnownPeople,
   type KnownPerson,
 } from "@/components/members/known-people";
@@ -44,10 +45,11 @@ interface Member {
   readonly you: boolean;
   /**
    * Picked from "From your groups" rather than typed (board C6). Sent as a
-   * handle the server resolves; the seat is asked for in the app once the
-   * group exists, and becomes theirs only when they accept.
+   * handle the server resolves. An account holder is asked in the app once the
+   * group exists, and the seat becomes theirs only when they accept; a guest
+   * is a name like a typed one.
    */
-  readonly handle?: string;
+  readonly known?: KnownPerson;
 }
 
 /**
@@ -136,7 +138,7 @@ export function CreateGroupSheet({
   // Asked for on the first letter typed: most groups are made of new names.
   const known = useKnownPeople(null, draft.trim() !== "");
   const pickedHandles = new Set(
-    members.flatMap((member) => member.handle ?? []),
+    members.flatMap((member) => member.known?.handle ?? []),
   );
   const offered =
     draft.trim() === ""
@@ -148,7 +150,7 @@ export function CreateGroupSheet({
   const pickMember = (person: KnownPerson) => {
     setMembers((current) => [
       ...current,
-      { name: person.name, you: false, handle: person.handle },
+      { name: person.name, you: false, known: person },
     ]);
     setDraft("");
     draftRef.current?.focus();
@@ -277,9 +279,6 @@ export function CreateGroupSheet({
                 onDraft={setDraft}
                 onAdd={addMember}
                 offered={offered}
-                hues={Object.fromEntries(
-                  known.map((person) => [person.handle, person.hue]),
-                )}
                 onPick={pickMember}
                 onRemove={(index) =>
                   setMembers((current) =>
@@ -311,12 +310,12 @@ export function CreateGroupSheet({
             {members
               .filter((member) => !member.you)
               .map((member, index) =>
-                member.handle ? (
+                member.known ? (
                   <input
-                    key={member.handle}
+                    key={member.known.handle}
                     type="hidden"
                     name="knownPeople"
-                    value={member.handle}
+                    value={member.known.handle}
                   />
                 ) : (
                   <input
@@ -364,10 +363,10 @@ export function CreateGroupSheet({
           <GroupReady
             groupId={created.groupId}
             groupName={name.trim()}
-            // The people the shared link is for. Somebody picked from the
-            // reader's groups is asked in the app instead, and needs no link.
+            // The people the shared link is for. An account holder picked from
+            // the reader's groups is asked in the app, and needs no link.
             others={members
-              .filter((member) => !member.you && !member.handle)
+              .filter((member) => !member.you && (member.known?.guest ?? true))
               .map((member) => member.name)}
             invite={created.invite}
             onSkip={() => leave(created.groupId)}
@@ -517,7 +516,6 @@ function Participants({
   onDraft,
   onAdd,
   offered,
-  hues,
   onPick,
   onRemove,
 }: {
@@ -528,13 +526,12 @@ function Participants({
   onAdd: () => void;
   /** People from the reader's groups whose name matches the draft. */
   offered: readonly KnownPerson[];
-  /** Each picked person's face hue, by handle. */
-  hues: Readonly<Record<string, number>>;
   onPick: (person: KnownPerson) => void;
   onRemove: (index: number) => void;
 }) {
   const t = useTranslations("groupForm");
   const tKnown = useTranslations("knownPeople");
+  const from = useKnownFrom();
 
   return (
     <section className="flex flex-col gap-1.5">
@@ -552,11 +549,8 @@ function Participants({
             key={`${member.name}-${index}`}
             className="flex h-12 items-center gap-2.5 rounded-[14px] bg-wash-1 pr-2 pl-2.5 inset-ring inset-ring-foreground/7"
           >
-            {member.handle && hues[member.handle] !== undefined ? (
-              <KnownFace
-                person={{ name: member.name, hue: hues[member.handle]! }}
-                className="size-7"
-              />
+            {member.known ? (
+              <KnownFace person={member.known} className="size-7" />
             ) : (
               <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-accent text-2xs font-semibold text-accent-foreground">
                 {member.name.trim().slice(0, 1).toUpperCase()}
@@ -566,9 +560,11 @@ function Participants({
               <span className="truncate text-sm font-medium">
                 {member.name}
               </span>
-              {member.handle && (
+              {member.known && (
                 <span className="truncate text-xs text-muted-foreground">
-                  {tKnown("askedOnCreate")}
+                  {member.known.guest
+                    ? from(member.known)
+                    : tKnown("askedOnCreate")}
                 </span>
               )}
             </span>

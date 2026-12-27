@@ -52,7 +52,10 @@ export function AskToLink({
   const tKnown = useTranslations("knownPeople");
   const router = useRouter();
   const labelId = useId();
-  const people = useKnownPeople(groupId, !person.awaitingAnswer);
+  // A guest is somebody to add, not somebody to ask: there is no account.
+  const people = useKnownPeople(groupId, !person.awaitingAnswer).filter(
+    (candidate) => !candidate.guest,
+  );
   const [picked, setPicked] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const chosen = people.find((candidate) => candidate.handle === picked);

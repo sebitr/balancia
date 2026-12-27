@@ -4965,7 +4965,8 @@
   "knownPeople": {
     "fromYourGroups": "De tes groupes",
     "inGroups": "dans {groups}",
-    "hint": "Les personnes avec un compte dans un groupe où tu es en ce moment. Ou tape un nouveau nom.",
+    "guestInGroups": "Invité · dans {groups}",
+    "hint": "Les personnes d’un groupe où tu es en ce moment. Ou tape un nouveau nom.",
     "addAsNew": "Ajouter « {name} » comme nouvelle personne",
     "added": "{name} est dans le groupe — en attente de sa réponse",
     "askedOnCreate": "Sollicité·e dans l’appli une fois le groupe créé",

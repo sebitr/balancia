@@ -224,6 +224,7 @@ export function PeopleTable({
             onClose={onAddClose}
             onAdded={onAdded}
             canInvite={canInvite}
+            canRemove={canRemove}
           />
         </div>
       )}

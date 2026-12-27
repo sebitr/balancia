@@ -156,9 +156,9 @@ export function SplitSheet({
   onAddGuest?: (name: string) => Promise<void>;
   /**
    * Picking somebody from the reader's other groups instead of typing them
-   * (board C1): a seat and a request to their account, in the split at once.
-   * The group is named so the list can be asked for; the server answers with
-   * nobody for a reader who may not send requests here.
+   * (board C1): a seat, and a request to their account if they have one, in
+   * the split at once. The group is named so the list can be asked for; the
+   * server answers with only the people this reader may add here.
    */
   addKnown?: {
     readonly groupId: string;

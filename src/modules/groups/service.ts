@@ -36,7 +36,7 @@ import {
   retireSeatRequestNotifications,
 } from "@/modules/notifications/events";
 import { holdDeletedGroupVersions } from "@/modules/snapshots/deleted";
-import { requestSeatFor } from "./known-people";
+import { seatKnownPerson } from "./known-people";
 import type {
   AddParticipantInput,
   CreateGroupInput,
@@ -342,16 +342,19 @@ export async function createGroup(
     }
 
     // People picked from the creator's other groups (board C6): a seat each,
-    // after the names typed, and a request to the account behind it. Same
-    // transaction, for the same reason as the names: a handle that no longer
-    // resolves fails the whole creation rather than leaving a group short.
+    // after the names typed, and a request to the account behind it — or, for
+    // a guest, the seat alone. Same transaction, for the same reason as the
+    // names: a handle that no longer resolves fails the whole creation rather
+    // than leaving a group short.
     const picked = input.knownPeople ?? [];
     for (const [index, handle] of picked.entries()) {
-      await requestSeatFor(tx, {
+      await seatKnownPerson(tx, {
         groupId: group.id,
         groupName: input.name,
         readerUserId: actor.userId,
         handle,
+        // The creator is the owner.
+        mayRequest: true,
         actor: {
           actorType: "user",
           actorUserId: actor.userId,

@@ -66,8 +66,9 @@ export const createGroupSchema = z
       .optional(),
     /**
      * People picked from the creator's other groups, as the handles
-     * `listKnownPeople` handed out — never an account id. Each becomes a seat
-     * and a request that only its account can accept (`requestSeatFor`).
+     * `listKnownPeople` handed out — never an account id. Each becomes a seat,
+     * and for an account holder a request that only that account can accept
+     * (`seatKnownPerson`).
      */
     knownPeople: z
       .array(z.string().uuid())

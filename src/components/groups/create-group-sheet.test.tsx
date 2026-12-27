@@ -528,7 +528,13 @@ describe("CreateGroupSheet", () => {
       ok: true,
       data: {
         people: [
-          { handle: "h-blaise", name: "Blaise", hue: 200, groups: ["Flat"] },
+          {
+            handle: "h-blaise",
+            name: "Blaise",
+            hue: 200,
+            guest: false,
+            groups: ["Flat"],
+          },
         ],
       },
     });
@@ -546,6 +552,39 @@ describe("CreateGroupSheet", () => {
 
     expect(submitted().all("knownPeople")).toEqual(["h-blaise"]);
     expect(submitted().all("participantNames")).toEqual([]);
+  });
+
+  it("sends a picked guest by handle, and says nobody will be asked", async () => {
+    listKnownPeopleAction.mockResolvedValueOnce({
+      ok: true,
+      data: {
+        people: [
+          {
+            handle: "h-ben",
+            name: "Ben",
+            hue: 30,
+            guest: true,
+            groups: ["Flat"],
+          },
+        ],
+      },
+    });
+    const { user } = renderSheet();
+    await user.type(screen.getByPlaceholderText("Group name"), "Climbing");
+    await user.type(screen.getByLabelText("Add a person"), "Be");
+    await user.click(await screen.findByRole("button", { name: /Ben/ }));
+
+    expect(screen.getByText("Guest · in Flat")).toBeInTheDocument();
+    expect(
+      screen.queryByText("Asked in the app once the group exists"),
+    ).not.toBeInTheDocument();
+    await user.click(createButton());
+
+    expect(submitted().all("knownPeople")).toEqual(["h-ben"]);
+    // No request goes to Ben, so the shared link is their way in.
+    expect(
+      await screen.findByText(/Ben can choose their existing name/),
+    ).toBeInTheDocument();
   });
 
   it("keeps the description out of the way until it is asked for", async () => {
