@@ -1,5 +1,6 @@
 import { authorizeGroup } from "@/lib/security/authorization";
 import { listGroupActivity } from "@/modules/activity/service";
+import { undoableMerges } from "@/modules/merge/undoable";
 import {
   apiActor,
   isUuid,
@@ -50,7 +51,15 @@ async function handleGet(
       limit,
       raw: true,
     });
-    return noStore({ activity: activity.map(serializeActivity) });
+    const mergeUndo = await undoableMerges(access.actor, activity);
+    return noStore({
+      activity: activity.map((entry) => ({
+        ...serializeActivity(entry),
+        // On the line of a merge this reader agreed to, whose id is the
+        // line's `entityId`: until when they can undo it. Null on every other.
+        undoableUntil: mergeUndo.get(entry.id)?.until ?? null,
+      })),
+    });
   } catch (error) {
     return mobileApiError(error, "/api/groups/[groupId]/activity GET", {
       groupId,

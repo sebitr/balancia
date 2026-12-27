@@ -246,6 +246,10 @@ describe("what a key may reach", () => {
       "DELETE",
       "door",
     ],
+    ["/api/groups/[groupId]/merge", "GET", "door"],
+    ["/api/groups/[groupId]/merge", "POST", "door"],
+    ["/api/groups/[groupId]/merges/[mergeId]", "POST", "door"],
+    ["/api/merges", "GET", "door"],
     ["/api/groups/[groupId]", "DELETE", "door"],
 
     // A file that is gone once it is off the entry.

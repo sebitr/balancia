@@ -186,6 +186,11 @@ export const API_ROUTES = {
   "/api/seat-requests/[requestId]/accept": "door",
   "/api/seat-requests/[requestId]/decline": "door",
 
+  // Two places becoming one person's: agreed to by the people they are.
+  "/api/groups/[groupId]/merge": "door",
+  "/api/groups/[groupId]/merges/[mergeId]": "door",
+  "/api/merges": "door",
+
   // The whole history in one request.
   "/api/groups/[groupId]/export": "bulk",
   // And as it stood on one day of the past, or a second group made from that.

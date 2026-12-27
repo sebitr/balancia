@@ -24,6 +24,7 @@ import { AllocationError } from "@/modules/expenses/allocation";
 import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
 import { AuthError } from "@/modules/auth/service";
+import { MergeError } from "@/modules/groups/merge";
 import { JoinError } from "@/modules/join/service";
 import { CurrencyConfigurationError } from "@/modules/currencies/conversion";
 import {
@@ -284,6 +285,11 @@ export function mobileApiError(
   // client can branch on without reading the sentence: the answer is to fetch
   // the entry again, show it, and let the person decide. See `ifMatchVersion`.
   if (error instanceof EditConflictError) {
+    return noStore({ error: error.message, code: error.code }, { status: 409 });
+  }
+  // Two places that cannot be merged, or a merge no longer waiting or no
+  // longer to be undone: what is asked for does not fit how things stand now.
+  if (error instanceof MergeError) {
     return noStore({ error: error.message, code: error.code }, { status: 409 });
   }
   // Credential refusals carry deliberately non-enumerating messages, so they
