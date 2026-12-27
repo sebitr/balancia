@@ -95,6 +95,23 @@ describe("classify", () => {
     expect(Date.now() - started).toBeLessThan(1000);
   });
 
+  it.each([
+    ["404", "NoSuchBucket: The specified bucket does not exist", "not_found"],
+    ["503", "ServiceUnavailable: Reduce your request rate.", "unreachable"],
+  ] as const)(
+    "does not read a request's id as an answer, on a %s",
+    (status, said, expected) => {
+      // Every S3 failure carries two random ids, and one in three hundred
+      // like this one spells a two-factor prompt. Calling an outage a revoked
+      // key stops the backups until somebody reconnects a working one.
+      expect(
+        classify(
+          `operation error S3: PutObject, https response error StatusCode: ${status}, RequestID: B3856CD812FA2FE4, HostID: QjM4NTZDRDgxMkZBMkZFNA==, api error ${said}`,
+        ),
+      ).toBe(expected);
+    },
+  );
+
   it("does not mistake a word for the end of the stream", () => {
     expect(classify("the thereof clause was rejected")).toBe("unknown");
   });

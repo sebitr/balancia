@@ -100,7 +100,7 @@ const PATTERNS: readonly (readonly [BackupErrorCode, RegExp])[] = [
   ],
   [
     "reconnect",
-    /invalid_grant|invalid[_ ]token|(?:expired|invalid)_access_token|\brevoked\b|token (?:has )?(?:expired|been (?:expired|revoked))|refresh token|couldn'?t fetch token|failed to refresh|unauthori[sz]ed|\b401\b|authenticationfailed|invalidaccesskeyid|signaturedoesnotmatch|bad credentials|invalid credentials|login (?:failed|incorrect)|incorrect (?:username|password)|wrong password|two-?factor|2fa|trust ?token|verification code|session (?:expired|has expired)|access token/i,
+    /invalid_grant|invalid[_ ]token|(?:expired|invalid)_access_token|\brevoked\b|token (?:has )?(?:expired|been (?:expired|revoked))|refresh token|couldn'?t fetch token|failed to refresh|unauthori[sz]ed|\b401\b|authenticationfailed|invalidaccesskeyid|signaturedoesnotmatch|bad credentials|invalid credentials|login (?:failed|incorrect)|incorrect (?:username|password)|wrong password|two-?factor|\b2fa\b|trust ?token|verification code|session (?:expired|has expired)|access token/i,
   ],
   [
     "not_found",
