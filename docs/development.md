@@ -440,6 +440,12 @@ not.
 locale and options. Making one costs some twenty times what using it does, so
 nothing that runs once per row should call `new Intl.…` itself.
 
+**A screen's content is shown when it arrives.** Every screen streams, skeleton
+first, and React holds what replaces a skeleton back until 0.3 s after its last
+paint. On the first load of a page a line in the root layout tells it not to:
+`src/components/layout/reveal-at-once.ts`, which leans on a name inside React,
+with a test beside it that runs React's own page and fails if the name goes.
+
 **The service worker** never caches authentication endpoints, receipts or
 mutations, and there is no offline data entry. That is deliberate: queueing
 financial writes would need conflict resolution this product does not have.
