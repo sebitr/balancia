@@ -81,6 +81,8 @@ export interface GroupRowView {
   readonly participantCount: number;
   readonly lastActivityAt: string;
   readonly amounts: readonly { minorUnits: string; currency: string }[];
+  /** Fetched before it is touched: see `IntentLink`. */
+  readonly likely?: boolean;
 }
 
 export function Section({
@@ -117,6 +119,7 @@ export function GroupList({
         <li key={group.id} className="border-t">
           <IntentLink
             href={`/groups/${group.id}`}
+            likely={group.likely}
             transitionTypes={PUSH}
             // The padding belongs to the link rather than the item, so the
             // hover fill covers the full height of the row.

@@ -410,6 +410,20 @@ describe("Transactions", () => {
     expect(screen.queryByText("airbnb")).not.toBeInTheDocument();
   });
 
+  it("keeps what is being typed when a chip is pressed before the list has it", async () => {
+    const user = userEvent.setup();
+    renderList();
+
+    // The address has the letter and the list has not been told: where a slow
+    // phone is while the rows are still being drawn.
+    replaceState(null, "", "/groups/g1/expenses?q=airbnb");
+    await user.click(band("Lodging"));
+
+    const params = new URLSearchParams(window.location.search);
+    expect(params.get("q")).toBe("airbnb");
+    expect(params.get("cat")).toBe("lodging");
+  });
+
   it("says so when nothing matches, instead of showing an empty column", async () => {
     const user = userEvent.setup();
     renderList();

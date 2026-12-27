@@ -32,7 +32,7 @@ import {
   INCOME_CATEGORIES,
   type IncomeCategory,
   type IncomeSubcategoryOf,
-} from "@/modules/categorization";
+} from "@/modules/categorization/income-taxonomy";
 
 /**
  * A glyph for every income code.

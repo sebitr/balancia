@@ -212,6 +212,17 @@ export default async function DashboardPage() {
       b.group.lastActivityAt.getTime() - a.group.lastActivityAt.getTime(),
   );
 
+  /*
+   * The groups somebody most often opens Home to reach. A phone fetches these
+   * two ahead, so the usual tap opens at once, and leaves the rest until one
+   * is touched: each is forty kilobytes.
+   */
+  const likely = new Set(active.slice(0, 2).map(({ group }) => group.id));
+  const withLikely = <View extends { readonly id: string }>(view: View) => ({
+    ...view,
+    likely: likely.has(view.id),
+  });
+
   const nowIso = now.toISOString();
 
   /*
@@ -326,7 +337,7 @@ export default async function DashboardPage() {
               {buckets.needsYou.length > 0 && (
                 <Section label={t("sectionNeedsYou")}>
                   <GroupList
-                    groups={buckets.needsYou.map(toRow)}
+                    groups={buckets.needsYou.map(toRow).map(withLikely)}
                     now={nowIso}
                   />
                 </Section>
@@ -335,15 +346,15 @@ export default async function DashboardPage() {
               {buckets.youAreOwed.length > 0 && (
                 <Section label={t("sectionYouAreOwed")}>
                   <GroupList
-                    groups={buckets.youAreOwed.map(toRow)}
+                    groups={buckets.youAreOwed.map(toRow).map(withLikely)}
                     now={nowIso}
                   />
                 </Section>
               )}
 
               <SettledGroups
-                unstarted={unstarted.map(toQuiet)}
-                settled={settled.map(toQuiet)}
+                unstarted={unstarted.map(toQuiet).map(withLikely)}
+                settled={settled.map(toQuiet).map(withLikely)}
                 archived={buckets.archived.map(toQuiet)}
                 now={nowIso}
               />

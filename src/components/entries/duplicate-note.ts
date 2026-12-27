@@ -1,4 +1,4 @@
-import { foldText } from "@/modules/categorization";
+import { foldText } from "@/modules/categorization/normalize";
 
 /**
  * "Did I already log this?"

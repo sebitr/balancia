@@ -24,7 +24,7 @@ import {
   getSubcategoryGroups,
   hasSubcategories,
   type ExpenseCategory,
-} from "@/modules/categorization";
+} from "@/modules/categorization/taxonomy";
 import { cn } from "@/lib/utils";
 import {
   clearedFilter,

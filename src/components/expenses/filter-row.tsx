@@ -4,16 +4,9 @@ import type { MouseEvent, ReactNode } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 // Aliased: `ListFilter` is also the name of the object it opens.
-import {
-  ChevronDown,
-  ListFilter as FilterGlyph,
-  Plus,
-  Search,
-  X,
-} from "lucide-react";
+import { ChevronDown, ListFilter as FilterGlyph, Plus } from "lucide-react";
 import { useDateFormatter } from "@/i18n/format-context";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
@@ -30,7 +23,7 @@ import { useOnline } from "@/components/offline/use-online";
 import {
   EXPENSE_CATEGORY_IDS,
   type ExpenseCategory,
-} from "@/modules/categorization";
+} from "@/modules/categorization/taxonomy";
 import { cn } from "@/lib/utils";
 import {
   monthOf,
@@ -43,6 +36,7 @@ import {
   type ListFilter,
   type WhenChoice,
 } from "./list-filter";
+import { SearchField } from "./search-field";
 
 /**
  * The transactions' filters on one row, from `lg` up.
@@ -72,6 +66,8 @@ export interface FilterRowProps {
   applied: ListFilter;
   /** Writes a new filter to the URL. */
   onChange: (next: ListFilter) => void;
+  /** The search, which is written apart from the rest: see `SearchField`. */
+  onSearch: (query: string) => void;
   /** The kinds the group holds; one chip each, and none when only one. */
   present: readonly EntryKind[];
   /** The chip row's own rule for a press — see `toggleKind` in the list. */
@@ -109,6 +105,7 @@ function selectStyle(active: boolean): string {
 export function FilterRow({
   applied,
   onChange,
+  onSearch,
   present,
   onToggleKind,
   used,
@@ -128,32 +125,7 @@ export function FilterRow({
 
   return (
     <div className={cn("flex-wrap items-center gap-2", className)}>
-      <div className="relative min-w-56 flex-1 basis-56">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
-          type="search"
-          value={applied.query}
-          onChange={(event) =>
-            onChange({ ...applied, query: event.target.value })
-          }
-          aria-label={t("searchLabel")}
-          placeholder={t("searchPlaceholder")}
-          className="h-9 rounded-xl bg-card pr-9 pl-9 text-base md:text-sm [&::-webkit-search-cancel-button]:hidden"
-        />
-        {applied.query !== "" && (
-          <button
-            type="button"
-            onClick={() => onChange({ ...applied, query: "" })}
-            aria-label={t("clearSearch")}
-            className="tap-target absolute top-1/2 right-2.5 flex size-5 -translate-y-1/2 items-center justify-center rounded-full bg-muted text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none"
-          >
-            <X aria-hidden="true" className="size-3" />
-          </button>
-        )}
-      </div>
+      <SearchField query={applied.query} onSearch={onSearch} desk />
 
       {/* The phone's chips, not a segmented control: several can be on at
           once — Expenses and Repayments together is a real question — which

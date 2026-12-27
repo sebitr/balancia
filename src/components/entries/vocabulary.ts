@@ -10,14 +10,16 @@ import {
   hasGlyph,
 } from "@/components/expenses/category-icon";
 import {
-  EXPENSE_CATEGORY_IDS,
   INCOME_CATEGORY_IDS,
   getIncomeSubcategories,
+  isIncomeCategory,
+} from "@/modules/categorization/income-taxonomy";
+import {
+  EXPENSE_CATEGORY_IDS,
   getSubcategories,
   getSubcategoryGroups,
   isExpenseCategory,
-  isIncomeCategory,
-} from "@/modules/categorization";
+} from "@/modules/categorization/taxonomy";
 import type { EntryDirection } from "@/modules/expenses/direction";
 import {
   INCOME_CATEGORY_GLYPHS,

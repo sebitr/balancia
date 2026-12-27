@@ -6,13 +6,15 @@ import { Sparkles } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import {
-  EXPENSE_CATEGORY_IDS,
   MAX_ALTERNATIVES,
   THRESHOLDS,
+} from "@/modules/categorization/confidence";
+import {
+  EXPENSE_CATEGORY_IDS,
   isExpenseCategory,
-  type ClassificationResult,
   type ExpenseCategory,
-} from "@/modules/categorization";
+} from "@/modules/categorization/taxonomy";
+import type { ClassificationResult } from "@/modules/categorization/types";
 
 /**
  * The category field, and what the classifier has to say about it.

@@ -137,7 +137,7 @@ import {
   isExpenseCategory,
   type ExpenseCategory,
   type SubcategoryOf,
-} from "@/modules/categorization";
+} from "@/modules/categorization/taxonomy";
 
 /**
  * One glyph per category code.

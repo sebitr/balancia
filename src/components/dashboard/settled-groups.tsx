@@ -48,6 +48,8 @@ export interface SettledGroupView {
   readonly iconColor: GroupIconColor | null;
   readonly participantCount: number;
   readonly lastActivityAt: string;
+  /** Fetched before it is touched: see `IntentLink`. */
+  readonly likely?: boolean;
 }
 
 export function SettledGroups({
@@ -253,6 +255,7 @@ function QuietRow({
     <li className="border-t">
       <IntentLink
         href={`/groups/${group.id}`}
+        likely={group.likely}
         transitionTypes={PUSH}
         className="flex items-center gap-3 py-3.5 transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none active:translate-y-px motion-reduce:transition-none motion-reduce:active:translate-y-0"
       >

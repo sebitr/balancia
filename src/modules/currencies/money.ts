@@ -1,4 +1,5 @@
 import Decimal from "decimal.js";
+import { numberFormat } from "@/lib/intl";
 import { currencyExponent, getCurrency } from "./iso-4217";
 
 /**
@@ -301,13 +302,13 @@ export function formatMoney(
   const digits = options.fractionDigits ?? currencyExponent(value.currency);
   const decimalText = toMajorString(value);
   if (display === "none") {
-    return new Intl.NumberFormat(locale, {
+    return numberFormat(locale, {
       minimumFractionDigits: digits,
       maximumFractionDigits: digits,
       signDisplay,
     }).format(decimalText as unknown as number);
   }
-  return new Intl.NumberFormat(locale, {
+  return numberFormat(locale, {
     style: "currency",
     currency: value.currency,
     currencyDisplay: "symbol",

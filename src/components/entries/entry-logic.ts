@@ -1,5 +1,5 @@
 import { currencyExponent } from "@/modules/currencies/iso-4217";
-import { THRESHOLDS } from "@/modules/categorization";
+import { THRESHOLDS } from "@/modules/categorization/confidence";
 import type { CategorySuggestion } from "@/components/expenses/use-category-suggestion";
 import type { EntryDirection } from "@/modules/expenses/direction";
 import type { SplitMethod } from "@/modules/expenses/split";
