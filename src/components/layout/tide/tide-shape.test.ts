@@ -87,6 +87,25 @@ describe("drawTide", () => {
     expect(near.name).toContain(" 100");
   });
 
+  /*
+   * Only the side facing the bay used to grow to meet it, so the name of the
+   * row next to the current one sat off the middle of its own pour.
+   */
+  it.each([
+    ["below", 168],
+    ["above", 72],
+  ])("keeps a name in the middle of its pour just %s the bay", (_, y) => {
+    const { name } = drawTide({
+      ...atRest,
+      edge: 72,
+      bay: { top: 96, bottom: 144, depth: 1, pull: 0 },
+      name: { y, halfHeight: 17, reach: 90 },
+    });
+    // The straight end of the pour: from its upper corner to its lower one.
+    const tips = [...name.matchAll(/Q162 ([\d.]+)/g)].map((m) => Number(m[1]));
+    expect(tips).toEqual([y - 24, y + 24]);
+  });
+
   it("never pours a name across the bay", () => {
     const { name } = drawTide({
       ...atRest,

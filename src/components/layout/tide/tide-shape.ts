@@ -174,8 +174,10 @@ export function drawTide(input: TideInput): TideOutline {
   const topFlare = above ? flare : nearFlare;
   const bottomFlare = above ? nearFlare : flare;
   const bridge = join > 0 ? gap * join : 0;
-  const top = y - half - (above ? 0 : bridge);
-  const bottom = y + half + (above ? bridge : 0);
+  // Reaching the bay on one side takes as much on the other: the words stand at
+  // `y`, beside their icon, and have to be in the middle of what carries them.
+  const top = y - half - bridge;
+  const bottom = y + half + bridge;
 
   const poured =
     `M${at(root, top - topFlare)}L${at(shore(top - topFlare), top - topFlare)}` +
