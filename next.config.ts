@@ -1,11 +1,15 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { keepActionIds } from "./src/lib/action-ids";
 import { PROXY_BODY_LIMIT_BYTES } from "./src/lib/upload-limit";
 
 // Locale is resolved per request from a cookie (see src/i18n/request.ts), so
 // no routing configuration is involved — the plugin only needs to know where
 // that request configuration lives.
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
+
+// Before the build looks for it, so that a release does not rename every script.
+keepActionIds();
 
 const nextConfig: NextConfig = {
   // Self-hosting: emit a minimal server bundle with only the dependencies the

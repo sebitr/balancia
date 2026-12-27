@@ -405,6 +405,13 @@ Version" has nothing to select: use VS Code's own TypeScript, or the
 **Server Actions** validate with zod, resolve the actor, then call a service.
 No business logic lives in an action or a component.
 
+**An action keeps its name from one build to the next.** Next salts it with a
+key it makes up for each fresh build, which renamed every script that mentions
+an action, and had every phone fetch them all again. `next.config.ts` gives it
+one from `src/lib/action-ids.ts`. The key is public, so an action is written in
+a file of its own and never inside a component, where Next would use that key
+to encrypt what it closes over; a test holds that.
+
 **TanStack Query** is used only where a client workflow genuinely benefits —
 currently just passkey management, whose list changes after a browser-only
 ceremony. Page data comes from Server Components.

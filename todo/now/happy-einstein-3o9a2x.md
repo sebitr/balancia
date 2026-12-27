@@ -1,3 +1,3 @@
-# The app shows its balances when it has them, not 0.3 s later
+# A new release has a phone fetch only what changed
 
 Branch: `claude/happy-einstein-3o9a2x`
