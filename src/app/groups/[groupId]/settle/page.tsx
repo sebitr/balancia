@@ -70,6 +70,11 @@ export default async function SettleUpPage({
         }))}
         transferCount={view.transferCount}
         payoutHints={payoutHints}
+        ownPayoutsHref={
+          access.actor.kind === "guest" && !access.group.archivedAt
+            ? `/groups/${groupId}/payouts`
+            : null
+        }
         now={new Date().toISOString()}
         lastSettled={view.lastSettled.map((repayment) => ({
           id: repayment.id,

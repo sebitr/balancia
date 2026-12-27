@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  type AnyPgColumn,
   check,
   index,
   integer,
@@ -10,12 +11,27 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { users } from "./auth";
+import { participants } from "./groups";
+
+/**
+ * Whose row it is: an account, or a guest's place in one group. Never both,
+ * and never neither.
+ *
+ * A guest has nothing but their place, so theirs hang off it, and a guest
+ * with a place in several groups writes them once in each: a personal link
+ * opens one group, and what is typed behind it must not turn up in another.
+ * They go when the place stops being a guest's — it is claimed, merged away
+ * or removed, or its link is revoked (`modules/payouts/seat.ts`).
+ */
+const oneOwner = (table: { userId: AnyPgColumn; participantId: AnyPgColumn }) =>
+  sql`num_nonnulls(${table.userId}, ${table.participantId}) = 1`;
 
 /**
  * How somebody wants to be paid back.
  *
  * Per account rather than per group, because a bank account does not change
- * with which trip is being settled. Ordered, because whoever owes money should
+ * with which trip is being settled; per place only for a guest, who has no
+ * account (see `oneOwner`). Ordered, because whoever owes money should
  * be shown one answer first rather than a menu — `position` is the owner's own
  * ranking, and the smallest wins.
  *
@@ -38,9 +54,12 @@ export const payoutMethods = pgTable(
   "payout_methods",
   {
     id: uuid("id").defaultRandom().primaryKey(),
-    userId: uuid("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    participantId: uuid("participant_id").references(() => participants.id, {
+      onDelete: "cascade",
+    }),
     /** A `PaymentMethodId` in practice; free text by design. */
     method: text("method").notNull(),
     /**
@@ -65,7 +84,12 @@ export const payoutMethods = pgTable(
       table.userId,
       table.method,
     ),
+    uniqueIndex("payout_methods_participant_method_unique").on(
+      table.participantId,
+      table.method,
+    ),
     index("payout_methods_user_idx").on(table.userId, table.position),
+    check("payout_methods_one_owner", oneOwner(table)),
     check("payout_methods_position_positive", sql`${table.position} >= 0`),
     check(
       "payout_methods_method_format",
@@ -100,9 +124,13 @@ export const payoutMethods = pgTable(
 export const payoutAddresses = pgTable(
   "payout_addresses",
   {
-    userId: uuid("user_id")
-      .primaryKey()
-      .references(() => users.id, { onDelete: "cascade" }),
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id").references(() => users.id, {
+      onDelete: "cascade",
+    }),
+    participantId: uuid("participant_id").references(() => participants.id, {
+      onDelete: "cascade",
+    }),
     street: text("street"),
     buildingNumber: text("building_number"),
     postalCode: text("postal_code").notNull(),
@@ -117,6 +145,10 @@ export const payoutAddresses = pgTable(
       .defaultNow(),
   },
   (table) => [
+    // One address per owner, which is also what a save lands on.
+    uniqueIndex("payout_addresses_user_unique").on(table.userId),
+    uniqueIndex("payout_addresses_participant_unique").on(table.participantId),
+    check("payout_addresses_one_owner", oneOwner(table)),
     // The lengths the guidelines give, so a row can never be one the standard
     // would refuse to carry.
     check(

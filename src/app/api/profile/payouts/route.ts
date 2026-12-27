@@ -76,8 +76,8 @@ async function handleGet() {
       return noStore({ error: "Sign in to continue." }, { status: 401 });
     }
     const [methods, address] = await Promise.all([
-      listPayoutMethods(user.userId),
-      getPayoutAddress(user.userId),
+      listPayoutMethods({ userId: user.userId }),
+      getPayoutAddress({ userId: user.userId }),
     ]);
     return noStore({
       methods: methods.map((entry) => ({
@@ -108,10 +108,10 @@ async function handlePut(request: Request) {
     }
 
     if (parsed.data.methods !== undefined) {
-      await replacePayoutMethods(user.userId, parsed.data.methods);
+      await replacePayoutMethods({ userId: user.userId }, parsed.data.methods);
     }
     if (parsed.data.address !== undefined) {
-      await savePayoutAddress(user.userId, parsed.data.address);
+      await savePayoutAddress({ userId: user.userId }, parsed.data.address);
     }
     return noStore({ ok: true });
   } catch (error) {

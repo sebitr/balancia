@@ -278,7 +278,8 @@ addresses never reaches:
 
 ### Payout details
 
-How somebody wants to be paid back belongs to their account, not to a group.
+How somebody wants to be paid back belongs to their account, not to a group. A
+guest has no account, so theirs belongs to the one place their link opens.
 
 - It is read only by people the group's balances say owe them money, guests
   included — see _What is out of scope_ above. There is no way to ask for a
@@ -286,6 +287,21 @@ How somebody wants to be paid back belongs to their account, not to a group.
 - What such a reader gets is the detail to pay into and its payment code. A
   postal address is never sent as a field; the Swiss QR-bill carries the
   creditor's address inside its payload, because the standard requires it.
+- **A guest's details are written only through their own guest session**, for
+  their own place. The server takes the place from the session and never from
+  the request. An owner or a member cannot read or write them, except by owing
+  the guest money. The owner is told that a guest has saved some, because
+  ending that guest's access deletes them.
+- **Whoever holds a guest link can change where that guest's money goes.** It
+  follows from a link acting as its participant. So every change writes a line
+  in the group's Activity saying that the details changed and who did it, in
+  the same transaction, and never what they are.
+- **A guest's details last as long as the place is theirs.** Revoking the link,
+  removing the guest, merging the place into another and claiming it with an
+  account all delete them in the same transaction. Replacing the link keeps
+  them. A claim made with the guest's own session first copies them to the
+  account if it has none; a claim made any other way copies nothing, because
+  nothing shows that the person claiming is the person who wrote them.
 - **API keys read none of it**, at any scope. The settle-up route answers a key
   with the transfers and an empty list of payout hints.
 - A PayPal detail must be a `paypal.me` or `paypal.com` link, and only such a

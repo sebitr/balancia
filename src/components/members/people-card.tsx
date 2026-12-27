@@ -65,6 +65,11 @@ export interface PersonView {
     readonly lastUsedAt: string | null;
   } | null;
   /**
+   * A guest who has saved how to be paid back. Said only to a reader who can
+   * end their access, because ending it deletes that for good.
+   */
+  readonly savedPayouts?: boolean;
+  /**
    * What this person is not square in, per currency, in minor units. The
    * engine's sign convention: negative means they owe the group.
    */
@@ -285,6 +290,7 @@ export function PeopleCard({
             </SheetTitle>
             <SheetDescription className="text-pretty">
               {t("removeBody")}
+              {confirming?.savedPayouts && ` ${t("removeBodyPayouts")}`}
             </SheetDescription>
           </SheetHeader>
           <SheetFooter className="flex-row justify-end pt-0">

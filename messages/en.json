@@ -996,7 +996,8 @@
         "removed": "removed someone from the group",
         "restored": "put someone back in the group",
         "merged": "merged two places into one",
-        "merge_undone": "undid a merge of two places"
+        "merge_undone": "undid a merge of two places",
+        "payouts_updated": "changed how they are paid back"
       },
       "guest_link": {
         "created": "sent someone a personal link",
@@ -1160,7 +1161,8 @@
           "created": "added someone to the group",
           "updated": "updated someone's details",
           "removed": "removed someone from the group",
-          "restored": "put someone back in the group"
+          "restored": "put someone back in the group",
+          "payouts_updated": "changed how you are paid back"
         },
         "guest_link": {
           "created": "sent someone a personal link",
@@ -2516,8 +2518,9 @@
     "title": "You are in {group} as a guest",
     "bodyPlain": "This browser is the only place your access lives. An account keeps {group} and everything you do in it.",
     "bodyOwe": "This browser is the only place your access lives. An account keeps {group}, the <balance></balance> you owe and {count, plural, =0 {everything you add} one {the expense you added} other {the # expenses you added}}.",
-    "bodyGetBack": "This browser is the only place your access lives. An account keeps {group}, the <balance></balance> you get back and {count, plural, =0 {everything you add} one {the expense you added} other {the # expenses you added}}, and lets you say how to be paid.",
-    "cta": "Create your account"
+    "bodyGetBack": "This browser is the only place your access lives. An account keeps {group}, the <balance></balance> you get back and {count, plural, =0 {everything you add} one {the expense you added} other {the # expenses you added}}.",
+    "cta": "Create your account",
+    "payouts": "Say how to be paid back"
   },
   "guestDevice": {
     "metaTitle": "Your groups on this device",
@@ -2925,6 +2928,8 @@
     "linkNeverExpires": "never expires",
     "replaceLink": "Replace link",
     "revoke": "Revoke",
+    "revokeTitle": "Revoke the personal link for {name}?",
+    "revokeBody": "{name} loses access straight away, and how they asked to be paid back is deleted. A new link does not bring that back. To change the link but keep those details, use Replace link instead.",
     "revoked": "The personal link for {name} was revoked",
     "revokeFailed": "The link could not be revoked.",
     "copyNow": "Copy this link now",
@@ -2940,6 +2945,7 @@
     "removeBlockedMixed": "{name} still has {amounts} outstanding. Settle up first, then remove them.",
     "removeTitle": "Remove {name}?",
     "removeBody": "Past expenses keep their name, so the group history stays intact. Any personal link in their name stops working straight away. You can undo this right after, or restore them later from Activity.",
+    "removeBodyPayouts": "How they asked to be paid back is deleted, and undoing this does not bring it back.",
     "keepThem": "Keep them",
     "remove": "Remove",
     "removed": "{name} removed from the group",
@@ -4478,7 +4484,9 @@
     "qrScanTitle": "Open {method} on your phone",
     "qrScanNote": "Point your phone's camera here to open {method} with the payment ready.",
     "openAppWithAmount": "Opens with {amount} already filled in",
-    "openAppNoAmount": "Opens on their account — you type the amount"
+    "openAppNoAmount": "Opens on their account — you type the amount",
+    "guestLinkNote": "Anyone with your personal link can change this. The group's activity says when it changes, never what it says.",
+    "guestPrompt": "Say how, and whoever owes you sees it here."
   },
   "countries": {
     "CH": "Switzerland",

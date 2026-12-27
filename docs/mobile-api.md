@@ -343,6 +343,9 @@ of it. `qr` is built only for a bank transfer and only when the standard has
 everything it needs, and `qrMissing` says why there is none when that is
 something the reader can act on — otherwise it is null and stays silent.
 
+The payee can be a guest. Their details are kept on their place in the group and
+read the same way; there is no route to write them, which guests do on the web.
+
 These details are readable by exactly the people who owe their owner money,
 and that is structural rather than checked: a recipient reaches the list only
 by appearing in a transfer the group's own balances say the reader owes. There

@@ -22,16 +22,25 @@ import { PayoutMethodsCard } from "./payout-methods-card";
  * carries no address.
  */
 
-const { setPayoutMethodsAction, setPayoutAddressAction, toastUndoable } =
-  vi.hoisted(() => ({
-    setPayoutMethodsAction: vi.fn(),
-    setPayoutAddressAction: vi.fn(),
-    toastUndoable: vi.fn(),
-  }));
+const {
+  setPayoutMethodsAction,
+  setPayoutAddressAction,
+  setSeatPayoutMethodsAction,
+  setSeatPayoutAddressAction,
+  toastUndoable,
+} = vi.hoisted(() => ({
+  setPayoutMethodsAction: vi.fn(),
+  setPayoutAddressAction: vi.fn(),
+  setSeatPayoutMethodsAction: vi.fn(),
+  setSeatPayoutAddressAction: vi.fn(),
+  toastUndoable: vi.fn(),
+}));
 
 vi.mock("@/modules/payouts/actions", () => ({
   setPayoutMethodsAction,
   setPayoutAddressAction,
+  setSeatPayoutMethodsAction,
+  setSeatPayoutAddressAction,
 }));
 vi.mock("@/components/ui/sonner", () => ({ toastUndoable, UNDO_WINDOW: 8000 }));
 
@@ -310,5 +319,54 @@ describe("PayoutMethodsCard", () => {
     expect(screen.getByLabelText("Phone number")).toHaveValue(
       "+41 78 627 67 80",
     );
+  });
+});
+
+describe("a guest's own list", () => {
+  it("is written to their place in the group, Undo and address included", async () => {
+    setSeatPayoutMethodsAction.mockReset().mockResolvedValue({ ok: true });
+    setSeatPayoutAddressAction.mockReset().mockResolvedValue({ ok: true });
+    setPayoutMethodsAction.mockReset();
+    setPayoutAddressAction.mockReset();
+    toastUndoable.mockReset();
+    const user = userEvent.setup();
+    renderWithIntl(
+      <PayoutMethodsCard
+        initial={[BANK, TWINT]}
+        initialAddress={{
+          street: "",
+          buildingNumber: "",
+          postalCode: "3920",
+          town: "",
+          country: "CH",
+        }}
+        seatIn="g1"
+      />,
+    );
+
+    await user.type(screen.getByLabelText("Town"), "Zermatt");
+    await user.tab();
+    await waitFor(() =>
+      expect(setSeatPayoutAddressAction).toHaveBeenCalledWith({
+        groupId: "g1",
+        address: expect.objectContaining({ town: "Zermatt" }),
+      }),
+    );
+
+    await user.click(screen.getByRole("button", { name: "Remove TWINT" }));
+    await waitFor(() =>
+      expect(setSeatPayoutMethodsAction).toHaveBeenCalledWith({
+        groupId: "g1",
+        methods: [expect.objectContaining({ method: "bank" })],
+      }),
+    );
+    await waitFor(() => expect(toastUndoable).toHaveBeenCalledTimes(2));
+    toastUndoable.mock.calls.at(-1)![1].onUndo();
+    await waitFor(() =>
+      expect(setSeatPayoutMethodsAction).toHaveBeenCalledTimes(2),
+    );
+
+    expect(setPayoutMethodsAction).not.toHaveBeenCalled();
+    expect(setPayoutAddressAction).not.toHaveBeenCalled();
   });
 });

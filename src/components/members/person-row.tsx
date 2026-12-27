@@ -17,6 +17,15 @@ import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { ChoicePill } from "@/components/entries/pills";
 import { Row, RowCard } from "@/components/entries/row-card";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { toastUndoable } from "@/components/ui/sonner";
 import { useAutosave } from "@/components/ui/use-autosave";
@@ -447,6 +456,13 @@ export function PersonPanel({
     }
   };
 
+  /*
+   * Revoking asks first only when it cannot be put right. A new link is all it
+   * takes to undo one otherwise, but how the guest wanted to be paid back is
+   * deleted with the access, and no link brings that back.
+   */
+  const [askingRevoke, setAskingRevoke] = useState(false);
+
   const onRevoke = async () => {
     setPending(true);
     try {
@@ -455,6 +471,7 @@ export function PersonPanel({
         toast.error(result.error ?? t("revokeFailed"));
         return;
       }
+      setAskingRevoke(false);
       onDismissReveal();
       router.refresh();
       toast.success(t("revoked", { name: person.name }));
@@ -700,11 +717,39 @@ export function PersonPanel({
                 <Button
                   variant="destructive"
                   className="h-[38px] px-3"
-                  onClick={() => void onRevoke()}
+                  onClick={() =>
+                    person.savedPayouts
+                      ? setAskingRevoke(true)
+                      : void onRevoke()
+                  }
                   disabled={pending}
                 >
                   {t("revoke")}
                 </Button>
+                <AlertDialog open={askingRevoke} onOpenChange={setAskingRevoke}>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>
+                        {t("revokeTitle", { name: person.name })}
+                      </AlertDialogTitle>
+                      <AlertDialogDescription>
+                        {t("revokeBody", { name: person.name })}
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel disabled={pending}>
+                        {tCommon("cancel")}
+                      </AlertDialogCancel>
+                      <Button
+                        variant="destructive"
+                        disabled={pending}
+                        onClick={() => void onRevoke()}
+                      >
+                        <BusyLabel busy={pending}>{t("revoke")}</BusyLabel>
+                      </Button>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </Row>
             </RowCard>
           ) : (

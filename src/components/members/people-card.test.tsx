@@ -33,12 +33,14 @@ type ById = (
 ) => Promise<{ ok: boolean }>;
 
 const {
+  revokeInvitationAction,
   createInvitationAction,
   leaveGroupAction,
   removeParticipantAction,
   restoreParticipantAction,
   updateParticipantAction,
 } = vi.hoisted(() => ({
+  revokeInvitationAction: vi.fn(async () => ({ ok: true })),
   leaveGroupAction: vi.fn<
     (groupId: string) => Promise<{ ok: boolean; error?: string }>
   >(async () => ({ ok: true })),
@@ -134,7 +136,7 @@ vi.mock("@/modules/groups/actions", () => ({
   leaveGroupAction,
   removeParticipantAction,
   restoreParticipantAction,
-  revokeInvitationAction: vi.fn(async () => ({ ok: true })),
+  revokeInvitationAction,
   updateParticipantAction,
   listKnownPeopleAction,
   askToLinkSeatAction,
@@ -393,6 +395,48 @@ describe("PeopleCard", () => {
         "The personal link for Hervé was revoked",
       ),
     );
+  });
+
+  it("asks before revoking for a guest whose payment details go with it", async () => {
+    const user = userEvent.setup();
+    render([
+      OWNER,
+      person({
+        id: "grace",
+        name: "Grace",
+        access: "link",
+        savedPayouts: true,
+        link: {
+          createdAt: "2026-08-12T09:00:00.000Z",
+          expiresAt: null,
+          lastUsedAt: null,
+        },
+      }),
+    ]);
+    await user.click(screen.getByRole("button", { name: /^Grace/ }));
+
+    await user.click(screen.getByRole("button", { name: "Revoke" }));
+    let dialog = screen.getByRole("alertdialog");
+    expect(dialog).toHaveTextContent(/how they asked to be paid back/);
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(revokeInvitationAction).not.toHaveBeenCalled();
+
+    await user.click(screen.getByRole("button", { name: "Revoke" }));
+    dialog = screen.getByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Revoke" }));
+    await waitFor(() =>
+      expect(revokeInvitationAction).toHaveBeenCalledExactlyOnceWith(
+        "g1",
+        "grace",
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
+
+    // Removing them asks already, and says the Undo it offers stops short.
+    await user.click(screen.getByRole("button", { name: "Remove from group" }));
+    expect(
+      screen.getByText(/undoing this does not bring it back/),
+    ).toBeVisible();
   });
 
   it("lets the owner ask an account to take a guest's place, and links nothing (D2)", async () => {

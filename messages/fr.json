@@ -996,7 +996,8 @@
         "removed": "a retiré quelqu’un du groupe",
         "restored": "a rétabli une personne dans le groupe",
         "merged": "a fusionné deux places en une",
-        "merge_undone": "a annulé la fusion de deux places"
+        "merge_undone": "a annulé la fusion de deux places",
+        "payouts_updated": "a modifié la façon de se faire rembourser"
       },
       "guest_link": {
         "created": "a envoyé un lien personnel à quelqu’un",
@@ -1160,7 +1161,8 @@
           "created": "as ajouté quelqu’un au groupe",
           "updated": "as mis à jour les informations de quelqu’un",
           "removed": "as retiré quelqu’un du groupe",
-          "restored": "as rétabli une personne dans le groupe"
+          "restored": "as rétabli une personne dans le groupe",
+          "payouts_updated": "as modifié la façon de te faire rembourser"
         },
         "guest_link": {
           "created": "as envoyé un lien personnel à quelqu’un",
@@ -2516,8 +2518,9 @@
     "title": "Tu es dans {group} sans compte",
     "bodyPlain": "Ton accès n’existe que dans ce navigateur. Un compte conserve {group} et tout ce que tu y fais.",
     "bodyOwe": "Ton accès n’existe que dans ce navigateur. Un compte conserve {group}, les <balance></balance> que tu dois et {count, plural, =0 {tout ce que tu ajoutes} one {la dépense que tu as ajoutée} other {les # dépenses que tu as ajoutées}}.",
-    "bodyGetBack": "Ton accès n’existe que dans ce navigateur. Un compte conserve {group}, les <balance></balance> que tu récupères et {count, plural, =0 {tout ce que tu ajoutes} one {la dépense que tu as ajoutée} other {les # dépenses que tu as ajoutées}}, et te permet d’indiquer comment on doit te rembourser.",
-    "cta": "Créer ton compte"
+    "bodyGetBack": "Ton accès n’existe que dans ce navigateur. Un compte conserve {group}, les <balance></balance> que tu récupères et {count, plural, =0 {tout ce que tu ajoutes} one {la dépense que tu as ajoutée} other {les # dépenses que tu as ajoutées}}.",
+    "cta": "Créer ton compte",
+    "payouts": "Indiquer comment te rembourser"
   },
   "guestDevice": {
     "metaTitle": "Tes groupes sur cet appareil",
@@ -2925,6 +2928,8 @@
     "linkNeverExpires": "n’expire jamais",
     "replaceLink": "Remplacer le lien",
     "revoke": "Révoquer",
+    "revokeTitle": "Révoquer le lien personnel pour {name} ?",
+    "revokeBody": "{name} perd l’accès immédiatement, et ses informations de remboursement sont supprimées. Un nouveau lien ne les rétablit pas. Pour changer de lien en les gardant, utilise plutôt « Remplacer le lien ».",
     "revoked": "Le lien personnel pour {name} a été révoqué",
     "revokeFailed": "Le lien n’a pas pu être révoqué.",
     "copyNow": "Copie ce lien maintenant",
@@ -2940,6 +2945,7 @@
     "removeBlockedMixed": "{name} a encore {amounts} en suspens. Solde les comptes avant de retirer cette personne.",
     "removeTitle": "Retirer {name} ?",
     "removeBody": "Les dépenses passées conservent son nom, l’historique du groupe reste donc intact. Tout lien personnel à son nom cesse immédiatement de fonctionner. Tu peux annuler juste après, ou rétablir cette personne plus tard depuis l’écran Activité.",
+    "removeBodyPayouts": "Ses informations de remboursement sont supprimées, et annuler ne les rétablit pas.",
     "keepThem": "Ne rien changer",
     "remove": "Retirer",
     "removed": "{name} ne fait plus partie du groupe",
@@ -4478,7 +4484,9 @@
     "qrScanTitle": "Ouvrir {method} sur ton téléphone",
     "qrScanNote": "Vise ce code avec l’appareil photo de ton téléphone pour ouvrir {method} avec le paiement déjà rempli.",
     "openAppWithAmount": "S’ouvre avec {amount} déjà saisi",
-    "openAppNoAmount": "S’ouvre sur son compte — le montant reste à saisir"
+    "openAppNoAmount": "S’ouvre sur son compte — le montant reste à saisir",
+    "guestLinkNote": "Toute personne qui a ton lien personnel peut modifier ces informations. L’activité du groupe indique quand elles changent, jamais ce qu’elles contiennent.",
+    "guestPrompt": "Indique comment, et la personne qui te doit de l’argent le verra ici."
   },
   "countries": {
     "CH": "Suisse",
