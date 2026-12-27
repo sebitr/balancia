@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import {
   attachVirtualAuthenticator,
+  leavePasskeyToTheButton,
   registerAndSignIn,
   setPasskeyPresence,
   signOut,
@@ -47,11 +48,10 @@ test.describe("passkeys", () => {
     // the conditional request the page also arms, which this authenticator
     // would otherwise answer before anything could be clicked.
     await signOut(page);
-    await setPasskeyPresence(client, authenticatorId, false);
+    await leavePasskeyToTheButton(page, client, authenticatorId);
 
     await page.goto("/sign-in");
     await page.getByRole("button", { name: "Use a passkey" }).click();
-    await setPasskeyPresence(client, authenticatorId, true);
 
     await expect(page).toHaveURL(/\/dashboard/);
     await expect(
@@ -73,48 +73,30 @@ test.describe("passkeys", () => {
 
     await signOut(page);
 
-    // Nobody has picked the passkey out of the dropdown yet, so the request
-    // has to be left waiting for one — see `setPasskeyPresence`.
-    await setPasskeyPresence(client, authenticatorId, false);
-
     /*
+     * Nobody has picked the passkey out of the dropdown yet, so the request
+     * has to be left waiting for one.
+     *
      * The dropdown itself is out of reach: it is browser chrome, and there is
      * no suggestion to click in a headless run. So what is asserted is the
      * request behind it — the page asked for a credential under conditional
      * mediation, which is the whole of what was missing.
      */
-    await page.addInitScript(() => {
-      const mediations: string[] = [];
-      (
-        window as unknown as { __passkeyMediations: string[] }
-      ).__passkeyMediations = mediations;
-
-      const container = navigator.credentials;
-      const get = container.get.bind(container);
-      container.get = (options?: CredentialRequestOptions) => {
-        mediations.push(options?.mediation ?? "");
-        return get(options);
-      };
-    });
+    const requests = await leavePasskeyToTheButton(
+      page,
+      client,
+      authenticatorId,
+    );
 
     await page.goto("/sign-in");
-
-    await expect
-      .poll(() =>
-        page.evaluate(
-          () =>
-            (window as unknown as { __passkeyMediations?: string[] })
-              .__passkeyMediations ?? [],
-        ),
-      )
-      .toContain("conditional");
+    await expect.poll(() => requests).toEqual(["conditional"]);
 
     // And the button still opens its own modal ceremony with that conditional
     // request pending: starting one cancels the other rather than colliding.
-    // The authenticator is handed back its finger only once the click has
-    // cancelled the conditional request, so it is the modal one it answers.
     await page.getByRole("button", { name: "Use a passkey" }).click();
-    await setPasskeyPresence(client, authenticatorId, true);
+    await expect
+      .poll(() => requests)
+      .toEqual(["conditional", "conditional: AbortError", "modal"]);
 
     await expect(page).toHaveURL(/\/dashboard/);
   });
