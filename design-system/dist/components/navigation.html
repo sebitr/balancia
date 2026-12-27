@@ -2423,7 +2423,7 @@ a[aria-current="page"] .nav-icon--primary {
 }
 .settings-panes {
   display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-columns: 17.5rem minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
@@ -2911,6 +2911,14 @@ a[aria-current="page"] .nav-icon--primary {
         its arrow below <code>lg</code> only — from there the hub stands beside
         it — so from <code>lg</code> its title leads at <code>text-2xl</code>.
       </dd>
+      <dt>under a group's header</dt>
+      <dd>
+        From <code>lg</code>, a screen whose tab or button already names it
+        (Transactions, People, Statistics, Activity, Settings, Settle up) hides
+        the title from the eye and keeps it as the <code>h1</code> for a screen
+        reader. Statistics, Activity, Settle up and Recurring also drop the
+        arrow there, since the header is the way back.
+      </dd>
       <dt>close</dt>
       <dd>
         Filled, and only where a whole surface closes. Settings is the only one
@@ -3331,8 +3339,8 @@ a[aria-current="page"] .nav-icon--primary {
       </dd>
       <dt>Search</dt>
       <dd>
-        Drawn and named, with its ⌘K hint, and disabled until the command
-        palette lands.
+        Drawn and named, with its ⌘K hint beside it. It opens the command
+        palette, the same as the key does.
       </dd>
       <dt>density</dt>
       <dd>
@@ -3556,30 +3564,38 @@ a[aria-current="page"] .nav-icon--primary {
   <section>
     <h2>Group header and tabs — from lg up</h2>
     <p class="note" style="margin-bottom: 1rem">
-      Above a group's four places — Overview, Transactions, People, Settings —
-      the group's tile, its name with the currencies it keeps, a line counting
-      its people and entries and the days they span, and the places as a
-      segmented row. The bar's own links in the bar's own order, without Add,
+      Above every screen of a group, the overview included: the group's tile,
+      its name with the currencies it keeps, a line counting its people and
+      entries and the days they span, Settle up as a button at the end of that
+      line, and the places as a segmented row of six — Overview, Transactions,
+      People, Statistics, Activity, Settings. The bar's own links in the bar's
+      own order, with Statistics and Activity after People, and without Add,
       which is the sidebar's.
     </p>
     <div class="frame" style="max-width: 46rem">
       <div class="group-head" style="padding-bottom: 1.5rem">
-        <div class="group-head-title">
-          <span class="group-head-tile">LM</span>
-          <div>
-            <p class="group-head-name">
-              Lisbon, March <span class="badge badge--outline">EUR · CHF</span>
-            </p>
-            <p class="group-head-meta">
-              6 people · 42 expenses · 2 – 12 August
-            </p>
+        <div style="display: flex; align-items: center; gap: 1rem">
+          <div class="group-head-title" style="flex: 1">
+            <span class="group-head-tile">LM</span>
+            <div>
+              <p class="group-head-name">
+                Lisbon, March
+                <span class="badge badge--outline">EUR · CHF</span>
+              </p>
+              <p class="group-head-meta">
+                6 people · 42 expenses · 2 – 12 August
+              </p>
+            </div>
           </div>
+          <span class="btn btn--outline btn--lg">Settle up</span>
         </div>
         <nav aria-label="Group sections">
           <ul class="group-tabs">
-            <li><a href="#" aria-current="page">Overview</a></li>
-            <li><a href="#">Transactions</a></li>
+            <li><a href="#">Overview</a></li>
+            <li><a href="#" aria-current="page">Transactions</a></li>
             <li><a href="#">People</a></li>
+            <li><a href="#">Statistics</a></li>
+            <li><a href="#">Activity</a></li>
             <li><a href="#">Settings</a></li>
           </ul>
         </nav>
@@ -3594,10 +3610,20 @@ a[aria-current="page"] .nav-icon--primary {
       </dd>
       <dt>where</dt>
       <dd>
-        On the four places only. A screen reached by a push — an entry, a
-        person, Settle up, Statistics — opens on its own way back instead, as on
-        a phone. Under the entry drawer the header stays, because the screen
-        under the drawer is still the tab it was opened from.
+        On every screen of the group, the overview included, and on an entry or
+        a person too, which keep their own way back on a line of their own. An
+        entry lights Transactions, a person lights People, and Recurring lights
+        Transactions. Settle up is the one screen with no tab lit: its button is
+        the lit one, marked <code>aria-current</code> and filled. Under the
+        entry drawer the header stays, because the screen under the drawer is
+        still the tab it was opened from.
+      </dd>
+      <dt>Settle up</dt>
+      <dd>
+        A button rather than a tab, because it is something to do. Outline on
+        every screen, and filled on Settle up itself. Absent from the overview,
+        whose money card already has it. Pressed on its own screen it goes
+        nowhere.
       </dd>
       <dt>active</dt>
       <dd>
@@ -3608,9 +3634,11 @@ a[aria-current="page"] .nav-icon--primary {
       <dt>title</dt>
       <dd>
         The name is not a heading: every screen under it opens with its own
-        <code>h1</code>. 36px tile and <code>text-xl</code> at <code>lg</code>,
-        where the header gives way first; 48px and <code>text-2xl</code> from
-        <code>xl</code>.
+        <code>h1</code>. Where a tab or the button already says that name
+        (Transactions, People, Statistics, Activity, Settings, Settle up), the
+        <code>h1</code> is for screen readers only. 36px tile and
+        <code>text-xl</code> at <code>lg</code>, where the header gives way
+        first; 48px and <code>text-2xl</code> from <code>xl</code>.
       </dd>
       <dt>motion</dt>
       <dd>
@@ -3624,12 +3652,13 @@ a[aria-current="page"] .nav-icon--primary {
     <h2>Command palette — from lg up</h2>
     <p class="note" style="margin-bottom: 1rem">
       "Search or jump to", opened by ⌘K (Ctrl K) on any signed-in screen or by
-      the sidebar's Search. One field over a list in four parts — the reader's
+      the sidebar's Search. One field over a list in five parts — the reader's
       groups with where they stand in each, the transactions of the group they
-      are in, the people in their groups, and what this screen offers — and the
-      keys along the foot. An empty field lists the groups and the actions.
-      40rem wide, anchored 6rem from the top of the window, so the field stays
-      where it is while the list under it changes with every key.
+      are in, the people in their groups, what this screen offers, and the
+      screens of the group they are in — and the keys along the foot. An empty
+      field lists the groups, the actions and the first three screens. 40rem
+      wide, anchored 6rem from the top of the window, so the field stays where
+      it is while the list under it changes with every key.
     </p>
     <div
       class="frame"
@@ -3824,6 +3853,14 @@ a[aria-current="page"] .nav-icon--primary {
         — Add an expense to the group (N), Settle up in it (S), Open settings —
         narrowed by what was typed like everything else. A guest has no list of
         groups and no settings.
+      </dd>
+      <dt>screens</dt>
+      <dd>
+        Last, under "Screens in Lisbon, March": the group's places as the tabs
+        name them, with Recurring after Activity, which has no tab of its own,
+        and Settings last. The screen being read is left out, and Settle up is
+        not here, being one of the actions. Typing narrows them like everything
+        else; an empty field shows the first three.
       </dd>
       <dt>money</dt>
       <dd>

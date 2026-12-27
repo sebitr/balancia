@@ -2412,7 +2412,7 @@ a[aria-current="page"] .nav-icon--primary {
 }
 .settings-panes {
   display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-columns: 17.5rem minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }

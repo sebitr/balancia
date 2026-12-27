@@ -164,44 +164,18 @@ export function SettleUpScreen({
      that covers two currencies without adding them together. */
   const countsWholePlan = currencies.length === 1;
 
-  /*
-   * How a desk fills its width. Two currencies or more with something open
-   * stand side by side. With one, its own two halves do: the reader's
-   * position, and the payments between other people. With one and no such
-   * payments there is nothing to put beside it, so the column stays readable.
-   */
-  const open = currencies.filter(
-    (entry) => entry.yours.length + entry.others.length > 0,
-  );
-  const sideBySide = open.length > 1;
-  const halved = !sideBySide && (open[0]?.others.length ?? 0) > 0;
-
-  const note = (
-    <p className="hidden gap-2.5 rounded-[14px] bg-wash-1 px-4 py-3.5 text-sm text-muted-foreground lg:flex">
-      <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      {t("howRepaymentsWork")}
-    </p>
-  );
-  const section = (entry: SettleUpCurrencyView) => (
-    <CurrencySection
-      key={entry.currency}
-      entry={entry}
-      countsWholePlan={countsWholePlan}
-      note={halved && entry === open[0] ? note : null}
-      {...shared}
-    />
-  );
-  const [first, ...rest] = currencies;
-
   return (
-    // Wide on every plan, so that the group's header stands where its other
-    // screens have it; a plan with one half keeps a readable column inside.
-    <div
-      data-layout="wide"
-      className={cn("flex flex-col", !sideBySide && !halved && "lg:max-w-3xl")}
-    >
+    /*
+     * Wide, so that the group's header stands where its other screens have it.
+     * A container of its own too: whether the note has room beside the cards
+     * is a question about this column, not about the window, and a card
+     * squeezed by it would break its rows in two.
+     */
+    <div data-layout="wide" className="flex flex-col lg:@container">
       <PageHeader
         title={t("title")}
+        // The lit button in the group's header says it from `lg`.
+        titleUntil="lg"
         /*
          * A repayment the plan has no row for — cash handed to somebody who
          * was owed nothing — opens the entry dialog on its Repayment tab with
@@ -218,7 +192,7 @@ export function SettleUpScreen({
             <Button
               render={<Link href={recordRepaymentPath(shared.groupId)} />}
               variant="outline"
-              size="sm"
+              size="lg"
               className="hidden lg:inline-flex"
             >
               {t("recordRepayment")}
@@ -231,20 +205,27 @@ export function SettleUpScreen({
           // The group's tabs are above the screen from there up.
           until: "lg",
         }}
-        /* With several currencies the screen says once, on a desk, why each
-           speaks only for itself; each counts its own plan, never the whole
-           one (see `countsWholePlan`). */
+        /* What shares the button's row on a desk. One currency's plan is
+           counted here rather than in its card; with several, this says why
+           each speaks only for itself, and each counts its own (see
+           `countsWholePlan`). */
         meta={
-          transferCount > 0 && !countsWholePlan
-            ? t("eachCurrencyApart")
-            : undefined
+          transferCount === 0
+            ? undefined
+            : countsWholePlan
+              ? t("clearsGroup", { count: transferCount })
+              : t("eachCurrencyApart")
         }
       />
 
       {ownPayoutsHref && isOwed && (
         <Link
           href={ownPayoutsHref}
-          className="mt-4 flex min-h-14 items-center gap-3 rounded-[18px] bg-card px-4 py-3 ring-1 ring-border transition-colors hover:bg-wash-1 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none"
+          className={cn(
+            "mt-4 flex min-h-14 items-center gap-3 rounded-[18px] bg-card px-4 py-3 ring-1 ring-border transition-colors hover:bg-wash-1 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none lg:max-w-3xl",
+            // Settled, the header draws nothing from `lg` to stand clear of.
+            transferCount === 0 && "lg:mt-0",
+          )}
         >
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-sm font-medium">{tPayouts("title")}</span>
@@ -260,27 +241,30 @@ export function SettleUpScreen({
       )}
 
       {transferCount === 0 ? (
-        <NothingToSettle groupId={shared.groupId} lastSettled={lastSettled} />
-      ) : sideBySide ? (
-        /*
-         * One column per currency from `lg`, so a debt in francs is never
-         * below the fold of a credit in euros. The first on the left; the rest
-         * and the note on how a repayment works on the right, which keeps the
-         * document in the order a phone reads it.
-         */
-        <div className="flex flex-col lg:mt-6 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6">
-          <div className="flex min-w-0 flex-col lg:gap-6">
-            {first && section(first)}
-          </div>
-          <div className="flex min-w-0 flex-col lg:gap-6">
-            {rest.map(section)}
-            {note}
-          </div>
+        <div className="lg:max-w-3xl">
+          <NothingToSettle groupId={shared.groupId} lastSettled={lastSettled} />
         </div>
       ) : (
-        <div className="flex flex-col lg:mt-6 lg:gap-6">
-          {currencies.map(section)}
-          {!halved && note}
+        /*
+         * One card per currency, one under another, at the full width a
+         * repayment needs to hold one line; the note on how a repayment works
+         * stands beside them where there is room, and under them otherwise.
+         */
+        <div className="flex flex-col lg:mt-5 lg:gap-6 lg:@min-[64rem]:grid lg:@min-[64rem]:grid-cols-[minmax(0,1fr)_20rem] lg:@min-[64rem]:items-start">
+          <div className="flex min-w-0 flex-col lg:max-w-3xl lg:gap-4">
+            {currencies.map((entry) => (
+              <CurrencySection
+                key={entry.currency}
+                entry={entry}
+                countsWholePlan={countsWholePlan}
+                {...shared}
+              />
+            ))}
+          </div>
+          <p className="hidden gap-2.5 rounded-[14px] bg-wash-1 px-4 py-3.5 text-sm text-muted-foreground lg:flex lg:max-w-3xl">
+            <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+            {t("howRepaymentsWork")}
+          </p>
         </div>
       )}
     </div>
@@ -296,21 +280,15 @@ const DESK_CARD =
  *
  * A group balancing in three currencies gets three of these, one under
  * another, each with its own hero — which is the only honest way to state a
- * position that cannot be totalled. From `lg` each is a card, or two when it
- * is handed a `note` to stand them with: the reader's part, and everybody
- * else's beside it. The wrappers that do that are `contents` otherwise, and
- * plain blocks below `lg`, so the document's order never changes.
+ * position that cannot be totalled. From `lg` each is a card.
  */
 function CurrencySection({
   entry,
   countsWholePlan,
-  note,
   ...shared
 }: Shared & {
   entry: SettleUpCurrencyView;
   countsWholePlan: boolean;
-  /** Set on the one currency that is laid out in two halves. */
-  note: React.ReactNode;
 }) {
   const t = useTranslations("settleUp");
   const count = entry.yours.length + entry.others.length;
@@ -330,77 +308,52 @@ function CurrencySection({
     );
   }
 
-  const halved = note !== null;
-  // With no payment of the reader's own, the left half is a hero alone, and
-  // the note goes under it rather than under the list.
-  const noteLeft = entry.yours.length === 0;
-
   return (
     <section
       aria-labelledby={`settle-${entry.currency}`}
-      className={cn(
-        "flex flex-col",
-        halved
-          ? "lg:grid lg:grid-cols-2 lg:items-start lg:gap-6"
-          : cn("lg:relative", DESK_CARD),
-      )}
+      className={cn("flex flex-col lg:@container lg:relative", DESK_CARD)}
     >
-      <div className={halved ? "flex min-w-0 flex-col lg:gap-6" : "contents"}>
-        <div
-          className={
-            halved ? cn("flex flex-col lg:relative", DESK_CARD) : "contents"
-          }
-        >
-          {/* Read out, never seen, on a phone: the hero's own figure names its
-              currency. From `lg` it is drawn in the card's corner, opposite
-              the eyebrow. */}
-          <h2
-            id={`settle-${entry.currency}`}
-            className="max-lg:sr-only lg:absolute lg:top-5 lg:right-5 lg:rounded-full lg:px-2 lg:py-0.5 lg:text-2xs lg:font-bold lg:tracking-[0.1em] lg:text-muted-foreground lg:uppercase lg:ring-1 lg:ring-border"
-          >
-            {entry.currency}
-          </h2>
+      {/* Read out, never seen, on a phone: the hero's own figure names its
+          currency. From `lg` it is drawn in the card's corner, opposite the
+          eyebrow. */}
+      <h2
+        id={`settle-${entry.currency}`}
+        className="max-lg:sr-only lg:absolute lg:top-5 lg:right-5 lg:rounded-full lg:px-2 lg:py-0.5 lg:text-2xs lg:font-bold lg:tracking-[0.1em] lg:text-muted-foreground lg:uppercase lg:ring-1 lg:ring-border"
+      >
+        {entry.currency}
+      </h2>
 
-          <Hero entry={entry} countsWholePlan={countsWholePlan} count={count} />
+      <Hero entry={entry} countsWholePlan={countsWholePlan} count={count} />
 
-          {entry.yours.length > 0 && (
-            <>
-              <Rule />
-              {/* Named on a desk, where the other people's payments are named
-                  too and the card is wide enough to need a heading per part. */}
-              <Eyebrow className="hidden pt-4 pb-1 lg:block">
-                {t("barYou")}
-              </Eyebrow>
-              {entry.yours.map((transfer, index) => (
-                <PaymentBlock
-                  key={rowKey(transfer)}
-                  transfer={transfer}
-                  first={index === 0}
-                  {...shared}
-                />
-              ))}
-            </>
-          )}
-        </div>
-        {noteLeft && note}
-      </div>
+      {entry.yours.length > 0 && (
+        <>
+          <Rule />
+          {/* Named on a desk, where the other people's payments are named
+              too and the card is wide enough to need a heading per part. */}
+          <Eyebrow className="hidden pt-4 pb-1 lg:block">{t("barYou")}</Eyebrow>
+          {entry.yours.map((transfer, index) => (
+            <PaymentBlock
+              key={rowKey(transfer)}
+              transfer={transfer}
+              first={index === 0}
+              {...shared}
+            />
+          ))}
+        </>
+      )}
 
       {entry.others.length > 0 && (
-        <div className={halved ? "flex min-w-0 flex-col lg:gap-6" : "contents"}>
-          <div className={halved ? cn("flex flex-col", DESK_CARD) : "contents"}>
-            {/* A card's own edge does the dividing where there are two. */}
-            <Rule className={cn("mt-6", halved && "lg:hidden")} />
-            <Eyebrow className="pt-4 pb-1">{t("betweenOthers")}</Eyebrow>
-            {entry.others.map((transfer) => (
-              <TheirRow
-                key={rowKey(transfer)}
-                transfer={transfer}
-                groupId={shared.groupId}
-              />
-            ))}
-          </div>
-          {!noteLeft && note}
-        </div>
+        <>
+          <Rule className="mt-6 lg:mt-0" />
+          <Eyebrow className="pt-4 pb-1">{t("betweenOthers")}</Eyebrow>
+          {entry.others.map((transfer) => (
+            <TheirRow
+              key={rowKey(transfer)}
+              transfer={transfer}
+              groupId={shared.groupId}
+            />
+          ))}
+        </>
       )}
     </section>
   );
@@ -514,7 +467,15 @@ function Hero({
         </p>
       </div>
 
-      <p className="text-xs text-muted-foreground">{subline}</p>
+      {/* The count of the whole plan stands above the card from `lg`. */}
+      <p
+        className={cn(
+          "text-xs text-muted-foreground",
+          countsWholePlan && !(single && single.toIsSelf) && "lg:hidden",
+        )}
+      >
+        {subline}
+      </p>
 
       <CompositionBar entry={entry} />
     </div>
@@ -672,7 +633,18 @@ function PaymentBlock({
   ...shared
 }: Shared & { transfer: SettleUpTransferView; first: boolean }) {
   const t = useTranslations("settleUp");
+  const tGroup = useTranslations("group");
   const format = useFormatter();
+
+  // Payment rails are a panel, which no line can hold; it goes under one.
+  const hasRails =
+    transfer.fromIsSelf &&
+    shared.payoutHints.some(
+      (hint) =>
+        hint.participantId === transfer.toParticipantId &&
+        hint.currency === transfer.currency,
+    );
+  const tone = transfer.fromIsSelf ? "negative" : "positive";
 
   // The face is the other party: on this row the reader is always one of the
   // two, and their own initials would say nothing.
@@ -688,9 +660,16 @@ function PaymentBlock({
     chaseable.length > 0 && chaseable.every((recipient) => recipient.locked);
 
   return (
-    <div className={cn("flex flex-col gap-3.5 py-4", !first && "border-t")}>
-      <div className="flex items-center gap-3">
-        <Avatar className="size-10 shrink-0">
+    <div
+      className={cn(
+        "flex flex-col gap-3.5 py-4",
+        // One line from `lg`: who, how much, then what to do about it.
+        !hasRails && "lg:flex-row lg:items-center lg:gap-4 lg:py-3",
+        !first && "border-t",
+      )}
+    >
+      <div className="flex items-center gap-3 lg:min-w-0 lg:flex-1">
+        <Avatar className="size-10 shrink-0 lg:size-8">
           <AvatarFallback
             hueKey={
               transfer.fromIsSelf
@@ -707,7 +686,7 @@ function PaymentBlock({
           {/* The row is an instruction, not a report: "Pay Hervé back" is what
               the reader came to do, where "Seb pays Hervé" made them work out
               which of the two names was theirs. */}
-          <p className="line-clamp-2 text-base leading-snug font-semibold tracking-[-0.01em] wrap-anywhere">
+          <p className="line-clamp-2 text-base leading-snug font-semibold tracking-[-0.01em] wrap-anywhere lg:text-sm">
             {transfer.fromIsSelf
               ? t("payBack", { name: transfer.toName })
               : t("personRepaysYou", { name: transfer.fromName })}
@@ -726,15 +705,23 @@ function PaymentBlock({
 
         <p
           className={cn(
-            "ml-auto flex shrink-0 items-center gap-1 text-xl font-semibold tracking-[-0.01em]",
-            TONE[transfer.fromIsSelf ? "negative" : "positive"].ink,
+            "ml-auto flex shrink-0 flex-col items-end text-xl font-semibold tracking-[-0.01em] lg:text-base",
+            // The word goes beside the figure where the card is wide enough
+            // that it costs the name nothing, and under it otherwise.
+            "lg:@min-[44rem]:flex-row lg:@min-[44rem]:items-baseline lg:@min-[44rem]:gap-1.5",
+            TONE[tone].ink,
           )}
         >
-          <BalanceArrow tone={transfer.fromIsSelf ? "negative" : "positive"} />
-          <Amount
-            minorUnits={transfer.minorUnits}
-            currency={transfer.currency}
-          />
+          <span className="flex items-center gap-1">
+            <BalanceArrow tone={tone} />
+            <Amount
+              minorUnits={transfer.minorUnits}
+              currency={transfer.currency}
+            />
+          </span>
+          <span className="hidden text-xs font-medium lg:inline">
+            {tone === "positive" ? tGroup("youGetBack") : tGroup("youOwe")}
+          </span>
         </p>
       </div>
 
@@ -748,6 +735,7 @@ function PaymentBlock({
         recipients={shared.recipients}
         payoutHints={shared.payoutHints}
         now={shared.now}
+        inline
       />
     </div>
   );

@@ -219,6 +219,18 @@ describe("CurrencyBalances", () => {
   });
 
   /**
+   * The reader's face is their initial, drawn from their name. The word "You"
+   * is what the row says, and drawing its letter gave a "Y" on every screen.
+   */
+  it("draws the reader's face from their name, not from the word You", () => {
+    renderList();
+
+    const opened = body("CHF");
+    expect(within(opened).getByText("S")).toBeVisible();
+    expect(within(opened).queryByText("Y")).not.toBeInTheDocument();
+  });
+
+  /**
    * The reader's line used to be the name the avatar uses, then a verb: "Toi
    * récupères" in French, which no French speaker would write. It is one
    * message now, so it says "Tu récupères".

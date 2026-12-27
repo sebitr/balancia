@@ -47,21 +47,25 @@ import {
  * query answers the question that actually matters, and keeps answering it
  * when the frame around the table changes.
  *
- * - Under 60rem (a 1024px window beside an expanded sidebar has ~740px):
+ * - Under 56rem (a 1024px window beside an expanded sidebar has ~680px):
  *   Date · Description · Amount. Category, who paid and the split fold into
  *   the description's second line, and the reader's line sits under the
  *   amount.
- * - From 60rem: Category, Paid by and Split stand as columns of their own.
+ * - From 56rem (1280px with the sidebar open has ~930px): Category, Paid by
+ *   and Split stand as columns of their own.
  * - From 68rem: the reader's line gets its own column, For you.
  *
- * The two steps are where the description keeps about 290px once the columns
- * beside it have taken theirs — 672px of fixed columns at the first, 784px at
- * the second. Any earlier and the one column a reader scans a table by would
- * be the one cut short on every row.
+ * The columns beside the description are as wide as what they say, in the
+ * longest of English, French and German: "You and Grace" behind two faces,
+ * "2 sur 3, par parts", "Du bekommst 400,00 € zurück". The description takes
+ * whatever is left, and is the one that is cut short.
  *
  * A figure is never truncated; a column that cannot fit one moves it to a
- * second line instead, which is what the folding is. Only the description
- * truncates, and it truncates before its badges do.
+ * second line instead, which is what the folding is. Category, Paid by and
+ * Split wrap to a second line before anything is cut — "Geschenke & Spenden"
+ * is wider than a column can afford, and the row has the height for it. Not a
+ * tooltip: the row's link lies over every cell, so one would never show. Only
+ * the description truncates, and it truncates before its badges do.
  *
  * ## The row is the link
  *
@@ -104,8 +108,8 @@ export interface TransactionsTableProps {
 const HEAD =
   "h-9 px-3 text-left align-middle text-xs font-medium tracking-[0.04em] whitespace-nowrap text-muted-foreground uppercase";
 
-/** Hidden in the folded table; a column of its own from 60rem of table. */
-const WIDE = "hidden @min-[60rem]:table-cell";
+/** Hidden in the folded table; a column of its own from 56rem of table. */
+const WIDE = "hidden @min-[56rem]:table-cell";
 
 export function TransactionsTable({
   rows,
@@ -188,13 +192,13 @@ export function TransactionsTable({
             <th scope="col" className={HEAD}>
               {tt("description")}
             </th>
-            <th scope="col" className={cn(HEAD, WIDE, "w-32")}>
+            <th scope="col" className={cn(HEAD, WIDE, "w-36")}>
               {tt("category")}
             </th>
-            <th scope="col" className={cn(HEAD, WIDE, "w-40")}>
+            <th scope="col" className={cn(HEAD, WIDE, "w-42")}>
               {tt("paidBy")}
             </th>
-            <th scope="col" className={cn(HEAD, WIDE, "w-28")}>
+            <th scope="col" className={cn(HEAD, WIDE, "w-32")}>
               {tt("split")}
             </th>
             <th
@@ -202,7 +206,7 @@ export function TransactionsTable({
               aria-sort={sort === "largest" ? "descending" : undefined}
               className={cn(
                 HEAD,
-                "w-44 pr-4 text-right @min-[68rem]:w-28 @min-[68rem]:pr-3",
+                "w-50 pr-4 text-right @min-[68rem]:w-28 @min-[68rem]:pr-3",
               )}
             >
               {/* Only where the amounts are in one currency: across two,
@@ -224,7 +228,7 @@ export function TransactionsTable({
               scope="col"
               className={cn(
                 HEAD,
-                "hidden w-44 pr-4 text-right @min-[68rem]:table-cell",
+                "hidden w-50 pr-4 text-right @min-[68rem]:table-cell",
               )}
             >
               {tt("forYou")}
@@ -408,9 +412,21 @@ function TableRow({
           >
             {row.title}
           </Link>
-          {badge && <TypeBadge kind={badge} />}
+          {/* A repayment has no category, so where that column stands the
+              badge stands in it: beside the title it left "Blaise paid you
+              back" half its words next to an empty cell. */}
+          {badge && (
+            <span
+              className={cn(
+                "flex shrink-0",
+                repayment && "@min-[56rem]:hidden",
+              )}
+            >
+              <TypeBadge kind={badge} />
+            </span>
+          )}
           {row.receipts > 0 && (
-            <span className="hidden shrink-0 items-center gap-0.5 text-xs text-muted-foreground tabular-nums @min-[60rem]:inline-flex">
+            <span className="hidden shrink-0 items-center gap-0.5 text-xs text-muted-foreground tabular-nums @min-[56rem]:inline-flex">
               <Paperclip aria-hidden="true" className="size-3.5" />
               <span aria-hidden="true">{row.receipts}</span>
               <span className="sr-only">
@@ -419,7 +435,7 @@ function TableRow({
             </span>
           )}
         </span>
-        <span className="mt-0.5 block truncate text-xs text-muted-foreground @min-[60rem]:hidden">
+        <span className="mt-0.5 block truncate text-xs text-muted-foreground @min-[56rem]:hidden">
           {editors.length > 0 ? (
             <RowEditors editors={editors} />
           ) : (
@@ -429,13 +445,13 @@ function TableRow({
         {/* At width a repayment's own words still need a line: they are not
             a column, and the phone's row keeps them under the names too. */}
         {editors.length > 0 ? (
-          <span className="mt-0.5 hidden truncate text-xs text-muted-foreground @min-[60rem]:block">
+          <span className="mt-0.5 hidden truncate text-xs text-muted-foreground @min-[56rem]:block">
             <RowEditors editors={editors} />
           </span>
         ) : (
           repayment &&
           row.note && (
-            <span className="mt-0.5 hidden truncate text-xs text-muted-foreground @min-[60rem]:block">
+            <span className="mt-0.5 hidden truncate text-xs text-muted-foreground @min-[56rem]:block">
               {row.note}
             </span>
           )
@@ -443,10 +459,15 @@ function TableRow({
       </td>
 
       <td className={cn(WIDE, "px-3 py-2 align-middle")}>
+        {repayment && badge && (
+          <span className="flex">
+            <TypeBadge kind={badge} />
+          </span>
+        )}
         {category !== null && (
           <span className="flex min-w-0 items-center gap-1.5 text-muted-foreground">
             <Glyph aria-hidden="true" className="size-3.5 shrink-0" />
-            <span className="truncate">{category}</span>
+            <span className="line-clamp-2 min-w-0 break-words">{category}</span>
           </span>
         )}
       </td>
@@ -466,13 +487,15 @@ function TableRow({
               />
             ))}
           </span>
-          <span className="truncate">{names}</span>
+          <span className="line-clamp-2 min-w-0 break-words">{names}</span>
         </span>
       </td>
 
       <td className={cn(WIDE, "px-3 py-2 align-middle")}>
         {split !== null && (
-          <span className="block truncate text-muted-foreground">{split}</span>
+          <span className="line-clamp-2 break-words text-muted-foreground">
+            {split}
+          </span>
         )}
       </td>
 

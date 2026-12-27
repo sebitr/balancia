@@ -72,6 +72,8 @@ export default async function GroupStatsPage({
       />
       <PageHeader
         title={t("metaTitle")}
+        // The lit tab names the screen from `lg`.
+        titleUntil="lg"
         back={{
           href: `/groups/${groupId}`,
           label: tCommon("backToGroup"),
@@ -111,7 +113,6 @@ export default async function GroupStatsPage({
       <GroupStatistics
         stats={{
           currencies: [...stats.currencies],
-          firstEntry: stats.firstEntry,
           memberCount: stats.memberCount,
           ranges: stats.ranges.map((range) => ({
             key: range.key,

@@ -41,11 +41,14 @@ export function AppearanceChoices({
   accent,
   surfaces,
   currency,
+  name,
 }: {
   accent: AccentColor;
   surfaces: SurfacePreferences;
   /** What the preview's figures are written in. */
   currency: string;
+  /** The reader's name, for the initial the preview's face is drawn with. */
+  name: string;
 }) {
   const router = useRouter();
   const t = useTranslations("userSettings");
@@ -67,7 +70,7 @@ export function AppearanceChoices({
 
   return (
     <>
-      <AppearancePreview currency={currency} />
+      <AppearancePreview currency={currency} name={name} />
 
       <SurfaceChoices current={surfaces} />
 

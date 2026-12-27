@@ -270,6 +270,16 @@ describe("AppSidebar", () => {
     );
   });
 
+  // The fallback is what keeps a real instance, which sets no
+  // `--demo-banner-h`, at the whole window.
+  it("is as tall as the window less the demo banner", () => {
+    renderSidebar();
+    expect(document.querySelector('[data-slot="app-sidebar"]')).toHaveClass(
+      "lg:top-[var(--demo-banner-h,0px)]",
+      "lg:h-[calc(100dvh-var(--demo-banner-h,0px))]",
+    );
+  });
+
   it("folds to its icons and back, keeping every name, in silence", async () => {
     const side = renderSidebar({ group: { id: "g1", name: "Lisbon, March" } });
     const frame = document.querySelector("[data-slot=app-frame]")!;

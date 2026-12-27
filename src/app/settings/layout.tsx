@@ -36,17 +36,22 @@ import {
  * ## From `lg` up, two panes — and still a surface
  *
  * A desk has the room to keep the hub open beside the screen it led to, so it
- * does: the hub's rows down the left, each with its value as a phone shows it,
- * the chosen screen on the right, and the ✕ drawn once along the top of both,
+ * does: the hub's rows down the left as a compact menu, the chosen screen on
+ * the right, and the ✕ drawn once along the top of both,
  * where the hub would have drawn it. It is still a surface: no sidebar, no
  * wordmark, no bell, and the ✕ still closes back to the screen settings was
  * opened from (`SettingsClose`). Below `lg` none of it is drawn — the header
  * and the pane are `display: none`, and the hub and its screens are separate
  * pages exactly as they always were.
  *
- * The pane is the left column rather than a sticky one, and the header does
- * not stick either: at this width settings is a page that scrolls, and the
- * hub's rows are as reachable at the top of it as the ✕ is.
+ * The menu holds at the top of the window while the screen beside it scrolls,
+ * so the next section is one press away from the foot of a long one. The
+ * header does not stick: the ✕ is pressed once, on the way out. A window too
+ * short for the menu scrolls it on its own, and `overscroll-contain` keeps
+ * the end of it from dragging the page along. It is capped at the window's
+ * height rather than given it, so that under the header a screen shorter than
+ * the window still does not scroll. Moving between screens keeps this layout,
+ * and so keeps where the menu was scrolled to.
  *
  * The surface's name is a heading, and the screen's title stays its page's
  * `h1` as on a phone, so a screen reader meets "Settings", the rows under it,
@@ -54,14 +59,12 @@ import {
  * holds the screen back, and held apart from it (`HubPaneBoundary`) so a
  * summary that cannot be read never takes the screen down with it.
  *
- * Measurements are the board's — "18 · Settings" on the desktop canvas — with
- * one exception: the pane is 20rem rather than 300px. It holds the phone's own
- * rows, tile and chevron included, which were drawn for a phone's column of
- * 330px and more; at 300px the longer of them start losing their values to a
- * second line or an ellipsis, which is the opposite of what the pane is for.
- * The screen on the right fills the rest, as the board's pane does: every
- * settings screen is a column of full-width cards, and none of them was found
- * to need a narrower measure at 1024 or 1280px.
+ * The menu is the hub's own rows, restyled from `data-slot="settings-menu"`
+ * (`in-data-*` in the row components): no cards, tiles or chevrons, 40px a
+ * row, so that all of them show at once in a window 900px high. The phone's
+ * hub is never inside it, so nothing there moves. The screen on the right
+ * fills the rest: every settings screen is a column of full-width cards, and
+ * none of them was found to need a narrower measure at 1024 or 1280px.
  */
 export default async function SettingsLayout({
   children,
@@ -102,8 +105,12 @@ export default async function SettingsLayout({
           <SettingsClose label={t("close")} />
         </header>
 
-        <div className="lg:grid lg:grid-cols-[20rem_minmax(0,1fr)] lg:items-start lg:gap-8">
-          <nav aria-label={t("title")} className="hidden lg:block">
+        <div className="lg:grid lg:grid-cols-[17.5rem_minmax(0,1fr)] lg:items-start lg:gap-8">
+          <nav
+            aria-label={t("title")}
+            data-slot="settings-menu"
+            className="hidden lg:sticky lg:top-(--demo-banner-h,0px) lg:block lg:max-h-[calc(100dvh-var(--demo-banner-h,0px))] lg:overflow-y-auto lg:overscroll-contain lg:pb-0.5"
+          >
             <SettingsPane>
               <HubPaneBoundary>
                 <Suspense fallback={null}>
@@ -129,7 +136,7 @@ export default async function SettingsLayout({
 }
 
 /**
- * The hub's rows, drawn as the left pane once their facts arrive.
+ * The hub's rows, drawn as the left menu once their facts arrive.
  *
  * Handed the read as a promise rather than awaiting it, so the layout returns
  * at once and the screen beside it is never held back by the pane.
@@ -142,7 +149,7 @@ function HubPane({
   hub: Promise<SettingsHubFacts>;
 }) {
   return (
-    <div className="flex flex-col gap-4.5">
+    <div className="flex flex-col">
       <SettingsHub user={user} hub={use(hub)} demo={getEnv().DEMO_MODE} />
     </div>
   );

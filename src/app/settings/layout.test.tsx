@@ -158,6 +158,21 @@ describe("from lg up", () => {
     ).toHaveAttribute("href", "/settings/notifications");
   });
 
+  it("holds the menu under the demo banner and scrolls it on its own", async () => {
+    await renderSurface();
+
+    const pane = screen.getByRole("navigation", { name: "Settings" });
+    expect(pane).toHaveClass(
+      "lg:sticky",
+      "lg:top-(--demo-banner-h,0px)",
+      "lg:max-h-[calc(100dvh-var(--demo-banner-h,0px))]",
+      "lg:overflow-y-auto",
+      "lg:overscroll-contain",
+    );
+    // What the rows restyle themselves from.
+    expect(pane).toHaveAttribute("data-slot", "settings-menu");
+  });
+
   it("keeps the screen when the pane cannot be read", async () => {
     state.hubFails = true;
     // React reports the error it caught; that report is the expected outcome.

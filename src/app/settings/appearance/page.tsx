@@ -13,6 +13,7 @@ import {
   resolveSurfacePreferences,
 } from "@/i18n/preferences";
 import { resolveCurrencyFavorites } from "@/modules/currencies/preferences";
+import { getCurrentUser } from "@/lib/security/actor";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("userSettings");
@@ -36,13 +37,17 @@ export async function generateMetadata(): Promise<Metadata> {
  * device's keyboard, read from its cookie so it is drawn the way it stands.
  */
 export default async function AppearanceSettingsPage() {
-  const [t, accent, surfaces, favorites, cookieStore] = await Promise.all([
-    getTranslations("userSettings"),
-    resolveAccentColor(),
-    resolveSurfacePreferences(),
-    resolveCurrencyFavorites(),
-    cookies(),
-  ]);
+  const [user, t, accent, surfaces, favorites, cookieStore] = await Promise.all(
+    [
+      getCurrentUser(),
+      getTranslations("userSettings"),
+      resolveAccentColor(),
+      resolveSurfacePreferences(),
+      resolveCurrencyFavorites(),
+      cookies(),
+    ],
+  );
+  if (!user) return null;
 
   return (
     <SettingsScreen
@@ -53,6 +58,7 @@ export default async function AppearanceSettingsPage() {
         accent={accent}
         surfaces={surfaces}
         currency={favorites.favorites[0] ?? "EUR"}
+        name={user.name}
       />
       <SingleKeyShortcuts
         initialOn={areSingleKeysOn(

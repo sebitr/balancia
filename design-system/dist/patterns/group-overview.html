@@ -2423,7 +2423,7 @@ a[aria-current="page"] .nav-icon--primary {
 }
 .settings-panes {
   display: grid;
-  grid-template-columns: 20rem minmax(0, 1fr);
+  grid-template-columns: 17.5rem minmax(0, 1fr);
   gap: 2rem;
   align-items: start;
 }
@@ -3669,7 +3669,14 @@ a[aria-current="page"] .nav-icon--primary {
                     <path d="M17 7 7 17" />
                     <path d="M17 17H7V7" />
                   </svg>
-                  €248.00</span
+                  €248.00<span
+                    style="
+                      font-size: 0.875rem;
+                      font-weight: 500;
+                      letter-spacing: 0;
+                    "
+                    >You get back</span
+                  ></span
                 >
                 <span
                   class="tabular-nums"
@@ -3695,7 +3702,14 @@ a[aria-current="page"] .nav-icon--primary {
                     <path d="M7 7h10v10" />
                     <path d="M7 17 17 7" />
                   </svg>
-                  CHF 62.20</span
+                  CHF 62.20<span
+                    style="
+                      font-size: 0.875rem;
+                      font-weight: 500;
+                      letter-spacing: 0;
+                    "
+                    >You owe</span
+                  ></span
                 >
               </div>
               <div class="position-actions">
@@ -3920,25 +3934,6 @@ a[aria-current="page"] .nav-icon--primary {
               </div>
             </div>
           </div>
-
-          <ul class="list" style="background: var(--card)">
-            <li>
-              <span class="list-row">
-                <span class="list-main">
-                  <span class="list-title">Statistics</span>
-                  <span class="list-sub">Per person and per category</span>
-                </span>
-              </span>
-            </li>
-            <li>
-              <span class="list-row">
-                <span class="list-main">
-                  <span class="list-title">Activity</span>
-                  <span class="list-sub">Every change, deletions included</span>
-                </span>
-              </span>
-            </li>
-          </ul>
         </div>
       </div>
     </div>
@@ -3966,15 +3961,15 @@ a[aria-current="page"] .nav-icon--primary {
       </dd>
       <dt>categories</dt>
       <dd>
-        Inside the spending card, from <code>lg</code> up only, after the totals
-        and before the Statistics row: what the chosen period's spending went
-        on, largest first, five rows at most with the rest folded into
-        "Everything else". Spending, not anybody's balance, so the figures are
-        plain ink and unsigned, and the bars take the chart colours by rank —
-        never <code>--chart-2</code>, which is the accent and the "you" series,
-        and never green, red or amber. Each currency is its own block, headed by
-        its code, scaled to its own largest row; nothing is summed across two of
-        them. They add up to the period's total, to the cent.
+        Inside the spending card, from <code>lg</code> up only, after the
+        totals: what the chosen period's spending went on, largest first, five
+        rows at most with the rest folded into "Everything else". Spending, not
+        anybody's balance, so the figures are plain ink and unsigned, and the
+        bars take the chart colours by rank — never <code>--chart-2</code>,
+        which is the accent and the "you" series, and never green, red or amber.
+        Each currency is its own block, headed by its code, scaled to its own
+        largest row; nothing is summed across two of them. They add up to the
+        period's total, to the cent.
       </dd>
     </dl>
   </section>
@@ -3987,7 +3982,8 @@ a[aria-current="page"] .nav-icon--primary {
         The question people opened the app to answer. In one currency, the arrow
         and the amount as written everywhere else ("↙ €281.90"), large, stepping
         down for a long figure, with the sentence that names who underneath. In
-        several, a line per currency.
+        several, a line per currency. From <code>lg</code> the word — "You get
+        back" or "You owe" — sits beside each figure, one currency included.
       </dd>
       <dt>2 — Total spending</dt>
       <dd>
@@ -4020,11 +4016,13 @@ a[aria-current="page"] .nav-icon--primary {
       </dd>
       <dt>5 — Activity</dt>
       <dd>
-        What changed, for people returning after a few days, under "Since your
-        last visit" with a "View all" beside the heading. That block renders
-        only when something is new, so the screen also ends on an
+        What other people did, for people returning after a few days, under
+        "Since your last visit" with a "View all" beside the heading. The
+        reader's own changes are left out before the list is cut short, and the
+        block is not drawn when nothing is left. The screen also ends on an
         <em>Activity</em> row — icon, title, caption, chevron, drawn like the
-        Statistics row — that is there regardless. It is the way to the screen
+        Statistics row — that is there regardless, below <code>lg</code> only:
+        from there the Activity tab is on screen. It is the way to the screen
         every delete dialog promises a deletion can be restored from, and it is
         shown to everyone who can open the overview, guests included. On an
         empty group it appears only once something has been deleted there: a

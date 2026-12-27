@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { AddEntryDrawer } from "./add-entry-drawer";
@@ -448,6 +454,53 @@ describe("a click beside the dialog", () => {
     await clickBeside();
 
     await waitFor(() => expect(back).toHaveBeenCalledTimes(1));
+  });
+});
+
+describe("the dialog's two columns", () => {
+  /* The grid places each block; the markup keeps the order it is filled in,
+     which is the order Tab and a screen reader take. */
+  it("keeps the amount, the description, the date and the split in order", () => {
+    renderDialog();
+
+    const inOrder = [
+      screen.getByRole("textbox", { name: "Amount" }),
+      screen.getByRole("textbox", { name: "Description" }),
+      screen.getByLabelText("Date"),
+      screen.getByRole("radiogroup", { name: "Paid by" }),
+      screen.getByRole("button", { name: /attach/i }),
+    ];
+    inOrder.slice(1).forEach((later, index) => {
+      expect(inOrder[index]!.compareDocumentPosition(later)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+    });
+  });
+
+  it("keeps the attachments mounted when the window crosses lg", () => {
+    const listeners = new Set<() => void>();
+    let wide = true;
+    window.matchMedia = ((query: string) => ({
+      get matches() {
+        return wide && query === "(min-width: 64rem)";
+      },
+      media: query,
+      addEventListener: (_: string, listener: () => void) =>
+        listeners.add(listener),
+      removeEventListener: (_: string, listener: () => void) =>
+        listeners.delete(listener),
+    })) as unknown as typeof window.matchMedia;
+    renderDialog();
+    const attach = screen.getByRole("button", { name: /attach/i });
+
+    act(() => {
+      wide = false;
+      listeners.forEach((listener) => listener());
+    });
+
+    // The phone's layout, around the same node.
+    expect(screen.getByRole("button", { name: /^Paid by/ })).toBeVisible();
+    expect(screen.getByRole("button", { name: /attach/i })).toBe(attach);
   });
 });
 

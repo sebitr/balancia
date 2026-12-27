@@ -1,5 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 /**
  * The shape of a screen before its data arrives.
@@ -24,6 +25,7 @@ export async function ScreenSkeleton({
   /** Roughly how many blocks the screen it stands in for is made of. */
   rows = 3,
   wide,
+  titleUntil,
 }: {
   rows?: number;
   /**
@@ -33,6 +35,12 @@ export async function ScreenSkeleton({
    * header's either way; see `Screen`.
    */
   wide?: boolean;
+  /**
+   * For a screen whose title a lit tab replaces from `lg`, as `PageHeader`'s
+   * prop of the same name: a title bar drawn there would push the content down
+   * and let it jump back up when the page arrives.
+   */
+  titleUntil?: "lg";
 }) {
   const t = await getTranslations("common");
 
@@ -43,7 +51,7 @@ export async function ScreenSkeleton({
       data-layout={wide ? "wide" : undefined}
       className="space-y-6"
     >
-      <div className="space-y-2">
+      <div className={cn("space-y-2", titleUntil === "lg" && "lg:hidden")}>
         <Skeleton className="h-7 w-40" />
         <Skeleton className="h-4 w-56" />
       </div>

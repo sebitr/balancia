@@ -121,7 +121,6 @@ function currency(
 function stats(overrides: Partial<GroupStatsView> = {}): GroupStatsView {
   return {
     currencies: ["EUR"],
-    firstEntry: "2025-03-01",
     memberCount: 3,
     ranges: [
       { key: "3m", granularity: "week", months: 3, currencies: [currency()] },
@@ -543,16 +542,28 @@ describe("the group statistics island", () => {
     }
   });
 
-  it("starts the average line at the group's first entry", () => {
+  // A group a week old has one bucket, which must not fill the card and
+  // whose label belongs under it rather than at the left edge.
+  it("keeps a single bucket narrow and labels it in the middle", () => {
+    const one = currency({
+      buckets: [{ start: "2026-07-01", amount: "1000", entryCount: 1 }],
+      bucketMean: "1000",
+      trendPercent: null,
+    });
     const { container } = renderWithIntl(
-      <GroupStatistics stats={stats({ firstEntry: "2026-07-14" })} />,
+      <GroupStatistics
+        stats={stats({
+          ranges: [
+            { key: "1y", granularity: "month", months: 1, currencies: [one] },
+          ],
+        })}
+      />,
     );
 
-    // June is before the group, so one bar of three is skipped.
-    const line = container.querySelector<HTMLElement>(
-      '[data-slot="mean-line"]',
-    );
-    expect(line!.style.left).toContain(String(1 / 3).slice(0, 5));
+    const line = container.querySelector('[data-slot="mean-line"]')!;
+    expect(line.nextElementSibling?.firstElementChild).toHaveClass("max-w-14");
+    const axis = line.closest('[role="img"]')!.parentElement!.parentElement!;
+    expect(axis.querySelector(".justify-around")?.children).toHaveLength(1);
   });
 
   it("reports the all-time records under their own heading", () => {

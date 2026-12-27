@@ -248,7 +248,8 @@ export function SettingsHub({
             icon={CreditCard}
             label={t("money")}
             // Same fallback the screen behind it shows, so the two agree.
-            summary={`${hub.currency ?? "EUR"} · ${dateSummary}`}
+            summary={hub.currency ?? "EUR"}
+            detail={dateSummary}
           />
         </SettingsRows>
       </SettingsGroup>

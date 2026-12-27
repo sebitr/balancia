@@ -97,7 +97,12 @@ export function PendingStrip() {
       </button>
 
       <Sheet open={showing} onOpenChange={setShowing}>
-        <SheetContent side="bottom" className="max-h-[80dvh] overflow-y-auto">
+        <SheetContent
+          side="bottom"
+          // The queue as a list of rows: a short list on a desk.
+          desk="md"
+          className="overflow-y-auto max-lg:max-h-[80dvh]"
+        >
           <SheetHeader>
             <SheetTitle>{t("sheetTitle")}</SheetTitle>
             <SheetDescription>{t("sheetBody")}</SheetDescription>

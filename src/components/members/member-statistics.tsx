@@ -513,7 +513,13 @@ function PaidAgainstShare({
         </div>
       </div>
 
-      <div className="flex justify-between text-2xs text-muted-foreground">
+      <div
+        className={cn(
+          "flex text-2xs text-muted-foreground",
+          // With one or two bars the edges are nowhere near them.
+          entry.buckets.length < 3 ? "justify-around" : "justify-between",
+        )}
+      >
         {axis.map((position) => (
           <span key={position}>
             {entry.buckets[position]

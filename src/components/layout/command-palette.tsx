@@ -11,8 +11,20 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Plus, Search, Settings, WalletCards } from "lucide-react";
+import {
+  ChartColumn,
+  History,
+  Plus,
+  Receipt,
+  Scale,
+  Search,
+  Settings,
+  Users,
+  WalletCards,
+  type LucideIcon,
+} from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Kbd } from "@/components/ui/kbd";
 import { MemberAvatar } from "@/components/entries/pills";
@@ -47,12 +59,13 @@ import { useAfterClosing } from "@/components/ui/after-closing";
  * "Search or jump to": the command palette, from `lg` up.
  *
  * Opened by ⌘K (Ctrl K) anywhere in the app, or by the sidebar's Search. One
- * field over a list in four parts: the reader's **groups**, each with where
+ * field over a list in five parts: the reader's **groups**, each with where
  * they stand in it in the sidebar's own words; the **transactions** of the
- * group they are in that match; the **people** in their groups; and the
- * **actions** this screen offers — add an expense, settle up, open settings.
- * An empty field lists the groups and the actions, which is most of what
- * anybody opens a palette to do.
+ * group they are in that match; the **people** in their groups; the
+ * **actions** this screen offers — add an expense, settle up, open the
+ * account's settings; and, inside a group, its **screens**. An empty field
+ * lists the groups, the actions and the first few screens, which is most of
+ * what anybody opens a palette to do.
  *
  * Every row is the real thing: a link to where it goes, or a button for the
  * one action that opens something over the screen rather than going anywhere.
@@ -79,6 +92,28 @@ const DEBOUNCE_MS = 150;
 
 /** As many groups as the server lists; see `PALETTE_LIMITS`. */
 const GROUP_LIMIT = 6;
+
+/**
+ * A group's screens, in the order of its tabs and with their icons (see
+ * `group-nav.tsx`), then Recurring, which has no tab. Settle up is not here:
+ * it is one of the actions.
+ */
+const SCREENS = [
+  { path: "", label: "overview", icon: Scale },
+  { path: "/expenses", label: "expenses", icon: Receipt },
+  { path: "/members", label: "people", icon: Users },
+  { path: "/stats", label: "statistics", icon: ChartColumn },
+  { path: "/activity", label: "activity", icon: History },
+  { path: "/recurring", label: "recurring", icon: TYPE_GLYPHS.recurring },
+  { path: "/settings", label: "groupSettings", icon: Settings },
+] as const;
+
+/**
+ * How many screens an empty field lists. All of them would push the list past
+ * the window on a laptop, and the tabs they repeat are already on screen;
+ * typing a name finds any of them.
+ */
+const SCREENS_AT_REST = 3;
 
 /*
  * Whether the palette is open, kept outside React like the install sheet's
@@ -226,7 +261,14 @@ type Option =
       readonly label: string;
       readonly groupId: string;
     }
-  | { readonly kind: "settings"; readonly key: string; readonly label: string };
+  | { readonly kind: "settings"; readonly key: string; readonly label: string }
+  | {
+      readonly kind: "screen";
+      readonly key: string;
+      readonly label: string;
+      readonly href: string;
+      readonly icon: LucideIcon;
+    };
 
 interface Section {
   readonly key: string;
@@ -257,6 +299,7 @@ function PaletteBody({
   const t = useTranslations("palette");
   const tNav = useTranslations("nav");
   const known = useKnownGroups();
+  const pathname = usePathname();
   const listId = useId();
   const statusId = useId();
 
@@ -348,7 +391,8 @@ function PaletteBody({
   // The actions this screen offers, narrowed by what was typed like
   // everything else — "settle" finds Settle up. Add outside a group asks
   // which group first, so it is only offered where there is a group to ask
-  // about; a guest has no settings to open.
+  // about; a guest has no account settings to open. Nowhere the reader
+  // already is gets offered.
   const actions: Option[] = [];
   if (group) {
     actions.push({
@@ -356,29 +400,51 @@ function PaletteBody({
       key: "add",
       label: t("addExpenseTo", { group: group.name }),
     });
-    actions.push({
-      kind: "settle",
-      key: "settle",
-      label: t("settleUpIn", { group: group.name }),
-      groupId: group.id,
-    });
+    if (pathname !== `/groups/${group.id}/settle`) {
+      actions.push({
+        kind: "settle",
+        key: "settle",
+        label: t("settleUpIn", { group: group.name }),
+        groupId: group.id,
+      });
+    }
   } else if (known === null || known.length > 0) {
     actions.push({ kind: "add", key: "add", label: t("addExpense") });
   }
-  if (!isGuest) {
+  if (!isGuest && pathname !== "/settings") {
     actions.push({
       kind: "settings",
       key: "settings",
       label: t("openSettings"),
     });
   }
-  const offered = actions.filter(
-    (action) =>
-      needle === "" ||
-      ("label" in action && action.label.toLowerCase().includes(needle)),
-  );
+  const matches = (option: Option) =>
+    needle === "" ||
+    ("label" in option && option.label.toLowerCase().includes(needle));
+  const offered = actions.filter(matches);
   if (offered.length > 0) {
     sections.push({ key: "actions", heading: t("actions"), options: offered });
+  }
+  // Last, so that whatever was typed, a person or a transaction by that name
+  // still comes first. Guests are offered every one: each screen admits them.
+  if (group) {
+    const screens: Option[] = SCREENS.map((screen): Option => ({
+      kind: "screen",
+      key: `screen-${screen.label}`,
+      label: tNav(screen.label),
+      href: `/groups/${group.id}${screen.path}`,
+      icon: screen.icon,
+    }))
+      .filter((option) => option.kind === "screen" && option.href !== pathname)
+      .filter(matches)
+      .slice(0, needle === "" ? SCREENS_AT_REST : SCREENS.length);
+    if (screens.length > 0) {
+      sections.push({
+        key: "screens",
+        heading: t("screensIn", { group: group.name }),
+        options: screens,
+      });
+    }
   }
 
   const options = sections.flatMap((section) => section.options);
@@ -447,7 +513,9 @@ function PaletteBody({
     !pending &&
     results !== null &&
     needle !== "" &&
-    sections.every((section) => section.key === "actions");
+    sections.every(
+      (section) => section.key === "actions" || section.key === "screens",
+    );
   const notice =
     answer?.error ?? (nothing ? t("nothing", { query: query.trim() }) : null);
   const status =
@@ -691,6 +759,9 @@ function OptionRow({
       return (
         <button
           {...shared}
+          // A button shrinks to what it says, where a link fills the row: the
+          // width, less the row's margins, puts its key under the others'.
+          className={cn(shared.className, "w-[calc(100%-1rem)]")}
           type="button"
           aria-haspopup="dialog"
           aria-keyshortcuts={singleKeys ? "N" : undefined}
@@ -730,6 +801,20 @@ function OptionRow({
           }}
         >
           <ActionGlyph icon={Settings} />
+          <span className="min-w-0 flex-1 truncate">{option.label}</span>
+          {enter}
+        </Link>
+      );
+    case "screen":
+      return (
+        <Link
+          {...shared}
+          prefetch={false}
+          href={option.href}
+          transitionTypes={PUSH}
+          onClick={onFollowLink}
+        >
+          <ActionGlyph icon={option.icon} />
           <span className="min-w-0 flex-1 truncate">{option.label}</span>
           {enter}
         </Link>
@@ -877,7 +962,7 @@ function EntryContent({ row, self }: { row: RowView; self: string | null }) {
   );
 }
 
-function ActionGlyph({ icon: Icon }: { icon: typeof Plus }) {
+function ActionGlyph({ icon: Icon }: { icon: LucideIcon }) {
   return (
     <span className="flex size-7 shrink-0 items-center justify-center">
       <Icon aria-hidden="true" className="size-4 text-muted-foreground" />

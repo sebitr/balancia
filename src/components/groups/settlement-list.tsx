@@ -195,8 +195,10 @@ export function SettlementList({
         <SheetContent
           side="bottom"
           showCloseButton={false}
+          // One amount and two buttons: a question and its answer on a desk.
+          desk="sm"
           openOn={openOnContent}
-          className="mx-auto max-w-[430px] gap-0 rounded-t-[26px] bg-background px-5 pb-7 data-[side=bottom]:border-t-0"
+          className="mx-auto max-w-[430px] gap-0 rounded-t-[26px] bg-background px-5 pb-7 max-lg:data-[side=bottom]:border-t-0"
         >
           {/* The grabber comes from `SheetContent`; `gap-0` above means the
               room under it has to be stated rather than inherited. */}

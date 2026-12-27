@@ -15,6 +15,8 @@ import { findPaymentMethod } from "@/modules/settlements/payment-methods";
  * Three at most. A fourth tile makes the stack wider than the label beside it,
  * and the answer this row exists to give — "yes, something is set up" — is
  * already given by the first.
+ *
+ * Left out of the desk's menu, whose rows carry words alone.
  */
 const SHOWN = 3;
 
@@ -24,7 +26,7 @@ export function PayoutsSummary({ methods }: { methods: readonly string[] }) {
   if (methods.length === 0) return null;
 
   return (
-    <span className="flex shrink-0 items-center">
+    <span className="flex shrink-0 items-center in-data-[slot=settings-menu]:hidden">
       {methods.slice(0, SHOWN).map((method, index) => (
         <span
           key={method}

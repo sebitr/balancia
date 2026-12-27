@@ -121,7 +121,10 @@ export function RemindButton({
         <SheetContent
           side="bottom"
           showCloseButton={false}
-          className="mx-auto max-h-[90svh] max-w-[390px] gap-0 overflow-y-auto rounded-t-[28px] bg-background px-5 pb-[22px] data-[side=bottom]:border-t-0"
+          desk="md"
+          // The room above the title is the grabber's, and a desk dialog has
+          // no grabber, so the title takes its own from `lg`.
+          className="mx-auto max-w-[390px] gap-0 overflow-y-auto rounded-t-[28px] bg-background px-5 pb-[22px] max-lg:max-h-[90svh] max-lg:data-[side=bottom]:border-t-0 lg:pt-5"
         >
           {/* The step's own heading is the sheet's title — a second, hidden
               one would only make a screen reader say it twice. */}

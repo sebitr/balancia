@@ -38,4 +38,10 @@ describe("the Activity row", () => {
     expect(link).toHaveAttribute("href", "/groups/g1/activity");
     expectLabelInName(link, link.getAttribute("aria-label") ?? "");
   });
+
+  it("is a phone's: from lg the group's Activity tab is there", () => {
+    renderWithIntl(<ActivityRow groupId="g1" />);
+
+    expect(screen.getByRole("link")).toHaveClass("lg:hidden");
+  });
 });

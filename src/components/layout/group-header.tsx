@@ -1,23 +1,46 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
+import { HandCoins } from "lucide-react";
+import { useTranslations } from "next-intl";
 import { useScreenPath } from "@/components/motion/screen";
+import { PUSH } from "@/components/motion/transitions";
+import { Button } from "@/components/ui/button";
 import { GroupTabs } from "./group-nav";
 
-/** The group's four places, as paths under the group: the tabs' own. */
-const PLACES = ["", "/expenses", "/members", "/settings"] as const;
-
-/** Screens about the group as a whole that no tab leads to. */
+/** The screens about the group as a whole, as paths under the group. */
 const ABOUT_THE_GROUP = [
-  "/settle",
+  "",
+  "/expenses",
+  "/members",
   "/stats",
   "/activity",
+  "/settings",
+  "/settle",
   "/recurring",
 ] as const;
 
+/** One thing inside the group: an expense, a repayment, a person. */
+const ONE_THING = /^\/(?:expenses|settlements|members)\/([^/]+)$/;
+
+/**
+ * Whether this path, under the group, is a screen the group's header stands
+ * over.
+ *
+ * Not the forms — a new entry or an edit opened at its own address, an import,
+ * a merge. Those are something being done rather than somewhere to be, and a
+ * row of tabs above a half-filled form is six ways to lose it.
+ */
+function isHeaded(path: string): boolean {
+  if ((ABOUT_THE_GROUP as readonly string[]).includes(path)) return true;
+  const thing = ONE_THING.exec(path)?.[1];
+  return thing !== undefined && thing !== "new";
+}
+
 /**
  * The top of a group's screen on a desktop window: the group's tile and name,
- * what it holds, and its places as tabs.
+ * what it holds, the way to settle it, and its places as tabs.
  *
  * From `lg` up the sidebar has taken the header along the top, and with it the
  * group's name, which the phone's header carries; this is where the name
@@ -25,13 +48,13 @@ const ABOUT_THE_GROUP = [
  * at all — `display: none`, so the bar stays the one "Group sections" a
  * screen reader finds there.
  *
- * On the four places, and on Settle up, Statistics, Activity and Recurring:
- * those are about the whole group, and a desk has the room to keep saying
- * which one and to keep its places a click away. No tab is lit there, the
- * reader being on none of them. One thing inside the group — an entry, a
- * recurring rule, a person — opens on its own way back instead. Read from the
- * screen being shown rather than the address: with the entry drawer open, the
- * address is the drawer's, and the screen underneath is what counts.
+ * On every screen that reads the group, and on one thing inside it as well: an
+ * entry or a person keeps its own way back, on a line of its own under the
+ * tabs. Those screens used to drop the header, and opening a row of the
+ * transactions took the group's name, its places and the lit tab away at the
+ * moment the reader had gone one step further into them. Read from the screen
+ * being shown rather than the address: with the entry drawer open, the address
+ * is the drawer's, and the screen underneath is what counts.
  *
  * It sits above the screen, outside the part that moves on a navigation, so a
  * switch between tabs fades the screen through and leaves the tabs where they
@@ -51,8 +74,9 @@ export function GroupHeader({
 }) {
   const shown = useScreenPath();
   const base = `/groups/${groupId}`;
-  const headed = [...PLACES, ...ABOUT_THE_GROUP];
-  if (!headed.some((path) => shown === `${base}${path}`)) return null;
+  if (!shown.startsWith(base)) return null;
+  const path = shown.slice(base.length);
+  if (!isHeaded(path)) return null;
 
   return (
     <header
@@ -62,8 +86,51 @@ export function GroupHeader({
       // Its left gutter is the fold button's; see `AppSidebar`.
       className="peer mx-auto hidden w-full max-w-(--app-content-max) flex-col gap-5 pt-7 pr-6 pl-12 lg:flex xl:px-10"
     >
-      {children}
+      <div className="flex items-center gap-4">
+        <div className="min-w-0 flex-1">{children}</div>
+        {/* Not over the overview: the card that opens it holds this same
+            button, beside the balance it settles. */}
+        {path !== "" && (
+          <SettleUpLink groupId={groupId} isHere={path === "/settle"} />
+        )}
+      </div>
       <GroupTabs groupId={groupId} />
     </header>
+  );
+}
+
+/**
+ * Settle up, from anywhere in the group.
+ *
+ * A button rather than a seventh tab because it is something to do, and the
+ * reader arrives at it with a balance in mind rather than looking for a
+ * section. On its own screen it is the one thing lit, no tab being: marked
+ * `aria-current` as a tab would be, and filled as a chosen control is.
+ */
+function SettleUpLink({
+  groupId,
+  isHere,
+}: {
+  groupId: string;
+  isHere: boolean;
+}) {
+  const t = useTranslations("nav");
+  return (
+    <Button
+      render={
+        <Link
+          href={`/groups/${groupId}/settle`}
+          aria-current={isHere ? "page" : undefined}
+          // Pressed on its own screen it goes nowhere, so nothing moves.
+          transitionTypes={isHere ? undefined : PUSH}
+        />
+      }
+      variant={isHere ? "secondary" : "outline"}
+      size="lg"
+      className="shrink-0"
+    >
+      <HandCoins aria-hidden="true" className="size-4" />
+      {t("settleUp")}
+    </Button>
   );
 }

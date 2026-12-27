@@ -514,8 +514,9 @@ describe("computeGroupStats", () => {
     it("reads both from the group's first entry, not the window's start", () => {
       const block = eur(computeGroupStats(input({ facts: sevenMonths })));
 
-      // The chart still draws the whole window.
-      expect(block.buckets).toHaveLength(13);
+      // The chart opens on February too, not on the window's first month.
+      expect(block.buckets.map((bucket) => bucket.start)[0]).toBe("2026-02-01");
+      expect(block.buckets).toHaveLength(7);
       expect(block.bucketMean).toBe(352049n);
       expect(block.trendPercent).toBe(-15);
     });
@@ -532,6 +533,12 @@ describe("computeGroupStats", () => {
       );
       // Six months with something in them, spread over seven.
       expect(block.bucketMean).toBe(309965n);
+      expect(block.buckets).toHaveLength(7);
+      expect(block.buckets[2]).toEqual({
+        start: "2026-04-01",
+        amount: 0n,
+        entryCount: 0,
+      });
     });
 
     it("says no trend when too few buckets remain", () => {
@@ -569,6 +576,17 @@ describe("computeGroupStats", () => {
         ),
       );
       expect(block.bucketMean).toBe(1000n);
+      // And never before the window's own start.
+      expect(block.buckets).toHaveLength(13);
+      expect(block.buckets[0].start).toBe("2025-08-01");
+    });
+
+    it("draws one bucket for a group a week old", () => {
+      const stats = computeGroupStats(
+        input({ facts: [spend("2026-08-05", 100n)] }),
+      );
+      expect(eur(stats).buckets).toHaveLength(1);
+      expect(year(stats).granularity).toBe("month");
     });
   });
 

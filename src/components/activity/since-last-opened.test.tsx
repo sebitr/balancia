@@ -77,6 +77,8 @@ describe("since your last visit", () => {
     renderWithIntl(rendered!);
 
     const link = screen.getByRole("link", { name: "View all" });
+    // A phone's: from `lg` the group's Activity tab is on screen.
+    expect(link).toHaveClass("lg:hidden");
     expect(link).toHaveAttribute("href", "/groups/g1/activity");
     expect(link).toHaveAttribute("data-transition", "push");
     // Read out of a list of links, it says which "View all" it is.

@@ -258,6 +258,17 @@ describe("the Money & formats row", () => {
   });
 });
 
+describe("in the desk's menu", () => {
+  it("leaves the date notation to the phone's row, and says the currency", async () => {
+    await renderHub();
+
+    // jsdom has no stylesheet: what is pinned is which part the menu hides.
+    expect(screen.getByText("· Automatic", { exact: false })).toHaveClass(
+      "in-data-[slot=settings-menu]:hidden",
+    );
+  });
+});
+
 describe("the AI assistants row", () => {
   it("leads to the screen of its own", async () => {
     await renderHub();

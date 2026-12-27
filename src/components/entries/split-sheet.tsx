@@ -463,12 +463,14 @@ export function SplitSheet({
 
       {/* The rows are a scroll container of their own past a few people, and
             they must overflow rather than compress: a squashed row is how a
-            ten-person split loses its amounts. In place on a desk they are
-            two columns instead, and the form is what scrolls. */}
+            ten-person split loses its amounts. In place on a desk they are as
+            many columns as have room for a name beside an exact amount — two
+            across the whole dialog, one where the split has a column of it —
+            and the form is what scrolls. */}
       <ul
         className={
           inline
-            ? "grid grid-cols-2 gap-x-2 rounded-[14px] bg-wash-1 px-1 py-1"
+            ? "grid grid-cols-[repeat(auto-fill,minmax(18rem,1fr))] gap-x-2 rounded-[14px] bg-wash-1 px-1 py-1"
             : "max-h-[38vh] overflow-x-hidden overflow-y-auto rounded-[14px] bg-wash-1 [&>*]:shrink-0"
         }
       >

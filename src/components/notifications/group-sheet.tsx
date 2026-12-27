@@ -49,7 +49,9 @@ export function GroupSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="gap-0 rounded-t-[20px] px-4 pb-[calc(1.375rem+env(safe-area-inset-bottom))]"
+        // Three choices and a cancel: a question and its answer.
+        desk="sm"
+        className="gap-0 rounded-t-[20px] px-4 pb-[calc(1.375rem+env(safe-area-inset-bottom))] lg:pt-5"
       >
         <SheetHeader className="flex-row items-center gap-2 px-0.5 pt-0 pb-3">
           <span

@@ -1940,3 +1940,96 @@ describe("a transaction's row", () => {
     expect(item("airbnb")).toHaveTextContent("Aug 13 · You paid");
   });
 });
+
+/**
+ * From `lg` the same draft is edited in a panel under More filters rather than
+ * in the sheet; what it keeps and when is the sheet's, tested above, so these
+ * are about where it opens and how it closes.
+ */
+describe("Transactions filters on a desk", () => {
+  let matchMedia: typeof window.matchMedia;
+
+  beforeEach(() => {
+    matchMedia = window.matchMedia;
+    window.matchMedia = ((query: string) => ({
+      matches: query === "(min-width: 64rem)",
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    })) as unknown as typeof window.matchMedia;
+  });
+
+  afterEach(() => {
+    window.matchMedia = matchMedia;
+  });
+
+  const more = () => screen.getByRole("button", { name: /^More filters/ });
+
+  async function openPanel(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(more());
+    return within(await screen.findByRole("dialog", { name: "More filters" }));
+  }
+
+  it("opens a panel with every section, and none of the sheet's touch words", async () => {
+    const user = userEvent.setup();
+    renderList();
+
+    const panel = await openPanel(user);
+
+    for (const name of [
+      "Paid by — any of",
+      "With — any of",
+      "Type",
+      "Amount",
+    ]) {
+      expect(panel.getByRole("group", { name })).toBeInTheDocument();
+    }
+    expect(panel.getByRole("group", { name: "Category" })).toBeInTheDocument();
+    expect(panel.getByRole("radiogroup", { name: "When" })).toBeInTheDocument();
+    expect(screen.queryByText(/tap to open/)).not.toBeInTheDocument();
+    expect(panel.queryByRole("button", { name: "Close" })).toBeNull();
+  });
+
+  it("changes nothing until the button is pressed, then hands focus back", async () => {
+    const user = userEvent.setup();
+    renderList();
+
+    const panel = await openPanel(user);
+    await user.click(panel.getByRole("button", { name: "From a series" }));
+    expect(window.location.search).toBe("");
+
+    await user.click(panel.getByRole("button", { name: "Show 1 transaction" }));
+
+    expect(window.location.search).not.toBe("");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(more()).toHaveFocus();
+  });
+
+  it("drops the draft on Escape and focuses its button again", async () => {
+    const user = userEvent.setup();
+    renderList();
+
+    let panel = await openPanel(user);
+    await user.click(panel.getByRole("button", { name: "From a series" }));
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(more()).toHaveFocus();
+    expect(window.location.search).toBe("");
+
+    panel = await openPanel(user);
+    expect(
+      panel.getByRole("button", { name: "From a series" }),
+    ).toHaveAttribute("aria-pressed", "false");
+  });
+
+  it("leaves adding to the side menu", () => {
+    renderList();
+
+    expect(
+      screen.queryByRole("link", { name: "Add an expense" }),
+    ).not.toBeInTheDocument();
+  });
+});

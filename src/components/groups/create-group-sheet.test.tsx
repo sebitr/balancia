@@ -102,13 +102,14 @@ describe("CreateGroupSheet", () => {
   /**
    * The same two limits the add-entry drawer keeps, and for the same reason:
    * this sheet is the other full-height one, with its close button in a header
-   * at the top edge. See the note on the drawer's own test.
+   * at the top edge. See the note on the drawer's own test. The height is the
+   * phone's and the tablet's; from `lg` this is a dialog as tall as its form.
    */
   it("keeps its header clear of the island, twice over", () => {
     renderSheet();
     const classes = screen.getByRole("dialog").className.split(" ");
 
-    expect(classes.find((name) => name.startsWith("h-["))).toContain(
+    expect(classes.find((name) => name.startsWith("max-lg:h-["))).toContain(
       "env(safe-area-inset-top)",
     );
     expect(classes.find((name) => name.startsWith("max-h-["))).toContain(

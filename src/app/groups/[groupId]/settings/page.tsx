@@ -89,7 +89,8 @@ export default async function GroupSettingsPage({
       data-layout="wide"
       className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
     >
-      <h1 className="font-heading text-2xl font-semibold tracking-tight lg:col-span-2">
+      {/* From `lg` the lit tab says it; kept for a screen reader. */}
+      <h1 className="font-heading text-2xl font-semibold tracking-tight lg:sr-only">
         {t("title")}
       </h1>
 

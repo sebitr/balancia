@@ -117,9 +117,11 @@ export function MethodPickerSheet({
       <SheetContent
         side="bottom"
         showCloseButton={false}
-        className="h-[calc(100dvh-56px-env(safe-area-inset-top))] max-h-[calc(100%-56px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground"
+        // A list of every method to pick from: a short list, on a desk.
+        desk="md"
+        className="max-h-[calc(100%-56px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground max-lg:h-[calc(100dvh-56px-env(safe-area-inset-top))]"
       >
-        <header className="flex shrink-0 items-center gap-2 px-4 pt-1.5 pb-3">
+        <header className="flex shrink-0 items-center gap-2 px-4 pt-1.5 pb-3 lg:pt-4">
           <SheetTitle className="min-w-0 flex-1 text-base font-semibold">
             {t("picker.title")}
           </SheetTitle>

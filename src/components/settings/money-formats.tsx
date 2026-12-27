@@ -278,10 +278,13 @@ export function MoneyFormats({
         <SheetContent
           side="bottom"
           showCloseButton={false}
+          // A picker of a dialog's width on a desk; its list scrolls inside
+          // the dialog's own cap, so the fixed height is phone-only.
+          desk="md"
           // Opening on the search field would put a keyboard over the
           // favourites the sheet exists to show.
           openOn={openOnContent}
-          className="h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))] max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground"
+          className="max-h-[calc(100%-48px-env(safe-area-inset-top))] gap-0 overflow-hidden rounded-t-[28px] bg-card text-card-foreground max-lg:h-[min(800px,calc(100dvh-48px-env(safe-area-inset-top)))]"
         >
           <CurrencyPicker
             value={code}

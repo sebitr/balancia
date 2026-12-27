@@ -361,6 +361,8 @@ test("a group's tabs stay where they are while they are pressed", async ({
   for (const [name, path] of [
     ["Transactions", "/expenses"],
     ["People", "/members"],
+    ["Statistics", "/stats"],
+    ["Activity", "/activity"],
     ["Settings", "/settings"],
     ["Overview", ""],
   ] as const) {

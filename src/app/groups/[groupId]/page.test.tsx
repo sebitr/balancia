@@ -294,6 +294,20 @@ describe("the overview's row to the group's history", () => {
   });
 });
 
+describe("the overview's news", () => {
+  it("is read without the reader's own actions", async () => {
+    await renderOverview();
+
+    expect(listGroupActivity).toHaveBeenCalledWith("g1", {
+      limit: 12,
+      notBy: expect.objectContaining({
+        actorUserId: "u1",
+        actorParticipantId: "p-ada",
+      }),
+    });
+  });
+});
+
 /**
  * The two columns a desktop window gets from `lg` up.
  *

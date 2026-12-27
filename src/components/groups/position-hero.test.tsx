@@ -371,10 +371,19 @@ describe("the hero's lines and reminder", () => {
     expect(screen.getAllByText("owes")).toHaveLength(2);
   });
 
-  it("leaves a single line to the sentence under it", () => {
+  it("leaves a single line to the sentence under it, on a phone", () => {
     renderHero([owes]);
 
     expect(screen.queryByText("owes")).toBeNull();
+    expect(screen.getByText("You owe")).toHaveClass("hidden", "lg:inline");
+  });
+
+  it("names the card on a desk, the way the several-currency one is named", () => {
+    renderHero([owed]);
+
+    const heading = screen.getByRole("heading", { name: "Your position" });
+    expect(heading).toHaveClass("sr-only", "lg:not-sr-only");
+    expect(screen.getByText("You get back")).toHaveClass("lg:inline");
   });
 
   it("offers no reminder, not even a spent one, when the reader owes everywhere", () => {

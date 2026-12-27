@@ -29,6 +29,9 @@ import { SettingsLinkRow } from "./settings-row";
  * the live `--primary`, which the server already set on the document root, so
  * it is right in the first frame and stays right the moment somebody changes
  * it on the screen this row leads to.
+ *
+ * The desk's menu leaves all of it out: its row has no room for it beside the
+ * label, and the screen it leads to shows both.
  */
 const subscribeToNothing = () => () => {};
 
@@ -55,7 +58,7 @@ export function AppearanceSummary() {
       icon={Moon}
       label={t("appearance")}
       trailing={
-        <span className="flex min-w-0 shrink items-center gap-1.5 text-xs text-muted-foreground">
+        <span className="flex min-w-0 shrink items-center gap-1.5 text-xs text-muted-foreground in-data-[slot=settings-menu]:hidden">
           <span
             aria-hidden="true"
             className="size-2 shrink-0 rounded-full bg-primary"

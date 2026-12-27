@@ -43,7 +43,7 @@ import {
   type ListFilter,
   type RowView,
 } from "./list-filter";
-import { FilterSheet } from "./filter-sheet";
+import { FilterPanel, FilterSheet } from "./filter-sheet";
 import { FilterRow } from "./filter-row";
 import { SearchField } from "./search-field";
 import { badgeOf, Position, usePayerLine } from "./row-parts";
@@ -105,7 +105,7 @@ import { forgetPlace, readPlace, rememberPlace } from "./list-place";
  * From `lg` up the rows are drawn as a table, `TransactionsTable`, and the
  * chips, the spine and the search row give way to one row of filters,
  * `FilterRow`. Only the drawing forks. The filter, the paging, the place kept
- * across a round trip, the sheet and the sentinel that asks for the next page
+ * across a round trip, the filter's draft and the sentinel that asks for the next page
  * are this component's and are shared by both: the table is handed the very
  * rows the list would have drawn. The sentinel stays in one place in the tree
  * for that reason — the observer watching it is set up once, and must not lose
@@ -438,7 +438,8 @@ export function Transactions({
   };
 
   /*
-   * The sheet, and the draft it is editing.
+   * The sheet, or the panel that stands for it from `lg`, and the draft it is
+   * editing.
    *
    * The draft is held here rather than in the sheet because the apply button
    * previews the outcome — `Show 4 transactions` — and that number has to be
@@ -601,10 +602,28 @@ export function Transactions({
       ? countedApplied
       : total;
 
-  /** Opens the sheet on the list the reader is looking at. */
+  /** Opens the sheet or the panel on the list the reader is looking at. */
   const openSheet = () => {
     setDraft(applied);
     setOpen(true);
+  };
+
+  /** One draft and one set of choices, whichever of the two is drawing it. */
+  const filterDraft = {
+    draft,
+    onDraftChange: setDraft,
+    onApply: () => {
+      write(draft);
+      setOpen(false);
+    },
+    count: preview,
+    kinds: present,
+    members,
+    used,
+    counts,
+    firstDate,
+    today,
+    byAmount,
   };
 
   /**
@@ -855,7 +874,7 @@ export function Transactions({
                   />
                 ) : undefined
               }
-              // What the sheet holds that the row cannot show: the kinds, the
+              // What the panel holds that the row cannot show: the kinds, the
               // category and the period are on the row already, and the order
               // is on the table's header. A badge counting them again would
               // say the list is narrower than it is.
@@ -867,8 +886,12 @@ export function Transactions({
                 when: "any",
                 sort: "newest",
               })}
-              onMore={openSheet}
-              groupId={groupId}
+              moreOpen={open && desk === true}
+              onMoreOpenChange={(next) => {
+                if (next) openSheet();
+                else setOpen(false);
+              }}
+              morePanel={<FilterPanel {...filterDraft} />}
             />
           )}
 
@@ -1016,22 +1039,9 @@ export function Transactions({
       </div>
 
       <FilterSheet
-        open={open}
+        open={open && desk !== true}
         onOpenChange={setOpen}
-        draft={draft}
-        onDraftChange={setDraft}
-        onApply={() => {
-          write(draft);
-          setOpen(false);
-        }}
-        count={preview}
-        kinds={present}
-        members={members}
-        used={used}
-        counts={counts}
-        firstDate={firstDate}
-        today={today}
-        byAmount={byAmount}
+        {...filterDraft}
       />
     </div>
   );
