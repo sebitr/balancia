@@ -53,6 +53,7 @@ export async function ActivityFeed({
   people = NOBODY,
   now = new Date(),
   mergeUndo = new Map(),
+  emptyText,
 }: {
   entries: readonly ActivityEntry[];
   groupId: string;
@@ -71,6 +72,8 @@ export async function ActivityFeed({
    * two who agreed to it, for thirty days (board F, F5 and F6).
    */
   mergeUndo?: ReadonlyMap<string, { mergeId: string; until: string }>;
+  /** What to say with no entries, where that is not "nothing ever happened". */
+  emptyText?: string;
 }) {
   const t = await getTranslations("activity");
   const tMerge = await getTranslations("mergePlaces");
@@ -90,7 +93,7 @@ export async function ActivityFeed({
   if (entries.length === 0) {
     return (
       <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
-        {t("empty")}
+        {emptyText ?? t("empty")}
       </p>
     );
   }

@@ -1,12 +1,17 @@
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
 import { ActivityFeed } from "@/components/activity/activity-feed";
+import {
+  ActivityFilter,
+  activityFilterFrom,
+} from "@/components/activity/activity-filter";
 import { PageHeader } from "@/components/ui/page-header";
 import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import {
   findOpenableEntries,
   findRestorableDeletions,
+  hasAssistantActivity,
   listGroupActivity,
   namesInActivity,
 } from "@/modules/activity/service";
@@ -24,6 +29,10 @@ import { readGroupMark } from "@/modules/live/mark";
  * It is also where a deleted entry, or a removed person, comes back from once
  * the Undo toast has gone. The overview's short list offers no such button: it
  * is a summary of news, and this is the page that answers "where did it go".
+ *
+ * `?via=assistant` narrows it to what AI assistants did. The filter is drawn
+ * only in a group where one has done something, or where the address already
+ * asks for it: anywhere else it is a control with nothing behind it.
  */
 
 /** Deep enough to cover a long trip, short enough to stay one request. */
@@ -36,14 +45,21 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function GroupActivityPage({
   params,
+  searchParams,
 }: PageProps<"/groups/[groupId]/activity">) {
   const { groupId } = await params;
+  const filter = activityFilterFrom((await searchParams).via);
   const access = await requireGroupAccess(groupId);
   // Before anything it is about to show; see `readGroupMark`.
   const mark = await readGroupMark(access, "all");
-  const [entries, t, tCommon] = await Promise.all([
-    listGroupActivity(access.groupId, { limit: LIMIT }),
+  const [entries, filterable, t, tActivity, tCommon] = await Promise.all([
+    listGroupActivity(access.groupId, {
+      limit: LIMIT,
+      ...(filter === "assistant" ? { viaAssistant: true as const } : {}),
+    }),
+    filter === "assistant" || hasAssistantActivity(access.groupId),
     getTranslations("group"),
+    getTranslations("activity"),
     getTranslations("common"),
   ]);
   // After the list rather than beside it: which deletions can still be taken
@@ -73,6 +89,9 @@ export default async function GroupActivityPage({
           until: "lg",
         }}
       />
+      {filterable && (
+        <ActivityFilter groupId={access.groupId} filter={filter} />
+      )}
       <ActivityFeed
         entries={entries}
         groupId={access.groupId}
@@ -81,6 +100,11 @@ export default async function GroupActivityPage({
         timeZone={access.group.timezone}
         people={{ you: access.participantId, names }}
         mergeUndo={mergeUndo}
+        emptyText={
+          filter === "assistant"
+            ? tActivity("filter.assistantEmpty")
+            : undefined
+        }
       />
     </div>
   );
