@@ -1,6 +1,6 @@
 # The account icon opens a panel with the theme, the colour and the language
 
-Branch: `claude/account-panel`
+Merged: 2026-12-27 in #632
 
 The round icon, in the menu on a computer and at the top right on a phone,
 opens a small panel instead of going to Settings. The theme, the colour and the
