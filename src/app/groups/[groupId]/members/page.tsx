@@ -13,7 +13,7 @@ import {
   listParticipants,
   type ParticipantSummary,
 } from "@/modules/groups/service";
-import { seatsWithPayouts } from "@/modules/payouts/seat";
+import { seatsWithPayoutsFor } from "@/modules/payouts/seat";
 import { listRemindRecipients } from "@/modules/reminders/service";
 import { readGroupMark } from "@/modules/live/mark";
 
@@ -76,10 +76,7 @@ export default async function MembersPage({
       // The same list the settle screen's Remind reads; it shares this render's
       // balances rather than reading them again.
       listRemindRecipients(access),
-      // Only for a reader who can revoke a link or remove somebody.
-      invites || access.permissions.removeParticipants
-        ? seatsWithPayouts(access.groupId)
-        : null,
+      seatsWithPayoutsFor(access),
     ]);
 
   /*
@@ -121,7 +118,7 @@ export default async function MembersPage({
     isOwner: participant.role === "owner",
     access: accessOf(participant),
     awaitingAnswer: participant.awaitingAnswer,
-    savedPayouts: payouts?.has(participant.id) ?? false,
+    savedPayouts: payouts.has(participant.id),
     link:
       participant.hasActiveInvitation && participant.invitationCreatedAt
         ? {
