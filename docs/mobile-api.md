@@ -343,6 +343,9 @@ of it. `qr` is built only for a bank transfer and only when the standard has
 everything it needs, and `qrMissing` says why there is none when that is
 something the reader can act on — otherwise it is null and stays silent.
 
+The payee can be a guest. Their details are kept on their place in the group and
+read the same way; there is no route to write them, which guests do on the web.
+
 These details are readable by exactly the people who owe their owner money,
 and that is structural rather than checked: a recipient reaches the list only
 by appearing in a transfer the group's own balances say the reader owes. There
@@ -948,7 +951,7 @@ claim that drifts away from what is minted reports nothing anywhere.
 
 ## Requests to take a seat
 
-An owner can add somebody they already share a group with by picking them, or
+An owner can add an account holder they already share a group with by picking them, or
 ask an account to take a guest seat that is already there. Either way the seat
 exists at once — entries can name it straight away — and the account it is
 meant for gets a request. The seat becomes theirs only when they press

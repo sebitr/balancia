@@ -189,17 +189,20 @@ async function scene() {
     .returning({ id: participants.id });
   const grace = await addGuest(group, "Grace");
 
-  await replacePayoutMethods(ada.userId, [
+  await replacePayoutMethods({ userId: ada.userId }, [
     { method: "bank", detail: ADA_IBAN },
   ]);
-  await savePayoutAddress(ada.userId, {
-    street: "Rue du Rhône",
-    buildingNumber: "12",
-    postalCode: "1204",
-    town: "Genève",
-    country: "CH",
-  });
-  await replacePayoutMethods(blaise.actor.userId, [
+  await savePayoutAddress(
+    { userId: ada.userId },
+    {
+      street: "Rue du Rhône",
+      buildingNumber: "12",
+      postalCode: "1204",
+      town: "Genève",
+      country: "CH",
+    },
+  );
+  await replacePayoutMethods({ userId: blaise.actor.userId }, [
     { method: "bank", detail: BLAISE_IBAN },
   ]);
 
@@ -389,7 +392,7 @@ describe("a guest settling up", () => {
     // spells it out beside the IBAN would be the address handed over for its
     // own sake.
     const world = await scene();
-    await replacePayoutMethods(world.ada.userId, [
+    await replacePayoutMethods({ userId: world.ada.userId }, [
       { method: "bank", detail: SWISS_IBAN },
     ]);
     cookieActor.value = world.grace;
@@ -460,7 +463,7 @@ describe("an API key settling up", () => {
     const ada = await createTestUser({ name: "Ada" });
     const group = await createTestGroup(ada, { name: "Flat" });
     const blaise = await addMember(group, "Blaise");
-    await replacePayoutMethods(ada.userId, [
+    await replacePayoutMethods({ userId: ada.userId }, [
       { method: "bank", detail: ADA_IBAN },
     ]);
     await spend(

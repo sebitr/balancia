@@ -108,7 +108,7 @@ export interface RemindRecipient {
    * to write — so their options are the ones that name no amount at all.
    *
    * Empty is the ordinary answer for anybody who has never said how they want
-   * to be paid back, and for a guest, who has no account to hang it on.
+   * to be paid back.
    */
   readonly payWith: readonly RemindPayOption[];
   /**

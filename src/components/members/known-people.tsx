@@ -13,8 +13,8 @@ import type { KnownPerson } from "@/modules/groups/known-people";
  * under the add-person field on the People screen, in an entry's split and on
  * the new-group sheet (boards C1, C6).
  *
- * What arrives here is already the whole rule — account holders the reader
- * shares an open group with today — and carries no account id: a `handle` the
+ * What arrives here is already the whole rule — people the reader shares an
+ * open group with today — and carries no account id: a `handle` the
  * server resolves, a name the reader already uses for them, a hue and the
  * names of the groups that are the reason they are offered. This file only
  * narrows the list as the reader types.
@@ -78,6 +78,15 @@ export function useKnownPeople(
   return people;
 }
 
+/** Why somebody is offered, and that they are a guest when they are one. */
+export function useKnownFrom(): (
+  person: Pick<KnownPerson, "guest" | "groups">,
+) => string {
+  const t = useTranslations("knownPeople");
+  return ({ guest, groups }) =>
+    t(guest ? "guestInGroups" : "inGroups", { groups: groups.join(", ") });
+}
+
 /** One face, in the hue the server worked out from the account. */
 export function KnownFace({
   person,
@@ -126,6 +135,7 @@ export function KnownPeopleList({
   className?: string;
 }) {
   const t = useTranslations("knownPeople");
+  const from = useKnownFrom();
   const labelId = useId();
   const typed = query.trim();
 
@@ -140,7 +150,7 @@ export function KnownPeopleList({
       {people.length > 0 && (
         <ul
           aria-labelledby={labelId}
-          className="flex flex-col overflow-hidden rounded-xl border border-border bg-card"
+          className="flex max-h-72 flex-col overflow-y-auto rounded-xl border border-border bg-card"
         >
           {people.map((person) => (
             <li key={person.handle} className="border-b last:border-b-0">
@@ -156,7 +166,7 @@ export function KnownPeopleList({
                     {person.name}
                   </span>
                   <span className="truncate text-xs text-muted-foreground">
-                    {t("inGroups", { groups: person.groups.join(", ") })}
+                    {from(person)}
                   </span>
                 </span>
                 <Plus

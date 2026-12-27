@@ -386,6 +386,20 @@
       "when": 1798324775107,
       "tag": "0054_expense_comments",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798365602571,
+      "tag": "0055_same_guest_across_groups",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1798367082166,
+      "tag": "0056_guest_payouts",
+      "breakpoints": true
     }
   ]
 }

@@ -16,7 +16,11 @@ import {
   dispatchNotifications,
   recordNotifications,
 } from "@/modules/notifications/service";
-import { getPayoutAddress, listPayoutMethods } from "@/modules/payouts/service";
+import {
+  getPayoutAddress,
+  listPayoutMethods,
+  type PayoutOwner,
+} from "@/modules/payouts/service";
 import { compareDebts, sumByCurrency } from "./debts";
 import { attachableInviteUrl, maySendInviteLink, reminderLink } from "./links";
 import { payWithOptions } from "./pay-with";
@@ -183,21 +187,27 @@ export async function listRemindRecipients(
    *
    * Their own rows, read with their own id — there is no permission question
    * here, which is exactly what distinguishes this from `listPayoutsOwed`. A
-   * guest asks for nothing: they have no account, so there is nothing to read
-   * and no method to offer.
+   * guest's are kept on their place.
    *
    * Beside it, the group's invite link, for the people on the list it would
    * let in. Read through `describeJoinLink`, which only reads — opening the
    * sheet never mints, extends or replaces a link — and not read at all for a
    * sender who may not hand it out, or a list where everybody has an account.
    */
-  const creditor = access.actor.kind === "user" ? access.actor : null;
+  const { actor } = access;
+  const creditor: { name: string; owner: PayoutOwner } =
+    actor.kind === "guest"
+      ? {
+          name: actor.displayName,
+          owner: { participantId: actor.participantId },
+        }
+      : { name: actor.name, owner: { userId: actor.userId } };
   const accountless = debtorIds.some(
     (participantId) => (nameOf.get(participantId)?.userId ?? null) === null,
   );
   const [payoutMethodList, payoutAddress, joinLink] = await Promise.all([
-    creditor ? listPayoutMethods(creditor.userId, { db }) : [],
-    creditor ? getPayoutAddress(creditor.userId, { db }) : null,
+    listPayoutMethods(creditor.owner, { db }),
+    getPayoutAddress(creditor.owner, { db }),
     accountless && maySendInviteLink(access)
       ? describeJoinLink(access.groupId, { db, now })
       : null,
@@ -245,15 +255,13 @@ export async function listRemindRecipients(
       muted: isMuted,
       // Per person, because the amount written into a code is this person's
       // debt — and because somebody owing in two currencies has none to write.
-      payWith: creditor
-        ? payWithOptions({
-            methods: payoutMethodList,
-            address: payoutAddress,
-            creditorName: creditor.name,
-            groupName: access.group.name,
-            debts,
-          })
-        : [],
+      payWith: payWithOptions({
+        methods: payoutMethodList,
+        address: payoutAddress,
+        creditorName: creditor.name,
+        groupName: access.group.name,
+        debts,
+      }),
       link: reminderLink(userId !== null, inviteUrl),
     } satisfies RemindRecipient;
   });

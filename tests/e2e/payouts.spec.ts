@@ -1,5 +1,11 @@
 import { expect, test } from "@playwright/test";
-import { expectToast, registerAndSignIn } from "./helpers";
+import {
+  addParticipant,
+  createGroup,
+  createInviteLink,
+  expectToast,
+  registerAndSignIn,
+} from "./helpers";
 
 /**
  * How people pay you back, stored for real.
@@ -149,5 +155,73 @@ test.describe("payout methods", () => {
     // Order is the preference, and the order survives the round trip.
     const rows = page.getByRole("button", { name: /^Remove / });
     await expect(rows.first()).toHaveAccessibleName("Remove Cheque");
+  });
+
+  test("lets a guest say how, for whoever owes them to read", async ({
+    page: owner,
+    browser,
+  }) => {
+    test.slow();
+    await registerAndSignIn(owner);
+    const groupId = await createGroup(owner, { name: "Lisbon" });
+    await addParticipant(owner, groupId, "Grace");
+    const inviteUrl = await createInviteLink(owner, groupId, "Grace");
+
+    const context = await browser.newContext({
+      viewport: { width: 390, height: 844 },
+      hasTouch: true,
+      timezoneId: "Europe/Zurich",
+    });
+    const guest = await context.newPage();
+    await guest.goto(inviteUrl);
+    await guest.getByRole("button", { name: /Continue as a guest/ }).click();
+    await guest.getByRole("button", { name: "Join as a guest" }).click();
+    await expect(guest).toHaveURL(new RegExp(`/groups/${groupId}$`));
+
+    // Grace pays for dinner, so the owner owes her half of it.
+    await guest.goto(`/groups/${groupId}/expenses/new`);
+    await guest.getByLabel("Description").fill("Dinner");
+    await guest.getByLabel("Amount").fill("80.00");
+    await guest.getByRole("button", { name: "Add expense" }).click();
+    await expect(guest).not.toHaveURL(/\/new/);
+
+    await guest.goto(`/groups/${groupId}/settle`);
+    await guest.getByRole("link", { name: /Get paid back/ }).click();
+    await expect(guest).toHaveURL(new RegExp(`/groups/${groupId}/payouts$`));
+    await addMethod(guest, "TWINT");
+    await saved(guest, async () => {
+      await guest.getByLabel("Phone number").fill("+41 79 123 45 67");
+      await guest.getByLabel("Phone number").blur();
+    });
+    await guest.reload();
+    await expect(guest.getByLabel("Phone number")).toHaveValue(
+      "+41 79 123 45 67",
+    );
+
+    await owner.goto(`/groups/${groupId}/settle`);
+    await expect(owner.getByText("+41 79 123 45 67")).toBeVisible();
+    await owner.goto(`/groups/${groupId}/activity`);
+    await expect(owner.getByText("changed how they are paid back")).toHaveCount(
+      1,
+    );
+
+    // The address is a guest's; an account has its own screen for this.
+    await owner.goto(`/groups/${groupId}/payouts`);
+    await expect(owner).toHaveURL(/\/settings\/payouts$/);
+
+    // Revoking the link deletes what Grace saved, so it asks first.
+    await owner.goto(`/groups/${groupId}/members`);
+    await owner
+      .getByRole("button", { name: "Options for Grace", exact: true })
+      .click();
+    await owner.getByRole("button", { name: "Revoke", exact: true }).click();
+    const question = owner.getByRole("alertdialog");
+    await expect(question).toContainText("how they asked to be paid back");
+    await question.getByRole("button", { name: "Revoke" }).click();
+    await expect(question).toBeHidden();
+    await expect(
+      owner.getByRole("button", { name: "Personal link for Grace" }),
+    ).toBeVisible();
+    await context.close();
   });
 });

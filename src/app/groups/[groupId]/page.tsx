@@ -225,6 +225,9 @@ export default async function GroupOverviewPage({
           : null
       }
       contributionCount={contributionCount}
+      payoutsHref={
+        access.group.archivedAt ? null : `/groups/${access.groupId}/payouts`
+      }
     />
   );
 

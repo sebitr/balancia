@@ -231,7 +231,27 @@ describe.each(ACCENT_COLORS)("%s", (accent) => {
     });
   });
 
-  it("emits seven variables, and only those", () => {
+  /*
+   * The desktop menu is a body of the accent's own hue, taken down in
+   * lightness until cream reads on it whichever accent it is. What is written
+   * on it is checked in `src/app/token-contrast.test.ts`, balances included.
+   */
+  it("emits a menu colour of its own hue, deep enough to write on", () => {
+    for (const color of [
+      palette.menu.light,
+      palette.menu.dark,
+      palette.menuMore,
+    ]) {
+      expect(color.h).toBe(seed.h);
+      expect(color.c).toBeLessThanOrEqual(seed.c);
+      expect(isInGamut(color), short(color)).toBe(true);
+    }
+    expect(palette.menu.light.l).toBe(0.4);
+    expect(palette.menu.dark.l).toBe(0.34);
+    expect(palette.menuMore.l).toBeLessThan(palette.menu.dark.l);
+  });
+
+  it("emits ten variables, and only those", () => {
     const tokens = accentTokens(accent);
     const expected = [
       "--primary",
@@ -240,7 +260,9 @@ describe.each(ACCENT_COLORS)("%s", (accent) => {
       ...THEMES.flatMap((theme) => [
         `--accent-ink-${theme}`,
         `--accent-ink-more-${theme}`,
+        `--accent-menu-${theme}`,
       ]),
+      "--accent-menu-more",
     ];
     expect(Object.keys(tokens).sort()).toEqual(expected.sort());
     expect(tokens["--primary"]).toBe(formatOklch(seed));

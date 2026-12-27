@@ -228,7 +228,7 @@ describe("how the debt could be paid", () => {
   });
 
   it("carries the reader's own account, with this debt's figure in the code", async () => {
-    await replacePayoutMethods(fixture.owner.userId, [
+    await replacePayoutMethods({ userId: fixture.owner.userId }, [
       { method: "bank", detail: "DE89370400440532013000" },
     ]);
     await spend("4800");
@@ -249,7 +249,7 @@ describe("how the debt could be paid", () => {
    * same debtor sends their own account and never the first person's.
    */
   it("never hands one person's account to another person's reminder", async () => {
-    await replacePayoutMethods(fixture.owner.userId, [
+    await replacePayoutMethods({ userId: fixture.owner.userId }, [
       { method: "bank", detail: "DE89370400440532013000" },
     ]);
     const other = await addTestMember(fixture.group.groupId, "Padi");

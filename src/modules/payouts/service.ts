@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, inArray } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, or, type SQL } from "drizzle-orm";
 import { getDb, type Database } from "@/lib/db/client";
 import { participants, payoutAddresses, payoutMethods } from "@/lib/db/schema";
 import { normalizePayoutDetail, validatePayoutDetail } from "./fields";
@@ -15,6 +15,35 @@ import type { SwissCreditorAddress } from "./qr/swiss";
  * group's own balances — and answers for those recipients only. There is no
  * "show me X's IBAN" to call.
  */
+
+/**
+ * Whose details these are: an account's, or a guest place's.
+ *
+ * Named rather than a bare id, because the two are both UUIDs and one passed
+ * for the other would read as somebody with nothing on file.
+ */
+export type PayoutOwner =
+  { readonly userId: string } | { readonly participantId: string };
+
+type PayoutTable = typeof payoutMethods | typeof payoutAddresses;
+
+function ownedBy(table: PayoutTable, owner: PayoutOwner): SQL {
+  return "userId" in owner
+    ? eq(table.userId, owner.userId)
+    : eq(table.participantId, owner.participantId);
+}
+
+/**
+ * The rows that say how to pay a participant: their account's, or the place's
+ * own while nobody's account is on it. An account always answers for its
+ * place, whatever the place was given before.
+ */
+function paysParticipant(table: PayoutTable): SQL | undefined {
+  return or(
+    eq(table.userId, participants.userId),
+    and(isNull(participants.userId), eq(table.participantId, participants.id)),
+  );
+}
 
 export interface PayoutMethodInput {
   readonly method: string;
@@ -50,14 +79,14 @@ export class PayoutValidationError extends Error {
 const MAX_METHODS = 8;
 
 export async function listPayoutMethods(
-  userId: string,
+  owner: PayoutOwner,
   options: { db?: Database } = {},
 ): Promise<readonly PayoutMethodView[]> {
   const db = options.db ?? getDb();
   const rows = await db
     .select({ method: payoutMethods.method, detail: payoutMethods.detail })
     .from(payoutMethods)
-    .where(eq(payoutMethods.userId, userId))
+    .where(ownedBy(payoutMethods, owner))
     .orderBy(asc(payoutMethods.position), asc(payoutMethods.method));
   return rows;
 }
@@ -73,7 +102,7 @@ export async function listPayoutMethods(
  * than half of a new one.
  */
 export async function replacePayoutMethods(
-  userId: string,
+  owner: PayoutOwner,
   entries: readonly PayoutMethodInput[],
   options: { db?: Database } = {},
 ): Promise<readonly PayoutMethodView[]> {
@@ -100,11 +129,11 @@ export async function replacePayoutMethods(
   }
 
   await db.transaction(async (tx) => {
-    await tx.delete(payoutMethods).where(eq(payoutMethods.userId, userId));
+    await tx.delete(payoutMethods).where(ownedBy(payoutMethods, owner));
     if (cleaned.length === 0) return;
     await tx.insert(payoutMethods).values(
       cleaned.map((entry, position) => ({
-        userId,
+        ...owner,
         method: entry.method,
         detail: entry.detail,
         position,
@@ -123,8 +152,8 @@ export async function replacePayoutMethods(
  * from the group's own balances. Passing an arbitrary participant id gets
  * nothing back unless that participant is in the list the caller was given.
  *
- * Guests are absent rather than empty — a guest has no account to hang a bank
- * account on, and the screen says so instead of showing a blank.
+ * A guest is found by their place, an account by itself; somebody who has
+ * written nothing down is absent rather than empty.
  */
 export async function listPayoutsOwed(
   groupId: string,
@@ -143,7 +172,7 @@ export async function listPayoutsOwed(
       position: payoutMethods.position,
     })
     .from(participants)
-    .innerJoin(payoutMethods, eq(payoutMethods.userId, participants.userId))
+    .innerJoin(payoutMethods, paysParticipant(payoutMethods))
     .where(
       and(
         // Scoped to the group the debt was computed in, so a participant id
@@ -164,7 +193,7 @@ export async function listPayoutsOwed(
 }
 
 export async function getPayoutAddress(
-  userId: string,
+  owner: PayoutOwner,
   options: { db?: Database } = {},
 ): Promise<PayoutAddressView | null> {
   const db = options.db ?? getDb();
@@ -177,7 +206,7 @@ export async function getPayoutAddress(
       country: payoutAddresses.country,
     })
     .from(payoutAddresses)
-    .where(eq(payoutAddresses.userId, userId))
+    .where(ownedBy(payoutAddresses, owner))
     .limit(1);
   return row ?? null;
 }
@@ -190,14 +219,14 @@ export async function getPayoutAddress(
  * table should not be able to hold the second.
  */
 export async function savePayoutAddress(
-  userId: string,
+  owner: PayoutOwner,
   address: PayoutAddressView | null,
   options: { db?: Database } = {},
 ): Promise<void> {
   const db = options.db ?? getDb();
 
   if (!address) {
-    await db.delete(payoutAddresses).where(eq(payoutAddresses.userId, userId));
+    await db.delete(payoutAddresses).where(ownedBy(payoutAddresses, owner));
     return;
   }
 
@@ -211,9 +240,12 @@ export async function savePayoutAddress(
 
   await db
     .insert(payoutAddresses)
-    .values({ userId, ...values })
+    .values({ ...owner, ...values })
     .onConflictDoUpdate({
-      target: payoutAddresses.userId,
+      target:
+        "userId" in owner
+          ? payoutAddresses.userId
+          : payoutAddresses.participantId,
       set: { ...values, updatedAt: new Date() },
     });
 }
@@ -244,7 +276,7 @@ export async function listPayoutAddressesOwed(
       country: payoutAddresses.country,
     })
     .from(participants)
-    .innerJoin(payoutAddresses, eq(payoutAddresses.userId, participants.userId))
+    .innerJoin(payoutAddresses, paysParticipant(payoutAddresses))
     .where(
       and(eq(participants.groupId, groupId), inArray(participants.id, unique)),
     );

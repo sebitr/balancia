@@ -355,7 +355,7 @@ const IN_GROUP_STATUS: Partial<Record<AuthorizationCode, 403 | 409 | 422>> = {
   participantNotInGroup: 422,
   importParticipantUnknown: 422,
   // A person picked from the reader's other groups whom the reader shares no
-  // open group with any more (`requestSeatFor`). Says nothing about anybody:
+  // open group with any more (`seatKnownPerson`). Says nothing about anybody:
   // a stale handle and a made-up one are the same 422.
   personNotKnown: 422,
   // The group's own state forbids it, whoever asks and however often: the

@@ -17,6 +17,7 @@ import {
 } from "@/lib/security/guest-session";
 import { recordActivity } from "@/modules/activity/service";
 import { logger } from "@/lib/logger";
+import { adoptSeatPayouts } from "@/modules/payouts/seat";
 import { retireSeatLinks } from "./seat-links";
 
 /**
@@ -237,6 +238,10 @@ async function claimSeat(
         .set({ createdByUserId: userId, updatedAt: now })
         .where(and(eq(groups.id, groupId), isNull(groups.createdByUserId)));
     }
+
+    // What the guest wrote about being paid back comes along, unless the
+    // account already says; the seat's own copy goes with its links below.
+    await adoptSeatPayouts(tx, participantId, userId);
 
     // The link stood in for an account. Now that the account exists, it is
     // retired — and every other way into the seat with it, not only the one

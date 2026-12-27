@@ -161,8 +161,8 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
   `oauth_identities` (an external provider's stable subject, unique per
   provider, so an account can have a password, passkeys, an Apple link, or any
   combination).
-  `payout_methods` (per account, ordered, one row per method) says how somebody
-  wants to be paid back; it is read only for people the reader owes money to —
+  `payout_methods` (per account, or per guest place while no account is on it;
+  ordered, one row per method) says how somebody wants to be paid back; it is read only for people the reader owes money to —
   a guest on an invitation link included, since a group has to be able to pay
   a member who is owed — never for an API key, whose settle-up read carries no
   payout hints, and never included in a group export, because it belongs to the
