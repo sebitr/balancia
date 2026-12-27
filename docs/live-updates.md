@@ -57,7 +57,8 @@ restarted. The first message after any of them has the right number.
   transactions count that and the recurring rules, which have a row there.
 - A mark belongs to a render. Whatever renders the page again, the button or
   the reader's own next change, brings a new mark, and the count for the old
-  one goes in the same paint.
+  one goes in the same paint. A native client gets one with each read of the
+  group ([mobile-api.md](mobile-api.md#hearing-of-changes)).
 - A mark carries a short hash of its reader, and is refused from anybody else.
   A hash and not the account's id, because the mark is in the stream's address
   and proxies log addresses. A guest can take their seat into an account in

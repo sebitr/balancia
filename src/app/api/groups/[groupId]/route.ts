@@ -20,6 +20,7 @@ import {
   serializeParticipant,
 } from "@/app/api/mobile";
 import { trackRoute } from "@/lib/metrics/http";
+import { readGroupMark } from "@/modules/live/mark";
 
 /**
  * One group, as its screen opens: who the reader is in it, everyone's
@@ -53,6 +54,13 @@ async function handleGet(
     );
     const access = await authorizeGroup(actor, groupId);
 
+    // Before anything the answer shows; see `readGroupMark`. A key is refused
+    // the live stream, which is the one thing a mark is for.
+    const liveMark =
+      access.actor.kind === "user" && access.actor.viaApiToken
+        ? null
+        : await readGroupMark(access, "all");
+
     const [overview, participants, profile] = await Promise.all([
       loadGroupOverview(access),
       listParticipants(access.groupId),
@@ -66,6 +74,7 @@ async function handleGet(
         serializeParticipant(participant, access),
       ),
       overview: serializeGroupOverview(overview),
+      liveMark,
     });
   } catch (error) {
     return mobileApiError(error, "/api/groups/[groupId] GET", { groupId });
