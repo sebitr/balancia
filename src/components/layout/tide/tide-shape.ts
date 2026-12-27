@@ -24,8 +24,15 @@ export type TideInput = {
     /** How far the bay's end is drawn back by its own speed. */
     pull: number;
   } | null;
-  /** The name poured out of a folded entry. `reach` is how far it goes past the edge. */
-  name: { y: number; halfHeight: number; reach: number };
+  /** The name poured out of a folded entry. */
+  name: {
+    y: number;
+    halfHeight: number;
+    /** Half its entry's height: what it grows to beside the bay. */
+    rowHalfHeight: number;
+    /** How far it goes past the edge. */
+    reach: number;
+  };
 };
 
 export type TideOutline = {
@@ -43,6 +50,10 @@ export const BAY_INSET = 10;
 const SHORE_STEP = 12;
 const BAY_CORNER = 18;
 const BAY_END_CORNER = 11;
+/** A name this close to the bay has settled on its edge… */
+const JOINED_GAP = 12;
+/** …and one this much further away has not begun to. */
+const JOIN_RANGE = 16;
 /** How far under the menu's edge the overflow starts: enough to leave no seam. */
 const OVERFLOW_BACK = 1;
 
@@ -76,7 +87,11 @@ export function drawTide(input: TideInput): TideOutline {
       half
     : Number.POSITIVE_INFINITY;
   const reach = gap < 0 ? 0 : Math.max(0, name.reach);
-  const join = clamp((28 - gap) / 16, 0, 1) * Math.min(1, reach / 12);
+  // An entry next to the bay is all the way there, however tall it is.
+  const joined = Math.max(JOINED_GAP, name.rowHalfHeight - half);
+  const join =
+    clamp((joined + JOIN_RANGE - gap) / JOIN_RANGE, 0, 1) *
+    Math.min(1, reach / 12);
 
   // The page's colour never needs to go past the edge: the page is there.
   const inside = (y: number) => Math.min(edge, shore(y));

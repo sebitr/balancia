@@ -364,6 +364,23 @@ describe("the pointer", () => {
     expect(poured[2]!.style.translate).toBe("0px calc(-50% + 0px)");
   });
 
+  /*
+   * A balance in two currencies makes a row taller than one, and its name
+   * stopped short of the bay beside it: a notch where they should be one line.
+   */
+  it("pours a tall row's name as far as the bay beside it", () => {
+    const { rows, names, fold } = withRowsInMenu();
+    const tall = 64;
+    box(rows[1]!, () => ({ top: ROW, height: tall }));
+    fold(false);
+    rest();
+    move(rows[1]!);
+    rest();
+    // 72 to the edge, 100 of name and 26 around it: the pour ends at 198.
+    const tips = [...names.style.clipPath.matchAll(/Q198 ([\d.]+)/g)];
+    expect(tips.map((tip) => Number(tip[1]))).toEqual([ROW, ROW + tall]);
+  });
+
   it("marks nothing for a finger, which has no hover to leave", () => {
     const { rows } = withRowsInMenu();
     move(rows[1]!, "touch");
