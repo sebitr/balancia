@@ -1,5 +1,6 @@
 import { isValidElement, type ReactNode } from "react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { createFormatter } from "next-intl";
 import { LiveChanges } from "@/components/groups/live-changes";
 import { getPool } from "@/lib/db/client";
 import type { GroupAccess } from "@/lib/security/authorization";
@@ -45,6 +46,7 @@ vi.mock("next-intl/server", async (importOriginal) => ({
   getTranslations: async () =>
     Object.assign((key: string) => key, { rich: (key: string) => key }),
   getLocale: async () => "en",
+  getFormatter: async () => createFormatter({ locale: "en" }),
   getTimeZone: async () => "UTC",
 }));
 vi.mock("next/headers", () => ({

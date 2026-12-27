@@ -91,8 +91,6 @@ function renderRow({ canInvite = true, canRemove = true } = {}) {
   renderWithIntl(
     <AddPersonRow
       groupId="g-ski"
-      open
-      onOpen={vi.fn()}
       onClose={onClose}
       onAdded={vi.fn()}
       canInvite={canInvite}

@@ -4,6 +4,7 @@ import { useId, useState, type KeyboardEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
+  Bell,
   Check,
   ChevronDown,
   Copy,
@@ -15,7 +16,7 @@ import {
 } from "lucide-react";
 import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
-import { ChoicePill } from "@/components/entries/pills";
+import { ChoicePill, MemberAvatar } from "@/components/entries/pills";
 import { Row, RowCard } from "@/components/entries/row-card";
 import {
   AlertDialog,
@@ -30,7 +31,6 @@ import { Button } from "@/components/ui/button";
 import { Collapse } from "@/components/ui/collapse";
 import { toastUndoable } from "@/components/ui/sonner";
 import { useAutosave } from "@/components/ui/use-autosave";
-import { useFaceHue } from "@/components/ui/face-hues";
 import { useDateFormatter, useNumberLocale } from "@/i18n/format-context";
 import { formatMoney, money } from "@/modules/currencies/money";
 import {
@@ -40,17 +40,26 @@ import {
 } from "@/modules/groups/actions";
 import { addParticipantSchema } from "@/modules/groups/schemas";
 import { cn } from "@/lib/utils";
+import type { RemindRecipient } from "@/modules/reminders/types";
+import { RemindButton } from "@/components/reminders/remind-button";
+import { hasJoined } from "./access";
+import { AccessLine } from "./access-line";
 import { AskToLink } from "./ask-to-link";
+import type { Contribution } from "./contribution";
+import { ContributionBar, useCoveredText } from "./contribution-bar";
 import { MergeWith } from "./merge-with";
 import { LeaveGroup, type Outstanding } from "./leave-group";
 import type { PersonView } from "./people-card";
+import type { LedgerFigures } from "./people-ledger";
+import { PositionCell } from "./position-cell";
 import { LABEL } from "@/components/ui/section-heading";
 
 /**
  * One person, collapsed to a line and expanded to their settings.
  *
- * The collapsed line answers "who is this and can they get in"; everything you
- * might do about it is one tap below. The row itself is the control — a chevron
+ * The collapsed row answers who this is, how they get in, where they stand and
+ * how much of their share they have covered; everything you might do about it
+ * is one tap below. The row itself is the control — a chevron
  * you have to hit is a smaller target than the row it sits on — so the panel is
  * a sibling of the button rather than a child of it, which keeps the toggle
  * free of nested interactive elements.
@@ -153,117 +162,97 @@ const EYEBROW = cn(LABEL, "px-1.5");
 const FIELD =
   "min-w-0 flex-1 bg-transparent text-right text-base outline-none placeholder:text-muted-foreground md:text-sm";
 
+/** One person with everything the two renderers draw about them. */
+export interface PersonEntry {
+  readonly person: PersonView;
+  readonly isSelf: boolean;
+  /** What this reader may do about them; see `openings`. */
+  readonly may: ReturnType<typeof openings>;
+  /** Set when they owe the reader. */
+  readonly reminder: RemindRecipient | null;
+  readonly figures: LedgerFigures;
+  readonly contribution: Contribution;
+}
+
+/** Whether this reader's panel for somebody has anything in it. */
+export function hasPanel(may: ReturnType<typeof openings>): boolean {
+  return may.name || may.email || may.access || may.remove || may.leave;
+}
+
+/**
+ * What the open half of a row needs from the screen, whichever way the row is
+ * drawn. Built once in `PeopleCard`, so the phone's panel and the table's menu
+ * are wired to the same state.
+ */
+export type PanelProps = Omit<
+  React.ComponentProps<typeof PersonPanel>,
+  "className"
+>;
+
+/**
+ * The face on either width. The ring somebody not in yet wears is darker here
+ * than elsewhere: on this screen it is what the two lists are about.
+ */
+export const AVATAR = "size-10 border-muted-foreground/70";
+
 export function PersonRow({
-  groupId,
-  groupName,
-  archived,
-  person,
+  entry,
+  currency,
+  scale,
   isOpen,
   onToggle,
-  revealUrl,
-  onReveal,
-  onDismissReveal,
-  onAskRemove,
-  isSelf,
-  canManage,
-  canInvite,
-  canRemove,
-  canLeave,
-  people = [],
-  viewerId = null,
+  panel,
 }: {
-  groupId: string;
-  groupName: string;
-  archived: boolean;
-  person: PersonView;
+  entry: PersonEntry;
+  /** What the bar is in; null when the group has spent nothing. */
+  currency: string | null;
+  /** The longest bar on the screen, which this one is drawn against. */
+  scale: bigint;
   isOpen: boolean;
   onToggle: () => void;
-  revealUrl: string | null;
-  onReveal: (url: string) => void;
-  onDismissReveal: () => void;
-  onAskRemove: () => void;
-  isSelf: boolean;
-  canManage: boolean;
-  canInvite: boolean;
-  canRemove: boolean;
-  canLeave: boolean;
-  /** Everybody on the card, for "Merge with…" to list the others. */
-  people?: readonly PersonView[];
-  viewerId?: string | null;
+  panel: PanelProps;
 }) {
-  const t = useTranslations("membersPage");
-  const face = useFaceHue(isSelf ? undefined : person.id);
-  const may = openings(person, {
-    isSelf,
-    manage: canManage,
-    invite: canInvite,
-    remove: canRemove,
-    leave: canLeave,
-  });
+  const { person, isSelf, may, reminder, contribution } = entry;
   // Nothing to open is nothing to tap: a row with an empty panel behind it
   // stays a plain line rather than a control that answers with a blank.
-  const expandable =
-    may.name || may.email || may.access || may.remove || may.leave;
+  const expandable = hasPanel(may) || reminder !== null;
   const panelId = useId();
-
-  /*
-   * What the pill does not already say.
-   *
-   * The pill carries who somebody is here — Guest, or No access. This line
-   * carries what has happened to their way in, and the two used to give the
-   * same answer twice: a guest was pilled "Invité" and captioned "Pas de
-   * compte - Invité", which is one fact wearing two labels. It also arrived
-   * punctuated two ways, an en dash here and a middle dot on the line under
-   * it, so two adjacent rows appeared to follow different rules.
-   *
-   * One separator now, and each state says something the pill cannot: whether
-   * the link has been used, or that no link was ever sent.
-   */
-  const meta =
-    person.access === "account"
-      ? person.email
-      : person.awaitingAnswer
-        ? t("invitedWaiting", { name: person.name })
-        : person.access === "link" && person.link
-          ? person.link.lastUsedAt
-            ? t("metaNoAccountJoined")
-            : t("metaNoAccountInvited")
-          : t("metaNoAccount");
 
   const summary = (
     <>
-      <span
-        aria-hidden="true"
-        // Everybody but the reader wears their hue, as on every other group
-        // screen; the reader keeps the plain "you" face.
-        {...face}
-        className="inline-flex size-[38px] shrink-0 items-center justify-center rounded-full bg-accent text-sm font-semibold text-accent-foreground"
-      >
-        {[...person.name][0]?.toUpperCase() ?? "?"}
+      {/* The name says it; the initial would be read out before it. */}
+      <span aria-hidden="true" className="shrink-0">
+        <MemberAvatar
+          name={person.name}
+          hueKey={person.id}
+          selected={isSelf}
+          guest={!hasJoined(person)}
+          className={AVATAR}
+        />
       </span>
-      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-        <span className="flex flex-wrap items-center gap-1.5">
-          <span className="text-sm font-semibold tracking-[-0.01em]">
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="flex items-start gap-3">
+          <span className="min-w-0 flex-1 text-base font-medium wrap-anywhere">
             {person.name}
           </span>
-          {person.isOwner && <Pill tone="solid">{t("owner")}</Pill>}
-          {person.access === "link" && (
-            <Pill tone="primary">
-              <Link2 aria-hidden="true" className="size-[11px]" />
-              {t("guest")}
-            </Pill>
-          )}
-          {person.access === "none" && !person.awaitingAnswer && (
-            <Pill tone="outline">{t("noAccess")}</Pill>
-          )}
+          <PositionCell person={person} isSelf={isSelf} />
         </span>
-        <span className="truncate text-xs text-muted-foreground">{meta}</span>
+        {/* A line of its own: beside the figure it had half the row, and was
+            cut off in the middle of saying how somebody gets in. */}
+        <AccessLine person={person} isSelf={isSelf} />
+        {currency !== null && (
+          <Covered
+            contribution={contribution}
+            currency={currency}
+            scale={scale}
+          />
+        )}
       </span>
     </>
   );
 
   return (
-    <div className="border-b border-border last:border-b-0">
+    <li className="border-t border-border first:border-t-0">
       {expandable ? (
         <div
           role="button"
@@ -276,61 +265,47 @@ export function PersonRow({
             event.preventDefault();
             onToggle();
           }}
-          className="flex min-h-[66px] cursor-pointer items-center gap-3 px-3.5 py-3.5 transition-colors hover:bg-[color-mix(in_oklch,var(--muted)_45%,transparent)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:-outline-offset-2 focus-visible:outline-none"
+          className="flex min-h-[66px] cursor-pointer items-start gap-3 px-4 py-3.5 transition-colors hover:bg-wash-1 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
         >
           {summary}
           <ChevronDown
             aria-hidden="true"
             className={cn(
-              "size-[17px] shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",
+              "mt-1 size-[17px] shrink-0 text-muted-foreground transition-transform duration-150 motion-reduce:transition-none",
               isOpen && "rotate-180",
             )}
           />
         </div>
       ) : (
-        <div className="flex min-h-[66px] items-center gap-3 px-3.5 py-3.5">
+        <div className="flex min-h-[66px] items-start gap-3 px-4 py-3.5">
           {summary}
         </div>
       )}
 
       <Collapse id={panelId} open={isOpen}>
-        <PersonPanel
-          groupId={groupId}
-          groupName={groupName}
-          archived={archived}
-          person={person}
-          revealUrl={revealUrl}
-          onReveal={onReveal}
-          onDismissReveal={onDismissReveal}
-          onAskRemove={onAskRemove}
-          may={may}
-          people={people}
-          viewerId={viewerId}
-        />
+        <PersonPanel {...panel} />
       </Collapse>
-    </div>
+    </li>
   );
 }
 
-function Pill({
-  tone,
-  children,
+/** The bar and the sentence it stands for, which is why the bar is silent. */
+function Covered({
+  contribution,
+  currency,
+  scale,
 }: {
-  tone: "solid" | "primary" | "outline";
-  children: React.ReactNode;
+  contribution: Contribution;
+  currency: string;
+  scale: bigint;
 }) {
+  const covered = useCoveredText(currency);
   return (
-    <span
-      className={cn(
-        "inline-flex h-[19px] items-center gap-1 rounded-full px-2 text-2xs font-semibold",
-        tone === "solid" && "bg-secondary text-secondary-foreground",
-        tone === "primary" &&
-          "bg-[color-mix(in_oklch,var(--primary)_16%,transparent)] text-primary-ink",
-        tone === "outline" &&
-          "border border-border font-medium text-muted-foreground",
-      )}
-    >
-      {children}
+    <span className="flex flex-col gap-1.5 pt-1">
+      <ContributionBar contribution={contribution} scale={scale} />
+      <span className="text-xs text-muted-foreground tabular-nums">
+        {covered(contribution)}
+      </span>
     </span>
   );
 }
@@ -359,8 +334,9 @@ export function PersonPanel({
   onAskRemove,
   may,
   className,
-  people = [],
-  viewerId = null,
+  people,
+  viewerId,
+  remind = null,
 }: {
   groupId: string;
   groupName: string;
@@ -373,8 +349,13 @@ export function PersonPanel({
   may: ReturnType<typeof openings>;
   className?: string;
   /** Everybody on the card, for "Merge with…" to list the others. */
-  people?: readonly PersonView[];
-  viewerId?: string | null;
+  people: readonly PersonView[];
+  viewerId: string | null;
+  /**
+   * Reminding this person, where the row itself has no button for it: always
+   * on a phone, and at the desk when the row's button is their way in.
+   */
+  remind?: { recipient: RemindRecipient; onOpen: () => void } | null;
 }) {
   const router = useRouter();
   const t = useTranslations("membersPage");
@@ -530,6 +511,15 @@ export function PersonPanel({
         className,
       )}
     >
+      {remind && (
+        <RemindRow
+          groupId={groupId}
+          groupName={groupName}
+          recipient={remind.recipient}
+          onOpen={remind.onOpen}
+        />
+      )}
+
       {/*
        * Two cards of rows, the way the entry sheet and the settings screens
        * group what belongs together: who this person is, then how they get
@@ -890,5 +880,44 @@ export function PersonPanel({
         />
       )}
     </div>
+  );
+}
+
+/** Remind, at the head of the panel; once sent, when it was. */
+function RemindRow({
+  groupId,
+  groupName,
+  recipient,
+  onOpen,
+}: {
+  groupId: string;
+  groupName: string;
+  recipient: RemindRecipient;
+  onOpen: () => void;
+}) {
+  const t = useTranslations("settleUp");
+  // Sent within the day, the shared button is a statement and opens nothing,
+  // so it can be drawn in here.
+  if (recipient.locked) {
+    return (
+      <RemindButton
+        groupId={groupId}
+        groupName={groupName}
+        senderName=""
+        recipients={[recipient]}
+        showNames={false}
+        className="max-lg:min-h-11"
+      />
+    );
+  }
+  return (
+    <Button
+      variant="outline"
+      className="h-11 rounded-xl font-medium lg:h-9"
+      onClick={onOpen}
+    >
+      <Bell aria-hidden="true" />
+      {t("remindPerson", { name: recipient.name })}
+    </Button>
   );
 }

@@ -211,7 +211,7 @@ beforeEach(() => {
 });
 
 describe("PeopleCard", () => {
-  it("labels each access state on the collapsed row", () => {
+  it("splits those in the group from those who are not yet, and says how each gets in", () => {
     render([
       OWNER,
       person(),
@@ -237,21 +237,86 @@ describe("PeopleCard", () => {
       }),
     ]);
 
-    expect(screen.getByText("Owner")).toBeVisible();
-    expect(screen.getByText("seb@trosset.net")).toBeVisible();
-    expect(screen.getByText("No access")).toBeVisible();
-    expect(screen.getAllByText("Guest")).toHaveLength(2);
-    expect(screen.getByText(/No account · link not sent yet/)).toBeVisible();
-    expect(screen.getByText(/No account · link not used yet/)).toBeVisible();
-    expect(screen.getByText(/No account · joined/)).toBeVisible();
+    const inGroup = within(screen.getByRole("list", { name: "In the group" }));
+    expect(inGroup.getAllByRole("listitem")).toHaveLength(2);
+    expect(inGroup.getByText("You, owner")).toBeVisible();
+    expect(inGroup.getByText("No account, joined with a link")).toBeVisible();
+
+    const notYet = within(screen.getByRole("list", { name: "Not here yet" }));
+    expect(notYet.getAllByRole("listitem")).toHaveLength(2);
+    expect(notYet.getByText("No access yet")).toBeVisible();
+    expect(notYet.getByText("Personal link not opened yet")).toBeVisible();
+  });
+
+  it("has one list, and the group's link on its own, once everybody is in", () => {
+    render([OWNER], { groupLink: <p>the link</p> });
+
+    expect(screen.queryByText("Not here yet")).not.toBeInTheDocument();
+    expect(screen.getByText("the link")).toBeVisible();
+  });
+
+  it("says how much of a share is covered, and leaves the bar silent beside it", () => {
+    render(
+      [
+        OWNER,
+        person({ balances: [{ minorUnits: "-10000", currency: "CHF" }] }),
+      ],
+      {
+        ledger: {
+          currency: "CHF",
+          others: [],
+          spent: [{ minorUnits: "120000", currency: "CHF" }],
+          figures: {
+            seb: { paid: "60000", share: "60000", repaid: "0" },
+            p1: { paid: "50000", share: "60000", repaid: "0" },
+          },
+        },
+      },
+    );
+
+    expect(screen.getByText("500.00 covered of 600.00")).toBeVisible();
+    expect(screen.getByText("Share of 600.00 covered")).toBeVisible();
+    expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  });
+
+  it("opens the reminder from the panel of whoever owes the reader", async () => {
+    const user = userEvent.setup();
+    render(
+      [
+        OWNER,
+        person({ balances: [{ minorUnits: "-10000", currency: "CHF" }] }),
+      ],
+      {
+        recipients: [
+          {
+            participantId: "p1",
+            name: "Cyril",
+            debts: [{ amount: "10000", currency: "CHF" }],
+            channel: "share",
+            payWith: [],
+            lastRemindedAt: null,
+            locked: false,
+            muted: false,
+            link: { kind: "group" },
+          },
+        ],
+      },
+    );
+
+    expect(
+      screen.getByRole("heading", { name: /^Cyril owes you CHF.100\.00$/ }),
+    ).toBeVisible();
+    await user.click(screen.getByRole("button", { name: /^Cyril/ }));
+    await user.click(screen.getByRole("button", { name: "Remind Cyril" }));
+
+    expect(await screen.findByRole("dialog")).toHaveTextContent("Cyril");
   });
 
   it("opens one row at a time", async () => {
     const user = userEvent.setup();
     render([OWNER, person()]);
 
-    const rows = screen.getAllByRole("button", { expanded: false });
-    await user.click(rows[0]);
+    await user.click(screen.getByRole("button", { name: /^Seb/ }));
     expect(screen.getByRole("button", { expanded: true })).toBeVisible();
     expect(
       screen.getByText(
@@ -521,7 +586,7 @@ describe("PeopleCard", () => {
       }),
     ]);
 
-    expect(screen.getByText("Invited · waiting for Ben")).toBeVisible();
+    expect(screen.getByText("Request sent, no answer yet")).toBeVisible();
     await user.click(screen.getByRole("button", { name: /^Ben/ }));
     expect(screen.queryByRole("radiogroup")).not.toBeInTheDocument();
     await user.click(
@@ -574,12 +639,8 @@ describe("PeopleCard", () => {
       { locale: "fr" },
     );
 
-    // "invité" is the guest's badge alone; the row with no link says what has
-    // not happened yet without the word.
-    expect(
-      screen.getByText("Pas de compte · lien pas encore envoyé"),
-    ).toBeVisible();
-    expect(screen.queryByText(/pas encore invité/)).toBeNull();
+    expect(screen.getByText("Aucun accès pour l’instant")).toBeVisible();
+    expect(screen.getByText("Lien personnel pas encore ouvert")).toBeVisible();
 
     await user.click(screen.getByRole("button", { name: /^Alex/ }));
     // "pour Alex", never "de Alex", which French would have to elide.

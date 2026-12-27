@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { screen } from "@testing-library/react";
-import { createTranslator } from "use-intl/core";
+import { screen, within } from "@testing-library/react";
+import { createFormatter, createTranslator } from "use-intl/core";
 import en from "../../../../../messages/en.json";
 import { renderWithIntl } from "../../../../../tests/helpers/intl";
 import type { GroupAccess } from "@/lib/security/authorization";
@@ -10,7 +10,7 @@ import type { RemindRecipient } from "@/modules/reminders/types";
 
 /**
  * The People screen as the server puts it together, read at the desk: the
- * balances it already loads are what the table's Paid and Share come from,
+ * balances it already loads are what the bars and their captions come from,
  * and the reminder list is what puts Remind on a row.
  *
  * The page is a Server Component, called here and its output mounted, with
@@ -21,6 +21,7 @@ vi.mock("next-intl/server", () => ({
   getTranslations: async (namespace: "membersPage") =>
     createTranslator({ locale: "en", messages: en, namespace }),
   getLocale: async () => "en",
+  getFormatter: async () => createFormatter({ locale: "en" }),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -179,6 +180,7 @@ beforeEach(() => {
     dispatchEvent: () => false,
   })) as unknown as typeof window.matchMedia;
 
+  describeJoinLink.mockClear();
   requireGroupAccess.mockResolvedValue(ACCESS);
   listParticipants.mockResolvedValue([
     participant("seb", "Seb", "owner"),
@@ -207,20 +209,20 @@ function rowOf(name: string): HTMLElement {
 }
 
 describe("the People screen at the desk", () => {
-  it("fills Paid and Share from the balances it already loaded", async () => {
+  it("reads the bars off the balances it already loaded", async () => {
     await open();
 
-    // The euro is spent in twice and the franc once, so the columns are in
-    // euros and the franc is named under the table.
+    // The euro is spent in twice and the franc once, so the bars are in euros
+    // and the franc is named under the lists.
     const ravi = rowOf("Ravi");
-    expect(ravi).toHaveTextContent("€30.00");
-    expect(ravi).toHaveTextContent("€75.00");
-    expect(rowOf("Seb")).toHaveTextContent("€120.00");
+    expect(ravi).toHaveTextContent("30.00 paid");
+    expect(ravi).toHaveTextContent("Share 75.00");
+    expect(within(ravi).getByRole("img")).toHaveAccessibleName(
+      "30.00 covered of 75.00",
+    );
+    expect(rowOf("Seb")).toHaveTextContent("120.00 paid");
     expect(
-      screen.getByText("Paid and share in EUR · CHF on each person’s page"),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText("3 people · 1 person has no account yet"),
+      screen.getByText("Bars in EUR · CHF on each person’s page"),
     ).toBeInTheDocument();
   });
 
@@ -243,32 +245,30 @@ describe("the People screen at the desk", () => {
     expect(screen.getByRole("button", { name: "Remind Ravi" })).toBeEnabled();
   });
 
-  it("says what a click does, rather than a tap", async () => {
+  it("closes the list of people who are not in yet with the group's link", async () => {
     await open();
 
+    const table = screen.getByRole("table", { name: "Not here yet" });
+    expect(table).toContainElement(rowOf("Tomás"));
+    const card = within(table.closest("section") as HTMLElement);
+    expect(card.getByText("Group link, never expires")).toBeInTheDocument();
     expect(
-      screen.getByText(
-        /^Everyone who shares expenses in this group\. Open a person/,
-      ),
-    ).toHaveClass("hidden", "lg:block");
-    expect(
-      screen.getByText(
-        /^Everyone who shares expenses in this group\. Tap a person/,
-      ),
-    ).toHaveClass("lg:hidden");
-  });
-
-  it("keeps the group link in the same screen, after the table", async () => {
-    await open();
-
-    const table = screen.getByRole("table", { name: "People" });
-    const link = screen.getByText("Group link");
-    expect(
-      table.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+      card.getByRole("button", { name: "Copy the link" }),
+    ).toBeInTheDocument();
     expect(table.closest("[data-layout]")).toHaveAttribute(
       "data-layout",
       "wide",
     );
+  });
+
+  it("offers no group link to a reader who cannot hand it out", async () => {
+    requireGroupAccess.mockResolvedValue({
+      ...ACCESS,
+      permissions: { ...ACCESS.permissions, manageInvitations: false },
+    } as GroupAccess);
+    await open();
+
+    expect(screen.queryByText(/Group link/)).not.toBeInTheDocument();
+    expect(describeJoinLink).not.toHaveBeenCalled();
   });
 });

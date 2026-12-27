@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { Plus, UserPlus, X } from "lucide-react";
+import { UserPlus, X } from "lucide-react";
 import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -24,7 +24,7 @@ import {
 } from "./known-people";
 
 /**
- * The last row of the People card: add someone else.
+ * Adding someone else, opened by the People screen's own button.
  *
  * It asks for a name and then for the only decision that actually follows —
  * whether this person needs a way in now. Choosing "Personal link" runs the
@@ -32,10 +32,10 @@ import {
  * adding a guest and giving them access is one pass rather than two visits to
  * the same list.
  *
- * From `lg` up it is the row under the People table instead, drawn to the
- * table's measure — a 52px row, a 32px circle where the avatars are — and its
- * form lays the name and the address side by side rather than stretching each
- * across the table's whole width.
+ * It opens at the head of the first card, under the button that asked for it,
+ * and is mounted only while it is open, which is what empties it between one
+ * person and the next. From `lg` up the name and the address stand side by
+ * side rather than each stretching across the card's whole width.
  *
  * The name field first offers the people the reader already shares a group with
  * (board C1): account holders and guests for the owner, guests alone for a
@@ -51,16 +51,12 @@ const FIELD =
 
 export function AddPersonRow({
   groupId,
-  open,
-  onOpen,
   onClose,
   onAdded,
   canInvite,
   canRemove,
 }: {
   groupId: string;
-  open: boolean;
-  onOpen: () => void;
   onClose: () => void;
   /** Someone was added and their link issued — show it on their row. */
   onAdded: (participantId: string, url: string) => void;
@@ -78,7 +74,7 @@ export function AddPersonRow({
   /** The reader chose to add what they typed rather than anybody offered. */
   const [asNew, setAsNew] = useState(false);
   const tKnown = useTranslations("knownPeople");
-  const known = useKnownPeople(groupId, open);
+  const known = useKnownPeople(groupId, true);
   const matches = matchKnownPeople(known, name);
   const offering =
     known.length > 0 && !asNew && (name.trim() === "" || matches.length > 0);
@@ -89,21 +85,6 @@ export function AddPersonRow({
     setInvite("link");
     setAsNew(false);
   };
-
-  if (!open) {
-    return (
-      <button
-        type="button"
-        onClick={onOpen}
-        className="flex min-h-[58px] w-full items-center gap-2.5 p-3.5 text-left font-semibold text-primary-ink transition-colors hover:bg-[color-mix(in_oklch,var(--muted)_45%,transparent)] focus-visible:ring-2 focus-visible:ring-ring focus-visible:-outline-offset-2 focus-visible:outline-none lg:min-h-13 lg:py-2 lg:pr-4 lg:pl-4 lg:text-sm lg:hover:bg-wash-1"
-      >
-        <span className="inline-flex size-[38px] shrink-0 items-center justify-center rounded-full border border-dashed border-[color-mix(in_oklch,var(--primary)_45%,transparent)] lg:size-8">
-          <Plus aria-hidden="true" className="size-[17px]" />
-        </span>
-        {t("addSomeone")}
-      </button>
-    );
-  }
 
   const onPick = async (person: KnownPerson) => {
     setPending(true);
@@ -184,7 +165,7 @@ export function AddPersonRow({
   };
 
   return (
-    <div className="flex flex-col gap-3 bg-[color-mix(in_oklch,var(--muted)_42%,transparent)] p-3.5 motion-safe:animate-in motion-safe:duration-150 motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 lg:px-4 lg:pb-4">
+    <div className="flex flex-col gap-3 bg-[color-mix(in_oklch,var(--muted)_42%,transparent)] p-3.5 motion-safe:animate-in motion-safe:duration-150 motion-safe:fade-in-0 motion-safe:slide-in-from-top-1 lg:px-5 lg:pb-4">
       <span className="flex items-center justify-between gap-2">
         <span className="text-sm font-semibold">{t("addSomeone")}</span>
         <Button
