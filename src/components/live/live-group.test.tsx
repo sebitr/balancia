@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { act, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { listenToGroup } from "@/lib/live/listen";
@@ -37,9 +38,12 @@ function Names() {
     </p>
   );
 }
-let publish: ReturnType<typeof useLiveSource>;
+const source: { publish?: ReturnType<typeof useLiveSource> } = {};
 function Source() {
-  publish = useLiveSource();
+  const publish = useLiveSource();
+  useEffect(() => {
+    source.publish = publish;
+  }, [publish]);
   return null;
 }
 const inGroup = (children: React.ReactNode, enabled = true) => (
@@ -83,7 +87,7 @@ describe("who is adding or editing", () => {
     );
     // Nothing is left open beside it.
     expect(listen.mock.calls.length).toBe(stop.mock.calls.length);
-    act(() => publish!([entry()]));
+    act(() => source.publish!([entry()]));
     expect(names()).toBe("Grace adding");
     rerender(inGroup([<Names key="n" />]));
     expect(listen.mock.calls.length).toBe(stop.mock.calls.length + 1);

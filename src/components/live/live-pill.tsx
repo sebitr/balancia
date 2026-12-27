@@ -7,8 +7,9 @@ import type { LiveEntry } from "@/modules/live/entry-shape";
 import { useJustAdded, useLiveEntries } from "./live-group";
 import { LiveDots, LiveFace } from "./live-face";
 import { LiveSheet } from "./live-sheet";
+import { peopleIn, useNames } from "./names";
 import { useLinger } from "./use-linger";
-import { peopleIn, useNames, useSummary } from "./words";
+import { useSummary } from "./words";
 
 /** As long as `live-shrink` in `globals.css`. */
 const LEAVE_MS = 180;
@@ -88,11 +89,13 @@ export function LivePill({ hidden }: { hidden: boolean }) {
           <span className="flex shrink-0 -space-x-2.5">
             {peopleIn(shown.entries)
               .slice(0, 3)
-              .map((who) => (
+              .map((who, index, { length }) => (
                 <LiveFace
                   key={who.id}
                   who={who}
                   doing={shown.saved ? "saved" : "writing"}
+                  // The next face would cover any but the last one's.
+                  badgeClassName={index < length - 1 ? "hidden" : undefined}
                   beat={shown.entries
                     .filter((entry) => entry.who.id === who.id)
                     .map((entry) => summary(entry.details))
@@ -102,7 +105,7 @@ export function LivePill({ hidden }: { hidden: boolean }) {
           </span>
           <span className="flex min-w-0 flex-col">
             <span className="flex items-center gap-2 text-sm font-medium">
-              <span className="truncate">{title(shown)}</span>
+              <span className="line-clamp-2">{title(shown)}</span>
               {!shown.saved && <LiveDots />}
             </span>
             {line && (

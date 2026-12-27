@@ -14,7 +14,8 @@ import { useNumberLocale } from "@/i18n/format-context";
 import type { LiveEntry, LivePerson } from "@/modules/live/entry-shape";
 import { useLiveEntries, useLiveGroup } from "./live-group";
 import { LiveDots, LiveFace } from "./live-face";
-import { amountOf, peopleIn } from "./words";
+import { peopleIn } from "./names";
+import { amountOf } from "./words";
 
 /**
  * What somebody has typed so far, read and not touched.

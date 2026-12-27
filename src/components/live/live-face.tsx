@@ -35,7 +35,7 @@ export function LiveFace({
       />
       <span
         className={cn(
-          "absolute -right-1 -bottom-1 flex size-[18px] items-center justify-center rounded-full ring-2 ring-card",
+          "absolute -right-1.5 -bottom-1.5 flex size-4 items-center justify-center rounded-full ring-2 ring-card",
           doing === "saved"
             ? "live-check bg-primary text-primary-foreground"
             : "bg-secondary text-secondary-foreground",
@@ -45,7 +45,7 @@ export function LiveFace({
         <Glyph
           key={doing === "writing" ? beat : "saved"}
           strokeWidth={doing === "saved" ? 3 : 2}
-          className={cn("size-2.5", doing === "writing" && "live-scribble")}
+          className={cn("size-2", doing === "writing" && "live-scribble")}
         />
       </span>
     </span>

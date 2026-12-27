@@ -56,10 +56,7 @@ async function handlePut(
       groupId,
       { requireActive: true },
     );
-    const limit = await consumeRateLimit(
-      "liveEntry",
-      readerIdOf(access.actor),
-    );
+    const limit = await consumeRateLimit("liveEntry", readerIdOf(access.actor));
     if (!limit.allowed) throw new RateLimitedError(limit.retryAfterSeconds);
 
     const parsed = liveEntryInputSchema.safeParse(await readJsonBody(request));

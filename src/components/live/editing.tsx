@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import type { LivePerson } from "@/modules/live/entry-shape";
 import { useLiveEntries } from "./live-group";
 import { LiveDots, LiveFace } from "./live-face";
-import { peopleIn, useNames } from "./words";
+import { peopleIn, useNames } from "./names";
 
 /**
  * Who has which saved entry open to change it.
@@ -55,7 +55,8 @@ export function RowEditors({
       <span className="min-w-0 truncate">
         {t("editing", { names: names(editors), count: editors.length })}
       </span>
-      <LiveDots />
+      {/* The narrowest phones have room for the words or for these. */}
+      <LiveDots className="max-[359px]:hidden" />
     </span>
   );
 }
@@ -68,7 +69,8 @@ export function EditorOnIcon({ who }: { who: LivePerson }) {
         who={who}
         doing="writing"
         className="size-6"
-        badgeClassName="size-3.5 -right-1.5 -bottom-1 [&_svg]:size-2"
+        // The words beside it say what; a pencil this small would only sit on them.
+        badgeClassName="hidden"
       />
     </span>
   );

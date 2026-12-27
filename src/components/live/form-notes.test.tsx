@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { act, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { listenToGroup } from "@/lib/live/listen";
@@ -148,15 +149,18 @@ describe("what an edit form says of somebody editing the same", () => {
 });
 
 describe("what a form tells the others", () => {
-  let end: EntryShare["end"];
+  const form: { end?: EntryShare["end"] } = {};
   const said = { tell: vi.fn(), end: vi.fn() };
   function Form({ text }: { text: string | null }) {
-    end = useShareEntry(
+    const end = useShareEntry(
       text === null
         ? null
         : { state: "editing", entity: "expense", entityId: text },
       "",
     );
+    useEffect(() => {
+      form.end = end;
+    }, [end]);
     return null;
   }
   beforeEach(() => void share.mockReturnValue(said));
@@ -169,7 +173,7 @@ describe("what a form tells the others", () => {
       "a",
       "b",
     ]);
-    end({ entity: "expense", entityId: "x1" });
+    form.end!({ entity: "expense", entityId: "x1" });
     expect(said.end).toHaveBeenLastCalledWith({
       entity: "expense",
       entityId: "x1",

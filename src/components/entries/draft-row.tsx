@@ -19,7 +19,8 @@ import { RESUME_PARAM, withFragment } from "./drawer-fragment";
  * A client component that reads the device's own store, so it renders nothing
  * on the server and nothing on a device that has no draft. That is also why it
  * cannot be part of the page's own data: a draft is local and private, and the
- * server is never told it exists.
+ * server is never told it exists. The group sees an entry while its form is
+ * open (`components/live/`), and stops when it is set aside.
  *
  * It sits high on the group screen rather than inside the transactions list.
  * The brief puts it at the top of the entry list; this app's group screen
