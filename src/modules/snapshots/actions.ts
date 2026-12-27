@@ -10,12 +10,15 @@ import {
 import { getCurrentUser } from "@/lib/security/actor";
 import { requireInstanceAdmin } from "@/lib/security/admin";
 import { AuthenticationRequiredError } from "@/lib/security/authorization";
-import { consumeRateLimit, RateLimitedError } from "@/lib/security/rate-limit";
-import { copyFromVersion, previewCopyFromVersion } from "./copy";
 import {
-  copyFromDeletedVersion,
-  previewCopyFromDeletedVersion,
-} from "./deleted";
+  copyDeletedVersion,
+  copyVersion,
+  previewDeletedVersionCopy,
+  previewVersionCopy,
+  type CopyAnswer,
+  type CopyChoices,
+  type CopyPreviewAnswer,
+} from "./copy-request";
 import { setGroupSnapshotsEnabled } from "./settings";
 
 /**
@@ -31,38 +34,13 @@ import { setGroupSnapshotsEnabled } from "./settings";
 
 const idSchema = z.guid();
 
-/** The sheet's own refusals, as codes the screen words. */
-export type CopyRefusalCode =
-  | "gone"
-  | "not-an-export"
-  | "too-new"
-  | "invalid"
-  | "unknown-place"
-  | "invalid-name"
-  | "failed";
-
-export interface CopyPreviewView {
-  readonly ok: true;
-  readonly groupName: string;
-  readonly coversDay: string;
-  readonly entryCount: number;
-  readonly peopleCount: number;
-  readonly receipts: { readonly total: number; readonly available: number };
-  readonly recurring: number;
-  readonly recurringSkipped: number;
-  readonly you: { readonly id: string; readonly displayName: string } | null;
-  readonly places: readonly {
-    readonly id: string;
-    readonly displayName: string;
-  }[];
-  readonly asked: readonly {
-    readonly id: string;
-    readonly displayName: string;
-  }[];
+/** What the sheet sent, with anything that is not text read as nothing. */
+function choicesOf(answers: { you: string; name: string }): CopyChoices {
+  return {
+    you: typeof answers?.you === "string" ? answers.you : "",
+    name: typeof answers?.name === "string" ? answers.name : "",
+  };
 }
-
-export type CopyPreviewAnswer =
-  CopyPreviewView | { readonly ok: false; readonly code: CopyRefusalCode };
 
 /** What a copy of this version would bring back, and who would be asked. Writes nothing. */
 export async function previewVersionCopyAction(
@@ -74,27 +52,9 @@ export async function previewVersionCopyAction(
       return { ok: false, code: "gone" } as const;
     }
     const access = await requireGroupAccess(groupId);
-    const preview = await previewCopyFromVersion(access, versionId);
-    if (!preview.ok) return { ok: false, code: preview.code } as const;
-    return {
-      ok: true,
-      groupName: preview.groupName,
-      coversDay: preview.coversDay,
-      entryCount: preview.entryCount,
-      peopleCount: preview.peopleCount,
-      receipts: preview.receipts,
-      recurring: preview.recurring,
-      recurringSkipped: preview.recurringSkipped,
-      you: preview.you,
-      places: preview.places,
-      asked: preview.asked,
-    } as const;
+    return previewVersionCopy(access, versionId);
   });
 }
-
-export type CopyAnswer =
-  | { readonly ok: true; readonly groupId: string; readonly asked: number }
-  | { readonly ok: false; readonly code: CopyRefusalCode };
 
 /** Makes the copy, asks the members still in the group, and says where it is. */
 export async function copyVersionAction(
@@ -107,18 +67,7 @@ export async function copyVersionAction(
       return { ok: false, code: "gone" } as const;
     }
     const access = await requireGroupAccess(groupId);
-    if (access.actor.kind === "user") {
-      // The same allowance as a copy from a backup: a handful an hour is a
-      // person getting back what they lost, and more is not.
-      const limit = await consumeRateLimit("groupRestore", access.actor.userId);
-      if (!limit.allowed) throw new RateLimitedError(limit.retryAfterSeconds);
-    }
-    const made = await copyFromVersion(access, versionId, {
-      you: typeof answers?.you === "string" ? answers.you : "",
-      name: typeof answers?.name === "string" ? answers.name : "",
-    });
-    if (!made.ok) return { ok: false, code: made.code } as const;
-    return { ok: true, groupId: made.groupId, asked: made.asked } as const;
+    return copyVersion(access, versionId, choicesOf(answers));
   });
   if (result.ok && result.data?.ok) {
     revalidatePath(`/groups/${groupId}/activity`);
@@ -146,25 +95,7 @@ export async function previewDeletedVersionCopyAction(
     }
     const user = await getCurrentUser();
     if (!user) throw new AuthenticationRequiredError();
-    const preview = await previewCopyFromDeletedVersion(
-      user,
-      deletedGroupId,
-      versionId,
-    );
-    if (!preview.ok) return { ok: false, code: preview.code } as const;
-    return {
-      ok: true,
-      groupName: preview.groupName,
-      coversDay: preview.coversDay,
-      entryCount: preview.entryCount,
-      peopleCount: preview.peopleCount,
-      receipts: preview.receipts,
-      recurring: preview.recurring,
-      recurringSkipped: preview.recurringSkipped,
-      you: preview.you,
-      places: preview.places,
-      asked: preview.asked,
-    } as const;
+    return previewDeletedVersionCopy(user, deletedGroupId, versionId);
   });
 }
 
@@ -183,15 +114,12 @@ export async function copyDeletedVersionAction(
     }
     const user = await getCurrentUser();
     if (!user) throw new AuthenticationRequiredError();
-    // The same allowance as every other copy: one restorer, one limit.
-    const limit = await consumeRateLimit("groupRestore", user.userId);
-    if (!limit.allowed) throw new RateLimitedError(limit.retryAfterSeconds);
-    const made = await copyFromDeletedVersion(user, deletedGroupId, versionId, {
-      you: typeof answers?.you === "string" ? answers.you : "",
-      name: typeof answers?.name === "string" ? answers.name : "",
-    });
-    if (!made.ok) return { ok: false, code: made.code } as const;
-    return { ok: true, groupId: made.groupId, asked: 0 } as const;
+    return copyDeletedVersion(
+      user,
+      deletedGroupId,
+      versionId,
+      choicesOf(answers),
+    );
   });
   if (result.ok && result.data?.ok) revalidatePath("/dashboard");
   return result;

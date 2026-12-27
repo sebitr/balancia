@@ -12,9 +12,11 @@ import {
   copyVersionAction,
   previewDeletedVersionCopyAction,
   previewVersionCopyAction,
-  type CopyPreviewView,
-  type CopyRefusalCode,
 } from "@/modules/snapshots/actions";
+import type {
+  CopyPreviewView,
+  CopyRefusalCode,
+} from "@/modules/snapshots/copy-request";
 import { CopyDetails, WhichOneIsYou } from "./copy-details";
 
 /** The longest group name the forms accept, and so the copy's. */

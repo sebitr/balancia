@@ -340,6 +340,7 @@ export interface DeletedGroupVersion {
   readonly group: DeletedGroup;
   readonly id: string;
   readonly coversDay: string;
+  readonly takenAt: Date;
   readonly entryCount: number;
   /** The export as it was kept, unchecked: read it as data, not as truth. */
   readonly content: unknown;
@@ -363,6 +364,7 @@ export async function readDeletedGroupVersion(
     .select({
       id: groupSnapshots.id,
       coversDay: groupSnapshots.coversDay,
+      takenAt: groupSnapshots.takenAt,
       entryCount: groupSnapshots.entryCount,
       data: groupSnapshots.data,
     })
@@ -380,6 +382,7 @@ export async function readDeletedGroupVersion(
     group,
     id: row.id,
     coversDay: row.coversDay,
+    takenAt: row.takenAt,
     entryCount: row.entryCount,
     content: decodeVersion(row.data),
   };
