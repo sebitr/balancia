@@ -155,7 +155,8 @@ async function askForSeat(ada: UserActor, groupName: string) {
     forGroupId: group.groupId,
   });
   const seat = await addKnownPerson(group.access, person!.handle);
-  return { group, ...seat };
+  if (!seat.invitationId) throw new Error("no request was made");
+  return { group, ...seat, invitationId: seat.invitationId };
 }
 
 /** Blaise owes Ada half of 84.34, and she nudges him about it. */

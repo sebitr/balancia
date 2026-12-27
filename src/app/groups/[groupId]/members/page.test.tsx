@@ -52,6 +52,9 @@ vi.mock("@/lib/security/join-link", () => ({ describeJoinLink }));
 // Nothing to listen to; the button has a suite of its own.
 vi.mock("@/modules/live/mark", () => ({ readGroupMark: async () => null }));
 vi.mock("@/modules/reminders/service", () => ({ listRemindRecipients }));
+vi.mock("@/modules/payouts/seat", () => ({
+  seatsWithPayouts: async () => new Set<string>(),
+}));
 
 const { default: MembersPage } = await import("./page");
 

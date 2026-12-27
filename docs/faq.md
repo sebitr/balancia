@@ -52,6 +52,11 @@ Guests cannot manage people, invitations, ownership or group settings.
 The link grants access to that participant, so it should be shared privately
 and revoked if it reaches the wrong person.
 
+Somebody who is a guest in one of your groups does not have to be typed again
+in the next: "From your groups", under the field that adds a person, offers
+guests as well as people with an account. Picking a guest adds their name to
+the group and nothing else, so they still need a link to open it.
+
 A guest link opens one seat in one group. Somebody who is a guest in several
 groups can open each group's link in the same browser: each is added beside
 the others, and `/groups` lists them as "Your groups on this device". The

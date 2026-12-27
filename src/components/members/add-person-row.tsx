@@ -37,12 +37,13 @@ import {
  * form lays the name and the address side by side rather than stretching each
  * across the table's whole width.
  *
- * For a reader who may send requests, the name field first offers the people
- * they already share a group with (board C1). Picking one is the whole
- * gesture — a seat now, a request to that account, and a toast with Undo —
+ * The name field first offers the people the reader already shares a group with
+ * (board C1): account holders and guests for the owner, guests alone for a
+ * member, who may add a name but not send a request. Picking one is the whole
+ * gesture — a seat now, a request if there is an account to ask, and a toast —
  * so the address and the "Then" choice belong only to a name typed as
  * somebody new (§8, answer 5): an account needs neither an address nor a
- * link. A reader with nobody to offer sees the form exactly as before.
+ * link, and a guest's link is on their row. A reader with nobody to offer sees the form exactly as before.
  */
 
 const FIELD =
@@ -55,6 +56,7 @@ export function AddPersonRow({
   onClose,
   onAdded,
   canInvite,
+  canRemove,
 }: {
   groupId: string;
   open: boolean;
@@ -63,6 +65,8 @@ export function AddPersonRow({
   /** Someone was added and their link issued — show it on their row. */
   onAdded: (participantId: string, url: string) => void;
   canInvite: boolean;
+  /** Undo takes the place away again, which is the owner's to do. */
+  canRemove: boolean;
 }) {
   const t = useTranslations("membersPage");
   const tCommon = useTranslations("common");
@@ -74,13 +78,10 @@ export function AddPersonRow({
   /** The reader chose to add what they typed rather than anybody offered. */
   const [asNew, setAsNew] = useState(false);
   const tKnown = useTranslations("knownPeople");
-  const known = useKnownPeople(groupId, open && canInvite);
+  const known = useKnownPeople(groupId, open);
   const matches = matchKnownPeople(known, name);
   const offering =
-    canInvite &&
-    known.length > 0 &&
-    !asNew &&
-    (name.trim() === "" || matches.length > 0);
+    known.length > 0 && !asNew && (name.trim() === "" || matches.length > 0);
 
   const reset = () => {
     setName("");
@@ -112,13 +113,20 @@ export function AddPersonRow({
         toast.error(added.error ?? tKnown("failed"));
         return;
       }
-      const { participantId, displayName } = added.data;
+      const { participantId, displayName, asked } = added.data;
       reset();
       onClose();
       router.refresh();
+      const said = asked
+        ? tKnown("added", { name: displayName })
+        : t("addedNoAccess", { name: displayName });
+      if (!canRemove) {
+        toast.success(said);
+        return;
+      }
       // The row left the field for the list above it, and taking it back is
       // not the same press again: so a toast, with the way back on it.
-      toastUndoable(tKnown("added", { name: displayName }), {
+      toastUndoable(said, {
         label: tCommon("undo"),
         onUndo: async () => {
           const undone = await removeParticipantAction(groupId, participantId);
