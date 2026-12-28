@@ -10,6 +10,8 @@ import {
   resolveApiToken,
   revokeApiToken,
 } from "@/modules/api-tokens/service";
+import { loadMappings } from "@/modules/categorization/service";
+import { createExpense } from "@/modules/expenses/service";
 import { createTestGroup, createTestUser } from "../helpers/factories";
 
 /**
@@ -40,6 +42,7 @@ vi.mock("@/lib/security/actor", () => ({
 
 const expenses = await import("@/app/api/groups/[groupId]/expenses/route");
 const groupsRoute = await import("@/app/api/groups/route");
+const categories = await import("@/app/api/groups/[groupId]/categories/route");
 const notifications = await import("@/app/api/notifications/route");
 
 beforeEach(() => {
@@ -263,6 +266,53 @@ describe("a key on a route", () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ amountText: "25" });
+  });
+
+  /*
+   * A person's own categorising habits follow them from group to group, and
+   * each is kept under the words of the expense that taught it.
+   */
+  it("shows a pinned key nothing learned in another group", async () => {
+    const { owner, group, other, token } = await setup("read", true);
+    await createExpense(other.access, {
+      ...expenseBody(other.ownerParticipantId),
+      description: "Dr Weiss consultation",
+      notes: "",
+      category: "health",
+      exchangeRate: "",
+      splitMethod: "equal",
+    });
+    const read = async (key: string) =>
+      (
+        await categories.GET(request("GET", key), context(group.groupId))
+      ).text();
+
+    expect(await read(token)).not.toContain("Weiss");
+
+    const unpinned = await createApiToken(owner.userId, {
+      name: "all groups",
+      scope: "read",
+      groupId: null,
+    });
+    expect(await read(unpinned.token)).toContain("Weiss");
+  });
+
+  it("teaches the owner's other groups nothing through a pinned key", async () => {
+    const { group, other, token } = await setup("write", true);
+    const response = await expenses.POST(
+      request("POST", token, {
+        body: {
+          ...expenseBody(group.ownerParticipantId),
+          description: "Dr Weiss consultation",
+          category: "health",
+        },
+      }),
+      context(group.groupId),
+    );
+    expect(response.status).toBeLessThan(300);
+
+    expect(await loadMappings(other.access)).toEqual([]);
+    expect(await loadMappings(group.access)).toHaveLength(1);
   });
 
   it("lets an unpinned key read across groups", async () => {

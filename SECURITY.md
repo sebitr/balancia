@@ -284,6 +284,8 @@ guest has no account, so theirs belongs to the one place their link opens.
 - It is read only by people the group's balances say owe them money, guests
   included — see _What is out of scope_ above. There is no way to ask for a
   named person's details.
+- **Leaving a group ends it.** Nobody there is shown the details of somebody who
+  has left, even if an old entry is edited so that they are owed money again.
 - What such a reader gets is the detail to pay into and its payment code. A
   postal address is never sent as a field; the Swiss QR-bill carries the
   creditor's address inside its payload, because the standard requires it.

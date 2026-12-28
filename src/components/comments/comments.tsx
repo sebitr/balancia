@@ -226,7 +226,7 @@ export function Comments({
       {writable ? (
         <NewComment
           key={expenseId}
-          draftKey={expenseId}
+          expenseId={expenseId}
           fieldRef={field}
           people={people}
           divided={comments.length > 0}

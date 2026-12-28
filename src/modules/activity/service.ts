@@ -20,9 +20,10 @@ import {
 } from "@/lib/db/schema";
 import { encodeNotice, LIVE_CHANNEL } from "@/modules/live/notice";
 import { foldConversions, type ReplacedEntry } from "./fold";
-import type {
-  GroupAccess,
-  GroupPermissions,
+import {
+  nameInGroup,
+  type GroupAccess,
+  type GroupPermissions,
 } from "@/lib/security/authorization";
 
 /**
@@ -158,7 +159,7 @@ export function activityActorFrom(access: GroupAccess): {
     actorType: "user",
     actorUserId: access.actor.userId,
     actorParticipantId: access.participantId,
-    actorLabel: access.actor.name,
+    actorLabel: nameInGroup(access),
     ...(access.actor.viaAssistant ? { viaAssistant: true as const } : {}),
   };
 }

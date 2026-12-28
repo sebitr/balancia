@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowUp, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useDeviceActor } from "@/components/offline/device-actor";
 import { randomKey } from "@/lib/offline/idb";
 import {
   EMPTY_DRAFT,
@@ -19,12 +20,16 @@ import { MentionField } from "./mention-field";
 /**
  * What has been typed and not sent, by entry, for as long as the app is open.
  * Leaving the page takes one tap and must not cost anybody their text.
+ *
+ * And by who typed it, since signing out and in again reloads nothing: the
+ * next person to open the entry in this tab would find the words in the field,
+ * and send them as their own.
  */
 const unsent = new Map<string, MentionDraft>();
 
 /** Writes a new comment, or an answer to one. */
 export function NewComment({
-  draftKey,
+  expenseId,
   fieldRef,
   people,
   divided,
@@ -32,7 +37,7 @@ export function NewComment({
   onCancelReply,
   onSend,
 }: {
-  draftKey: string;
+  expenseId: string;
   fieldRef: RefObject<HTMLTextAreaElement | null>;
   people: readonly Person[];
   /** Whether there is anything above it to be set apart from. */
@@ -43,6 +48,8 @@ export function NewComment({
   onSend: (id: string, body: string) => Promise<boolean>;
 }) {
   const t = useTranslations("transactionDetail.comments");
+  const actor = useDeviceActor();
+  const draftKey = `${expenseId} ${actor?.participantId ?? actor?.userId ?? ""}`;
   const [draft, setDraft] = useState(EMPTY_DRAFT);
   const [sending, setSending] = useState(false);
   /** The same send tried again keeps its id, so it cannot arrive twice. */

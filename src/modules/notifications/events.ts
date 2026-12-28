@@ -7,7 +7,7 @@ import {
   notifications,
   participants,
 } from "@/lib/db/schema";
-import type { GroupAccess } from "@/lib/security/authorization";
+import { nameInGroup, type GroupAccess } from "@/lib/security/authorization";
 import { recordNotifications } from "./service";
 import type { NotificationType } from "./types";
 
@@ -33,12 +33,6 @@ function viaAssistantOf(access: GroupAccess): { viaAssistant?: true } {
   return access.actor.kind === "user" && access.actor.viaAssistant
     ? { viaAssistant: true }
     : {};
-}
-
-function actorLabel(access: GroupAccess): string {
-  return access.actor.kind === "guest"
-    ? access.actor.displayName
-    : access.actor.name;
 }
 
 /** Everyone who paid for, or owes a share of, an expense. */
@@ -86,7 +80,7 @@ export async function recordExpenseNotification(
     groupId: access.groupId,
     entityType: "expense",
     entityId: input.expenseId,
-    actorLabel: actorLabel(access),
+    actorLabel: nameInGroup(access),
     participantIds: input.participantIds,
     excludeUserId: actingUserId(access),
     payload: {
@@ -187,7 +181,7 @@ export async function recordSettlementNotification(
       groupId: access.groupId,
       entityType: "settlement",
       entityId: input.settlementId,
-      actorLabel: actorLabel(access),
+      actorLabel: nameInGroup(access),
       participantIds: [side.participantId],
       excludeUserId: actingUserId(access),
       payload: {
@@ -574,7 +568,7 @@ export async function recordCommentNotifications(
         groupId: access.groupId,
         entityType: "comment",
         entityId: input.commentId,
-        actorLabel: actorLabel(access),
+        actorLabel: nameInGroup(access),
         participantIds,
         excludeUserId: actingUserId(access),
         alreadyTold: input.alreadyTold,

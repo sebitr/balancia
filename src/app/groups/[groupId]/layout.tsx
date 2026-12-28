@@ -9,6 +9,7 @@ import {
 import { GroupNav } from "@/components/layout/group-nav";
 import { GroupSwitcher } from "@/components/layout/group-switcher";
 import { KnownGroupsOwner } from "@/components/layout/known-groups";
+import { DeviceHandover } from "@/components/offline/device-handover";
 import { readNarrowWindow } from "@/components/layout/narrow-window-cookie";
 import { userShellActor } from "@/components/layout/shell-actor";
 import { readSidebarCollapsed } from "@/components/layout/sidebar-cookie";
@@ -198,10 +199,10 @@ export default async function GroupLayout({
    * Whose groups the sidebar, the switcher and the palette may keep and draw
    * again — nobody's, for a guest. See `known-groups.tsx`.
    */
+  const userId = access.actor.kind === "user" ? access.actor.userId : null;
   return (
-    <KnownGroupsOwner
-      userId={access.actor.kind === "user" ? access.actor.userId : null}
-    >
+    <KnownGroupsOwner userId={userId}>
+      <DeviceHandover userId={userId} />
       {shell}
     </KnownGroupsOwner>
   );

@@ -812,7 +812,8 @@ Nobody is asked into a restored group, so its `asked` is 0.
   [`/mcp`](ai-agents.md): `enabled`, the `address` to give one, and
   `connections` as `{id, clientName, clientHost, scope, groupId, groupName,
 createdAt, lastUsedAt}`. `scope` is `read` or `write`; a null `groupId` is
-  every group. Disconnecting answers `{ok: true}` whether or not there was
+  every group, and a `groupId` with a null `groupName` is a group the account
+  has left, where the connection opens nothing. Disconnecting answers `{ok: true}` whether or not there was
   something to disconnect.
 
 ### Cloud backup
@@ -998,6 +999,11 @@ should do the same from these rows.
   `archived: false` is the group coming _out_ of the archive.
 - **`participant.updated`** carries `previousName` when it was a rename.
 - **`participant.merged`** has the merge as its `entityId`.
+- **`group.copied`** has a null `entityId`: the copy is another group, and its
+  id is not this one's to give.
+- **`actorLabel`** is what the group called the actor when the row was written.
+  Older rows may have their account's name instead, so prefer the
+  name of `actorParticipantId` where the row has one.
 - **`recurring.updated`** with `paused` carries the template's `description`;
   `recurring.generated` carries `amount`, `currency` and `direction`.
 

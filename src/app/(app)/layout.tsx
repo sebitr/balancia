@@ -4,6 +4,7 @@ import { KnownGroupsOwner } from "@/components/layout/known-groups";
 import { readNarrowWindow } from "@/components/layout/narrow-window-cookie";
 import { userShellActor } from "@/components/layout/shell-actor";
 import { readSidebarCollapsed } from "@/components/layout/sidebar-cookie";
+import { DeviceHandover } from "@/components/offline/device-handover";
 import { getCurrentUser } from "@/lib/security/actor";
 
 /**
@@ -22,6 +23,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // Whose groups the sidebar may keep and draw again; see `known-groups.tsx`.
   return (
     <KnownGroupsOwner userId={user.userId}>
+      <DeviceHandover userId={user.userId} />
       <AppShell
         actor={await userShellActor(user)}
         sidebarCollapsed={await readSidebarCollapsed()}

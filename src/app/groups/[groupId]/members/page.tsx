@@ -7,6 +7,7 @@ import { peopleLedger } from "@/components/members/people-ledger";
 import { inReadingOrder } from "@/components/members/reading-order";
 import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
+import { nameInGroup } from "@/lib/security/authorization";
 import { describeJoinLink } from "@/lib/security/join-link";
 import { loadGroupBalances } from "@/modules/balances/service";
 import {
@@ -145,10 +146,7 @@ export default async function MembersPage({
     balances.currencies,
   );
 
-  const senderName =
-    access.actor.kind === "guest"
-      ? access.actor.displayName
-      : access.actor.name;
+  const senderName = nameInGroup(access);
 
   return (
     <>

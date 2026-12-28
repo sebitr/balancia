@@ -6,6 +6,7 @@ import {
   agentCodes,
   agentGrants,
   agentRefreshHistory,
+  groupMembers,
   groups,
   users,
 } from "@/lib/db/schema";
@@ -455,7 +456,7 @@ export interface AgentConnection {
   readonly clientHost: string | null;
   readonly scope: TokenScope;
   readonly groupId: string | null;
-  /** Null when the connection is not pinned, or its group has since gone. */
+  /** Null when the connection is not pinned, or its owner has left the group. */
   readonly groupName: string | null;
   readonly createdAt: Date;
   readonly lastUsedAt: Date | null;
@@ -481,7 +482,16 @@ export async function listConnections(
     })
     .from(agentGrants)
     .innerJoin(agentClients, eq(agentClients.id, agentGrants.clientId))
-    .leftJoin(groups, eq(groups.id, agentGrants.groupId))
+    // Named through the membership: the grant outlives leaving the group,
+    // opening nothing, and what the group is called now is the group's.
+    .leftJoin(
+      groupMembers,
+      and(
+        eq(groupMembers.groupId, agentGrants.groupId),
+        eq(groupMembers.userId, agentGrants.userId),
+      ),
+    )
+    .leftJoin(groups, eq(groups.id, groupMembers.groupId))
     .where(
       and(
         eq(agentGrants.userId, userId),

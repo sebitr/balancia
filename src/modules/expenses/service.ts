@@ -19,6 +19,7 @@ import {
   expensePayers,
   expenseShares,
   expenses,
+  groupMembers,
   participants,
 } from "@/lib/db/schema";
 import { isUniqueViolation } from "@/lib/db/errors";
@@ -1368,6 +1369,16 @@ export async function getLatestEntryForUser(
     .from(expenses)
     .innerJoin(expenseShares, eq(expenseShares.expenseId, expenses.id))
     .innerJoin(participants, eq(participants.id, expenseShares.participantId))
+    // Of the groups they are in now. Somebody who left keeps their place, and
+    // the account on it, so the place alone would go on reading the group.
+    .innerJoin(
+      groupMembers,
+      and(
+        eq(groupMembers.groupId, expenses.groupId),
+        eq(groupMembers.participantId, participants.id),
+        eq(groupMembers.userId, userId),
+      ),
+    )
     .where(and(eq(participants.userId, userId), isNull(expenses.deletedAt)))
     .orderBy(desc(expenses.expenseDate), desc(expenses.createdAt))
     .limit(1);

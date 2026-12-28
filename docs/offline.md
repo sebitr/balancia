@@ -164,6 +164,15 @@ that person's are sent, listed or offered back:
 - **Somebody else's** entries are neither sent nor shown. They wait, untouched,
   for their author, or for a sign-out to clear them.
 
+**What says nobody's name is cleared instead**, by the first signed-in screen
+the next person opens (`src/lib/offline/handover.ts`). The page cache knows a
+page by its address, and `/dashboard` is one address for everybody; the group
+snapshots are what the offline screen lists. After a session that expired or
+was revoked, both were still the last person's. The device writes down which
+account it was last used by, and when that changes the page cache goes and so
+does every snapshot that is not the new account's. The sign-in screens clear
+the page cache too. The outbox and the drafts are left where they are.
+
 Knowing who is signed in costs no request: the group layout has already
 resolved the actor to authorize the page, and hands it down. The offline screen
 has no server behind it, so it reads who the group's form was last opened for

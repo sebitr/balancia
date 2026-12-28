@@ -44,6 +44,21 @@ import {
 const MAPPING_LIMIT = 500;
 
 /**
+ * The account whose own habits apply here, or null.
+ *
+ * A guest has none. Nor has a credential pinned to one group: a habit is kept
+ * under the words of the expense that taught it, in whichever group that was,
+ * so reading them would show it the owner's other groups, and writing them
+ * would let it change what is suggested there.
+ */
+function habitsOf(access: GroupAccess): string | null {
+  const { actor } = access;
+  return actor.kind === "user" && actor.tokenGroupId === undefined
+    ? actor.userId
+    : null;
+}
+
+/**
  * Every mapping that could apply inside this group: the group's own, plus the
  * signed-in user's. Guests have no user scope, only the group's.
  *
@@ -55,7 +70,7 @@ export async function loadMappings(
   options: { db?: Database; limit?: number } = {},
 ): Promise<LearnedMerchantMapping[]> {
   const db = options.db ?? getDb();
-  const userId = access.actor.kind === "user" ? access.actor.userId : null;
+  const userId = habitsOf(access);
 
   const scopeFilter = userId
     ? or(
@@ -275,7 +290,7 @@ export async function recordCategoryChoice(
   if (key === "") return;
 
   const db = options.db ?? getDb();
-  const userId = access.actor.kind === "user" ? access.actor.userId : null;
+  const userId = habitsOf(access);
 
   await upsertMapping(db, {
     scope: "group",

@@ -8,6 +8,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithIntl } from "../../../tests/helpers/intl";
+import { DeviceActorProvider } from "@/components/offline/device-actor";
 import type { CommentView } from "@/modules/comments/types";
 import { Comments } from "./comments";
 
@@ -228,6 +229,36 @@ describe("writing", () => {
     unmount();
     show([], { expenseId: "same" });
     expect(field()).toHaveValue("Half a sen");
+  });
+
+  it("does not hand it to whoever signs in next in the same tab", async () => {
+    const as = (userId: string) => (
+      <DeviceActorProvider
+        userId={userId}
+        groupId="g1"
+        participantId={`${userId}-seat`}
+      >
+        <Comments
+          groupId="g1"
+          expenseId="shared"
+          timeZone="UTC"
+          now={NOW}
+          initial={[]}
+          people={[]}
+          writable
+        />
+      </DeviceActorProvider>
+    );
+    const first = renderWithIntl(as("ada"), { area: "group" });
+    await userEvent.type(field(), "Not for Grace");
+    first.unmount();
+
+    const second = renderWithIntl(as("grace"), { area: "group" });
+    expect(field()).toHaveValue("");
+    second.unmount();
+
+    renderWithIntl(as("ada"), { area: "group" });
+    expect(field()).toHaveValue("Not for Grace");
   });
 });
 

@@ -8,6 +8,7 @@ import { MemberStatistics } from "@/components/members/member-statistics";
 import { SettleActions } from "@/components/settlements/settle-actions";
 import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
+import { nameInGroup } from "@/lib/security/authorization";
 import { getDateFormatter } from "@/i18n/preferences";
 import { loadGroupBalances } from "@/modules/balances/service";
 import { counterpartiesOf } from "@/modules/groups/overview";
@@ -207,10 +208,7 @@ export default async function MemberStatsPage({
       : [],
   ]);
 
-  const senderName =
-    access.actor.kind === "guest"
-      ? access.actor.displayName
-      : access.actor.name;
+  const senderName = nameInGroup(access);
 
   return (
     <div data-layout="wide" className="flex flex-col gap-3.5 lg:gap-5">

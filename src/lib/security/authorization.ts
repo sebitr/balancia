@@ -3,7 +3,7 @@ import { and, eq } from "drizzle-orm";
 import type { Messages } from "next-intl";
 import { z } from "zod";
 import { getDb, type Database } from "@/lib/db/client";
-import { groupMembers, groups } from "@/lib/db/schema";
+import { groupMembers, groups, participants } from "@/lib/db/schema";
 
 /**
  * Central authorization.
@@ -142,6 +142,14 @@ export interface GroupAccess {
   readonly actor: Actor;
   /** The actor's participant row in this group, if they have one. */
   readonly participantId: string | null;
+  /**
+   * What this group calls the actor: the name on their own row in it.
+   *
+   * Not `actor.name`, which is the account's and may be one nobody here has
+   * ever seen. Read it through `nameInGroup`. Absent from an access built by
+   * hand, like `defaultSplit` below.
+   */
+  readonly displayName?: string;
   readonly role: "owner" | "member" | "guest";
   readonly permissions: GroupPermissions;
   readonly group: {
@@ -370,6 +378,7 @@ export async function authorizeGroup(
     .select({
       role: groupMembers.role,
       participantId: groupMembers.participantId,
+      displayName: participants.displayName,
       id: groups.id,
       name: groups.name,
       currencyMode: groups.currencyMode,
@@ -380,6 +389,7 @@ export async function authorizeGroup(
     })
     .from(groupMembers)
     .innerJoin(groups, eq(groups.id, groupMembers.groupId))
+    .innerJoin(participants, eq(participants.id, groupMembers.participantId))
     .where(
       and(
         eq(groupMembers.groupId, groupId),
@@ -399,6 +409,7 @@ export async function authorizeGroup(
     groupId: membership.id,
     actor,
     participantId: membership.participantId,
+    displayName: membership.displayName,
     role: membership.role,
     permissions: permissionsForRole(membership.role),
     group: {
@@ -423,6 +434,17 @@ function assertWritable(
       "groupArchived",
     );
   }
+}
+
+/**
+ * What to call the actor in anything this group reads: a notification, an
+ * Activity line, a reminder.
+ */
+export function nameInGroup(
+  access: Pick<GroupAccess, "actor" | "displayName">,
+): string {
+  if (access.actor.kind === "guest") return access.actor.displayName;
+  return access.displayName ?? access.actor.name;
 }
 
 /** Throws unless the access context grants `permission`. */

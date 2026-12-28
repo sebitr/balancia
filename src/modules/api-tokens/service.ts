@@ -1,7 +1,7 @@
 import "server-only";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb, onlyRow, type Database } from "@/lib/db/client";
-import { apiTokens, groups, users } from "@/lib/db/schema";
+import { apiTokens, groupMembers, groups, users } from "@/lib/db/schema";
 import {
   generateApiToken,
   hashToken,
@@ -168,8 +168,17 @@ export async function listApiTokens(
     })
     .from(apiTokens)
     // Left, because a key pinned to nothing is the ordinary case and must not
-    // be dropped from the list by the join that resolves the pinned ones.
-    .leftJoin(groups, eq(groups.id, apiTokens.groupId))
+    // be dropped from the list by the join that resolves the pinned ones. And
+    // through the membership: a key outlives its owner leaving the group,
+    // opening nothing, and what the group is called now is the group's.
+    .leftJoin(
+      groupMembers,
+      and(
+        eq(groupMembers.groupId, apiTokens.groupId),
+        eq(groupMembers.userId, apiTokens.userId),
+      ),
+    )
+    .leftJoin(groups, eq(groups.id, groupMembers.groupId))
     .where(and(eq(apiTokens.userId, userId), isNull(apiTokens.revokedAt)))
     .orderBy(desc(apiTokens.createdAt));
 
