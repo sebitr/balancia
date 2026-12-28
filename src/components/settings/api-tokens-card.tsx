@@ -166,7 +166,8 @@ export function ApiTokensCard({
                   </span>
                   <span className="shrink-0 text-2xs text-muted-foreground">
                     {scopeLabel(token.scope)}
-                    {token.groupName ? ` · ${token.groupName}` : ""}
+                    {token.groupId !== null &&
+                      ` · ${token.groupName ?? t("leftGroup")}`}
                   </span>
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">

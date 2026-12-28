@@ -1,5 +1,6 @@
 import { UmamiScript } from "@/components/analytics/umami-script";
 import { AuthShell } from "@/components/auth/auth-shell";
+import { DeviceSignedOut } from "@/components/offline/device-handover";
 import { AreaMessages } from "@/i18n/area-messages";
 
 /** The sign-in and password screens, on the shell they share: `AuthShell`. */
@@ -13,6 +14,7 @@ export default function AuthLayout({ children }: LayoutProps<"/">) {
           identifier in the query string, which is why the tracker is mounted
           with `data-exclude-search`; see the component. */}
       <UmamiScript />
+      <DeviceSignedOut />
       <AuthShell>{children}</AuthShell>
     </AreaMessages>
   );

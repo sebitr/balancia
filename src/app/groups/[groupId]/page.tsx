@@ -24,7 +24,7 @@ import { OverviewColumns } from "@/components/groups/overview-columns";
 import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import { describeJoinLink } from "@/lib/security/join-link";
-import type { GroupAccess } from "@/lib/security/authorization";
+import { nameInGroup, type GroupAccess } from "@/lib/security/authorization";
 import {
   activityActorFrom,
   listGroupActivity,
@@ -215,10 +215,7 @@ export default async function GroupOverviewPage({
   const multiCurrency = isMultiCurrency(overview.currencies);
   const guestPosition = isGuest ? strongestPosition(overview.positions) : null;
 
-  const senderName =
-    access.actor.kind === "guest"
-      ? access.actor.displayName
-      : access.actor.name;
+  const senderName = nameInGroup(access);
 
   // Between every block on the screen, and so inside both columns as well.
   const gap = multiCurrency ? "gap-5" : "gap-[26px]";

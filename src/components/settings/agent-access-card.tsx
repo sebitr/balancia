@@ -90,7 +90,10 @@ export function AgentAccessCard({
                       ? t("scopeWrite")
                       : t("scopeRead")}
                     {" · "}
-                    {connection.groupName ?? t("allGroups")}
+                    {connection.groupName ??
+                      (connection.groupId === null
+                        ? t("allGroups")
+                        : t("leftGroup"))}
                   </span>
                 </span>
                 <span className="block truncate text-xs text-muted-foreground">

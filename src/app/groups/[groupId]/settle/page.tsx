@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { SettleUpScreen } from "@/components/settlements/settle-up-screen";
 import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
+import { nameInGroup } from "@/lib/security/authorization";
 import { listRemindRecipients } from "@/modules/reminders/service";
 import { loadSettleUp } from "@/modules/settlements/settle-up";
 import { buildPayoutHints } from "@/modules/payouts/hints";
@@ -50,10 +51,7 @@ export default async function SettleUpPage({
     view,
   );
 
-  const senderName =
-    access.actor.kind === "guest"
-      ? access.actor.displayName
-      : access.actor.name;
+  const senderName = nameInGroup(access);
 
   return (
     <>

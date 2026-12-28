@@ -341,6 +341,10 @@ Storage is `expense_category_mappings` (migration `0004`), written in the same
 transaction as the expense that taught it. Guests have no user account, so
 their corrections teach the group scope only.
 
+Nor does an API key or an assistant pinned to one group reach the user scope,
+to read it or to write it. A user mapping carries the words of the expense that
+taught it, which may have been in any of the account's groups.
+
 ## Imported rows
 
 A Splitwise row arrives with the label _its_ app used — `Dining out`,

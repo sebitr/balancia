@@ -154,6 +154,10 @@ export async function replacePayoutMethods(
  *
  * A guest is found by their place, an account by itself; somebody who has
  * written nothing down is absent rather than empty.
+ *
+ * Nor is somebody who has left. Their account stays on their place and their
+ * details are read live, so an old entry edited to owe them something would
+ * show the group whatever they have saved since.
  */
 export async function listPayoutsOwed(
   groupId: string,
@@ -179,6 +183,7 @@ export async function listPayoutsOwed(
         // from somewhere else cannot be smuggled in.
         eq(participants.groupId, groupId),
         inArray(participants.id, unique),
+        isNull(participants.removedAt),
       ),
     )
     .orderBy(asc(payoutMethods.position), asc(payoutMethods.method));
@@ -278,7 +283,11 @@ export async function listPayoutAddressesOwed(
     .from(participants)
     .innerJoin(payoutAddresses, paysParticipant(payoutAddresses))
     .where(
-      and(eq(participants.groupId, groupId), inArray(participants.id, unique)),
+      and(
+        eq(participants.groupId, groupId),
+        inArray(participants.id, unique),
+        isNull(participants.removedAt),
+      ),
     );
 
   return new Map(

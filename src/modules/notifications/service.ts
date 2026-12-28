@@ -14,6 +14,7 @@ import {
 import type { Database } from "@/lib/db/client";
 import { getDb } from "@/lib/db/client";
 import {
+  groupMembers,
   groups,
   notificationGroupMutes,
   notificationPreferences,
@@ -656,6 +657,15 @@ export async function listQuietGroups(
     })
     .from(notificationGroupMutes)
     .innerJoin(groups, eq(groups.id, notificationGroupMutes.groupId))
+    // The row outlives leaving, so that Restore finds it; the name is the
+    // group's as it is now, and is only for somebody still in it.
+    .innerJoin(
+      groupMembers,
+      and(
+        eq(groupMembers.groupId, notificationGroupMutes.groupId),
+        eq(groupMembers.userId, notificationGroupMutes.userId),
+      ),
+    )
     .where(eq(notificationGroupMutes.userId, userId));
 
   return rows.filter((row) => silences(row, now));

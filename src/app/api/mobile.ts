@@ -582,7 +582,9 @@ export function serializeActivity(entry: ActivityEntry) {
     id: entry.id,
     action: entry.action,
     entityType: entry.entityType,
-    entityId: entry.entityId,
+    // The copy's own id, on the group it was made from: another group, which
+    // most of the people reading this one were never in.
+    entityId: entry.action === "group.copied" ? null : entry.entityId,
     metadata: entry.metadata,
     actorLabel: entry.actorLabel,
     actorType: entry.actorType,

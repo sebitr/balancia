@@ -48,7 +48,8 @@ export async function forgetDevice(): Promise<void> {
   await Promise.all([forgetPages(), deleteOfflineDatabase()]);
 }
 
-async function forgetPages(): Promise<void> {
+/** The page cache alone. Never throws. */
+export async function forgetPages(): Promise<void> {
   try {
     if (typeof caches === "undefined") return;
     await caches.delete(PAGES_CACHE);

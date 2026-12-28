@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/security/actor";
 import type { UserActor } from "@/lib/security/authorization";
 import { getEnv } from "@/lib/env";
 import { Screen } from "@/components/motion/screen";
+import { DeviceHandover } from "@/components/offline/device-handover";
 import { SerwistRegister } from "@/components/pwa/serwist-register";
 import { SettingsClose } from "@/components/settings/settings-close";
 import { SettingsPane } from "@/components/settings/hub-link";
@@ -131,6 +132,7 @@ export default async function SettingsLayout({
           a signed-in surface like any other, reached straight from a link in
           an email as often as from the app. */}
       <SerwistRegister />
+      <DeviceHandover userId={user.userId} />
     </div>
   );
 }
