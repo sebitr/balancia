@@ -251,6 +251,13 @@ describe("the way into a group's earlier versions", () => {
     expect(screen.queryByRole("link", { name: /Earlier versions/ })).toBeNull();
   });
 
+  it("promises an archived group no first one", async () => {
+    summarize.mockResolvedValue({ count: 0, newest: null, keeping: true });
+    requireGroupAccess.mockResolvedValue(access("owner", new Date()));
+    await renderSettings();
+    expect(screen.queryByText("Earlier versions")).toBeNull();
+  });
+
   it("is not there on a server that keeps none", async () => {
     summarize.mockResolvedValue({ count: 0, newest: null, keeping: false });
     requireGroupAccess.mockResolvedValue(access("member"));

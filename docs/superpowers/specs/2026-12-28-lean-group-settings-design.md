@@ -31,7 +31,7 @@ matters.
 - **Archived:** Restore stands first. The link row says it is closed and opens
   nothing, and import goes. The People screen drops its link row too.
 - **No version yet:** the row says when the first is kept and opens nothing. A
-  server that keeps none, with none kept, has no row.
+  server that keeps none, or an archived group, with none kept, has no row.
 - **A guest** has nothing to set, so has no Settings place. On the phone's bar
   Activity takes the seat, which keeps Add in the middle. The address sends a
   guest to the group.
@@ -40,7 +40,8 @@ matters.
 
 Activity has its tab, and the overview's row on a phone. Recurring is on
 Transactions once there is a rule, and the entry form makes the first. The
-shared currency is the badge beside the group's name. Cloud backup covers the
+shared currency is on every amount and, on a desktop window, a badge beside the
+group's name. Cloud backup covers the
 whole account and stays there.
 
 ## Approaches

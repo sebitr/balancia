@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Archive, ArchiveRestore, Trash2 } from "lucide-react";
@@ -26,6 +26,9 @@ import {
   setGroupArchivedAction,
 } from "@/modules/groups/actions";
 
+/** Set while the pressed row is being replaced by the other one. */
+let handOver = false;
+
 /**
  * The two ways to end a group, each a row of its settings.
  *
@@ -45,6 +48,16 @@ export function ArchiveRow({
   const t = useTranslations("dangerZone");
   const tCommon = useTranslations("common");
   const [pending, setPending] = useState(false);
+  const row = useRef<HTMLButtonElement>(null);
+
+  // Archive and Restore stand in different cards, so the row that was pressed
+  // is taken away and the other drawn: the keyboard goes along to it, rather
+  // than back to the top of the page.
+  useEffect(() => {
+    if (!handOver) return;
+    handOver = false;
+    row.current?.focus({ preventScroll: true });
+  }, []);
 
   /** Reports whether it landed, so the undo can be offered only if it did. */
   const setArchived = async (next: boolean) => {
@@ -61,6 +74,7 @@ export function ArchiveRow({
     setPending(true);
     try {
       if (!(await setArchived(!archived))) return;
+      handOver = true;
       // `archived` is the state this started from, which is exactly where the
       // undo has to put it back — the prop underneath will have moved on.
       toastUndoable(archived ? t("restored") : t("archived"), {
@@ -74,6 +88,7 @@ export function ArchiveRow({
 
   return (
     <SettingsButtonRow
+      ref={row}
       icon={archived ? ArchiveRestore : Archive}
       label={archived ? t("restoreTitle") : t("archiveTitle")}
       description={archived ? t("restoreBody") : undefined}

@@ -197,4 +197,44 @@ describe("GroupDetailsRows", () => {
     expect(posted()("icon")).toBe("tent");
     expect(screen.getByRole("button", { name: /Lisbon trip/ })).toBeVisible();
   });
+
+  it.each([
+    ["refused", () => Promise.resolve({ ok: false, error: "No." })],
+    ["out of reach", () => Promise.reject(new Error("offline"))],
+  ])("goes back to what is stored when the write is %s", async (_, answer) => {
+    const { user } = renderForm();
+    updateGroupAction.mockImplementationOnce(answer);
+
+    await openPanel(user);
+    await user.type(nameField(), "!");
+    await closePanel(user);
+
+    await waitFor(() =>
+      expect(screen.queryByText("Lisbon trip!")).not.toBeInTheDocument(),
+    );
+    expect(screen.getByRole("button", { name: /Lisbon trip/ })).toBeVisible();
+    expect(toastUndoable).not.toHaveBeenCalled();
+  });
+
+  it("does not send a name half typed because a slow timezone landed", async () => {
+    const { user } = renderForm();
+    let land = undefined as unknown as (answer: { ok: boolean }) => void;
+    updateGroupAction.mockImplementationOnce(
+      () => new Promise((resolve) => (land = resolve)),
+    );
+
+    await chooseAuckland(user);
+    await openPanel(user);
+    await user.type(nameField(), " to Por");
+    await act(async () => land({ ok: true }));
+
+    expect(updateGroupAction).toHaveBeenCalledOnce();
+
+    await user.type(nameField(), "to");
+    await closePanel(user);
+
+    await waitFor(() => expect(updateGroupAction).toHaveBeenCalledTimes(2));
+    expect(posted(1)("name")).toBe("Lisbon trip to Porto");
+    expect(posted(1)("timezone")).toBe("Pacific/Auckland");
+  });
 });

@@ -163,4 +163,19 @@ describe("archiving a group", () => {
 
     expect(setGroupArchivedAction).toHaveBeenCalledWith("g1", false);
   });
+
+  it("takes the keyboard along to the row that undoes it", async () => {
+    setGroupArchivedAction.mockReset().mockResolvedValue({ ok: true });
+    const user = userEvent.setup();
+    const { unmount } = renderWithIntl(
+      <ArchiveRow groupId="g1" archived={false} />,
+    );
+    await user.click(screen.getByRole("button", { name: "Archive group" }));
+
+    // What the refresh does: one card loses its row and another gains one.
+    unmount();
+    renderWithIntl(<ArchiveRow groupId="g1" archived />);
+
+    expect(screen.getByRole("button", { name: /Restore group/ })).toHaveFocus();
+  });
 });

@@ -661,8 +661,8 @@ function Participants({
  * The two paragraphs that used to explain it are gone. They described the
  * mechanism — a rate frozen on the day, a balance per currency — to somebody
  * who has not recorded an expense yet and cannot picture either. A line each
- * says the outcome instead, and the badge beside the group's name says which
- * currency it shares from then on.
+ * says the outcome instead, and the group's amounts say which currency it
+ * shares from then on.
  */
 function CurrencyQuestion({
   mode,

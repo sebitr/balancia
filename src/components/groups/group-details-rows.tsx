@@ -119,7 +119,10 @@ export function GroupDetailsRows({
     same,
     ready: (next) => next.name.trim() !== "",
     write: async (next) => {
-      const result = await updateGroupAction(groupId, formDataFor(next));
+      // Out of reach is refused too: the rows must not go on showing it.
+      const result = await updateGroupAction(groupId, formDataFor(next)).catch(
+        () => ({ ok: false as const, error: undefined }),
+      );
       if (!result.ok) {
         toast.error(result.error ?? t("failed"));
         return false;
@@ -134,6 +137,8 @@ export function GroupDetailsRows({
         // One toast for this group's settings, replaced rather than repeated.
         { id: `group-settings-${groupId}` },
       ),
+    // A row shows what a thing is set to, not what somebody tried to set.
+    revert: true,
     // The header, the group list and the nav were all drawn by the server with
     // the old name on them.
     settled: () => router.refresh(),

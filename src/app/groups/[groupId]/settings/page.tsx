@@ -51,8 +51,8 @@ import { summarizeEarlierVersions } from "@/modules/snapshots/service";
  * offered: the link says it is closed, and there is no import.
  *
  * What is not here is somewhere better: Activity has its own place, recurring
- * expenses are reached from the transactions, and the currency is beside the
- * group's name.
+ * expenses are reached from the transactions, and the currency is on every
+ * amount and, from `lg`, beside the group's name.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -100,7 +100,9 @@ export default async function GroupSettingsPage({
   );
   const exports = access.permissions.exportData;
   const showsVersions =
-    versions !== null && (versions.count > 0 || versions.keeping);
+    versions !== null &&
+    // An archived group changes no more, so there will be no first one.
+    (versions.count > 0 || (versions.keeping && !archived));
 
   return (
     // Wide from `lg` like the group's other screens, so its header stays where

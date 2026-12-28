@@ -139,7 +139,7 @@ the interesting decisions — who is who, what will be skipped — need a human.
    keeps each currency balanced independently, `converted` folds everything into
    one base currency. This cannot be changed later without reinterpreting every
    amount.
-2. Open **Settings → Import data**, or `/groups/<id>/import`.
+2. Open the group's settings → **Export or import** → **Import data**, or `/groups/<id>/import`.
 3. **Upload the file.** It is parsed on your own server. Nothing is sent
    anywhere. One file can be up to 1 MB — see _How large a file_ below.
 4. **Read the preview.** It reports how many expenses and repayments were found,
