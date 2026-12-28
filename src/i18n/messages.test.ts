@@ -207,6 +207,7 @@ describe("message catalogues", () => {
       "notificationsPage.metaTitle",
       "notificationsPage.title",
       "notificationsPage.bell",
+      "settingsPage.notifications",
       // Three rows of the settings hub whose words French borrowed unchanged.
       "userSettings.notifications",
       "userSettings.administration",

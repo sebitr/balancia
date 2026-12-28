@@ -466,3 +466,23 @@ describe("the bar and the tabs together", () => {
     );
   });
 });
+
+describe("a guest's places", () => {
+  it("leave out Settings, and keep Add in the middle of the bar", () => {
+    cleanup();
+    nav.pathname = "/groups/g1";
+    renderWithIntl(<GroupNav groupId="g1" isGuest />);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(
+      ["Overview", "Transactions", "Add", "People", "Activity"],
+    );
+  });
+
+  it("leave Settings out of the tabs as well", () => {
+    cleanup();
+    nav.pathname = "/groups/g1";
+    renderWithIntl(<GroupTabs groupId="g1" isGuest />);
+    expect(screen.getAllByRole("link").map((link) => link.textContent)).toEqual(
+      ["Overview", "Transactions", "People", "Statistics", "Activity"],
+    );
+  });
+});

@@ -427,15 +427,19 @@ function PaletteBody({
     sections.push({ key: "actions", heading: t("actions"), options: offered });
   }
   // Last, so that whatever was typed, a person or a transaction by that name
-  // still comes first. Guests are offered every one: each screen admits them.
+  // still comes first. Guests are offered every one but the group's settings,
+  // where there is nothing for them.
   if (group) {
-    const screens: Option[] = SCREENS.map((screen): Option => ({
-      kind: "screen",
-      key: `screen-${screen.label}`,
-      label: tNav(screen.label),
-      href: `/groups/${group.id}${screen.path}`,
-      icon: screen.icon,
-    }))
+    const screens: Option[] = SCREENS.filter(
+      (screen) => !isGuest || screen.path !== "/settings",
+    )
+      .map((screen): Option => ({
+        kind: "screen",
+        key: `screen-${screen.label}`,
+        label: tNav(screen.label),
+        href: `/groups/${group.id}${screen.path}`,
+        icon: screen.icon,
+      }))
       .filter((option) => option.kind === "screen" && option.href !== pathname)
       .filter(matches)
       .slice(0, needle === "" ? SCREENS_AT_REST : SCREENS.length);

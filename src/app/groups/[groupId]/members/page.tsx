@@ -56,8 +56,10 @@ export default async function MembersPage({
   const mark = await readGroupMark(access, "all");
 
   // The link is read only for the readers who could do anything with it; the
-  // rest of the group pays nothing for a card they are not shown.
-  const invites = access.permissions.manageInvitations;
+  // rest of the group pays nothing for a card they are not shown. Nobody can
+  // in an archived group: it is closed to newcomers, and its link is refused.
+  const invites =
+    access.permissions.manageInvitations && access.group.archivedAt === null;
   const [participants, balances, joinLink, recipients, payouts] =
     await Promise.all([
       listParticipants(access.groupId),

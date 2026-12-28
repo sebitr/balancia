@@ -10,7 +10,7 @@ import { toastUndoable } from "@/components/ui/sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { SettingsButtonRow } from "@/components/settings/settings-row";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -27,9 +27,66 @@ import {
 } from "@/modules/groups/actions";
 
 /**
- * Archiving and deletion.
+ * The two ways to end a group, each a row of its settings.
  *
- * Deleting a group destroys every expense, settlement and receipt in it, so it
+ * They are apart because they are nothing alike. Archiving is the ordinary end
+ * of a trip: it is done in one press, the toast says what it means and carries
+ * the Undo, and the row that then stands first on the screen reverses it.
+ * Deleting is the one red thing on the screen, and asks.
+ */
+export function ArchiveRow({
+  groupId,
+  archived,
+}: {
+  groupId: string;
+  archived: boolean;
+}) {
+  const router = useRouter();
+  const t = useTranslations("dangerZone");
+  const tCommon = useTranslations("common");
+  const [pending, setPending] = useState(false);
+
+  /** Reports whether it landed, so the undo can be offered only if it did. */
+  const setArchived = async (next: boolean) => {
+    const result = await setGroupArchivedAction(groupId, next);
+    if (!result.ok) {
+      toast.error(result.error ?? t("failed"));
+      return false;
+    }
+    router.refresh();
+    return true;
+  };
+
+  const onToggle = async () => {
+    setPending(true);
+    try {
+      if (!(await setArchived(!archived))) return;
+      // `archived` is the state this started from, which is exactly where the
+      // undo has to put it back — the prop underneath will have moved on.
+      toastUndoable(archived ? t("restored") : t("archived"), {
+        label: tCommon("undo"),
+        onUndo: () => setArchived(archived),
+      });
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <SettingsButtonRow
+      icon={archived ? ArchiveRestore : Archive}
+      label={archived ? t("restoreTitle") : t("archiveTitle")}
+      description={archived ? t("restoreBody") : undefined}
+      onClick={() => void onToggle()}
+      disabled={pending}
+    />
+  );
+}
+
+/**
+ * Deleting a group.
+ *
+ * It destroys every expense, settlement and receipt in the group, so it
  * requires typing the group's name — a confirmation that cannot be clicked
  * through by muscle memory.
  *
@@ -49,52 +106,23 @@ import {
  * say, as they always did, that it cannot be undone. Neither wording promises
  * the receipts: their files are deleted at once either way.
  */
-export function DangerZone({
+export function DeleteRow({
   groupId,
   groupName,
-  archived,
   recoverable = false,
 }: {
   groupId: string;
   groupName: string;
-  archived: boolean;
   /**
    * Whether deleting it now would hold its earlier versions: there is at least
    * one, and the administrator's switch is on.
    */
   recoverable?: boolean;
 }) {
-  const router = useRouter();
   const t = useTranslations("dangerZone");
   const tCommon = useTranslations("common");
   const [confirmName, setConfirmName] = useState("");
   const [pending, setPending] = useState(false);
-
-  /** Reports whether it landed, so the undo can be offered only if it did. */
-  const setArchived = async (next: boolean) => {
-    const result = await setGroupArchivedAction(groupId, next);
-    if (!result.ok) {
-      toast.error(result.error ?? t("failed"));
-      return false;
-    }
-    router.refresh();
-    return true;
-  };
-
-  const onToggleArchive = async () => {
-    setPending(true);
-    try {
-      if (!(await setArchived(!archived))) return;
-      // `archived` is the state this started from, which is exactly where the
-      // undo has to put it back — the prop underneath will have moved on.
-      toastUndoable(archived ? t("restored") : t("archived"), {
-        label: tCommon("undo"),
-        onUndo: () => setArchived(archived),
-      });
-    } finally {
-      setPending(false);
-    }
-  };
 
   const onDelete = async () => {
     setPending(true);
@@ -110,109 +138,60 @@ export function DangerZone({
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("title")}</CardTitle>
-      </CardHeader>
-      {/* Each row explains itself on the left and acts on the right. Nothing
-          here is destructive to look at — only the one button that is. */}
-      <CardContent className="flex flex-col gap-3.5">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="text-sm font-medium">
-              {archived ? t("restoreTitle") : t("archiveTitle")}
-            </p>
-            <p className="mt-0.5 text-xs text-pretty text-muted-foreground">
-              {archived ? t("restoreBody") : t("archiveBody")}
-            </p>
-          </div>
+    <AlertDialog
+      onOpenChange={(open) => {
+        if (!open) setConfirmName("");
+      }}
+    >
+      <AlertDialogTrigger
+        render={
+          <SettingsButtonRow
+            icon={Trash2}
+            label={t("deleteTitle")}
+            tone="destructive"
+          />
+        }
+      />
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t("confirmTitle", { name: groupName })}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {recoverable ? t("confirmBodyRecoverable") : t("confirmBody")}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <div className="space-y-2">
+          <Label htmlFor="confirm-group-name">
+            {t.rich("typeToConfirm", {
+              name: () => <strong>{groupName}</strong>,
+            })}
+          </Label>
+          <Input
+            id="confirm-group-name"
+            value={confirmName}
+            onChange={(event) => setConfirmName(event.target.value)}
+            autoComplete="off"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+          />
+        </div>
+        <AlertDialogFooter>
+          <AlertDialogCancel disabled={pending}>
+            {tCommon("cancel")}
+          </AlertDialogCancel>
           <Button
-            className="shrink-0"
-            variant="outline"
-            size="sm"
-            onClick={() => void onToggleArchive()}
-            disabled={pending}
+            variant="destructive"
+            disabled={confirmName.trim() !== groupName.trim() || pending}
+            onClick={() => void onDelete()}
           >
-            <BusyLabel
-              busy={pending}
-              icon={
-                archived ? (
-                  <ArchiveRestore aria-hidden="true" />
-                ) : (
-                  <Archive aria-hidden="true" />
-                )
-              }
-            >
-              {archived ? t("restore") : t("archive")}
+            <BusyLabel busy={pending}>
+              {recoverable ? t("deleteRecoverable") : t("deletePermanently")}
             </BusyLabel>
           </Button>
-        </div>
-
-        <div className="flex items-start justify-between gap-3 border-t pt-3.5">
-          <div className="min-w-0">
-            <p className="text-sm font-medium">{t("deleteTitle")}</p>
-            <p className="mt-0.5 text-xs text-pretty text-muted-foreground">
-              {recoverable ? t("deleteBodyRecoverable") : t("deleteBody")}
-            </p>
-          </div>
-          <AlertDialog
-            onOpenChange={(open) => {
-              if (!open) setConfirmName("");
-            }}
-          >
-            <AlertDialogTrigger
-              render={
-                <Button variant="destructive" size="sm" className="shrink-0" />
-              }
-            >
-              <Trash2 aria-hidden="true" />
-              {t("delete")}
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {t("confirmTitle", { name: groupName })}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {recoverable ? t("confirmBodyRecoverable") : t("confirmBody")}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <div className="space-y-2">
-                <Label htmlFor="confirm-group-name">
-                  {t.rich("typeToConfirm", {
-                    name: () => <strong>{groupName}</strong>,
-                  })}
-                </Label>
-                <Input
-                  id="confirm-group-name"
-                  value={confirmName}
-                  onChange={(event) => setConfirmName(event.target.value)}
-                  autoComplete="off"
-                  autoCapitalize="none"
-                  autoCorrect="off"
-                  spellCheck={false}
-                />
-              </div>
-              <AlertDialogFooter>
-                <AlertDialogCancel disabled={pending}>
-                  {tCommon("cancel")}
-                </AlertDialogCancel>
-                <Button
-                  variant="destructive"
-                  disabled={confirmName.trim() !== groupName.trim() || pending}
-                  onClick={() => void onDelete()}
-                >
-                  <BusyLabel busy={pending}>
-                    {recoverable
-                      ? t("deleteRecoverable")
-                      : t("deletePermanently")}
-                  </BusyLabel>
-                </Button>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      </CardContent>
-    </Card>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

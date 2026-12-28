@@ -653,16 +653,16 @@ function Participants({
 /**
  * The one question left at creation, and the answer that needs a currency.
  *
- * Everything else on this sheet can be changed afterwards; this cannot
- * (`settingsPage.modeFixed`), and it decides what every amount the
+ * Everything else on this sheet can be changed afterwards; this cannot,
+ * and it decides what every amount the
  * group ever records means. So it stays — reduced to the thing a reader has to
  * decide, which is what happens when somebody pays in another currency.
  *
  * The two paragraphs that used to explain it are gone. They described the
  * mechanism — a rate frozen on the day, a balance per currency — to somebody
  * who has not recorded an expense yet and cannot picture either. A line each
- * says the outcome instead, and the group's settings say the rest once there
- * is a group to say it about.
+ * says the outcome instead, and the badge beside the group's name says which
+ * currency it shares from then on.
  */
 function CurrencyQuestion({
   mode,

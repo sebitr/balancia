@@ -1,5 +1,6 @@
 "use client";
 
+import { useId, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ArrowLeft } from "lucide-react";
 import { SheetTitle } from "@/components/ui/sheet";
@@ -39,6 +40,9 @@ export function GroupIconPicker({
   onIcon,
   onColor,
   onBack,
+  title,
+  error,
+  children,
 }: {
   name: string;
   onName: (value: string) => void;
@@ -47,9 +51,16 @@ export function GroupIconPicker({
   onIcon: (icon: GroupIcon | null) => void;
   onColor: (color: GroupIconColor) => void;
   onBack: () => void;
+  /** What the view is called where it holds more than the icon. */
+  title?: string;
+  /** Said under the name, when it is one the group cannot have. */
+  error?: string;
+  /** More about the group, between its name and its colour. */
+  children?: ReactNode;
 }) {
   const t = useTranslations("groupForm");
   const tCommon = useTranslations("common");
+  const errorId = useId();
   const accent = groupAccent(color);
   const Chosen = icon ? GROUP_ICON_GLYPHS[icon] : null;
   const colorKeys = rovingChoice({
@@ -77,7 +88,7 @@ export function GroupIconPicker({
           <span className="sr-only">{tCommon("back")}</span>
         </button>
         <SheetTitle className="flex-1 text-lg font-semibold tracking-[-0.01em]">
-          {t("iconTitle")}
+          {title ?? t("iconTitle")}
         </SheetTitle>
       </header>
 
@@ -116,10 +127,19 @@ export function GroupIconPicker({
             maxLength={120}
             autoComplete="off"
             aria-label={t("name")}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
             placeholder={t("name")}
             className="h-11 min-w-0 flex-1 rounded-xl bg-transparent px-3.5 text-base font-semibold inset-ring inset-ring-foreground/10 outline-none placeholder:font-medium placeholder:text-muted-foreground focus-visible:ring-[3px] focus-visible:ring-primary/28 focus-visible:inset-ring-primary"
           />
         </div>
+        {error && (
+          <p id={errorId} className="-mt-3 text-sm text-destructive-ink">
+            {error}
+          </p>
+        )}
+
+        {children}
 
         <section className="flex flex-col gap-2.5">
           <span className={LABEL}>{t("iconColorLabel")}</span>

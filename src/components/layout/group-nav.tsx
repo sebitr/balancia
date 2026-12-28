@@ -153,6 +153,22 @@ const TABS: readonly NavItem[] = ITEMS.filter((item) => !item.primary).map(
 );
 
 /**
+ * The same two for a guest, who has nothing to set and so no Settings.
+ *
+ * On the bar Activity takes the empty seat. Four places and the raised Add
+ * would stand Add off the middle of the bar it breaks through, and the only
+ * thing keeping Activity off it was the want of a fifth of the width.
+ */
+const GUEST_BAR: readonly NavItem[] = ITEMS.filter(
+  (item) =>
+    item.labelKey !== "settings" &&
+    (!item.deskOnly || item.labelKey === "activity"),
+);
+const GUEST_TABS: readonly NavItem[] = TABS.filter(
+  (item) => item.labelKey !== "settings",
+);
+
+/**
  * How specifically a tab claims this path, or null when it does not.
  *
  * The length of the prefix that matched, so the caller can rank overlapping
@@ -303,8 +319,18 @@ function useTabs(
 }
 
 /** The bar along the bottom of a phone. Gone from `lg` up — see `GroupTabs`. */
-export function GroupNav({ groupId }: { groupId: string }) {
-  const { tabs, name } = useTabs(BAR, groupId, usePathname());
+export function GroupNav({
+  groupId,
+  isGuest = false,
+}: {
+  groupId: string;
+  isGuest?: boolean;
+}) {
+  const { tabs, name } = useTabs(
+    isGuest ? GUEST_BAR : BAR,
+    groupId,
+    usePathname(),
+  );
 
   return (
     <nav
@@ -396,10 +422,20 @@ export function GroupNav({ groupId }: { groupId: string }) {
  * Rendered by `GroupHeader`. The one screen under it that lights no tab is
  * Settle up, which lights the header's own button instead.
  */
-export function GroupTabs({ groupId }: { groupId: string }) {
+export function GroupTabs({
+  groupId,
+  isGuest = false,
+}: {
+  groupId: string;
+  isGuest?: boolean;
+}) {
   // The screen under the entry drawer, not the drawer's address: opened over
   // Settle up, `/expenses/new` would otherwise light Transactions.
-  const { tabs, name } = useTabs(TABS, groupId, useScreenPath());
+  const { tabs, name } = useTabs(
+    isGuest ? GUEST_TABS : TABS,
+    groupId,
+    useScreenPath(),
+  );
 
   return (
     <nav

@@ -42,9 +42,8 @@ export async function generateMetadata(): Promise<Metadata> {
  * abilities. Now there is one: the button below opens the form, and the row
  * menu's Edit reopens it on a rule.
  *
- * Reached from the transactions list, beside its kind chips, and from the
- * shortcut at the foot of the group's settings. The way back is to whichever
- * one it was — the settings row says so in its link.
+ * Reached from the transactions list, beside its kind chips, once the group
+ * has one. The first is made from the entry form, by turning Repeats on.
  *
  * The rules are read once and worded once, into `RecurringRowView`s, and laid
  * out twice: as the phone's list below `lg`, and as `RecurringTable` from
@@ -56,10 +55,8 @@ export async function generateMetadata(): Promise<Metadata> {
  */
 export default async function RecurringPage({
   params,
-  searchParams,
 }: PageProps<"/groups/[groupId]/recurring">) {
   const { groupId } = await params;
-  const { from } = await searchParams;
   const access = await requireGroupAccess(groupId);
 
   const [templates, participants] = await Promise.all([
@@ -124,15 +121,8 @@ export default async function RecurringPage({
 
   // Below `lg` only: from there up the group's tabs are above the screen.
   const back = {
-    ...(from === "settings"
-      ? {
-          href: `/groups/${groupId}/settings`,
-          label: tCommon("backToGroupSettings"),
-        }
-      : {
-          href: `/groups/${groupId}/expenses`,
-          label: tCommon("backToTransactions"),
-        }),
+    href: `/groups/${groupId}/expenses`,
+    label: tCommon("backToTransactions"),
     until: "lg" as const,
   };
 

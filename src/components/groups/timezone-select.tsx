@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useId, useMemo, useRef, useState } from "react";
+import {
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type ReactElement,
+} from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, Search } from "lucide-react";
 import {
@@ -44,12 +51,21 @@ export function TimezoneSelect({
   value,
   onValueChange,
   className,
+  trigger,
+  hint,
 }: {
   id?: string;
   name?: string;
   value: string;
   onValueChange: (value: string) => void;
   className?: string;
+  /**
+   * Draws the way in as something other than a field: a row of a settings
+   * list. Handed the zone that is chosen; must be a button that takes props.
+   */
+  trigger?: (selected: TimezoneOption) => ReactElement;
+  /** What the choice decides, for a trigger with no room to say it. */
+  hint?: string;
 }) {
   const t = useTranslations("timezoneSelect");
   const [open, setOpen] = useState(false);
@@ -149,37 +165,47 @@ export function TimezoneSelect({
     <>
       {name && <input type="hidden" name={name} value={value} />}
       <Popover open={open} onOpenChange={openChanged}>
-        <PopoverTrigger
-          render={
-            <button
-              type="button"
-              id={id}
-              // A combobox rather than a button: the field's label names it, and
-              // its content is read as the current value — what a native select
-              // announced before the list grew too long for one.
-              role="combobox"
-              aria-expanded={open}
-              aria-controls={popoverId}
-              aria-haspopup="dialog"
-              className={cn(
-                "tap-target flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-left text-sm shadow-xs ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
-                className,
-              )}
-            />
-          }
-        >
-          <span className="truncate">{selected.label}</span>
-          <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
-            <span className="text-xs tabular-nums">{selected.offsetLabel}</span>
-            <ChevronDown aria-hidden="true" className="size-4" />
-          </span>
-        </PopoverTrigger>
+        {trigger ? (
+          <PopoverTrigger render={trigger(selected)} />
+        ) : (
+          <PopoverTrigger
+            render={
+              <button
+                type="button"
+                id={id}
+                // A combobox rather than a button: the field's label names it, and
+                // its content is read as the current value — what a native select
+                // announced before the list grew too long for one.
+                role="combobox"
+                aria-expanded={open}
+                aria-controls={popoverId}
+                aria-haspopup="dialog"
+                className={cn(
+                  "tap-target flex h-9 w-full items-center justify-between gap-2 rounded-md border border-input bg-background px-3 py-1 text-left text-sm shadow-xs ring-offset-background focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none",
+                  className,
+                )}
+              />
+            }
+          >
+            <span className="truncate">{selected.label}</span>
+            <span className="flex shrink-0 items-center gap-2 text-muted-foreground">
+              <span className="text-xs tabular-nums">
+                {selected.offsetLabel}
+              </span>
+              <ChevronDown aria-hidden="true" className="size-4" />
+            </span>
+          </PopoverTrigger>
+        )}
 
         <PopoverContent
           id={popoverId}
-          align="start"
+          align={trigger ? "end" : "start"}
           collisionPadding={8}
-          className="max-h-(--available-height) w-(--anchor-width) gap-0 p-0"
+          className={cn(
+            "max-h-(--available-height) w-(--anchor-width) gap-0 p-0",
+            // A row is as wide as its card, which is wider than the names are.
+            trigger && "max-w-96",
+          )}
         >
           {/* The row is the field, so the row shows the caret — inside its
               own edge, because it is the popover's top edge as well. */}
@@ -245,6 +271,12 @@ export function TimezoneSelect({
           {matches.length === 0 && (
             <p className="shrink-0 px-3 py-6 text-center text-sm text-muted-foreground">
               {t("empty")}
+            </p>
+          )}
+
+          {hint && (
+            <p className="shrink-0 border-t border-border px-3 py-2.5 text-xs text-pretty text-muted-foreground">
+              {hint}
             </p>
           )}
         </PopoverContent>
