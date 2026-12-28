@@ -995,10 +995,9 @@
       "assistantEmpty": "No AI assistant has changed anything in this group."
     },
     "someone": "Someone",
-    "withDescription": "{action}: {description}",
-    "left": "left the group",
-    "joinedWithGroupLink": "joined with the group link",
-    "claimedPersonalLink": "turned their personal link into an account",
+    "you": "You",
+    "today": "Today",
+    "yesterday": "Yesterday",
     "restore": {
       "action": "Restore",
       "expense": "Restore the expense “{description}”",
@@ -1010,6 +1009,7 @@
       "done": "Restored",
       "failed": "It could not be put back. Try again."
     },
+    "viaAssistant": "via an AI assistant",
     "actions": {
       "expense": {
         "created": "added an expense",
@@ -1026,107 +1026,135 @@
       "member": {
         "added": "added someone to the group",
         "removed": "removed someone from the group",
-        "role_changed": "changed someone's role"
+        "role_changed": "changed someone’s role"
       },
       "participant": {
         "created": "added someone to the group",
-        "updated": "updated someone's details",
+        "updated": "updated someone’s details",
         "removed": "removed someone from the group",
         "restored": "put someone back in the group",
         "merged": "merged two places into one",
-        "merge_undone": "undid a merge of two places",
-        "payouts_updated": "changed how they are paid back"
+        "merge_undone": "undid a merge",
+        "payouts_updated": "updated how they want to be paid back"
       },
       "guest_link": {
-        "created": "sent someone a personal link",
+        "created": "created a personal link",
         "revoked": "revoked a personal link",
         "redeemed": "opened their personal link"
       },
       "recurring": {
         "created": "set up a recurring expense",
-        "updated": "changed a recurring expense",
+        "updated": "edited a recurring expense",
         "deleted": "removed a recurring expense",
         "restored": "restored a recurring expense",
-        "generated": "added an expense automatically",
         "paused": "paused a recurring expense",
-        "resumed": "resumed a recurring expense"
+        "resumed": "resumed a recurring expense",
+        "generated": "added an expense automatically"
       },
       "import": {
-        "completed": "completed an import"
+        "completed": "imported a file"
       },
       "group": {
         "created": "created the group",
-        "updated": "updated the group",
+        "updated": "updated the group settings",
         "archived": "archived the group",
-        "unarchived": "took the group out of the archive",
+        "unarchived": "unarchived the group",
         "copied": "made a copy of the group"
       },
       "reminder": {
         "sent": "sent a reminder"
       },
       "income": {
-        "created": "added an income",
-        "updated": "edited an income",
-        "deleted": "deleted an income",
-        "restored": "restored an income",
-        "generated": "added an income automatically"
+        "created": "added income",
+        "updated": "edited an income entry",
+        "deleted": "deleted an income entry",
+        "restored": "restored an income entry",
+        "generated": "added income automatically"
       }
     },
     "actionsNamed": {
       "participant": {
         "created": "added {name} to the group",
-        "updated": "updated {name}'s details",
+        "updated": "updated {name}’s details",
         "removed": "removed {name} from the group",
         "restored": "put {name} back in the group",
         "merged": "merged {name} into their place",
-        "merge_undone": "put {name} back as a place of their own"
+        "merge_undone": "undid the merge with {name}"
       },
       "guest_link": {
-        "created": "sent {name} a personal link",
-        "revoked": "revoked the personal link for {name}"
+        "created": "created a personal link for {name}",
+        "revoked": "revoked {name}’s personal link"
       },
       "reminder": {
         "sent": "sent {name} a reminder"
       }
     },
+    "left": "left the group",
+    "joinedWithGroupLink": "joined through the group link",
+    "claimedPersonalLink": "replaced their personal link with an account",
+    "tookPlaceWithAccount": "connected their account to the group",
+    "participantRenamed": "renamed {before} to {name}",
+    "renamedSelf": "changed their name",
+    "updatedOwnDetails": "updated their details",
+    "yourRepayment": {
+      "created": "recorded your repayment",
+      "updated": "edited your repayment",
+      "deleted": "deleted your repayment",
+      "restored": "restored your repayment"
+    },
+    "converted": {
+      "expenseToRepayment": "turned an expense into a repayment",
+      "incomeToRepayment": "turned an income entry into a repayment",
+      "repaymentToExpense": "turned a repayment into an expense",
+      "repaymentToIncome": "turned a repayment into income"
+    },
+    "expenseEdited": {
+      "description": "renamed an expense",
+      "incomeDescription": "renamed an income entry",
+      "amount": "changed the amount",
+      "toIncome": "turned an expense into income",
+      "toExpense": "turned income into an expense",
+      "date": "changed the date",
+      "category": "changed the category",
+      "payers": "changed who paid",
+      "receivers": "changed who received the money",
+      "split": "changed the split",
+      "notes": "edited the notes",
+      "receipts": "updated the receipts",
+      "fields": "changed {fields}"
+    },
+    "groupRestored": "made this group from an earlier version",
+    "groupEdited": {
+      "name": "renamed the group",
+      "description": "changed the group’s description",
+      "timezone": "changed the group’s time zone",
+      "icon": "changed the group’s icon"
+    },
+    "imported": "{count, plural, =0 {imported nothing} one {imported # entry} other {imported # entries}}",
+    "folded": {
+      "description": "renamed {entries}",
+      "date": "changed the date of {entries}",
+      "category": "changed the category of {entries}",
+      "notes": "edited the notes of {entries}",
+      "receipts": "updated the receipts of {entries}",
+      "edited": "edited {entries}",
+      "sameExpense": "edited an expense {count} times",
+      "sameIncome": "edited an income entry {count} times"
+    },
+    "theirRepayment": {
+      "created": "recorded their repayment",
+      "updated": "edited their repayment",
+      "deleted": "deleted their repayment",
+      "restored": "restored their repayment"
+    },
     "actionsYou": {
       "guest_link": {
-        "created": "sent you a personal link",
+        "created": "created a personal link for you",
         "revoked": "revoked your personal link"
       },
       "reminder": {
         "sent": "sent you a reminder"
       }
-    },
-    "repaymentRecorded": {
-      "between": "recorded {from}'s repayment of {amount} to {to}",
-      "toYou": "recorded {from}'s repayment of {amount} to you",
-      "yours": "recorded your repayment of {amount} to {to}",
-      "theirs": "recorded their repayment of {amount} to {to}",
-      "theirsToYou": "recorded their repayment of {amount} to you"
-    },
-    "withAmount": "{action}: {description} ({amount})",
-    "viaAssistant": "via an AI assistant",
-    "repaymentWas": "{line} (was {before})",
-    "participantRenamed": "renamed {before} to {name}",
-    "groupCreated": "created the group “{name}”",
-    "groupRestored": "made this group from “{name}” as it was on {date}",
-    "groupCopied": "made a copy of this group as it was on {date}",
-    "groupChanged": {
-      "renamed": "renamed the group from “{before}” to “{name}”",
-      "timezone": "set the group's time zone to {timezone}",
-      "fields": "updated the group: {fields}"
-    },
-    "groupFields": {
-      "name": "the name",
-      "description": "the description",
-      "timezone": "the time zone",
-      "icon": "the icon"
-    },
-    "expenseChanged": {
-      "amount": "changed the amount of “{description}” from {before} to {after}",
-      "renamed": "renamed “{before}” to “{description}”",
-      "fields": "edited “{description}”: {fields}"
     },
     "expenseFields": {
       "description": "the description",
@@ -1135,47 +1163,33 @@
       "date": "the date",
       "category": "the category",
       "payers": "who paid",
+      "receivers": "who received the money",
       "split": "the split",
       "notes": "the notes",
       "receipts": "the receipts"
     },
-    "importCompleted": "{imported, plural, =0 {imported nothing from “{file}”} one {imported # entry from “{file}”} other {imported # entries from “{file}”}}{failed, plural, =0 {} one {, # could not be imported} other {, # could not be imported}}",
-    "repaymentEdited": {
-      "between": "edited {from}'s repayment of {amount} to {to}",
-      "toYou": "edited {from}'s repayment of {amount} to you",
-      "yours": "edited your repayment of {amount} to {to}",
-      "theirs": "edited their repayment of {amount} to {to}",
-      "theirsToYou": "edited their repayment of {amount} to you"
+    "moreFields": "{count} other details",
+    "groupFields": {
+      "name": "name",
+      "description": "description",
+      "timezone": "time zone",
+      "icon": "icon"
     },
-    "repaymentDeleted": {
-      "between": "deleted {from}'s repayment of {amount} to {to}",
-      "toYou": "deleted {from}'s repayment of {amount} to you",
-      "yours": "deleted your repayment of {amount} to {to}",
-      "theirs": "deleted their repayment of {amount} to {to}",
-      "theirsToYou": "deleted their repayment of {amount} to you"
+    "importFailed": "{count, plural, =0 {} one {# could not be imported} other {# could not be imported}}",
+    "was": "was {before}",
+    "asOf": "as it was on {date}",
+    "confirmedBy": "confirmed by {owner}",
+    "confirmedByYou": "confirmed by you",
+    "payer": "You",
+    "payee": "you",
+    "paidTo": "{from} to {to}",
+    "foldedCount": {
+      "expenses": "{count} expenses",
+      "income": "{count} income entries",
+      "entries": "{count} entries"
     },
-    "repaymentRestored": {
-      "between": "restored {from}'s repayment of {amount} to {to}",
-      "toYou": "restored {from}'s repayment of {amount} to you",
-      "yours": "restored your repayment of {amount} to {to}",
-      "theirs": "restored their repayment of {amount} to {to}",
-      "theirsToYou": "restored their repayment of {amount} to you"
-    },
-    "convertedToRepayment": {
-      "between": "turned “{description}” into {from}'s repayment of {amount} to {to}",
-      "toYou": "turned “{description}” into {from}'s repayment of {amount} to you",
-      "yours": "turned “{description}” into your repayment of {amount} to {to}",
-      "theirs": "turned “{description}” into their repayment of {amount} to {to}",
-      "theirsToYou": "turned “{description}” into their repayment of {amount} to you",
-      "plain": "turned “{description}” into a repayment"
-    },
-    "convertedToExpense": {
-      "full": "turned a repayment of {before} into “{description}” ({amount})",
-      "plain": "turned a repayment into “{description}”"
-    },
-    "today": "Today",
-    "yesterday": "Yesterday",
-    "you": "You",
+    "foldedTitles": "{title} and {count} more",
+    "untitled": "Untitled",
     "self": {
       "actions": {
         "expense": {
@@ -1193,119 +1207,121 @@
         "member": {
           "added": "added someone to the group",
           "removed": "removed someone from the group",
-          "role_changed": "changed someone's role"
+          "role_changed": "changed someone’s role"
         },
         "participant": {
           "created": "added someone to the group",
-          "updated": "updated someone's details",
+          "updated": "updated someone’s details",
           "removed": "removed someone from the group",
           "restored": "put someone back in the group",
-          "payouts_updated": "changed how you are paid back"
+          "merged": "merged two places into one",
+          "merge_undone": "undid a merge",
+          "payouts_updated": "updated how you want to be paid back"
         },
         "guest_link": {
-          "created": "sent someone a personal link",
+          "created": "created a personal link",
           "revoked": "revoked a personal link",
-          "redeemed": "opened their personal link"
+          "redeemed": "opened your personal link"
         },
         "recurring": {
           "created": "set up a recurring expense",
-          "updated": "changed a recurring expense",
+          "updated": "edited a recurring expense",
           "deleted": "removed a recurring expense",
           "restored": "restored a recurring expense",
-          "generated": "added an expense automatically",
           "paused": "paused a recurring expense",
-          "resumed": "resumed a recurring expense"
+          "resumed": "resumed a recurring expense",
+          "generated": "added an expense automatically"
         },
         "import": {
-          "completed": "completed an import"
+          "completed": "imported a file"
         },
         "group": {
           "created": "created the group",
-          "updated": "updated the group",
+          "updated": "updated the group settings",
           "archived": "archived the group",
-          "unarchived": "took the group out of the archive",
+          "unarchived": "unarchived the group",
           "copied": "made a copy of the group"
         },
         "reminder": {
           "sent": "sent a reminder"
         },
         "income": {
-          "created": "added an income",
-          "updated": "edited an income",
-          "deleted": "deleted an income",
-          "restored": "restored an income",
-          "generated": "added an income automatically"
+          "created": "added income",
+          "updated": "edited an income entry",
+          "deleted": "deleted an income entry",
+          "restored": "restored an income entry",
+          "generated": "added income automatically"
         }
       },
       "actionsNamed": {
         "participant": {
           "created": "added {name} to the group",
-          "updated": "updated {name}'s details",
+          "updated": "updated {name}’s details",
           "removed": "removed {name} from the group",
-          "restored": "put {name} back in the group"
+          "restored": "put {name} back in the group",
+          "merged": "merged {name} into your place",
+          "merge_undone": "undid the merge with {name}"
         },
         "guest_link": {
-          "created": "sent {name} a personal link",
-          "revoked": "revoked the personal link for {name}"
+          "created": "created a personal link for {name}",
+          "revoked": "revoked {name}’s personal link"
         },
         "reminder": {
           "sent": "sent {name} a reminder"
         }
       },
-      "repaymentRecorded": {
-        "between": "recorded {from}'s repayment of {amount} to {to}",
-        "toYou": "recorded {from}'s repayment of {amount} to you",
-        "yours": "recorded your repayment of {amount} to {to}"
-      },
-      "repaymentEdited": {
-        "between": "edited {from}'s repayment of {amount} to {to}",
-        "toYou": "edited {from}'s repayment of {amount} to you",
-        "yours": "edited your repayment of {amount} to {to}"
-      },
-      "repaymentDeleted": {
-        "between": "deleted {from}'s repayment of {amount} to {to}",
-        "toYou": "deleted {from}'s repayment of {amount} to you",
-        "yours": "deleted your repayment of {amount} to {to}"
-      },
-      "repaymentRestored": {
-        "between": "restored {from}'s repayment of {amount} to {to}",
-        "toYou": "restored {from}'s repayment of {amount} to you",
-        "yours": "restored your repayment of {amount} to {to}"
-      },
-      "participantRenamed": "renamed {before} to {name}",
-      "groupCreated": "created the group “{name}”",
-      "groupRestored": "made this group from “{name}” as it was on {date}",
-      "groupCopied": "made a copy of this group as it was on {date}",
-      "groupChanged": {
-        "renamed": "renamed the group from “{before}” to “{name}”",
-        "timezone": "set the group's time zone to {timezone}",
-        "fields": "updated the group: {fields}"
-      },
-      "expenseChanged": {
-        "amount": "changed the amount of “{description}” from {before} to {after}",
-        "renamed": "renamed “{before}” to “{description}”",
-        "fields": "edited “{description}”: {fields}"
-      },
       "left": "left the group",
-      "joinedWithGroupLink": "joined with the group link",
-      "claimedPersonalLink": "turned their personal link into an account",
-      "importCompleted": "{imported, plural, =0 {imported nothing from “{file}”} one {imported # entry from “{file}”} other {imported # entries from “{file}”}}{failed, plural, =0 {} one {, # could not be imported} other {, # could not be imported}}",
-      "convertedToRepayment": {
-        "between": "turned “{description}” into {from}'s repayment of {amount} to {to}",
-        "toYou": "turned “{description}” into {from}'s repayment of {amount} to you",
-        "yours": "turned “{description}” into your repayment of {amount} to {to}",
-        "plain": "turned “{description}” into a repayment"
+      "joinedWithGroupLink": "joined through the group link",
+      "claimedPersonalLink": "replaced your personal link with an account",
+      "tookPlaceWithAccount": "connected your account to the group",
+      "participantRenamed": "renamed {before} to {name}",
+      "renamedSelf": "changed your name",
+      "updatedOwnDetails": "updated your details",
+      "yourRepayment": {
+        "created": "recorded your repayment",
+        "updated": "edited your repayment",
+        "deleted": "deleted your repayment",
+        "restored": "restored your repayment"
       },
-      "convertedToExpense": {
-        "full": "turned a repayment of {before} into “{description}” ({amount})",
-        "plain": "turned a repayment into “{description}”"
+      "converted": {
+        "expenseToRepayment": "turned an expense into a repayment",
+        "incomeToRepayment": "turned an income entry into a repayment",
+        "repaymentToExpense": "turned a repayment into an expense",
+        "repaymentToIncome": "turned a repayment into income"
       },
-      "tookPlaceWithAccount": "took your place with your account"
-    },
-    "tookPlaceWithAccount": "took their place with their account",
-    "mergeConfirmed": {
-      "byOwner": "merged {from} into their place, confirmed by {owner}",
-      "byYou": "merged {from} into their place, confirmed by you"
+      "expenseEdited": {
+        "description": "renamed an expense",
+        "incomeDescription": "renamed an income entry",
+        "amount": "changed the amount",
+        "toIncome": "turned an expense into income",
+        "toExpense": "turned income into an expense",
+        "date": "changed the date",
+        "category": "changed the category",
+        "payers": "changed who paid",
+        "receivers": "changed who received the money",
+        "split": "changed the split",
+        "notes": "edited the notes",
+        "receipts": "updated the receipts",
+        "fields": "changed {fields}"
+      },
+      "groupRestored": "made this group from an earlier version",
+      "groupEdited": {
+        "name": "renamed the group",
+        "description": "changed the group’s description",
+        "timezone": "changed the group’s time zone",
+        "icon": "changed the group’s icon"
+      },
+      "imported": "{count, plural, =0 {imported nothing} one {imported # entry} other {imported # entries}}",
+      "folded": {
+        "description": "renamed {entries}",
+        "date": "changed the date of {entries}",
+        "category": "changed the category of {entries}",
+        "notes": "edited the notes of {entries}",
+        "receipts": "updated the receipts of {entries}",
+        "edited": "edited {entries}",
+        "sameExpense": "edited an expense {count} times",
+        "sameIncome": "edited an income entry {count} times"
+      }
     }
   },
   "recurring": {

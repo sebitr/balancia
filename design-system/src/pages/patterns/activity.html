@@ -1,0 +1,371 @@
+<!-- @dsCard group="Patterns" name="Activity" subtitle="Who did it, what kind of act it was, and one plain sentence" -->
+<style>
+  .act-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-width: 24rem;
+  }
+  .act-row {
+    display: flex;
+    gap: 0.875rem;
+    padding: 0.625rem 0;
+    font-size: 0.875rem;
+  }
+  .act-face {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    border-radius: 999px;
+    background: var(--accent);
+    color: var(--accent-foreground);
+    font-weight: 600;
+  }
+  .act-badge {
+    position: absolute;
+    right: -0.375rem;
+    bottom: -0.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.25rem;
+    height: 1.25rem;
+    border-radius: 999px;
+    color: var(--foreground);
+    background: color-mix(in oklch, var(--accent), var(--foreground) 12%);
+    box-shadow: 0 0 0 2px var(--card);
+  }
+  .act-badge[data-removal] {
+    background: color-mix(in oklch, var(--destructive), var(--background) 45%);
+  }
+  .act-body {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .act-pair {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.625rem;
+  }
+  .act-detail {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--muted-foreground);
+  }
+  .act-amount {
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+  .act-quiet {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    color: var(--muted-foreground);
+  }
+  .act-ai {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+  }
+</style>
+<div class="page">
+  <header class="page-head">
+    <div class="page-eyebrow">Patterns</div>
+    <h1>Activity</h1>
+    <p class="lede">
+      A group's history is read down its left edge: whose face, and what kind of
+      act. The sentence says the same in words, and what it was about stands
+      under it rather than inside it.
+    </p>
+  </header>
+
+  <section>
+    <h2>A day</h2>
+    <div class="spec">
+      <ol class="act-list">
+        <li class="act-row">
+          <span class="act-face" aria-hidden="true"
+            >A<span class="act-badge"
+              ><svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12h14" />
+                <path d="M12 5v14" /></svg></span
+          ></span>
+          <div class="act-body">
+            <span class="act-pair"
+              ><span><strong>Amélie</strong> added an expense</span
+              ><span class="act-quiet tabular-nums">19:42</span></span
+            >
+            <span class="act-pair"
+              ><span class="act-detail">Raclette and white wine</span
+              ><span class="act-amount tabular-nums">CHF 84.50</span></span
+            >
+          </div>
+        </li>
+        <li class="act-row">
+          <span class="act-face" aria-hidden="true"
+            >J<span class="act-badge" data-removal
+              ><svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M3 6h18" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
+                <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg></span
+          ></span>
+          <div class="act-body">
+            <span class="act-pair"
+              ><span><strong>Jonas</strong> deleted an expense</span
+              ><span class="act-quiet tabular-nums">19:20</span></span
+            >
+            <span class="act-pair"
+              ><span class="act-detail"><s>Boat tour</s></span
+              ><span class="act-amount tabular-nums">€90.00</span></span
+            >
+
+            <button
+              class="btn btn--outline btn--sm"
+              style="align-self: flex-start; margin-top: 0.375rem"
+            >
+              Restore
+            </button>
+          </div>
+        </li>
+        <li class="act-row">
+          <span class="act-face" aria-hidden="true"
+            >R<span class="act-badge"
+              ><svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M5 12h14" />
+                <path d="m12 5 7 7-7 7" /></svg></span
+          ></span>
+          <div class="act-body">
+            <span class="act-pair"
+              ><span><strong>You</strong> recorded your repayment</span
+              ><span class="act-quiet tabular-nums">18:05</span></span
+            >
+            <span class="act-pair"
+              ><span class="act-detail">You → Amélie</span
+              ><span class="act-amount tabular-nums">€40.00</span></span
+            >
+          </div>
+        </li>
+        <li class="act-row">
+          <span class="act-face" aria-hidden="true"
+            >A<span class="act-badge"
+              ><svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M21.2 6.8a2.8 2.8 0 0 0-4-4L3.8 16.2a2 2 0 0 0-.5.8L2 21.4a.5.5 0 0 0 .6.6l4.4-1.3a2 2 0 0 0 .8-.5z"
+                />
+                <path d="m15 5 4 4" /></svg></span
+          ></span>
+          <div class="act-body">
+            <span class="act-pair"
+              ><span><strong>Amélie</strong> changed the amount</span
+              ><span class="act-quiet tabular-nums">17:48</span></span
+            >
+            <span class="act-pair"
+              ><span class="act-detail">Fuel</span
+              ><span class="act-amount tabular-nums">€72.00</span></span
+            >
+            <span class="act-quiet tabular-nums" style="text-align: right"
+              >was €64.50</span
+            >
+          </div>
+        </li>
+        <li class="act-row">
+          <span class="act-face" aria-hidden="true"
+            >R<span class="act-badge"
+              ><svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path
+                  d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"
+                />
+                <circle
+                  cx="7.5"
+                  cy="7.5"
+                  r=".5"
+                  fill="currentColor"
+                /></svg></span
+          ></span>
+          <div class="act-body">
+            <span class="act-pair"
+              ><span
+                ><strong>You</strong> changed the category of 2 expenses</span
+              ><span class="act-quiet tabular-nums"
+                >17:30
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="m6 9 6 6 6-6" /></svg></span
+            ></span>
+            <span class="act-pair"
+              ><span class="act-detail">Bakery, Market</span
+              ><span class="act-amount tabular-nums"></span
+            ></span>
+
+            <span class="act-quiet act-ai"
+              ><svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 8V4H8" />
+                <rect width="16" height="12" x="4" y="8" rx="2" />
+                <path d="M2 14h2" />
+                <path d="M20 14h2" />
+                <path d="M15 13v2" />
+                <path d="M9 13v2" />
+              </svg>
+              AI assistant</span
+            >
+          </div>
+        </li>
+        <li class="act-row">
+          <span class="act-face" aria-hidden="true"
+            ><svg width="20" height="20" viewBox="0 0 32 32">
+              <g transform="translate(2.4 2.6) scale(0.85)">
+                <circle cx="16" cy="4.5" r="4.4" fill="var(--primary)" />
+                <rect
+                  y="14.75"
+                  width="32"
+                  height="4.5"
+                  rx="2.25"
+                  fill="currentColor"
+                />
+                <path d="M9.5 25a6.5 6.5 0 0 0 13 0Z" fill="currentColor" />
+              </g></svg
+            ><span class="act-badge"
+              ><svg
+                width="12"
+                height="12"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2.4"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="m17 2 4 4-4 4" />
+                <path d="M3 11v-1a4 4 0 0 1 4-4h14" />
+                <path d="m7 22-4-4 4-4" />
+                <path d="M21 13v1a4 4 0 0 1-4 4H3" /></svg></span
+          ></span>
+          <div class="act-body">
+            <span class="act-pair"
+              ><span
+                ><strong>Balancia</strong> added an expense automatically</span
+              ><span class="act-quiet tabular-nums">06:00</span></span
+            >
+            <span class="act-pair"
+              ><span class="act-detail">Rent</span
+              ><span class="act-amount tabular-nums">€1,800.00</span></span
+            >
+          </div>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section>
+    <h2>Row grammar</h2>
+    <dl class="dl">
+      <dt>face</dt>
+      <dd>
+        40px, 32px from lg. The reader's own in the accent, everybody else's in
+        their hue, and the Balancia mark for what the app did by itself.
+      </dd>
+      <dt>badge</dt>
+      <dd>
+        One icon per act, on every line, ringed in the colour of what the face
+        sits on. Red for a deletion and a person removed. Never the only cue.
+      </dd>
+      <dt>sentence</dt>
+      <dd>
+        The name and the act: "Amélie changed the amount". No title, amount or
+        colon in it.
+      </dd>
+      <dt>detail · amount</dt>
+      <dd>
+        The entry's title, muted and on one line, or who paid whom. The amount
+        in ordinary ink: a history is not a balance, so no money colour.
+      </dd>
+      <dt>third line</dt>
+      <dd>
+        Only when there is something on it: what it was before, the AI assistant
+        mark, Restore or Undo.
+      </dd>
+      <dt>a run</dt>
+      <dd>
+        Small edits in a row by one person are one line that opens. Never an
+        edit that changed who owes whom, and nothing that was added, deleted,
+        restored or repaid.
+      </dd>
+      <dt>from lg up</dt>
+      <dd>
+        A day is one card, a line is one row of it, and the amounts and the
+        times each stand in a column at the end.
+      </dd>
+    </dl>
+  </section>
+</div>

@@ -992,13 +992,12 @@
       "label": "Afficher",
       "all": "Tout",
       "assistant": "Assistant IA",
-      "assistantEmpty": "Aucun assistant IA n’a fait de changement dans ce groupe."
+      "assistantEmpty": "Aucune modification par un assistant IA dans ce groupe."
     },
     "someone": "Quelqu’un",
-    "withDescription": "{action} : {description}",
-    "left": "a quitté le groupe",
-    "joinedWithGroupLink": "a rejoint le groupe avec le lien du groupe",
-    "claimedPersonalLink": "a transformé son lien personnel en compte",
+    "you": "Tu",
+    "today": "Aujourd’hui",
+    "yesterday": "Hier",
     "restore": {
       "action": "Rétablir",
       "expense": "Rétablir la dépense « {description} »",
@@ -1008,8 +1007,9 @@
       "unnamedParticipant": "Rétablir la personne retirée du groupe",
       "unnamed": "Rétablir ce qui a été supprimé",
       "done": "Rétabli",
-      "failed": "Le rétablissement n’a pas abouti. Réessaie."
+      "failed": "Impossible de rétablir. Réessaie."
     },
+    "viaAssistant": "via un assistant IA",
     "actions": {
       "expense": {
         "created": "a ajouté une dépense",
@@ -1032,33 +1032,33 @@
         "created": "a ajouté quelqu’un au groupe",
         "updated": "a mis à jour les informations de quelqu’un",
         "removed": "a retiré quelqu’un du groupe",
-        "restored": "a rétabli une personne dans le groupe",
+        "restored": "a remis quelqu’un dans le groupe",
         "merged": "a fusionné deux places en une",
-        "merge_undone": "a annulé la fusion de deux places",
-        "payouts_updated": "a modifié la façon de se faire rembourser"
+        "merge_undone": "a annulé une fusion",
+        "payouts_updated": "a mis à jour ses informations de remboursement"
       },
       "guest_link": {
-        "created": "a envoyé un lien personnel à quelqu’un",
+        "created": "a créé un lien personnel",
         "revoked": "a révoqué un lien personnel",
         "redeemed": "a ouvert son lien personnel"
       },
       "recurring": {
-        "created": "a configuré une dépense récurrente",
+        "created": "a créé une dépense récurrente",
         "updated": "a modifié une dépense récurrente",
         "deleted": "a supprimé une dépense récurrente",
         "restored": "a rétabli une dépense récurrente",
-        "generated": "a ajouté une dépense automatiquement",
-        "paused": "a mis en pause une dépense récurrente",
-        "resumed": "a repris une dépense récurrente"
+        "paused": "a suspendu une dépense récurrente",
+        "resumed": "a repris une dépense récurrente",
+        "generated": "a ajouté automatiquement une dépense"
       },
       "import": {
-        "completed": "a terminé un import"
+        "completed": "a importé un fichier"
       },
       "group": {
         "created": "a créé le groupe",
-        "updated": "a mis à jour le groupe",
+        "updated": "a mis à jour les paramètres du groupe",
         "archived": "a archivé le groupe",
-        "unarchived": "a sorti le groupe des archives",
+        "unarchived": "a désarchivé le groupe",
         "copied": "a fait une copie du groupe"
       },
       "reminder": {
@@ -1069,7 +1069,7 @@
         "updated": "a modifié un revenu",
         "deleted": "a supprimé un revenu",
         "restored": "a rétabli un revenu",
-        "generated": "a ajouté un revenu automatiquement"
+        "generated": "a ajouté automatiquement un revenu"
       }
     },
     "actionsNamed": {
@@ -1077,56 +1077,84 @@
         "created": "a ajouté {name} au groupe",
         "updated": "a mis à jour les informations concernant {name}",
         "removed": "a retiré {name} du groupe",
-        "restored": "a rétabli {name} dans le groupe",
+        "restored": "a remis {name} dans le groupe",
         "merged": "a fusionné {name} avec sa place",
-        "merge_undone": "a redonné à {name} sa propre place"
+        "merge_undone": "a annulé la fusion avec {name}"
       },
       "guest_link": {
-        "created": "a envoyé un lien personnel à {name}",
+        "created": "a créé un lien personnel pour {name}",
         "revoked": "a révoqué le lien personnel pour {name}"
       },
       "reminder": {
-        "sent": "a envoyé une relance à {name}"
+        "sent": "a relancé {name}"
       }
+    },
+    "left": "a quitté le groupe",
+    "joinedWithGroupLink": "a rejoint le groupe grâce au lien partagé",
+    "claimedPersonalLink": "a remplacé son lien personnel par un compte",
+    "tookPlaceWithAccount": "a relié son compte au groupe",
+    "participantRenamed": "a renommé {before} en {name}",
+    "renamedSelf": "a changé de nom",
+    "updatedOwnDetails": "a mis à jour ses informations",
+    "yourRepayment": {
+      "created": "a enregistré ton remboursement",
+      "updated": "a modifié ton remboursement",
+      "deleted": "a supprimé ton remboursement",
+      "restored": "a rétabli ton remboursement"
+    },
+    "converted": {
+      "expenseToRepayment": "a transformé une dépense en remboursement",
+      "incomeToRepayment": "a transformé un revenu en remboursement",
+      "repaymentToExpense": "a transformé un remboursement en dépense",
+      "repaymentToIncome": "a transformé un remboursement en revenu"
+    },
+    "expenseEdited": {
+      "description": "a renommé une dépense",
+      "incomeDescription": "a renommé un revenu",
+      "amount": "a changé le montant",
+      "toIncome": "a transformé une dépense en revenu",
+      "toExpense": "a transformé un revenu en dépense",
+      "date": "a changé la date",
+      "category": "a changé la catégorie",
+      "payers": "a changé le payeur",
+      "receivers": "a changé le bénéficiaire",
+      "split": "a modifié la répartition",
+      "notes": "a modifié les notes",
+      "receipts": "a mis à jour les reçus",
+      "fields": "a modifié {fields}"
+    },
+    "groupRestored": "a créé ce groupe à partir d’une version précédente",
+    "groupEdited": {
+      "name": "a renommé le groupe",
+      "description": "a modifié la description du groupe",
+      "timezone": "a changé le fuseau horaire du groupe",
+      "icon": "a changé l’icône du groupe"
+    },
+    "imported": "{count, plural, =0 {n’a rien importé} one {a importé # transaction} other {a importé # transactions}}",
+    "folded": {
+      "description": "a renommé {entries}",
+      "date": "a changé la date de {entries}",
+      "category": "a changé la catégorie de {entries}",
+      "notes": "a modifié les notes de {entries}",
+      "receipts": "a mis à jour les reçus de {entries}",
+      "edited": "a modifié {entries}",
+      "sameExpense": "a modifié une dépense {count} fois",
+      "sameIncome": "a modifié un revenu {count} fois"
+    },
+    "theirRepayment": {
+      "created": "a enregistré son remboursement",
+      "updated": "a modifié son remboursement",
+      "deleted": "a supprimé son remboursement",
+      "restored": "a rétabli son remboursement"
     },
     "actionsYou": {
       "guest_link": {
-        "created": "t’a envoyé un lien personnel",
+        "created": "a créé un lien personnel pour toi",
         "revoked": "a révoqué ton lien personnel"
       },
       "reminder": {
         "sent": "t’a envoyé une relance"
       }
-    },
-    "repaymentRecorded": {
-      "between": "a enregistré un remboursement de {amount} versé par {from} à {to}",
-      "toYou": "a enregistré un remboursement de {amount} qui t’a été versé par {from}",
-      "yours": "a enregistré un remboursement de {amount} que tu as versé à {to}",
-      "theirs": "a enregistré avoir remboursé {amount} à {to}",
-      "theirsToYou": "a enregistré t’avoir remboursé {amount}"
-    },
-    "withAmount": "{action} : {description} ({amount})",
-    "viaAssistant": "via un assistant IA",
-    "repaymentWas": "{line} (avant : {before})",
-    "participantRenamed": "a renommé {before} en {name}",
-    "groupCreated": "a créé le groupe « {name} »",
-    "groupRestored": "a créé ce groupe à partir de « {name} » tel qu’il était le {date}",
-    "groupCopied": "a fait une copie de ce groupe tel qu’il était le {date}",
-    "groupChanged": {
-      "renamed": "a renommé le groupe « {before} » en « {name} »",
-      "timezone": "a réglé le fuseau horaire du groupe sur {timezone}",
-      "fields": "a mis à jour le groupe : {fields}"
-    },
-    "groupFields": {
-      "name": "le nom",
-      "description": "la description",
-      "timezone": "le fuseau horaire",
-      "icon": "l’icône"
-    },
-    "expenseChanged": {
-      "amount": "a changé le montant de « {description} » de {before} à {after}",
-      "renamed": "a renommé « {before} » en « {description} »",
-      "fields": "a modifié « {description} » : {fields}"
     },
     "expenseFields": {
       "description": "la description",
@@ -1134,48 +1162,34 @@
       "direction": "le type",
       "date": "la date",
       "category": "la catégorie",
-      "payers": "qui a payé",
+      "payers": "le payeur",
+      "receivers": "le bénéficiaire",
       "split": "la répartition",
       "notes": "les notes",
       "receipts": "les reçus"
     },
-    "importCompleted": "{imported, plural, =0 {n’a rien importé depuis « {file} »} one {a importé # transaction depuis « {file} »} other {a importé # transactions depuis « {file} »}}{failed, plural, =0 {} one {, # n’a pas pu être importée} other {, # n’ont pas pu être importées}}",
-    "repaymentEdited": {
-      "between": "a modifié le remboursement de {amount} versé par {from} à {to}",
-      "toYou": "a modifié le remboursement de {amount} qui t’a été versé par {from}",
-      "yours": "a modifié le remboursement de {amount} que tu as versé à {to}",
-      "theirs": "a modifié son remboursement de {amount} à {to}",
-      "theirsToYou": "a modifié son remboursement de {amount} qui t’a été versé"
+    "moreFields": "{count} autres détails",
+    "groupFields": {
+      "name": "nom",
+      "description": "description",
+      "timezone": "fuseau horaire",
+      "icon": "icône"
     },
-    "repaymentDeleted": {
-      "between": "a supprimé le remboursement de {amount} versé par {from} à {to}",
-      "toYou": "a supprimé le remboursement de {amount} qui t’a été versé par {from}",
-      "yours": "a supprimé le remboursement de {amount} que tu as versé à {to}",
-      "theirs": "a supprimé son remboursement de {amount} à {to}",
-      "theirsToYou": "a supprimé son remboursement de {amount} qui t’a été versé"
+    "importFailed": "{count, plural, =0 {} one {# n’a pas pu être importée} other {# n’ont pas pu être importées}}",
+    "was": "avant : {before}",
+    "asOf": "tel qu’il était le {date}",
+    "confirmedBy": "confirmé par {owner}",
+    "confirmedByYou": "confirmé par toi",
+    "payer": "Toi",
+    "payee": "toi",
+    "paidTo": "{from} à {to}",
+    "foldedCount": {
+      "expenses": "{count} dépenses",
+      "income": "{count} revenus",
+      "entries": "{count} transactions"
     },
-    "repaymentRestored": {
-      "between": "a rétabli le remboursement de {amount} versé par {from} à {to}",
-      "toYou": "a rétabli le remboursement de {amount} qui t’a été versé par {from}",
-      "yours": "a rétabli le remboursement de {amount} que tu as versé à {to}",
-      "theirs": "a rétabli son remboursement de {amount} à {to}",
-      "theirsToYou": "a rétabli son remboursement de {amount} qui t’a été versé"
-    },
-    "convertedToRepayment": {
-      "between": "a transformé « {description} » en un remboursement de {amount} versé par {from} à {to}",
-      "toYou": "a transformé « {description} » en un remboursement de {amount} qui t’a été versé par {from}",
-      "yours": "a transformé « {description} » en un remboursement de {amount} que tu as versé à {to}",
-      "theirs": "a transformé « {description} » en son remboursement de {amount} à {to}",
-      "theirsToYou": "a transformé « {description} » en son remboursement de {amount} qui t’a été versé",
-      "plain": "a transformé « {description} » en remboursement"
-    },
-    "convertedToExpense": {
-      "full": "a transformé un remboursement de {before} en « {description} » ({amount})",
-      "plain": "a transformé un remboursement en « {description} »"
-    },
-    "today": "Aujourd’hui",
-    "yesterday": "Hier",
-    "you": "Tu",
+    "foldedTitles": "{title} et {count} autres",
+    "untitled": "Sans titre",
     "self": {
       "actions": {
         "expense": {
@@ -1199,32 +1213,34 @@
           "created": "as ajouté quelqu’un au groupe",
           "updated": "as mis à jour les informations de quelqu’un",
           "removed": "as retiré quelqu’un du groupe",
-          "restored": "as rétabli une personne dans le groupe",
-          "payouts_updated": "as modifié la façon de te faire rembourser"
+          "restored": "as remis quelqu’un dans le groupe",
+          "merged": "as fusionné deux places en une",
+          "merge_undone": "as annulé une fusion",
+          "payouts_updated": "as mis à jour tes informations de remboursement"
         },
         "guest_link": {
-          "created": "as envoyé un lien personnel à quelqu’un",
+          "created": "as créé un lien personnel",
           "revoked": "as révoqué un lien personnel",
           "redeemed": "as ouvert ton lien personnel"
         },
         "recurring": {
-          "created": "as configuré une dépense récurrente",
+          "created": "as créé une dépense récurrente",
           "updated": "as modifié une dépense récurrente",
           "deleted": "as supprimé une dépense récurrente",
           "restored": "as rétabli une dépense récurrente",
-          "generated": "as ajouté une dépense automatiquement",
-          "paused": "as mis en pause une dépense récurrente",
-          "resumed": "as repris une dépense récurrente"
+          "paused": "as suspendu une dépense récurrente",
+          "resumed": "as repris une dépense récurrente",
+          "generated": "as ajouté automatiquement une dépense"
         },
         "import": {
-          "completed": "as terminé un import"
+          "completed": "as importé un fichier"
         },
         "group": {
           "created": "as créé le groupe",
-          "updated": "as mis à jour le groupe",
+          "updated": "as mis à jour les paramètres du groupe",
           "archived": "as archivé le groupe",
-          "unarchived": "as sorti le groupe des archives",
-          "copied": "a fait une copie du groupe"
+          "unarchived": "as désarchivé le groupe",
+          "copied": "as fait une copie du groupe"
         },
         "reminder": {
           "sent": "as envoyé une relance"
@@ -1234,7 +1250,7 @@
           "updated": "as modifié un revenu",
           "deleted": "as supprimé un revenu",
           "restored": "as rétabli un revenu",
-          "generated": "as ajouté un revenu automatiquement"
+          "generated": "as ajouté automatiquement un revenu"
         }
       },
       "actionsNamed": {
@@ -1242,70 +1258,70 @@
           "created": "as ajouté {name} au groupe",
           "updated": "as mis à jour les informations concernant {name}",
           "removed": "as retiré {name} du groupe",
-          "restored": "as rétabli {name} dans le groupe"
+          "restored": "as remis {name} dans le groupe",
+          "merged": "as fusionné {name} avec ta place",
+          "merge_undone": "as annulé la fusion avec {name}"
         },
         "guest_link": {
-          "created": "as envoyé un lien personnel à {name}",
+          "created": "as créé un lien personnel pour {name}",
           "revoked": "as révoqué le lien personnel pour {name}"
         },
         "reminder": {
-          "sent": "as envoyé une relance à {name}"
+          "sent": "as relancé {name}"
         }
       },
-      "repaymentRecorded": {
-        "between": "as enregistré un remboursement de {amount} versé par {from} à {to}",
-        "toYou": "as enregistré un remboursement de {amount} qui t’a été versé par {from}",
-        "yours": "as enregistré ton remboursement de {amount} à {to}"
-      },
-      "repaymentEdited": {
-        "between": "as modifié le remboursement de {amount} versé par {from} à {to}",
-        "toYou": "as modifié le remboursement de {amount} qui t’a été versé par {from}",
-        "yours": "as modifié ton remboursement de {amount} à {to}"
-      },
-      "repaymentDeleted": {
-        "between": "as supprimé le remboursement de {amount} versé par {from} à {to}",
-        "toYou": "as supprimé le remboursement de {amount} qui t’a été versé par {from}",
-        "yours": "as supprimé ton remboursement de {amount} à {to}"
-      },
-      "repaymentRestored": {
-        "between": "as rétabli le remboursement de {amount} versé par {from} à {to}",
-        "toYou": "as rétabli le remboursement de {amount} qui t’a été versé par {from}",
-        "yours": "as rétabli ton remboursement de {amount} à {to}"
-      },
-      "participantRenamed": "as renommé {before} en {name}",
-      "groupCreated": "as créé le groupe « {name} »",
-      "groupRestored": "as créé ce groupe à partir de « {name} » tel qu’il était le {date}",
-      "groupCopied": "a fait une copie de ce groupe tel qu’il était le {date}",
-      "groupChanged": {
-        "renamed": "as renommé le groupe « {before} » en « {name} »",
-        "timezone": "as réglé le fuseau horaire du groupe sur {timezone}",
-        "fields": "as mis à jour le groupe : {fields}"
-      },
-      "expenseChanged": {
-        "amount": "as changé le montant de « {description} » de {before} à {after}",
-        "renamed": "as renommé « {before} » en « {description} »",
-        "fields": "as modifié « {description} » : {fields}"
-      },
       "left": "as quitté le groupe",
-      "joinedWithGroupLink": "as rejoint le groupe avec le lien du groupe",
-      "claimedPersonalLink": "as transformé ton lien personnel en compte",
-      "importCompleted": "{imported, plural, =0 {n’as rien importé depuis « {file} »} one {as importé # transaction depuis « {file} »} other {as importé # transactions depuis « {file} »}}{failed, plural, =0 {} one {, # n’a pas pu être importée} other {, # n’ont pas pu être importées}}",
-      "convertedToRepayment": {
-        "between": "as transformé « {description} » en un remboursement de {amount} versé par {from} à {to}",
-        "toYou": "as transformé « {description} » en un remboursement de {amount} qui t’a été versé par {from}",
-        "yours": "as transformé « {description} » en ton remboursement de {amount} à {to}",
-        "plain": "as transformé « {description} » en remboursement"
+      "joinedWithGroupLink": "as rejoint le groupe grâce au lien partagé",
+      "claimedPersonalLink": "as remplacé ton lien personnel par un compte",
+      "tookPlaceWithAccount": "as relié ton compte au groupe",
+      "participantRenamed": "as renommé {before} en {name}",
+      "renamedSelf": "as changé de nom",
+      "updatedOwnDetails": "as mis à jour tes informations",
+      "yourRepayment": {
+        "created": "as enregistré ton remboursement",
+        "updated": "as modifié ton remboursement",
+        "deleted": "as supprimé ton remboursement",
+        "restored": "as rétabli ton remboursement"
       },
-      "convertedToExpense": {
-        "full": "as transformé un remboursement de {before} en « {description} » ({amount})",
-        "plain": "as transformé un remboursement en « {description} »"
+      "converted": {
+        "expenseToRepayment": "as transformé une dépense en remboursement",
+        "incomeToRepayment": "as transformé un revenu en remboursement",
+        "repaymentToExpense": "as transformé un remboursement en dépense",
+        "repaymentToIncome": "as transformé un remboursement en revenu"
       },
-      "tookPlaceWithAccount": "as pris ta place avec ton compte"
-    },
-    "tookPlaceWithAccount": "a pris sa place avec son compte",
-    "mergeConfirmed": {
-      "byOwner": "a fusionné {from} avec sa place, confirmé par {owner}",
-      "byYou": "a fusionné {from} avec sa place, confirmé par toi"
+      "expenseEdited": {
+        "description": "as renommé une dépense",
+        "incomeDescription": "as renommé un revenu",
+        "amount": "as changé le montant",
+        "toIncome": "as transformé une dépense en revenu",
+        "toExpense": "as transformé un revenu en dépense",
+        "date": "as changé la date",
+        "category": "as changé la catégorie",
+        "payers": "as changé le payeur",
+        "receivers": "as changé le bénéficiaire",
+        "split": "as modifié la répartition",
+        "notes": "as modifié les notes",
+        "receipts": "as mis à jour les reçus",
+        "fields": "as modifié {fields}"
+      },
+      "groupRestored": "as créé ce groupe à partir d’une version précédente",
+      "groupEdited": {
+        "name": "as renommé le groupe",
+        "description": "as modifié la description du groupe",
+        "timezone": "as changé le fuseau horaire du groupe",
+        "icon": "as changé l’icône du groupe"
+      },
+      "imported": "{count, plural, =0 {n’as rien importé} one {as importé # transaction} other {as importé # transactions}}",
+      "folded": {
+        "description": "as renommé {entries}",
+        "date": "as changé la date de {entries}",
+        "category": "as changé la catégorie de {entries}",
+        "notes": "as modifié les notes de {entries}",
+        "receipts": "as mis à jour les reçus de {entries}",
+        "edited": "as modifié {entries}",
+        "sameExpense": "as modifié une dépense {count} fois",
+        "sameIncome": "as modifié un revenu {count} fois"
+      }
     }
   },
   "recurring": {

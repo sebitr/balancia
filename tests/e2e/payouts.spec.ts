@@ -201,9 +201,11 @@ test.describe("payout methods", () => {
     await owner.goto(`/groups/${groupId}/settle`);
     await expect(owner.getByText("+41 79 123 45 67")).toBeVisible();
     await owner.goto(`/groups/${groupId}/activity`);
-    await expect(owner.getByText("changed how they are paid back")).toHaveCount(
-      1,
-    );
+    await expect(
+      owner
+        .getByRole("listitem")
+        .filter({ hasText: "updated how they want to be paid back" }),
+    ).toHaveCount(1);
 
     // The address is a guest's; an account has its own screen for this.
     await owner.goto(`/groups/${groupId}/payouts`);

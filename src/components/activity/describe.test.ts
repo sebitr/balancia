@@ -1,23 +1,25 @@
 import { describe, expect, it } from "vitest";
 import { createTranslator } from "use-intl/core";
+import de from "../../../messages/de.json";
 import en from "../../../messages/en.json";
 import fr from "../../../messages/fr.json";
 import type { ActivityEntry } from "@/modules/activity/service";
 import {
   actorOf,
   describeActivity,
+  wordActivity,
   type ActivityReader,
   type ActivityTranslate,
+  type ActivityWords,
 } from "./describe";
 
 /**
  * The words of an activity line, against the real catalogues.
  *
- * A recorded repayment used to read "recorded a repayment" and nothing else,
- * beside "added an expense: Groceries". The event has always stored who paid,
- * who was paid and how much, so the line says them — with "you" where the
- * reader is one of the two, and "their" where the person who recorded it is
- * the one who paid, since the feed names them just before the line.
+ * Most of what is asserted here is the line as it is read out: the act, what
+ * it was about, what that came to and what it was, with commas between. That
+ * one string holds every part in order. The parts themselves are asserted
+ * where a part has something of its own to get right: an arrow, a strike.
  */
 
 const SAM = "8f0b6e3c-9a4d-4e0a-b9a1-000000000001";
@@ -25,6 +27,7 @@ const MARTA = "8f0b6e3c-9a4d-4e0a-b9a1-000000000002";
 const ADA = "8f0b6e3c-9a4d-4e0a-b9a1-000000000003";
 const OTTO = "8f0b6e3c-9a4d-4e0a-b9a1-000000000004";
 const NINA = "8f0b6e3c-9a4d-4e0a-b9a1-000000000005";
+const GONE = "8f0b6e3c-9a4d-4e0a-b9a1-0000000000ff";
 
 const NAMES = new Map([
   [SAM, "Sam"],
@@ -32,10 +35,14 @@ const NAMES = new Map([
   [ADA, "Ada"],
 ]);
 
-function translator(locale: "en" | "fr") {
+type Locale = "en" | "fr" | "de";
+const MESSAGES = { en, fr, de };
+const NOTATION = { en: "en-GB", fr: "fr-FR", de: "de-DE" };
+
+function translator(locale: Locale) {
   return createTranslator({
     locale,
-    messages: locale === "en" ? en : fr,
+    messages: MESSAGES[locale],
     namespace: "activity",
   }) as unknown as ActivityTranslate;
 }
@@ -64,304 +71,6 @@ function repayment(
   };
 }
 
-function reader(
-  you: string | null,
-  locale: "en" | "fr" = "en",
-): ActivityReader {
-  return { you, names: NAMES, locale: locale === "en" ? "en-GB" : "fr-FR" };
-}
-
-const line = (
-  entry: ActivityEntry,
-  as: ActivityReader,
-  locale: "en" | "fr" = "en",
-) => describeActivity(entry, translator(locale), as);
-
-/**
- * French typography, written plainly: a non-breaking space before `:` and
- * `€` and inside « », and a narrow one between thousands. The catalogue and
- * the number format both set them, and a test that typed them out would carry
- * characters nobody can see.
- */
-function typeset(text: string): string {
-  return text
-    .replace(/ ([:€»])/g, "\u00a0$1")
-    .replace(/« /g, "«\u00a0")
-    .replace(/(\d) (\d{3})/g, "$1\u202f$2");
-}
-
-describe("a recorded repayment", () => {
-  it("names who paid whom, and how much", () => {
-    expect(line(repayment(), reader(NINA))).toBe(
-      "recorded Sam's repayment of €30.00 to Marta",
-    );
-  });
-
-  it("says you where the reader was paid", () => {
-    expect(line(repayment(), reader(MARTA))).toBe(
-      "recorded Sam's repayment of €30.00 to you",
-    );
-  });
-
-  it("says your where the reader paid", () => {
-    expect(line(repayment(), reader(SAM))).toBe(
-      "recorded your repayment of €30.00 to Marta",
-    );
-  });
-
-  /** "Sam recorded Sam's repayment" is the sentence this avoids. */
-  it("says their when the payer recorded it themselves", () => {
-    const own = repayment({ actorLabel: "Sam", actorParticipantId: SAM });
-
-    expect(line(own, reader(NINA))).toBe(
-      "recorded their repayment of €30.00 to Marta",
-    );
-    expect(line(own, reader(MARTA))).toBe(
-      "recorded their repayment of €30.00 to you",
-    );
-    // The reader is "You" in front of the line, so their own repayment reads
-    // "You recorded your repayment", never "Sam recorded their repayment"
-    // beside a "You" everywhere else.
-    expect(line(own, reader(SAM))).toBe(
-      "recorded your repayment of €30.00 to Marta",
-    );
-  });
-
-  it("says it in French without building a name into a phrase", () => {
-    const own = repayment({ actorLabel: "Sam", actorParticipantId: SAM });
-    const amount = "30,00 €";
-
-    expect(line(repayment(), reader(NINA, "fr"), "fr")).toBe(
-      `a enregistré un remboursement de ${amount} versé par Sam à Marta`,
-    );
-    expect(line(repayment(), reader(MARTA, "fr"), "fr")).toBe(
-      `a enregistré un remboursement de ${amount} qui t’a été versé par Sam`,
-    );
-    expect(line(repayment(), reader(SAM, "fr"), "fr")).toBe(
-      `a enregistré un remboursement de ${amount} que tu as versé à Marta`,
-    );
-    expect(line(own, reader(NINA, "fr"), "fr")).toBe(
-      `a enregistré avoir remboursé ${amount} à Marta`,
-    );
-    expect(line(own, reader(MARTA, "fr"), "fr")).toBe(
-      `a enregistré t’avoir remboursé ${amount}`,
-    );
-  });
-
-  it("keeps the short line when a name cannot be found", () => {
-    const stranger = repayment(
-      {},
-      { to: "8f0b6e3c-9a4d-4e0a-b9a1-0000000000ff" },
-    );
-
-    expect(line(stranger, reader(NINA))).toBe("recorded a repayment");
-  });
-
-  it("keeps the short line when the amount will not read", () => {
-    expect(line(repayment({}, { amount: 30 }), reader(NINA))).toBe(
-      "recorded a repayment",
-    );
-    expect(line(repayment({}, { currency: "QQQ" }), reader(NINA))).toBe(
-      "recorded a repayment",
-    );
-  });
-
-  it("keeps the short line for an event that never recorded the two people", () => {
-    const old = repayment({ metadata: { amount: "3000", currency: "EUR" } });
-
-    expect(line(old, reader(NINA))).toBe("recorded a repayment");
-  });
-
-  /**
-   * "deleted a repayment" said nothing a reader could use. The service now
-   * gives every repayment event its two people, so every one names them.
-   */
-  it("names the people on an edit, a deletion and a restore too", () => {
-    expect(
-      line(repayment({ action: "settlement.updated" }), reader(NINA)),
-    ).toBe("edited Sam's repayment of €30.00 to Marta");
-    expect(
-      line(repayment({ action: "settlement.deleted" }), reader(MARTA)),
-    ).toBe("deleted Sam's repayment of €30.00 to you");
-    expect(
-      line(repayment({ action: "settlement.restored" }), reader(SAM)),
-    ).toBe("restored your repayment of €30.00 to Marta");
-  });
-
-  it("says what an edited repayment was, when the edit moved the figure", () => {
-    const edited = repayment(
-      { action: "settlement.updated" },
-      { amount: "4000", before: { amount: "3000", currency: "EUR" } },
-    );
-
-    expect(line(edited, reader(NINA))).toBe(
-      "edited Sam's repayment of €40.00 to Marta (was €30.00)",
-    );
-    expect(line(edited, reader(NINA, "fr"), "fr")).toBe(
-      typeset(
-        "a modifié le remboursement de 40,00 € versé par Sam à Marta (avant : 30,00 €)",
-      ),
-    );
-  });
-
-  it("does not say it was what it still is", () => {
-    const touched = repayment(
-      { action: "settlement.updated" },
-      { before: { amount: "3000", currency: "EUR" } },
-    );
-
-    expect(line(touched, reader(NINA))).toBe(
-      "edited Sam's repayment of €30.00 to Marta",
-    );
-  });
-
-  it("falls back to the plain phrase for an edit it cannot name", () => {
-    const old = repayment({
-      action: "settlement.deleted",
-      metadata: { amount: "3000", currency: "EUR" },
-    });
-
-    expect(line(old, reader(NINA))).toBe("deleted a repayment");
-  });
-
-  it("says the three of them in French", () => {
-    expect(
-      line(
-        repayment({ action: "settlement.deleted" }),
-        reader(MARTA, "fr"),
-        "fr",
-      ),
-    ).toBe(
-      typeset(
-        "a supprimé le remboursement de 30,00 € qui t’a été versé par Sam",
-      ),
-    );
-    expect(
-      line(
-        repayment({
-          action: "settlement.restored",
-          actorLabel: "Sam",
-          actorParticipantId: SAM,
-        }),
-        reader(NINA, "fr"),
-        "fr",
-      ),
-    ).toBe(typeset("a rétabli son remboursement de 30,00 € à Marta"));
-  });
-});
-
-/**
- * Who a line is about, when nobody typed anything.
- *
- * The scheduler and the import worker store a label where a name goes —
- * "Scheduled", "Import" — and the feed printed it: "Scheduled generated a
- * recurring expense", in French too. The app did that work, so the app is
- * named, in its own words for what it did.
- */
-describe("work the app does on its own", () => {
-  function event(overrides: Partial<ActivityEntry>): ActivityEntry {
-    return {
-      id: "a1",
-      action: "recurring.generated",
-      entityType: "expense",
-      entityId: "e1",
-      metadata: { description: "Rent", occurrenceDate: "2026-09-01" },
-      actorLabel: "Scheduled",
-      actorType: "system",
-      actorParticipantId: null,
-      createdAt: new Date("2026-09-01T10:00:00Z"),
-      ...overrides,
-    };
-  }
-
-  it("names Balancia for an expense a recurring rule added", () => {
-    const rent = event({});
-
-    expect(actorOf(rent, translator("en"))).toBe("Balancia");
-    expect(line(rent, reader(null))).toBe(
-      "added an expense automatically: Rent",
-    );
-    expect(line(rent, reader(null, "fr"), "fr")).toBe(
-      "a ajouté une dépense automatiquement : Rent",
-    );
-  });
-
-  it("names Balancia for an import, which the worker finishes", () => {
-    const run = event({
-      action: "import.completed",
-      entityType: "import_run",
-      actorLabel: "Import",
-      actorType: "user",
-      metadata: { imported: 12, skipped: 0, failed: 0 },
-    });
-
-    expect(actorOf(run, translator("en"))).toBe("Balancia");
-    expect(line(run, reader(null))).toBe("completed an import");
-  });
-
-  it("still names a person by the name they had", () => {
-    const lunch = event({
-      action: "expense.created",
-      actorLabel: "Ada",
-      actorType: "user",
-      actorParticipantId: ADA,
-    });
-
-    expect(actorOf(lunch, translator("en"))).toBe("Ada");
-  });
-});
-
-/**
- * Somebody arriving with an account writes `member.added` as their own
- * actor, and its plain phrase made "Ada added someone to the group" of Ada
- * joining. The way they came in says what happened.
- */
-describe("somebody joining with an account", () => {
-  function joined(metadata: Record<string, unknown> | null): ActivityEntry {
-    return {
-      id: "a1",
-      action: "member.added",
-      entityType: "group_member",
-      entityId: ADA,
-      metadata,
-      actorLabel: "Ada",
-      actorType: "user",
-      actorParticipantId: ADA,
-      createdAt: new Date("2026-09-01T10:00:00Z"),
-    };
-  }
-
-  it("says they joined with the group link", () => {
-    expect(line(joined({ via: "join_link", claimed: true }), reader(SAM))).toBe(
-      "joined with the group link",
-    );
-  });
-
-  it("says a guest turned their personal link into an account", () => {
-    expect(line(joined({ via: "guest_link" }), reader(SAM))).toBe(
-      "turned their personal link into an account",
-    );
-    expect(line(joined({ via: "guest_link" }), reader(SAM, "fr"), "fr")).toBe(
-      "a transformé son lien personnel en compte",
-    );
-  });
-
-  it("says an account took a place found by its address, or asked of it", () => {
-    for (const via of ["address", "request"]) {
-      expect(line(joined({ via, claimed: true }), reader(SAM))).toBe(
-        "took their place with their account",
-      );
-      expect(line(joined({ via }), reader(SAM, "fr"), "fr")).toBe(
-        "a pris sa place avec son compte",
-      );
-    }
-  });
-
-  it("keeps the plain phrase for an event that never said how", () => {
-    expect(line(joined(null), reader(SAM))).toBe("added someone to the group");
-  });
-});
-
 /** An event with only what a test is about written down. */
 function event(
   action: ActivityEntry["action"],
@@ -382,54 +91,248 @@ function event(
   };
 }
 
+function reader(you: string | null, locale: Locale = "en"): ActivityReader {
+  return { you, names: NAMES, locale: NOTATION[locale], language: locale };
+}
+
+const line = (
+  entry: ActivityEntry,
+  you: string | null = NINA,
+  locale: Locale = "en",
+) => describeActivity(entry, translator(locale), reader(you, locale));
+
+const parts = (
+  entry: ActivityEntry,
+  you: string | null = NINA,
+  locale: Locale = "en",
+): ActivityWords =>
+  wordActivity(entry, translator(locale), reader(you, locale));
+
 /**
- * Turning an expense into a repayment, or back.
- *
- * It is one act and two events — the repayment is created and the expense is
- * deleted, in one transaction — and the feed printed them as an unrelated
- * "recorded a repayment" and "deleted an expense", at one instant, in no
- * particular order. `listGroupActivity` folds the pair into the entry that
- * still stands, carrying the deleted one as `replaces`, and the line says what
- * the entry was and what it is.
+ * French typography, written plainly: a non-breaking space before `:` and
+ * `€`, and a narrow one between thousands. The catalogue and the number format
+ * both set them, and a test that typed them out would carry characters nobody
+ * can see.
+ */
+function typeset(text: string): string {
+  return text
+    .replace(/ ([:€])/g, "\u00a0$1")
+    .replace(/(\d) (\d{3})/g, "$1\u202f$2");
+}
+
+describe("the parts of a line", () => {
+  const DINNER = { description: "Dinner", amount: "3000", currency: "EUR" };
+
+  it("keeps the act, the entry and its amount apart", () => {
+    expect(parts(event("expense.created", DINNER))).toEqual({
+      sentence: "added an expense",
+      detail: "Dinner",
+      amount: "€30.00",
+      note: null,
+      struck: false,
+      assistant: false,
+    });
+  });
+
+  it("strikes what was deleted, and nothing else", () => {
+    expect(parts(event("expense.deleted", DINNER)).struck).toBe(true);
+    expect(parts(event("recurring.deleted", DINNER)).struck).toBe(true);
+    expect(parts(repayment({ action: "settlement.deleted" })).struck).toBe(
+      true,
+    );
+    expect(parts(event("expense.restored", DINNER)).struck).toBe(false);
+  });
+
+  it("draws an arrow between two people, and reads a word", () => {
+    expect(parts(repayment())).toMatchObject({
+      detail: "Sam → Marta",
+      spokenDetail: "Sam to Marta",
+    });
+  });
+
+  it("names the action itself for one it has no words for", () => {
+    const unknown = event(
+      "expense.teleported" as ActivityEntry["action"],
+      null,
+    );
+    expect(line(unknown)).toBe("expense.teleported");
+  });
+});
+
+/**
+ * Whose repayment, in the sentence; who paid whom, under it. "recorded a
+ * repayment" alone said nothing a reader could use.
+ */
+describe("a repayment", () => {
+  it("names who paid whom, and how much", () => {
+    expect(line(repayment())).toBe(
+      "recorded a repayment, Sam to Marta, €30.00",
+    );
+    expect(line(repayment(), MARTA)).toBe(
+      "recorded a repayment, Sam to you, €30.00",
+    );
+  });
+
+  it("says your where the reader paid, whoever wrote it down", () => {
+    expect(line(repayment(), SAM)).toBe(
+      "recorded your repayment, You to Marta, €30.00",
+    );
+  });
+
+  /** "Sam recorded Sam's repayment" is the sentence this avoids. */
+  it("says their when the payer recorded it themselves", () => {
+    const own = repayment({ actorLabel: "Sam", actorParticipantId: SAM });
+
+    expect(line(own)).toBe("recorded their repayment, Sam to Marta, €30.00");
+    expect(line(own, SAM)).toBe(
+      "recorded your repayment, You to Marta, €30.00",
+    );
+    expect(line(own, SAM, "fr")).toBe(
+      typeset("as enregistré ton remboursement, Toi à Marta, 30,00 €"),
+    );
+    expect(line(own, NINA, "de")).toBe(
+      typeset("hat die eigene Rückzahlung erfasst, Sam an Marta, 30,00 €"),
+    );
+  });
+
+  it("names nobody when one of the two cannot be found", () => {
+    expect(line(repayment({}, { to: GONE }))).toBe(
+      "recorded a repayment, €30.00",
+    );
+    const old = repayment({ metadata: { amount: "3000", currency: "EUR" } });
+    expect(line(old)).toBe("recorded a repayment, €30.00");
+  });
+
+  it("leaves out an amount that will not read", () => {
+    expect(line(repayment({}, { amount: 30 }))).toBe(
+      "recorded a repayment, Sam to Marta",
+    );
+    expect(line(repayment({}, { currency: "QQQ" }))).toBe(
+      "recorded a repayment, Sam to Marta",
+    );
+  });
+
+  it("says it of an edit, a deletion and a restore too", () => {
+    expect(line(repayment({ action: "settlement.updated" }))).toBe(
+      "edited a repayment, Sam to Marta, €30.00",
+    );
+    expect(line(repayment({ action: "settlement.deleted" }), MARTA)).toBe(
+      "deleted a repayment, Sam to you, €30.00",
+    );
+    expect(line(repayment({ action: "settlement.restored" }), SAM)).toBe(
+      "restored your repayment, You to Marta, €30.00",
+    );
+  });
+
+  it("says what an edited one was, and not when it is that still", () => {
+    const edited = repayment(
+      { action: "settlement.updated" },
+      { amount: "4000", before: { amount: "3000", currency: "EUR" } },
+    );
+    expect(parts(edited).note).toBe("was €30.00");
+    expect(parts(edited, NINA, "fr").note).toBe(typeset("avant : 30,00 €"));
+
+    const touched = repayment(
+      { action: "settlement.updated" },
+      { before: { amount: "3000", currency: "EUR" } },
+    );
+    expect(parts(touched).note).toBeNull();
+  });
+});
+
+/**
+ * The scheduler and the import worker store a label where a name goes, and the
+ * feed printed it: "Scheduled generated a recurring expense". The app did that
+ * work, so the app is named, in its own words for what it did.
+ */
+describe("work the app does on its own", () => {
+  const byTheApp = {
+    actorLabel: "Scheduled",
+    actorType: "system" as const,
+    actorParticipantId: null,
+  };
+
+  it("names Balancia for an expense a recurring rule added", () => {
+    const rent = event(
+      "recurring.generated",
+      { description: "Rent", occurrenceDate: "2026-09-01" },
+      byTheApp,
+    );
+    expect(actorOf(rent, translator("en"))).toBe("Balancia");
+    expect(line(rent)).toBe("added an expense automatically, Rent");
+    expect(line(rent, NINA, "fr")).toBe(
+      "a ajouté automatiquement une dépense, Rent",
+    );
+  });
+
+  it("names Balancia for an import, which the worker finishes", () => {
+    const run = event(
+      "import.completed",
+      { imported: 12, skipped: 0, failed: 0 },
+      { ...byTheApp, actorLabel: "Import", actorType: "user" },
+    );
+    expect(actorOf(run, translator("en"))).toBe("Balancia");
+    expect(line(run)).toBe("imported a file");
+  });
+});
+
+/**
+ * Somebody arriving with an account writes `member.added` as their own actor,
+ * and its plain phrase made "Ada added someone to the group" of Ada joining.
+ */
+describe("somebody joining with an account", () => {
+  const joined = (metadata: Record<string, unknown> | null) =>
+    event("member.added", metadata, { entityId: ADA });
+
+  it("says which way they came in", () => {
+    expect(line(joined({ via: "join_link", claimed: true }))).toBe(
+      "joined through the group link",
+    );
+    expect(line(joined({ via: "guest_link" }))).toBe(
+      "replaced their personal link with an account",
+    );
+    for (const via of ["address", "request"]) {
+      expect(line(joined({ via }))).toBe(
+        "connected their account to the group",
+      );
+    }
+  });
+
+  it("agrees with the reader when it was them", () => {
+    expect(line(joined({ via: "guest_link" }), ADA)).toBe(
+      "replaced your personal link with an account",
+    );
+    expect(line(joined({ via: "join_link" }), ADA, "de")).toBe(
+      "bist über den Gruppenlink beigetreten",
+    );
+  });
+
+  it("keeps the plain phrase for an event that never said how", () => {
+    expect(line(joined(null))).toBe("added someone to the group");
+  });
+});
+
+/**
+ * Turning an expense into a repayment, or back, is one act and two events.
+ * `listGroupActivity` folds the pair into the entry that still stands, carrying
+ * the deleted one as `replaces`; the line says what it is, over what it was.
  */
 describe("a change of type", () => {
   const dinner = {
     action: "expense.deleted" as const,
     entityType: "expense",
     entityId: "e1",
-    metadata: {
-      description: "Dinner",
-      amount: "6000",
-      currency: "EUR",
-      replacedBy: "s1",
-    },
+    metadata: { description: "Dinner", amount: "6000", currency: "EUR" },
   };
 
   it("says an expense became a repayment, and between whom", () => {
     const folded = repayment({ replaces: dinner });
-
-    expect(line(folded, reader(NINA))).toBe(
-      "turned “Dinner” into Sam's repayment of €30.00 to Marta",
+    expect(line(folded, MARTA)).toBe(
+      "turned an expense into a repayment, Sam to you, €30.00, was Dinner",
     );
-    expect(line(folded, reader(MARTA))).toBe(
-      "turned “Dinner” into Sam's repayment of €30.00 to you",
-    );
-    expect(line(folded, reader(SAM))).toBe(
-      "turned “Dinner” into your repayment of €30.00 to Marta",
-    );
-  });
-
-  it("says it in French, with the entry's name set off", () => {
-    const folded = repayment({ replaces: dinner });
-
-    expect(line(folded, reader(NINA, "fr"), "fr")).toBe(
+    expect(line(folded, NINA, "fr")).toBe(
       typeset(
-        "a transformé « Dinner » en un remboursement de 30,00 € versé par Sam à Marta",
-      ),
-    );
-    expect(line(folded, reader(MARTA, "fr"), "fr")).toBe(
-      typeset(
-        "a transformé « Dinner » en un remboursement de 30,00 € qui t’a été versé par Sam",
+        "a transformé une dépense en remboursement, Sam à Marta, 30,00 €, avant : Dinner",
       ),
     );
   });
@@ -447,12 +350,8 @@ describe("a change of type", () => {
         },
       },
     );
-
-    expect(line(folded, reader(NINA))).toBe(
-      "turned a repayment of €30.00 into “Taxi” (€25.00)",
-    );
-    expect(line(folded, reader(NINA, "fr"), "fr")).toBe(
-      typeset("a transformé un remboursement de 30,00 € en « Taxi » (25,00 €)"),
+    expect(line(folded)).toBe(
+      "turned a repayment into an expense, Taxi, €25.00, was €30.00",
     );
   });
 
@@ -460,34 +359,22 @@ describe("a change of type", () => {
     const salary = repayment({
       replaces: {
         ...dinner,
-        metadata: {
-          ...dinner.metadata,
-          description: "Salary",
-          direction: "in",
-        },
+        metadata: { ...dinner.metadata, direction: "in" },
       },
     });
-
-    expect(line(salary, reader(NINA))).toContain("“Salary”");
-    expect(line(salary, reader(NINA))).not.toContain("expense");
+    expect(line(salary)).toMatch(/^turned an income entry into a repayment,/);
   });
 
-  it("still says it when the two people cannot be named", () => {
-    const folded = repayment(
-      { replaces: dinner },
-      { to: "8f0b6e3c-9a4d-4e0a-b9a1-0000000000ff" },
+  it("still names the entry when the two people cannot be named", () => {
+    expect(line(repayment({ replaces: dinner }, { to: GONE }))).toBe(
+      "turned an expense into a repayment, Dinner, €30.00",
     );
-
-    expect(line(folded, reader(NINA))).toBe("turned “Dinner” into a repayment");
   });
 });
 
 /**
- * An edit says what it changed.
- *
- * The write replaces the whole entry, so "edited an expense: Dinner" was all
- * the log could say of a typo fixed and of a payer swapped alike. The event now
- * records which parts moved and what the figure and the name were.
+ * An edit says what it changed. The event records which parts moved, and what
+ * the figure and the name were.
  */
 describe("an edited expense", () => {
   const edit = (
@@ -499,181 +386,139 @@ describe("an edited expense", () => {
       { description: "Dinner", amount: "3600", currency: "EUR", ...metadata },
       overrides,
     );
-  const was = { description: "Dinner", amount: "3000", currency: "EUR" };
+  const before = { description: "Dinner", amount: "3000", currency: "EUR" };
 
-  it("quotes the figure when the amount is all that moved", () => {
-    expect(line(edit({ changed: ["amount"], before: was }), reader(NINA))).toBe(
-      "changed the amount of “Dinner” from €30.00 to €36.00",
+  it("says what the amount is and was when it moved", () => {
+    const moved = edit({ changed: ["amount"], before });
+    expect(line(moved)).toBe("changed the amount, Dinner, €36.00, was €30.00");
+    expect(line(moved, ADA, "fr")).toBe(
+      typeset("as changé le montant, Dinner, 36,00 €, avant : 30,00 €"),
     );
-    expect(
-      line(
-        edit({ changed: ["amount"], before: was }),
-        reader(NINA, "fr"),
-        "fr",
-      ),
-    ).toBe(typeset("a changé le montant de « Dinner » de 30,00 € à 36,00 €"));
   });
 
-  it("says a rename as one, with both names", () => {
-    expect(
-      line(
-        edit({
-          description: "Dinner at Luigi's",
-          changed: ["description"],
-          before: was,
-        }),
-        reader(NINA),
-      ),
-    ).toBe("renamed “Dinner” to “Dinner at Luigi's”");
+  it("has a verb of its own for each field, and no amount beside it", () => {
+    const said = (field: string, direction = "out") =>
+      line(edit({ changed: [field], direction }));
+    expect(said("date")).toBe("changed the date, Dinner");
+    expect(said("category")).toBe("changed the category, Dinner");
+    expect(said("payers")).toBe("changed who paid, Dinner");
+    expect(said("payers", "in")).toBe("changed who received the money, Dinner");
+    expect(said("split")).toBe("changed the split, Dinner");
+    expect(said("notes")).toBe("edited the notes, Dinner");
+    expect(said("receipts")).toBe("updated the receipts, Dinner");
   });
 
-  it("lists what moved when it was several things, in the language's own list", () => {
-    const several = edit({
-      changed: ["amount", "date", "payers"],
-      before: was,
+  it("says a rename as one, over what it was called", () => {
+    const renamed = edit({
+      description: "Dinner at Luigi's",
+      changed: ["description"],
+      before,
     });
-
-    expect(line(several, { ...reader(NINA), language: "en" })).toBe(
-      "edited “Dinner”: the amount, the date, and who paid",
-    );
-    expect(line(several, { ...reader(NINA, "fr"), language: "fr" }, "fr")).toBe(
-      typeset("a modifié « Dinner » : le montant, la date et qui a payé"),
+    expect(line(renamed)).toBe(
+      "renamed an expense, Dinner at Luigi's, was Dinner",
     );
   });
 
-  it("says a receipt taken off an entry as an edit of the receipts", () => {
-    const removed = edit({ changed: ["receipts"] });
-
-    expect(line(removed, { ...reader(NINA), language: "en" })).toBe(
-      "edited “Dinner”: the receipts",
+  it("says which way a change of direction went", () => {
+    expect(line(edit({ changed: ["direction"], direction: "in" }))).toBe(
+      "turned an expense into income, Dinner, €36.00",
     );
-    expect(line(removed, { ...reader(NINA, "fr"), language: "fr" }, "fr")).toBe(
-      typeset("a modifié « Dinner » : les reçus"),
+    expect(line(edit({ changed: ["direction"], direction: "out" }))).toBe(
+      "turned income into an expense, Dinner, €36.00",
     );
   });
 
-  it("says an assistant's receipt on an entry as an edit of the receipts, by the assistant", () => {
-    const attached = edit({ changed: ["receipts"] }, { viaAssistant: true });
-
-    expect(line(attached, { ...reader(NINA), language: "en" })).toMatch(
-      /^edited “Dinner”: the receipts · via an AI assistant$/,
+  it("lists two or three, in the language's own list", () => {
+    const several = edit({ changed: ["date", "amount", "payers"], before });
+    expect(line(several)).toBe(
+      "changed the amount, who paid, and the date, Dinner, €36.00, was €30.00",
     );
-    expect(
-      line(attached, { ...reader(NINA, "fr"), language: "fr" }, "fr"),
-    ).toBe(typeset("a modifié « Dinner » : les reçus · via un assistant IA"));
+    expect(parts(several, NINA, "fr").sentence).toBe(
+      "a modifié le montant, le payeur et la date",
+    );
+    expect(parts(several, NINA, "de").sentence).toBe(
+      "hat Betrag, Zahler und Datum geändert",
+    );
   });
 
-  it("keeps to the plain line, with the amount, for an edit that recorded nothing", () => {
-    expect(line(edit({}), reader(NINA))).toBe(
-      "edited an expense: Dinner (€36.00)",
+  it("names two and counts the rest from four", () => {
+    const many = edit({
+      changed: ["description", "amount", "date", "category", "notes"],
+      before,
+    });
+    expect(parts(many).sentence).toBe(
+      "changed the amount, the date, and 3 other details",
     );
-    expect(line(edit({ changed: [] }), reader(NINA))).toBe(
-      "edited an expense: Dinner (€36.00)",
+    expect(parts(many, NINA, "fr").sentence).toBe(
+      "a modifié le montant, la date et 3 autres détails",
+    );
+  });
+
+  it("keeps to the plain line for an edit that recorded nothing", () => {
+    expect(line(edit({}))).toBe("edited an expense, Dinner, €36.00");
+    expect(line(edit({ changed: [] }))).toBe(
+      "edited an expense, Dinner, €36.00",
     );
   });
 
   it("ignores a field a newer version recorded and this one cannot word", () => {
-    expect(
-      line(edit({ changed: ["somethingNew", "date"] }), reader(NINA)),
-    ).toBe("edited “Dinner”: the date");
+    expect(line(edit({ changed: ["somethingNew", "date"] }))).toBe(
+      "changed the date, Dinner",
+    );
   });
 });
 
-describe("what an entry came to", () => {
-  it("says the amount on an added, deleted and restored expense", () => {
-    const meta = { description: "Dinner", amount: "3000", currency: "EUR" };
+describe("an income", () => {
+  const salary = {
+    description: "Salary",
+    amount: "300000",
+    currency: "EUR",
+    direction: "in",
+  };
 
-    expect(line(event("expense.created", meta), reader(NINA))).toBe(
-      "added an expense: Dinner (€30.00)",
+  it("is never called an expense", () => {
+    expect(line(event("expense.created", salary))).toBe(
+      "added income, Salary, €3,000.00",
     );
-    expect(line(event("expense.deleted", meta), reader(NINA))).toBe(
-      "deleted an expense: Dinner (€30.00)",
-    );
-    expect(
-      line(event("expense.restored", meta), reader(NINA, "fr"), "fr"),
-    ).toBe(typeset("a rétabli une dépense : Dinner (30,00 €)"));
-  });
-
-  it("keeps the description alone when the amount will not read", () => {
-    expect(
-      line(
-        event("expense.created", { description: "Dinner", amount: "x" }),
-        reader(NINA),
-      ),
-    ).toBe("added an expense: Dinner");
-  });
-
-  it("calls an income an income", () => {
-    const meta = {
-      description: "Salary",
-      amount: "300000",
-      currency: "EUR",
-      direction: "in",
-    };
-
-    expect(line(event("expense.created", meta), reader(NINA))).toBe(
-      "added an income: Salary (€3,000.00)",
-    );
-    expect(line(event("expense.deleted", meta), reader(NINA, "fr"), "fr")).toBe(
-      typeset("a supprimé un revenu : Salary (3 000,00 €)"),
+    expect(line(event("expense.deleted", salary), NINA, "fr")).toBe(
+      typeset("a supprimé un revenu, Salary, 3 000,00 €"),
     );
     expect(
-      line(
-        event("recurring.generated", meta, { actorType: "system" }),
-        reader(NINA),
-      ),
-    ).toBe("added an income automatically: Salary (€3,000.00)");
+      line(event("recurring.generated", salary, { actorType: "system" })),
+    ).toBe("added income automatically, Salary, €3,000.00");
   });
 });
 
 describe("the same action id, said for what it was", () => {
-  it("tells pausing a recurring expense from resuming it, by name", () => {
+  it("tells pausing a recurring expense from resuming it", () => {
     expect(
-      line(
-        event("recurring.updated", { description: "Rent", paused: true }),
-        reader(NINA),
-      ),
-    ).toBe("paused a recurring expense: Rent");
+      line(event("recurring.updated", { description: "Rent", paused: true })),
+    ).toBe("paused a recurring expense, Rent");
     expect(
       line(
         event("recurring.updated", { description: "Rent", paused: false }),
-        reader(NINA, "fr"),
+        NINA,
         "fr",
       ),
-    ).toBe(typeset("a repris une dépense récurrente : Rent"));
-  });
-
-  it("still words a pause that never recorded the name", () => {
-    expect(
-      line(event("recurring.updated", { paused: true }), reader(NINA)),
-    ).toBe("paused a recurring expense");
+    ).toBe("a repris une dépense récurrente, Rent");
   });
 
   it("does not say a group was archived when it was taken out of the archive", () => {
-    expect(
-      line(event("group.archived", { archived: true }), reader(NINA)),
-    ).toBe("archived the group");
-    expect(
-      line(event("group.archived", { archived: false }), reader(NINA)),
-    ).toBe("took the group out of the archive");
-    expect(
-      line(
-        event("group.archived", { archived: false }),
-        reader(NINA, "fr"),
-        "fr",
-      ),
-    ).toBe("a sorti le groupe des archives");
+    expect(line(event("group.archived", { archived: true }))).toBe(
+      "archived the group",
+    );
+    expect(line(event("group.archived", { archived: false }))).toBe(
+      "unarchived the group",
+    );
   });
 });
 
 describe("the group's own lines", () => {
   it("names the group it created", () => {
-    expect(line(event("group.created", { name: "Lisbon" }), reader(NINA))).toBe(
-      "created the group “Lisbon”",
+    expect(line(event("group.created", { name: "Lisbon" }))).toBe(
+      "created the group, Lisbon",
     );
-    expect(line(event("group.created", null), reader(NINA))).toBe(
-      "created the group",
-    );
+    expect(line(event("group.created", null))).toBe("created the group");
   });
 
   it("says what a restored group was made from, and as of when", () => {
@@ -681,53 +526,46 @@ describe("the group's own lines", () => {
       name: "Lisbon (9 Oct 2026)",
       restoredFrom: { name: "Lisbon", asOf: "2026-10-09" },
     });
-
     // With the reader's own notation for the day, when the caller has it.
     expect(
-      line(restored, { ...reader(NINA), day: (plain) => `<${plain}>` }),
-    ).toBe("made this group from “Lisbon” as it was on <2026-10-09>");
-    // Without, the day written out in the screen's language.
-    expect(line(restored, reader(NINA))).toBe(
-      "made this group from “Lisbon” as it was on 9 October 2026",
+      describeActivity(restored, translator("en"), {
+        ...reader(NINA),
+        day: (plain) => `<${plain}>`,
+      }),
+    ).toBe(
+      "made this group from an earlier version, Lisbon, as it was on <2026-10-09>",
     );
-    expect(line(restored, reader(NINA, "fr"), "fr")).toBe(
-      "a créé ce groupe à partir de «\u00a0Lisbon\u00a0» tel qu’il était le 9 octobre 2026",
+    // Without, the day written out in the screen's language.
+    expect(line(restored, NINA, "fr")).toBe(
+      "a créé ce groupe à partir d’une version précédente, Lisbon, tel qu’il était le 9 octobre 2026",
     );
     // A restore whose source is unreadable is still the group's creation.
     expect(
-      line(
-        event("group.created", { name: "Lisbon", restoredFrom: "nonsense" }),
-        reader(NINA),
-      ),
-    ).toBe("created the group “Lisbon”");
+      line(event("group.created", { name: "Lisbon", restoredFrom: "x" })),
+    ).toBe("created the group, Lisbon");
   });
 
-  it("says, in the original, that a copy was made from it and of which day (S6)", () => {
+  it("says, in the original, that a copy was made and of which day (S6)", () => {
     const copied = event("group.copied", { asOf: "2026-03-03" });
-    expect(line(copied, reader(NINA))).toBe(
-      "made a copy of this group as it was on 3 March 2026",
+    expect(line(copied, NINA, "fr")).toBe(
+      "a fait une copie du groupe, tel qu’il était le 3 mars 2026",
     );
-    expect(line(copied, reader(NINA, "fr"), "fr")).toBe(
-      "a fait une copie de ce groupe tel qu’il était le 3 mars 2026",
-    );
-    // Nothing to say without the day.
-    expect(line(event("group.copied", {}), reader(NINA))).toBe(
-      "made a copy of the group",
-    );
+    // "Tu a fait" is what this line once said.
+    expect(line(copied, ADA, "fr")).toMatch(/^as fait une copie/);
+    expect(line(copied, ADA, "de")).toMatch(/^hast eine Kopie/);
+    expect(line(event("group.copied", {}))).toBe("made a copy of the group");
   });
 
-  it("says a rename as one, and a change of zone as one", () => {
+  it("says one changed setting by name, and a rename with what it was", () => {
     expect(
       line(
         event("group.updated", {
           name: "Lisbon 2027",
-          timezone: "Europe/Paris",
           changed: ["name"],
           previousName: "Lisbon",
         }),
-        reader(NINA),
       ),
-    ).toBe("renamed the group from “Lisbon” to “Lisbon 2027”");
+    ).toBe("renamed the group, Lisbon 2027, was Lisbon");
     expect(
       line(
         event("group.updated", {
@@ -735,121 +573,108 @@ describe("the group's own lines", () => {
           timezone: "Europe/Lisbon",
           changed: ["timezone"],
         }),
-        reader(NINA),
       ),
-    ).toBe("set the group's time zone to Europe/Lisbon");
+    ).toBe("changed the group’s time zone, Europe/Lisbon");
   });
 
   it("lists several settings, and falls back for an old save", () => {
-    expect(
-      line(
-        event("group.updated", {
-          name: "Lisbon 2027",
-          timezone: "Europe/Lisbon",
-          changed: ["name", "icon"],
-        }),
-        { ...reader(NINA), language: "en" },
-      ),
-    ).toBe("updated the group: the name and the icon");
-    expect(line(event("group.updated", { name: "Lisbon" }), reader(NINA))).toBe(
-      "updated the group",
+    const both = event("group.updated", {
+      name: "Lisbon 2027",
+      changed: ["name", "icon"],
+    });
+    expect(line(both)).toBe("updated the group settings, Name and icon");
+    expect(line(both, NINA, "fr")).toBe(
+      "a mis à jour les paramètres du groupe, Nom et icône",
+    );
+    expect(line(event("group.updated", { name: "Lisbon" }))).toBe(
+      "updated the group settings",
     );
   });
 });
 
 describe("a person's line", () => {
+  const renamed = event("participant.updated", {
+    displayName: "Robert",
+    previousName: "Bob",
+  });
+
   it("says a rename as one when the event kept the old name", () => {
-    const renamed = event("participant.updated", {
-      displayName: "Robert",
-      previousName: "Bob",
-    });
-
-    expect(line(renamed, reader(NINA))).toBe("renamed Bob to Robert");
-    expect(line(renamed, reader(NINA, "fr"), "fr")).toBe(
-      "a renommé Bob en Robert",
+    expect(line(renamed)).toBe("renamed Bob to Robert");
+    expect(line(renamed, NINA, "fr")).toBe("a renommé Bob en Robert");
+    expect(line(event("participant.updated", { displayName: "Bob" }))).toBe(
+      "updated Bob’s details",
     );
   });
 
-  it("keeps 'updated their details' for an edit that did not rename", () => {
-    expect(
-      line(event("participant.updated", { displayName: "Bob" }), reader(NINA)),
-    ).toBe("updated Bob's details");
-  });
-
-  it("names who was reminded, and says you when it was the reader", () => {
-    const reminded = event(
-      "reminder.sent",
-      { recipient: "Marta" },
-      { entityType: "participant", entityId: MARTA },
-    );
-
-    expect(line(reminded, reader(NINA))).toBe("sent Marta a reminder");
-    expect(line(reminded, reader(MARTA))).toBe("sent you a reminder");
-    expect(line(reminded, reader(NINA, "fr"), "fr")).toBe(
-      "a envoyé une relance à Marta",
+  it("does not name somebody twice who changed their own", () => {
+    const own = { ...renamed, entityId: ADA };
+    expect(line(own)).toBe("changed their name, Robert, was Bob");
+    expect(line(own, ADA)).toBe("changed your name, Robert, was Bob");
+    expect(line({ ...own, metadata: { displayName: "Ada" } }, ADA, "fr")).toBe(
+      "as mis à jour tes informations",
     );
   });
 
-  it("uses the name the group has for them now, not the one the event kept", () => {
+  it("tells leaving from being removed", () => {
+    const removed = event("participant.removed", { displayName: "Bob" });
+    expect(line(removed)).toBe("removed Bob from the group");
+    expect(line({ ...removed, entityId: ADA })).toBe("left the group");
+    expect(line({ ...removed, entityId: ADA }, ADA, "fr")).toBe(
+      "as quitté le groupe",
+    );
+  });
+
+  it("names who was reminded, as the group knows them now", () => {
     const reminded = event(
       "reminder.sent",
       { recipient: "Marta (old)" },
       { entityType: "participant", entityId: MARTA },
     );
+    expect(line(reminded)).toBe("sent Marta a reminder");
+    expect(line(reminded, MARTA)).toBe("sent you a reminder");
+    expect(line(reminded, NINA, "fr")).toBe("a relancé Marta");
+    expect(line(reminded, MARTA, "fr")).toBe("t’a envoyé une relance");
+  });
 
-    expect(line(reminded, reader(NINA))).toBe("sent Marta a reminder");
+  it("says who agreed to a merge, and your to whoever made it", () => {
+    const merged = event("participant.merged", {
+      displayName: "Benji",
+      ownerName: "Sam",
+      ownerParticipantId: SAM,
+    });
+    expect(line(merged)).toBe(
+      "merged Benji into their place, confirmed by Sam",
+    );
+    expect(line(merged, SAM)).toBe(
+      "merged Benji into their place, confirmed by you",
+    );
+    expect(line(merged, ADA)).toBe(
+      "merged Benji into your place, confirmed by Sam",
+    );
   });
 });
 
 describe("an import", () => {
   const run = (metadata: Record<string, unknown>) =>
-    event("import.completed", metadata, {
-      entityType: "import_run",
-      actorType: "user",
-    });
+    event("import.completed", metadata, { entityType: "import_run" });
 
-  it("says how many entries came in, and from which file", () => {
-    expect(
-      line(
-        run({ fileName: "trip.csv", imported: 42, skipped: 0, failed: 0 }),
-        reader(NINA),
-      ),
-    ).toBe("imported 42 entries from “trip.csv”");
-    expect(
-      line(run({ fileName: "trip.csv", imported: 1, failed: 0 }), reader(NINA)),
-    ).toBe("imported 1 entry from “trip.csv”");
-  });
-
-  it("says what could not be imported, and when nothing could", () => {
-    expect(
-      line(
-        run({ fileName: "trip.csv", imported: 40, failed: 2 }),
-        reader(NINA),
-      ),
-    ).toBe("imported 40 entries from “trip.csv”, 2 could not be imported");
-    expect(
-      line(run({ fileName: "trip.csv", imported: 0, failed: 0 }), reader(NINA)),
-    ).toBe("imported nothing from “trip.csv”");
-  });
-
-  it("says it in French, in agreement", () => {
-    expect(
-      line(
-        run({ fileName: "voyage.csv", imported: 40, failed: 1 }),
-        reader(NINA, "fr"),
-        "fr",
-      ),
-    ).toBe(
-      typeset(
-        "a importé 40 transactions depuis « voyage.csv », 1 n’a pas pu être importée",
-      ),
+  it("says how many entries came in, from what, and what did not", () => {
+    expect(line(run({ fileName: "trip.csv", imported: 42, failed: 0 }))).toBe(
+      "imported 42 entries, trip.csv",
     );
+    expect(line(run({ fileName: "trip.csv", imported: 1, failed: 0 }))).toBe(
+      "imported 1 entry, trip.csv",
+    );
+    expect(line(run({ fileName: "trip.csv", imported: 0, failed: 2 }))).toBe(
+      "imported nothing, trip.csv, 2 could not be imported",
+    );
+    expect(
+      line(run({ fileName: "a.csv", imported: 40, failed: 1 }), NINA, "fr"),
+    ).toBe("a importé 40 transactions, a.csv, 1 n’a pas pu être importée");
   });
 
   it("keeps the plain phrase for one that never recorded its file", () => {
-    expect(line(run({ imported: 12 }), reader(NINA))).toBe(
-      "completed an import",
-    );
+    expect(line(run({ imported: 12 }))).toBe("imported a file");
   });
 });
 
@@ -913,76 +738,90 @@ describe("who did it", () => {
 });
 
 describe("a line the reader wrote", () => {
-  const mine = (overrides: Partial<ActivityEntry> = {}) =>
-    repayment({ actorLabel: "Sam", actorParticipantId: SAM, ...overrides });
+  const lunch = event("expense.created", { description: "Lunch" });
 
-  it("is called You and worded for it", () => {
-    const t = translator("en");
-    expect(actorOf(mine(), t, NAMES, SAM)).toBe("You");
-    expect(actorOf(mine(), t, NAMES, ADA)).toBe("Sam");
-    expect(line(mine(), reader(SAM))).toBe(
-      "recorded your repayment of €30.00 to Marta",
-    );
-  });
-
-  it("takes the second person in French, where the verb agrees", () => {
-    const t = translator("fr");
-    expect(actorOf(mine(), t, NAMES, SAM)).toBe("Tu");
-    expect(line(mine(), reader(SAM, "fr"), "fr")).toBe(
-      "as enregistré ton remboursement de 30,00\u00a0€ à Marta",
-    );
-    const lunch: ActivityEntry = {
-      ...mine({ action: "expense.created", entityType: "expense" }),
-      metadata: { description: "Lunch" },
-    };
-    expect(line(lunch, reader(SAM, "fr"), "fr")).toBe(
-      "as ajouté une dépense\u00a0: Lunch",
-    );
-    // Somebody else's, told to the same reader, stays in the third person.
-    expect(
-      line({ ...lunch, actorParticipantId: ADA }, reader(SAM, "fr"), "fr"),
-    ).toBe("a ajouté une dépense\u00a0: Lunch");
+  it("is called You, and Tu in French, where the verb agrees", () => {
+    expect(actorOf(lunch, translator("en"), NAMES, ADA)).toBe("You");
+    expect(actorOf(lunch, translator("fr"), NAMES, ADA)).toBe("Tu");
+    expect(line(lunch, ADA, "fr")).toBe("as ajouté une dépense, Lunch");
+    expect(line(lunch, SAM, "fr")).toBe("a ajouté une dépense, Lunch");
   });
 
   it("is never You for the app's own work", () => {
-    const system = mine({ actorType: "system" });
-    expect(actorOf(system, translator("en"), NAMES, SAM)).toBe("Balancia");
+    const system = { ...lunch, actorType: "system" as const };
+    expect(actorOf(system, translator("en"), NAMES, ADA)).toBe("Balancia");
+    expect(line(system, ADA, "fr")).toBe("a ajouté une dépense, Lunch");
   });
+
+  /**
+   * "Tu a fait une copie": a phrase with no second person of its own falls back
+   * to the third, and nothing says so. So every phrase that follows the actor's
+   * name has one, in every finished language.
+   */
+  it.each(["en", "fr", "de"] as const)(
+    "has a second person for every phrase, in %s",
+    (locale) => {
+      const all = MESSAGES[locale].activity as unknown as Tree;
+      const own = keysOf(all.self as Tree);
+      const verb = {
+        en: /^$/,
+        fr: /^(a|n’a) |\{(a|n’a) /,
+        de: /^(hat|ist) |\{(hat|ist) /,
+      };
+      const third = keysOf(all).filter(
+        (key) =>
+          !key.startsWith("self.") &&
+          // Said only of somebody else: about the reader, or by the payer.
+          !key.startsWith("actionsYou.") &&
+          !key.startsWith("theirRepayment.") &&
+          key !== "importFailed" &&
+          (key.startsWith("actions") || verb[locale].test(at(all, key))),
+      );
+      expect(third.length).toBeGreaterThan(40);
+      expect(third.filter((key) => !own.includes(key))).toEqual([]);
+      for (const key of own) {
+        expect(at(all.self as Tree, key), key).not.toMatch(verb[locale]);
+      }
+    },
+  );
 });
 
+interface Tree {
+  [key: string]: string | Tree;
+}
+
+function keysOf(tree: Tree, prefix = ""): string[] {
+  return Object.entries(tree).flatMap(([key, value]) =>
+    typeof value === "string"
+      ? [prefix + key]
+      : keysOf(value, `${prefix}${key}.`),
+  );
+}
+
+function at(tree: Tree, key: string): string {
+  const found = key
+    .split(".")
+    .reduce<string | Tree>(
+      (node, step) => (typeof node === "string" ? node : (node[step] ?? "")),
+      tree,
+    );
+  return typeof found === "string" ? found : "";
+}
+
 describe("a change made through an AI assistant", () => {
-  const added = (): ActivityEntry => ({
-    id: "a9",
-    action: "expense.created",
-    entityType: "expense",
-    entityId: "e1",
-    metadata: { description: "Dinner", amount: "2000", currency: "EUR" },
-    actorLabel: "Ada",
-    actorType: "user",
-    actorParticipantId: OTTO,
-    createdAt: new Date("2026-09-01T10:00:00Z"),
-  });
+  const added = event("expense.created", { description: "Dinner" });
 
-  it("says so in English, in plain words and without naming the client", () => {
-    expect(line({ ...added(), viaAssistant: true }, reader(null))).toMatch(
-      /Dinner.* · via an AI assistant$/,
+  it("is marked, and read out without naming the client", () => {
+    const byIt = { ...added, viaAssistant: true as const };
+    expect(parts(byIt).assistant).toBe(true);
+    expect(line(byIt)).toBe("added an expense, Dinner, via an AI assistant");
+    expect(line(byIt, ADA, "fr")).toBe(
+      "as ajouté une dépense, Dinner, via un assistant IA",
     );
   });
 
-  it("says so in French", () => {
-    expect(
-      line({ ...added(), viaAssistant: true }, reader(null, "fr"), "fr"),
-    ).toMatch(/ · via un assistant IA$/);
-  });
-
-  it("says so when the reader is the account holder", () => {
-    expect(line({ ...added(), viaAssistant: true }, reader(OTTO))).toMatch(
-      / · via an AI assistant$/,
-    );
-  });
-
-  it("is unchanged when the person did it", () => {
-    expect(line(added(), reader(null))).not.toContain("assistant");
-    expect(line(added(), reader(null, "fr"), "fr")).not.toContain("assistant");
+  it("is not when the person did it", () => {
+    expect(parts(added).assistant).toBe(false);
+    expect(line(added)).not.toContain("assistant");
   });
 });

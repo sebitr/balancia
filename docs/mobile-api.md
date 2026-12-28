@@ -979,7 +979,9 @@ a migration.
 `GET /api/groups/:groupId/activity` serves the events **as they were written**:
 one row per event, and no folding. The web feed folds a change of type into one
 line and fills in what a row never recorded; a client wording the events itself
-should do the same from these rows.
+should do the same from these rows. It also tells small edits in a row as one
+line that opens; which ones is `components/activity/runs.ts`, and no edit that
+moved an amount, the type, who paid or the split is among them.
 
 - **A change of type** is two rows, a `settlement.created` and an
   `expense.deleted` (or the reverse) in one transaction. The deletion carries
@@ -989,8 +991,8 @@ should do the same from these rows.
   type have no `replacedBy`.
 - **`expense.*`** events carry `direction` (`"in"` is an income). `expense.updated`
   carries `changed`, the fields that moved (`description`, `amount`, `direction`,
-  `date`, `category`, `payers`, `split`, `notes`) and never their values, and
-  `before`: `description`, `amount` and `currency` as they were.
+  `date`, `category`, `payers`, `split`, `notes`, `receipts`) and never their
+  values, and `before`: `description`, `amount` and `currency` as they were.
 - **`settlement.*`** events carry `from` and `to`, the two participant ids. An
   edit that moved the figure carries `before` (`amount`, `currency`). Rows from
   before this lack `from` and `to` on everything but `settlement.created`.
