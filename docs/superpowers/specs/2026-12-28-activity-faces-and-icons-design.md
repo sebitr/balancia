@@ -34,8 +34,8 @@ the pieces are hidden from it.
 
 Edits by one person, made the same way (by hand or through an assistant), at
 most ten minutes apart and on one day, are one row that opens: "You changed
-the category of 2 expenses". Never folded: an edit that moved the amount or
-the type, an edit that never recorded what it changed, and everything that is
+the category of 2 expenses". Never folded: an edit that moved the amount,
+the type, who paid or the split (each changes who owes whom), an edit that never recorded what it changed, and everything that is
 not an edit of an expense. Folding happens after the assistant filter.
 
 ## Wording

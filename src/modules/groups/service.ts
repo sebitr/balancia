@@ -1381,7 +1381,7 @@ export async function createInvitation(
       entityId: invitation.id,
       ...activityActorFrom(access),
       // Note: the token itself is never recorded — only who it is for. The id
-      // beside the name is what lets the feed say "sent you" to that person.
+      // beside the name is what lets the feed say "for you" to that person.
       metadata: {
         participantId: participant.id,
         participantName: participant.displayName,

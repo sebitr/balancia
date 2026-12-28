@@ -179,8 +179,8 @@ yet: ask the assistant, which has every group's id.
 Everything an assistant does is done _as you_, in the groups you are in, with
 the permissions you have there. A member who may not edit other people's
 expenses cannot make an assistant do it. The activity log records it under your name, and says it was done through an AI
-assistant: the line reads "Ada added Dinner · via an AI assistant", and so does
-the push other members get. It does not name the assistant: a connected
+assistant: the line in Activity carries an **AI assistant** mark, and the push
+other members get reads "Ada added Dinner · via an AI assistant". It does not name the assistant: a connected
 application names itself, and that name is its own claim. A change made over
 the REST API with an API key is not marked this way, because that road is your
 own script rather than an assistant; the push keeps the qualifier inline.
@@ -648,8 +648,7 @@ What the sign-in guarantees, and where each is enforced:
   are never sent back to an assistant: `balancia_get_expense` lists receipts by
   id, name, type and size only. `balancia_remove_receipt` is not undoable, and
   says so in the question. Both write the group's history the way the web app
-  does — "edited ‘Hornbach’: the receipts", with "via an AI assistant" after it —
-  in the transaction that moves the file, and never the file's name.
+  does — "updated the receipts" over Hornbach, with the AI assistant mark — in the transaction that moves the file, and never the file's name.
 - **Restoring is not asked about.** `balancia_restore_entry` only puts back what
   was there, tells the other members like any change, and is the way out of a
   mistake; asking before it would slow down exactly the person who has just

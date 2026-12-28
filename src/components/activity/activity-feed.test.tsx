@@ -1116,7 +1116,7 @@ describe("a line of the feed", () => {
     expect(screen.getByText("Dinner")).toHaveClass("line-through");
   });
 
-  it("marks what an assistant did, and says it once to a screen reader", async () => {
+  it("marks what an assistant did, and hides the mark from a screen reader", async () => {
     await one({ ...LUNCH_ADDED, viaAssistant: true });
 
     expect(
@@ -1127,6 +1127,17 @@ describe("a line of the feed", () => {
         "Ada added an expense, Lunch, via an AI assistant, 10:00",
       ),
     ).toHaveClass("sr-only");
+  });
+
+  it("keeps the face of a member who is called Balancia", async () => {
+    await one({
+      ...LUNCH_ADDED,
+      actorParticipantId: null,
+      actorLabel: "Balancia",
+    });
+
+    expect(row().querySelector("svg.lucide")).not.toBeNull();
+    expect(row().querySelector("[data-initials]")).not.toBeNull();
   });
 
   it("names the link over the row by the whole line", async () => {
@@ -1220,6 +1231,32 @@ describe("a run of edits in the feed", () => {
     await user.click(screen.getByRole("button"));
     expect(screen.getByText("Lunch, the category, 10:05")).toBeInTheDocument();
     expect(screen.getByText("Taxi, the notes, 10:03")).toBeInTheDocument();
+  });
+
+  it("says what was changed on one expense gone back to", async () => {
+    const again = edit("r2", "Taxi", ["receipts"], 3);
+    const last = { ...edit("r1", "Taxi", ["receipts"], 5) };
+    await draw([{ ...last, entityId: again.entityId }, again]);
+
+    expect(screen.getByRole("button")).toHaveAccessibleName(
+      /updated the receipts, Taxi, 10:05$/,
+    );
+  });
+
+  it("keeps what a renamed one was called", async () => {
+    const user = userEvent.setup();
+    const renamed = edit("r1", "Boat trip", ["description"], 5);
+    await draw([
+      {
+        ...renamed,
+        metadata: { ...renamed.metadata, before: { description: "Boat" } },
+      },
+      edit("r2", "Taxi", ["description"], 3),
+    ]);
+
+    await user.click(screen.getByRole("button"));
+    expect(screen.getByText("was Boat")).toBeInTheDocument();
+    expect(screen.getByText("Boat trip, was Boat, 10:05")).toBeInTheDocument();
   });
 
   it("does not cross midnight on the group's clock", async () => {

@@ -67,11 +67,14 @@ describe("what folds", () => {
     expect(sizes([edit(["date"]), edit(["date"], 10.1)])).toEqual([1, 1]);
   });
 
-  it("is never an edit that moved money, or might have", () => {
+  it("is never an edit that changed who owes whom, or might have", () => {
     for (const changed of [
       ["amount"],
       ["category", "amount"],
       ["direction"],
+      ["payers"],
+      ["split"],
+      ["notes", "split"],
       [],
       undefined,
       // One field this version cannot word.
@@ -153,15 +156,33 @@ describe("what a folded run says", () => {
     expect(said([first, other, again])).toBe(
       "edited the notes of 2 expenses, Lunch, Taxi",
     );
-    expect(said([first, again])).toBe("edited an expense 2 times, Lunch");
   });
 
-  it("does not call an income an expense, nor who received it who paid", () => {
-    const wages = edit(["payers"], 0, { ...named("Wages"), direction: "in" });
-    const bonus = edit(["payers"], 1, { ...named("Bonus"), direction: "in" });
-    const lunch = edit(["payers"], 2, named("Lunch"));
-    expect(said([wages, bonus])).toBe("edited 2 income entries, Wages, Bonus");
-    expect(said([wages, lunch])).toBe("edited 2 entries, Wages, Lunch");
+  it("says what was changed on one entry gone back to", () => {
+    const twice = (one: string[], two: string[], more = {}) => {
+      const last = edit(one, 0, { ...named("Taxi"), ...more });
+      const before = edit(two, 1, { ...named("Taxi"), ...more });
+      return said([last, { ...before, entityId: last.entityId }]);
+    };
+    expect(twice(["receipts"], ["receipts"])).toBe(
+      "updated the receipts, Taxi",
+    );
+    expect(twice(["description"], ["description"], { direction: "in" })).toBe(
+      "renamed an income entry, Taxi",
+    );
+    expect(twice(["notes"], ["date"])).toBe("edited an expense 2 times, Taxi");
+  });
+
+  it("does not call an income an expense", () => {
+    const wages = edit(["notes"], 0, { ...named("Wages"), direction: "in" });
+    const bonus = edit(["notes"], 1, { ...named("Bonus"), direction: "in" });
+    const lunch = edit(["notes"], 2, named("Lunch"));
+    expect(said([wages, bonus])).toBe(
+      "edited the notes of 2 income entries, Wages, Bonus",
+    );
+    expect(said([wages, lunch])).toBe(
+      "edited the notes of 2 entries, Wages, Lunch",
+    );
   });
 
   it("says an assistant did it", () => {

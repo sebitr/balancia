@@ -13,6 +13,7 @@ import { ActivityFace } from "./activity-face";
 import {
   actorOf,
   amountOf,
+  didByBalancia,
   didByReader,
   editedFields,
   isIncome,
@@ -80,9 +81,13 @@ import { UndoMerge } from "./undo-merge";
 const ROW =
   "relative flex gap-3.5 py-2.5 text-sm lg:min-h-12 lg:gap-3 lg:px-4 lg:py-2 lg:transition-colors lg:has-[>a,>button]:hover:bg-wash-1 lg:motion-reduce:transition-none";
 
-/** A link or a button laid over the whole of its row. */
+/**
+ * A link or a button laid over the whole of its row, and above the face and
+ * the chevron, which make layers of their own and would take the click. On a
+ * phone it reaches past the text, so its focus ring does not touch it.
+ */
 const OVER_ROW =
-  "absolute inset-0 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:rounded-none lg:focus-visible:ring-inset";
+  "absolute inset-y-0 -inset-x-2 z-[1] rounded-md lg:inset-x-0 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:rounded-none lg:focus-visible:ring-inset";
 
 export async function ActivityFeed({
   entries,
@@ -170,17 +175,16 @@ export async function ActivityFeed({
               const actor = actorOf(entry, translate, people.names, people.you);
               const clock = dates.clock(entry.createdAt, timeZone);
               const seat = entry.actorParticipantId;
-              const person =
-                actor === "Balancia"
-                  ? null
-                  : {
-                      name:
-                        (seat && people.names.get(seat)) ||
-                        entry.actorLabel ||
-                        actor,
-                      hueKey: seat ?? undefined,
-                      you: didByReader(entry, people.you),
-                    };
+              const person = didByBalancia(entry, people.names)
+                ? null
+                : {
+                    name:
+                      (seat && people.names.get(seat)) ||
+                      entry.actorLabel ||
+                      actor,
+                    hueKey: seat ?? undefined,
+                    you: didByReader(entry, people.you),
+                  };
               const said = (words: ActivityWords, ...rest: string[]) =>
                 [`${actor} ${speak(words, translate)}`, ...rest].join(", ");
 
@@ -189,7 +193,9 @@ export async function ActivityFeed({
                 const mixed = sharedField(run) === null;
                 return (
                   <FoldedRun
-                    key={entry.id}
+                    // The oldest edit: a new one joins at the other end, and
+                    // must not close a run that is open.
+                    key={(run.at(-1) ?? entry).id}
                     spoken={said(words, clock)}
                     rowClassName={ROW}
                     buttonClassName={OVER_ROW}
@@ -218,23 +224,25 @@ export async function ActivityFeed({
                               reader.language,
                             )
                           : null;
+                        // A rename keeps what it was called, folded or not.
+                        const { note } = wordActivity(edit, translate, reader);
                         const at = dates.clock(edit.createdAt, timeZone);
                         return (
                           <li
                             key={edit.id}
-                            className="relative flex items-baseline gap-2.5 py-2.5 pl-[54px] text-xs lg:py-2 lg:pr-4 lg:pl-15"
+                            className="relative flex min-h-11 items-baseline gap-2.5 py-2.5 pl-[54px] text-xs lg:min-h-0 lg:py-2 lg:pr-4 lg:pl-15"
                           >
                             <Over
                               href={openHref(edit, groupId, openable)}
-                              spoken={[title, fields, at]
+                              spoken={[title, fields, note, at]
                                 .filter(Boolean)
                                 .join(", ")}
                             />
                             <span aria-hidden="true" className="min-w-0 flex-1">
                               <span className="block truncate">{title}</span>
-                              {fields && (
+                              {(fields ?? note) && (
                                 <span className="block text-muted-foreground">
-                                  {fields}
+                                  {[fields, note].filter(Boolean).join(" · ")}
                                 </span>
                               )}
                             </span>
@@ -354,10 +362,18 @@ function LineBody({
 }) {
   const { detail, amount, note, struck } = words;
   const quiet = "text-xs text-muted-foreground";
+  // The long name of a deleted entry, with Restore beside it: it keeps enough
+  // to be known by, and the sentence wraps instead.
+  const longLost = struck && (detail?.length ?? 0) > 20;
   return (
     <div className="flex min-w-0 flex-1 flex-col justify-center lg:flex-row lg:items-center lg:justify-start lg:gap-2.5">
       <span aria-hidden="true" className={PAIR}>
-        <span className="min-w-0 flex-1 text-pretty lg:max-w-3/5 lg:flex-none">
+        <span
+          className={cn(
+            "min-w-0 flex-1 text-pretty lg:max-w-3/5 lg:flex-none",
+            longLost && "lg:shrink",
+          )}
+        >
           <span className="font-semibold">{actor}</span> {words.sentence}
         </span>
         <span
@@ -366,6 +382,10 @@ function LineBody({
             "flex shrink-0 items-center gap-1.5 lg:order-7 lg:justify-end",
           )}
         >
+          {/* Before the time, so that every row's time ends in one column. */}
+          {opens && (
+            <ChevronDown className="size-4 transition-transform duration-150 group-data-open/run:rotate-180 motion-reduce:transition-none" />
+          )}
           <time
             dateTime={time.at.toISOString()}
             // Wide enough for "11:45 PM", so the times line up.
@@ -373,23 +393,24 @@ function LineBody({
           >
             {time.clock}
           </time>
-          {opens && (
-            <ChevronDown className="size-4 transition-transform duration-150 group-data-open/run:rotate-180 motion-reduce:transition-none lg:order-first" />
-          )}
         </span>
       </span>
       {(detail || amount) && (
-        <span aria-hidden="true" className={PAIR}>
+        <span aria-hidden="true" className={cn(PAIR, "flex-wrap")}>
           <span
             className={cn(
-              "min-w-0 flex-1 truncate text-muted-foreground lg:order-1 lg:flex-initial",
-              struck && "line-through",
+              // With large text the amount goes under it rather than leave it
+              // no room. From `lg` it gives way before the sentence does.
+              "min-w-24 flex-1 text-muted-foreground lg:order-1 lg:min-w-0 lg:flex-initial lg:shrink-[999]",
+              // A deleted entry has no page to read the rest of its name on.
+              struck ? "line-clamp-3 line-through" : "truncate",
+              longLost && "lg:min-w-40",
             )}
           >
             {detail}
           </span>
           {amount && (
-            <span className="shrink-0 font-medium tabular-nums lg:order-6">
+            <span className="ml-auto shrink-0 font-medium tabular-nums lg:order-6 lg:ml-0">
               {amount}
             </span>
           )}
@@ -434,7 +455,7 @@ function LineBody({
 }
 
 /** Two pieces of a line side by side on a phone; no box of its own from `lg`. */
-const PAIR = "flex items-baseline gap-2.5 lg:contents";
+const PAIR = "flex items-baseline gap-x-2.5 lg:contents";
 
 /** The calendar day an instant falls on in `timeZone`, as `2026-11-24`. */
 function dayKey(instant: Date, timeZone: string): string {

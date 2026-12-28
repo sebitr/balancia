@@ -159,6 +159,11 @@ describe("since your last visit", () => {
     renderWithIntl(rendered!);
 
     expect(screen.getByText("as it was on 07/12/2026")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /made this group from an earlier version, Lisbon trip, as it was on/,
+      ),
+    ).toHaveClass("sr-only");
     expect(screen.queryByText(/December 7/)).toBeNull();
   });
 });

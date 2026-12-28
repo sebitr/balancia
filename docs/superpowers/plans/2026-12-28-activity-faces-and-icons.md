@@ -31,6 +31,7 @@
 **Files:** Modify `src/components/activity/describe.ts`, `messages/{en,fr,de}.json`; Test `describe.test.ts`
 
 **Produces:**
+
 - `interface ActivityWords { sentence: string; detail: string | null; spokenDetail?: string; amount: string | null; note: string | null; struck: boolean; assistant: boolean }`
 - `wordActivity(entry, translate, reader?): ActivityWords`
 - `speak(words, translate): string`, the parts joined by ", " with the assistant's road in words
@@ -56,7 +57,7 @@
 
 **Produces:** `foldRuns(entries): ActivityEntry[][]` (order kept, a lone entry is a run of one), `wordRun(run, translate, reader): ActivityWords`, `runGlyph(run): ActivityGlyph`
 
-- [ ] Tests: same person and field folds; ten minutes exactly folds, more does not; amount, type, missing `changed`, another person, assistant beside by-hand, and a deletion between never fold; two entries, three entries, one entry edited three times, mixed fields, an income among expenses
+- [ ] Tests: same person and field folds; ten minutes exactly folds, more does not; amount, type, payers, split, missing `changed`, another person, assistant beside by-hand, and a deletion between never fold; two entries, three entries, one entry edited three times, mixed fields, an income among expenses
 - [ ] Implement, commit
 
 ### Task 4: The feed and the overview

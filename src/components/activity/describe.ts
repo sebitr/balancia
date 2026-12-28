@@ -871,9 +871,7 @@ export function actorOf(
   names: ReadonlyMap<string, string> = new Map(),
   you: string | null = null,
 ): string {
-  if (entry.actorType === "system" || DONE_BY_BALANCIA.has(entry.action)) {
-    return "Balancia";
-  }
+  if (didByBalancia(entry, names)) return "Balancia";
   // The reader is "You" here as they are in every balance, not a name the
   // line then has to be read against.
   if (didByReader(entry, you)) return t("you");
@@ -881,6 +879,21 @@ export function actorOf(
     ? names.get(entry.actorParticipantId)
     : undefined;
   if (seat) return seat;
-  if (entry.action === "import.completed") return "Balancia";
   return entry.actorLabel || t("someone");
+}
+
+/**
+ * Whether the app did it by itself. Asked of the event and not of the name:
+ * a member may be called Balancia too, and keeps their own face.
+ */
+export function didByBalancia(
+  entry: ActivityEntry,
+  names: ReadonlyMap<string, string> = new Map(),
+): boolean {
+  return (
+    entry.actorType === "system" ||
+    DONE_BY_BALANCIA.has(entry.action) ||
+    (entry.action === "import.completed" &&
+      !(entry.actorParticipantId && names.get(entry.actorParticipantId)))
+  );
 }

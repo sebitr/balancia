@@ -19,17 +19,23 @@ import { glyphOf, type ActivityGlyph } from "./glyph";
  * they fill the screen, and the deletion or the repayment between them is what
  * the reader scrolls past.
  *
- * Only edits fold, and only ones that moved no money: what was added, deleted,
- * restored or repaid is news of its own however close together it came, and so
- * is an amount that changed. An edit that never recorded what it changed might
- * have been one of those, so it stands alone too.
+ * Only edits fold, and only ones that left every balance as it was: what was
+ * added, deleted, restored or repaid is news of its own however close together
+ * it came, and so is an amount, a payer or a split that changed. An edit that
+ * never recorded what it changed might have been one of those, so it stands
+ * alone too.
  */
 
 /** Neighbours further apart than this are two sittings. */
 const WITHIN_MS = 10 * 60_000;
 
-/** What moves money, or which way it went. */
-const NEVER_FOLDED: ReadonlySet<EditedField> = new Set(["amount", "direction"]);
+/** What changes who owes whom: how much, which way, by whom and for whom. */
+const NEVER_FOLDED: ReadonlySet<EditedField> = new Set([
+  "amount",
+  "direction",
+  "payers",
+  "split",
+]);
 
 /** One line of the feed: an event, or several read as one, newest first. */
 export type ActivityRun = readonly [ActivityEntry, ...ActivityEntry[]];
@@ -123,6 +129,12 @@ export function wordRun(
 
   const sentence = (): string => {
     if (entries.length === 1) {
+      // One entry gone back to: what was changed on it says more than how
+      // many times, as long as it was one thing.
+      if (field === "description" && income > 0) {
+        return t("expenseEdited.incomeDescription");
+      }
+      if (field !== null) return t(`expenseEdited.${field}`);
       return t(income > 0 ? "folded.sameIncome" : "folded.sameExpense", {
         count: run.length,
       });
@@ -134,11 +146,7 @@ export function wordRun(
           ? "income"
           : "entries";
     const counted = t(`foldedCount.${kind}`, { count: entries.length });
-    // On an income the payers are who received it, so "who paid" is only
-    // said of a run of expenses.
-    const verb =
-      field === null || (field === "payers" && income > 0) ? "edited" : field;
-    return t(`folded.${verb}`, { entries: counted });
+    return t(`folded.${field ?? "edited"}`, { entries: counted });
   };
 
   const titles = entries.flatMap((entry) => {
