@@ -20,6 +20,17 @@
 /** The route that renders the offline shell. */
 export const OFFLINE_URL = "/offline";
 
+/**
+ * Which policy the offline page was last sent under. Change it whenever the
+ * one `src/proxy.ts` sends for that page changes.
+ *
+ * The service worker keeps the page's headers with its HTML, and fetches it
+ * again only when its revision changes. That is a hash of the HTML alone, so a
+ * device holding a copy whose policy refuses every script would keep it for as
+ * long as the words stayed the same.
+ */
+const OFFLINE_POLICY_REVISION = "script-hashes";
+
 /** Where Next.js serves the contents of `.next/static`. */
 const STATIC_PREFIX = "/_next/static/";
 
@@ -53,14 +64,21 @@ export function toServedUrl(url) {
 
 /**
  * A Serwist `manifestTransforms` entry applying {@link toServedUrl} to every
- * precache URL, leaving each revision untouched.
+ * precache URL. Each revision is left as it was, but for the offline page's,
+ * which also says what policy came with it.
  */
 export function precacheManifestTransform(entries) {
   return {
-    manifest: entries.map((entry) => ({
-      ...entry,
-      url: toServedUrl(entry.url),
-    })),
+    manifest: entries.map((entry) => {
+      const url = toServedUrl(entry.url);
+      return url === OFFLINE_URL
+        ? {
+            ...entry,
+            url,
+            revision: `${entry.revision}-${OFFLINE_POLICY_REVISION}`,
+          }
+        : { ...entry, url };
+    }),
     warnings: [],
   };
 }

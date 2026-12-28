@@ -40,7 +40,7 @@ describe("precache URLs", () => {
     );
   });
 
-  it("rewrites a whole manifest and keeps every revision", () => {
+  it("rewrites a whole manifest and keeps the revision of every asset", () => {
     const { manifest } = precacheManifestTransform([
       { url: "static/chunks/a.js", revision: "rev-a" },
       { url: "server/app/offline.html", revision: "rev-offline" },
@@ -48,8 +48,19 @@ describe("precache URLs", () => {
 
     expect(manifest).toEqual([
       { url: "/_next/static/chunks/a.js", revision: "rev-a" },
-      { url: OFFLINE_URL, revision: "rev-offline" },
+      { url: OFFLINE_URL, revision: expect.any(String) },
     ]);
+  });
+
+  it("fetches the offline page again when only its headers have changed", () => {
+    // Devices hold a copy precached under the bare hash of its HTML, with a
+    // policy beside it that refuses every script on the page. Released with
+    // the same words, the page has to look new or they would never let it go.
+    const { manifest } = precacheManifestTransform([
+      { url: "server/app/offline.html", revision: "rev-offline" },
+    ]);
+
+    expect(manifest[0]?.revision).toMatch(/^rev-offline-./);
   });
 
   it("produces only URLs the app answers on", () => {

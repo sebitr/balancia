@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { palette } from "@/modules/auth/emails/tokens";
-import { registerAndSignIn } from "./helpers";
+import { createGroup, registerAndSignIn } from "./helpers";
 
 /**
  * PWA installability: the manifest, its icons, and the offline shell.
@@ -216,4 +216,51 @@ test("shows an offline shell that says what will happen to an entry", async ({
   await expect(
     page.getByText(/kept on this device and sent as soon as you are back/),
   ).toBeVisible();
+});
+
+/**
+ * What `docs/offline.md` promises somebody who opens the app with no signal.
+ *
+ * The heading above is in the prerendered HTML, so it is there whether or not
+ * one script on the page is allowed to run, and for as long as it was the only
+ * assertion nobody noticed that none was. The list and the form are drawn in
+ * the browser, so they are what says the page is alive.
+ */
+test("cold-starting with no network lists a group and opens its form", async ({
+  page,
+  context,
+}) => {
+  await registerAndSignIn(page);
+  const groupId = await createGroup(page, { name: "Lisbon trip" });
+
+  // Opening the add screen is what puts the group on this device.
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await expect(page.getByLabel("Amount")).toBeVisible();
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+
+  await context.setOffline(true);
+
+  const refused: string[] = [];
+  page.on("console", (message) => {
+    if (/Content Security Policy/i.test(message.text())) {
+      refused.push(message.text());
+    }
+  });
+
+  // The page itself, and an address this device holds no copy of: the second
+  // is how a cold start arrives, with the shell answering for another URL.
+  for (const address of ["/offline", "/groups/new?never-visited"]) {
+    await page.goto(address);
+    await expect(
+      page.getByRole("heading", { name: "You are offline" }),
+    ).toBeVisible();
+    const group = page.getByRole("button", { name: "Lisbon trip" });
+    await expect(group).toBeVisible();
+    await group.click();
+    await expect(page.getByRole("dialog").getByLabel("Amount")).toBeVisible();
+  }
+
+  expect(refused).toEqual([]);
 });
