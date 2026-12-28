@@ -9,13 +9,21 @@ import {
   gt,
   inArray,
   isNull,
+  lte,
+  ne,
   notInArray,
   or,
   sql,
 } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { getDb, type Database } from "@/lib/db/client";
-import { activityEvents, groups, groupSnapshots } from "@/lib/db/schema";
+import {
+  activityEvents,
+  groups,
+  groupSnapshots,
+  participants,
+} from "@/lib/db/schema";
 import { errorForLog } from "@/lib/error-for-log";
 import { publish, QUEUES, type SnapshotTakePayload } from "@/lib/jobs/queue";
 import { logger } from "@/lib/logger";
@@ -423,16 +431,47 @@ export async function listEarlierVersions(
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
 
-  const lastActivity = (column: "actor_label" | "actor_user_id") =>
-    sql<string | null>`(
-      select ${sql.raw(`a.${column}`)}::text from ${activityEvents} a
-      where a.group_id = ${groupSnapshots.groupId}
-        and a.created_at <= ${groupSnapshots.takenAt}
-        and a.actor_type <> 'system'
-        and a.action not in ('group.copied', 'reminder.sent')
-      order by a.created_at desc
-      limit 1
-    )`;
+  /*
+   * Joined, and never a subquery written as a column of the select. Drizzle
+   * drops the table's name from every column inside a selected `sql` when the
+   * query reads one table, so `a.group_id = ${groupSnapshots.groupId}` became
+   * `a.group_id = "group_id"`: true of every row, and the name printed was
+   * whoever had last changed anything in any group on the server.
+   *
+   * The name is the one on their place in the group, as in Activity
+   * (`actorOf`), and the label the event kept only where there is no place.
+   */
+  const seat = alias(participants, "seat");
+  const accountSeat = alias(participants, "account_seat");
+  const lastChange = db
+    .select({
+      name: sql<
+        string | null
+      >`coalesce(${seat.displayName}, ${accountSeat.displayName}, ${activityEvents.actorLabel})`.as(
+        "last_changed_by",
+      ),
+      userId: activityEvents.actorUserId,
+    })
+    .from(activityEvents)
+    .leftJoin(seat, eq(seat.id, activityEvents.actorParticipantId))
+    .leftJoin(
+      accountSeat,
+      and(
+        eq(accountSeat.groupId, activityEvents.groupId),
+        eq(accountSeat.userId, activityEvents.actorUserId),
+      ),
+    )
+    .where(
+      and(
+        eq(activityEvents.groupId, groupSnapshots.groupId),
+        lte(activityEvents.createdAt, groupSnapshots.takenAt),
+        ne(activityEvents.actorType, "system"),
+        notInArray(activityEvents.action, ["group.copied", "reminder.sent"]),
+      ),
+    )
+    .orderBy(desc(activityEvents.createdAt), desc(activityEvents.id))
+    .limit(1)
+    .as("last_change");
 
   const [rows, keeping] = await Promise.all([
     db
@@ -441,10 +480,11 @@ export async function listEarlierVersions(
         coversDay: groupSnapshots.coversDay,
         takenAt: groupSnapshots.takenAt,
         entryCount: groupSnapshots.entryCount,
-        lastChangedBy: lastActivity("actor_label"),
-        lastChangedByUserId: lastActivity("actor_user_id"),
+        lastChangedBy: lastChange.name,
+        lastChangedByUserId: lastChange.userId,
       })
       .from(groupSnapshots)
+      .leftJoinLateral(lastChange, sql`true`)
       .where(eq(groupSnapshots.groupId, access.groupId))
       .orderBy(desc(groupSnapshots.coversDay), desc(groupSnapshots.takenAt))
       .then((found): VersionListing[] => found),
