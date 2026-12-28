@@ -13,7 +13,10 @@ import {
   type GroupBalances,
 } from "@/modules/balances/service";
 import { createExpense } from "@/modules/expenses/service";
-import { loadGroupStats } from "@/modules/groups/group-stats-service";
+import {
+  loadGroupStats,
+  loadSpendingReport,
+} from "@/modules/groups/group-stats-service";
 import { loadMemberStats } from "@/modules/groups/member-stats-service";
 import { loadGroupOverview } from "@/modules/groups/overview";
 import { removeParticipant, setGroupArchived } from "@/modules/groups/service";
@@ -317,6 +320,22 @@ describe("the ledger, read once per render", () => {
           (member) => member.participantId === debtor.participantId,
         )?.open,
       ).toBe(-1500n);
+    });
+
+    expect(ledgerReads(statements)).toBe(1);
+  });
+
+  it("serves every period of the statistics page from one read", async () => {
+    const statements = await statementsDuring(async () => {
+      const report = await loadSpendingReport(group.access);
+      const [allTime] = report.periods.filter((period) => period.key === "all");
+      const [euros] = allTime.currencies;
+      expect(euros.totalSpent).toBe(3000n);
+      expect(
+        euros.members.find(
+          (member) => member.participantId === debtor.participantId,
+        ),
+      ).toMatchObject({ paid: 0n, share: 1500n });
     });
 
     expect(ledgerReads(statements)).toBe(1);

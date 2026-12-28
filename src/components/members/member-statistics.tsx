@@ -42,7 +42,7 @@ import { SECTION_HEADING } from "@/components/ui/section-heading";
  * and an eighth spelled `text-[0.625rem]` is how it drifted to fourteen last
  * time; a point of extra size on a chart label is the cheaper of the two.
  *
- * That floor is for labels only — see the same note on `group-statistics`.
+ * That floor is for labels only.
  * The captions and footnotes here are sentences, so they sit a step up at
  * `text-xs`; the axis, the legend, the tooltip and the avatar discs stay.
  */

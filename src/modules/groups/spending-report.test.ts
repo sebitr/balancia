@@ -152,6 +152,8 @@ describe("the periods a group can be read over", () => {
       "all",
     );
     expect([all.from, all.to]).toEqual(["2024-06-12", "2024-06-14"]);
+    expect(report([spend("2024-06-12", 100n)]).ended).toBe(true);
+    expect(report([spend("2026-06-12", 100n)]).ended).toBe(false);
   });
 
   it("offers no choice when every period would say the same", () => {

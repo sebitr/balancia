@@ -18,7 +18,11 @@ import {
 } from "./member-stats";
 
 /**
- * A whole group, read as statistics.
+ * A whole group, read as statistics, for the mobile API.
+ *
+ * The web's own page asks other questions of the same rows, over periods with
+ * names, and has `spending-report.ts` for them. This is what
+ * `GET /api/groups/:id/stats` answers, and a published client reads it.
  *
  * The member screen answers "what did one person put in"; this answers the
  * three questions a group has about itself — what it spent, who carried it,
@@ -38,8 +42,8 @@ import {
  *
  * A third rule is this file's own: **money in is not money out.** An entry
  * recorded as income (`direction: "in"`) is revenue, reported beside spending
- * and never inside it. Netting the two is a choice the reader makes with the
- * toggle, and it reaches exactly two figures — the total and the per-person
+ * and never inside it. Netting the two is a choice the client offers its
+ * reader, and it reaches exactly two figures — the total and the per-person
  * average — because a category chart drawn from netted amounts would show a
  * refund as a category that was never spent in.
  *

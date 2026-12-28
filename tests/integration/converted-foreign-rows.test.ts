@@ -13,7 +13,10 @@ import {
 import { loadGroupBalances } from "@/modules/balances/service";
 import { balancesSumToZero } from "@/modules/balances/engine";
 import { loadGroupOverview } from "@/modules/groups/overview";
-import { loadGroupStats } from "@/modules/groups/group-stats-service";
+import {
+  loadGroupStats,
+  loadSpendingReport,
+} from "@/modules/groups/group-stats-service";
 import { loadMemberStats } from "@/modules/groups/member-stats-service";
 import { listParticipants } from "@/modules/groups/service";
 import { loadSettleUp } from "@/modules/settlements/settle-up";
@@ -182,6 +185,29 @@ describe("a Splitwise import into a converted group", () => {
       block("JPY")?.members.find((member) => member.participantId === aiko)
         ?.open,
     ).toBe(15000n);
+  });
+
+  it("leaves the yen out of the euros on the statistics page", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor, {
+      currencyMode: "converted",
+      baseCurrency: "EUR",
+    });
+    await importInto(group, "trip.csv", SPLITWISE_TRIP);
+
+    const report = await loadSpendingReport(group.access, {
+      now: new Date("2026-09-29T12:00:00Z"),
+    });
+    const all = report.periods.find((period) => period.key === "all");
+
+    // The euros lead, although 30000 yen is more minor units than 6000 cents.
+    expect(report.currencies).toEqual(["EUR", "JPY"]);
+    expect(
+      all?.currencies.map((entry) => [entry.currency, entry.totalSpent]),
+    ).toEqual([
+      ["EUR", 6000n],
+      ["JPY", 30000n],
+    ]);
   });
 
   it("leaves the yen out of a member's euro statistics", async () => {

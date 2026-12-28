@@ -54,7 +54,7 @@ Nothing on it could be opened.
    words. A total that the rows add up to. A link to today's balances.
 6. **Largest expenses.** Five, and a link to all of them, largest first.
 
-Under three bars, or up to five entries, there is no chart, no facts and no
+Under three bars, or up to seven entries, there is no chart, no facts and no
 list of largest expenses.
 
 ## Rules it keeps

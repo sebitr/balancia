@@ -144,6 +144,8 @@ export interface SpendingReport {
   readonly opensOn: string | null;
   /** Whether any two periods differ, so whether there is anything to choose. */
   readonly choice: boolean;
+  /** Nothing spent in twelve months, so its last day is its last expense. */
+  readonly ended: boolean;
   readonly currencies: readonly string[];
 }
 
@@ -183,7 +185,13 @@ export function computeSpendingReport(
     .filter((fact) => isSpending(fact.direction))
     .sort((a, b) => (a.expenseDate < b.expenseDate ? -1 : 1));
   if (spending.length === 0) {
-    return { periods: [], opensOn: null, choice: false, currencies: [] };
+    return {
+      periods: [],
+      opensOn: null,
+      choice: false,
+      ended: false,
+      currencies: [],
+    };
   }
 
   const first = spending[0].expenseDate;
@@ -263,6 +271,7 @@ export function computeSpendingReport(
       (period) =>
         period.from !== periods[0].from || period.to !== periods[0].to,
     ),
+    ended,
     currencies,
   };
 }
@@ -592,6 +601,9 @@ export type Wire<T> = T extends bigint
       : T;
 
 export type SpendingReportView = Wire<SpendingReport>;
+export type ReportPeriodView = Wire<ReportPeriod>;
+export type ReportCurrencyView = Wire<ReportCurrency>;
+export type ReportBucketView = Wire<ReportBucket>;
 
 /** The report with its amounts written out, for a Client Component to read. */
 export function spendingReportView(report: SpendingReport): SpendingReportView {
