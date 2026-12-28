@@ -1,6 +1,6 @@
 # Nothing passes between groups that should not
 
-Branch: `claude/admiring-cannon-v5o1gz`
+Merged: 2026-12-28 in #697
 
 An audit of every query, route and store for anything shown across groups or
 accounts. No way was found to open another group by its id. These were, and
