@@ -1,6 +1,6 @@
 # Nobody but the account writes how an account is paid back
 
-Branch: `claude/admiring-cannon-v5o1gz`
+Merged: 2026-12-28 in #703
 
 Payment details typed on a guest's link used to be copied into the account that
 claimed the place from the same browser. Whoever held the link could so have
