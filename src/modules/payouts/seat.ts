@@ -44,6 +44,10 @@ import {
  * Nor do they follow a guest picked from one group into another. The key that
  * says two places are one guest (`participants.guest_key`) is the word of
  * whoever picked them, and an IBAN needs better than that.
+ *
+ * Nor into an account that claims the place. Anybody the link was sent to may
+ * have written them, and an account's own are shown in every group it is in,
+ * so nobody writes those but the account.
  */
 async function changeSeatPayouts<T>(
   access: GroupAccess,
@@ -196,40 +200,4 @@ export async function dropSeatPayouts(
   await tx
     .delete(payoutAddresses)
     .where(eq(payoutAddresses.participantId, participantId));
-}
-
-/**
- * Hands a place's details to the account that is claiming it, when the
- * account has none of its own.
- *
- * Only for a claim made with the guest's own session, which is the one that
- * proves the person signing in is the person who typed them. A place picked
- * off the group link's list, or offered by an owner, may have been somebody
- * else's until a moment ago, and their IBAN must not land on an account whose
- * details every group it is in is shown.
- *
- * Copies, and leaves the place's own to `dropSeatPayouts`.
- */
-export async function adoptSeatPayouts(
-  tx: Database,
-  participantId: string,
-  userId: string,
-): Promise<void> {
-  const own = await listPayoutMethods({ userId }, { db: tx });
-  if (own.length > 0) return;
-  const seat = { participantId };
-  const methods = await listPayoutMethods(seat, { db: tx });
-  if (methods.length === 0) return;
-
-  await tx
-    .insert(payoutMethods)
-    .values(methods.map((entry, position) => ({ userId, position, ...entry })))
-    .onConflictDoNothing();
-  const address = await getPayoutAddress(seat, { db: tx });
-  if (address) {
-    await tx
-      .insert(payoutAddresses)
-      .values({ userId, ...address })
-      .onConflictDoNothing();
-  }
 }

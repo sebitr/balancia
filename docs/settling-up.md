@@ -227,10 +227,9 @@ in the group's Activity. The line says that they changed, never what they say.
 They are deleted when the link is revoked, when the guest is removed, and when
 the place is merged or claimed. Replacing the link keeps them. Revoking a
 link asks first when there are details to lose, and only then: any other revoke
-is undone by a new link. If the guest
-claims the place from the browser that holds it, and the account has no payment
-methods yet, they move to the account; if it has some, the account's stay as
-they are.
+is undone by a new link. An account that claims
+the place gets none of them and says for itself how to be paid back, since
+anybody holding the link may have written what was there.
 
 An archived group takes no changes, so the page is not offered there. Details
 are written on the web only: `/api/profile/payouts` is the account's.

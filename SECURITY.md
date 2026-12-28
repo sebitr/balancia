@@ -301,9 +301,10 @@ guest has no account, so theirs belongs to the one place their link opens.
 - **A guest's details last as long as the place is theirs.** Revoking the link,
   removing the guest, merging the place into another and claiming it with an
   account all delete them in the same transaction. Replacing the link keeps
-  them. A claim made with the guest's own session first copies them to the
-  account if it has none; a claim made any other way copies nothing, because
-  nothing shows that the person claiming is the person who wrote them.
+  them.
+- **An account's details are written by that account and nobody else.** Claiming
+  a guest's place copies nothing into it, whichever way the claim is made:
+  anybody holding the link may have written what was there.
 - **API keys read none of it**, at any scope. The settle-up route answers a key
   with the transfers and an empty list of payout hints.
 - A PayPal detail must be a `paypal.me` or `paypal.com` link, and only such a

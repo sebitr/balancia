@@ -378,17 +378,14 @@ describe("what becomes of them", () => {
     expect(await kept(world.grace.participantId)).toEqual(NOTHING);
   });
 
-  it("moves them to an account that has none, claimed with the guest's session", async () => {
+  it("writes nothing on the account that claims the place, even with the guest's own session", async () => {
     const world = await scene();
     await writeGrace(world);
     const user = await createTestUser({ name: "Grace" });
     await claimGuestSession(user.userId, world.grace.token);
     expect(await kept(world.grace.participantId)).toEqual(NOTHING);
-    expect(await listPayoutMethods({ userId: user.userId })).toEqual([
-      { method: "bank", detail: GRACE_IBAN },
-      { method: "twint", detail: "+41791234567" },
-    ]);
-    expect(await getPayoutAddress({ userId: user.userId })).toEqual(ADDRESS);
+    expect(await listPayoutMethods({ userId: user.userId })).toEqual([]);
+    expect(await getPayoutAddress({ userId: user.userId })).toBeNull();
   });
 
   it("leaves an account's own details as they were", async () => {
