@@ -32,6 +32,16 @@ form is the largest thing in the app, and the device already holds it. The
 offline screen carries the form's strings in every language, read at build
 time, because it cannot know which one it will be opened in.
 
+That screen has a Content-Security-Policy of its own. Every other page is
+rendered per request and its scripts carry that request's nonce; this one is a
+file written at build time, and a nonce policy refused every script in it. It
+is sent the hashes of its own inline scripts instead, read from the built file
+(`src/lib/pwa/offline-policy.ts`), and nothing beyond those and the app's own
+script files may run. The worker keeps the page's headers along with the page,
+so a change to that policy also changes `OFFLINE_POLICY_REVISION` in
+`src/lib/pwa/precache-urls.mjs`; without it a device would keep the copy it
+has, policy included.
+
 **Sending, on its own.** The queue drains when the app is opened, when the
 browser reports a network, and when the tab becomes visible again. The last of
 those is the one that usually fires: a phone that has been in a pocket is a

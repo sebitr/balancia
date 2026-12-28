@@ -16,6 +16,10 @@ vi.mock("@/lib/env", () => ({
   isWebAssemblyInferenceEnabled: () => false,
 }));
 vi.mock("@/lib/analytics/umami", () => ({ umamiDestination: () => null }));
+const offlineScriptSources = vi.hoisted(() =>
+  vi.fn<() => readonly string[] | null>(() => ["'self'", "'sha256-abc='"]),
+);
+vi.mock("@/lib/pwa/offline-policy", () => ({ offlineScriptSources }));
 
 const { proxy } = await import("./proxy");
 
@@ -186,4 +190,46 @@ describe("a form posted to a mailed link's address", () => {
       expect(post(pathname, "null")).toBe(403);
     },
   );
+});
+
+/**
+ * Which scripts a page may run.
+ *
+ * `/offline` is a file with no nonce in it, so it is answered with the hashes
+ * of what it holds. That is an exception in the header that matters most, so
+ * both halves are here: the page has it, and nothing else does.
+ */
+describe("the script policy", () => {
+  const scriptsFor = (pathname: string) =>
+    proxy(new NextRequest(new URL(pathname, "https://balancia.example")))
+      .headers.get("content-security-policy")
+      ?.split("; ")
+      .find((directive) => directive.startsWith("script-src "));
+
+  const NONCE_ONLY =
+    /^script-src 'self' 'nonce-[0-9a-f]{32}' 'strict-dynamic'$/;
+
+  it("names the offline page's own scripts, and no nonce it cannot carry", () => {
+    expect(scriptsFor("/offline")).toBe("script-src 'self' 'sha256-abc='");
+    expect(scriptsFor("/offline?from=home")).toBe(
+      "script-src 'self' 'sha256-abc='",
+    );
+  });
+
+  it.each([
+    "/",
+    "/dashboard",
+    "/groups/abc/expenses/new",
+    "/offline/",
+    "/offline/more",
+    "/offline-first",
+    "/groups/offline",
+  ])("keeps the nonce for %s", (pathname) => {
+    expect(scriptsFor(pathname)).toMatch(NONCE_ONLY);
+  });
+
+  it("falls back to the nonce, not to anything looser, with no built page", () => {
+    offlineScriptSources.mockReturnValueOnce(null);
+    expect(scriptsFor("/offline")).toMatch(NONCE_ONLY);
+  });
 });

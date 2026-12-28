@@ -3,6 +3,8 @@ import { isWebAssemblyInferenceEnabled } from "@/lib/env";
 import { LOCALE_HEADER_NAME } from "@/i18n/locales";
 import { umamiDestination } from "@/lib/analytics/umami";
 import { matchPublicPath } from "@/lib/public-pages";
+import { offlineScriptSources } from "@/lib/pwa/offline-policy";
+import { OFFLINE_URL } from "@/lib/pwa/precache-urls.mjs";
 import { APPLE_CALLBACK_PATH } from "@/modules/auth/apple-paths";
 import { SHARE_CARD_PREFIX } from "@/modules/groups/share-card";
 
@@ -13,7 +15,8 @@ import { SHARE_CARD_PREFIX } from "@/modules/groups/share-card";
  * the Node.js runtime for every request and does three things:
  *
  *  1. Sets a strict Content-Security-Policy with a per-request nonce, plus the
- *     usual hardening headers.
+ *     usual hardening headers. The offline page, a file written at build time,
+ *     has hashes in the nonce's place; see `lib/pwa/offline-policy.ts`.
  *  2. Rejects cross-origin state-changing requests whose Origin header does not
  *     match the host — a defence-in-depth CSRF check on top of the framework's
  *     own Server Action origin validation and SameSite cookies.
@@ -44,7 +47,34 @@ function isShareCard(pathname: string): boolean {
   return pathname.startsWith(`${SHARE_CARD_PREFIX}/`);
 }
 
-function buildCsp(nonce: string, isDevelopment: boolean): string {
+/**
+ * Which scripts a page may start.
+ *
+ * 'strict-dynamic' lets Next's own bootstrap load its chunks; the nonce is
+ * what actually authorizes the first script.
+ *
+ * Note what is *not* here: the Umami host. Under 'strict-dynamic' browsers
+ * ignore host allowlists in this directive entirely, and the tracker tag
+ * carries the nonce like everything else. Listing the host would suggest it
+ * was doing something.
+ *
+ * `/offline` is the one page no nonce can be in, and is matched exactly so
+ * that it stays the only one. A change to what it is sent has to reach devices
+ * that already hold a copy: see `OFFLINE_POLICY_REVISION`.
+ */
+function scriptSources(
+  pathname: string,
+  nonce: string,
+  isDevelopment: boolean,
+): readonly string[] {
+  if (pathname === OFFLINE_URL && !isDevelopment) {
+    const offline = offlineScriptSources();
+    if (offline) return offline;
+  }
+  return ["'self'", `'nonce-${nonce}'`, "'strict-dynamic'"];
+}
+
+function buildCsp(scripts: readonly string[], isDevelopment: boolean): string {
   // Compiling WebAssembly needs its own token. Added only where the operator
   // asked for a local-inference feature — the embedding model, receipt
   // scanning, or both — so the default policy stays strict. It permits WASM
@@ -63,17 +93,8 @@ function buildCsp(nonce: string, isDevelopment: boolean): string {
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
-    // 'strict-dynamic' lets Next's own bootstrap load its chunks; the nonce is
-    // what actually authorizes the first script.
-    //
-    // Note what is *not* here: the Umami host. Under 'strict-dynamic' browsers
-    // ignore host allowlists in this directive entirely, and the tracker tag
-    // carries the nonce like everything else. Listing the host would suggest
-    // it was doing something.
     "script-src": [
-      "'self'",
-      `'nonce-${nonce}'`,
-      "'strict-dynamic'",
+      ...scripts,
       ...(localInference ? ["'wasm-unsafe-eval'"] : []),
       ...(isDevelopment ? ["'unsafe-eval'"] : []),
     ],
@@ -176,7 +197,10 @@ export function proxy(request: NextRequest): NextResponse {
 
   response.headers.set(
     "Content-Security-Policy",
-    buildCsp(nonce, isDevelopment),
+    buildCsp(
+      scriptSources(request.nextUrl.pathname, nonce, isDevelopment),
+      isDevelopment,
+    ),
   );
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Frame-Options", "DENY");
