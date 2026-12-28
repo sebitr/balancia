@@ -103,6 +103,15 @@ async function versionsOf(groupId: string) {
     .where(eq(groupSnapshots.groupId, groupId));
 }
 
+/** Who the list says last changed something, one per version. */
+function lastChangedByOf(
+  listed: Awaited<ReturnType<typeof listEarlierVersions>>,
+) {
+  return [...listed.recent, ...listed.monthly].flatMap((row) =>
+    row.kind === "version" ? [row.lastChangedBy] : [],
+  );
+}
+
 /**
  * Ada owns Ski trip; Ben and Cleo hold accounts and are members; Dana is a
  * name only. Entries in two currencies and a repayment.
@@ -334,6 +343,63 @@ describe("who may see and copy a version", () => {
 
     const stranger: UserActor = await createTestUser({ name: "Eve" });
     await expect(authorizeGroup(stranger, group.groupId)).rejects.toThrow();
+  });
+
+  it("names who last changed this group, never somebody from another", async () => {
+    const { ada, group } = await seed();
+    // Later than everything in Ada's group, and nothing to do with it.
+    const max = await createTestUser({ name: "Max" });
+    const theirs = await createTestGroup(max, { name: "Somebody else's" });
+    await createExpense(theirs.access, {
+      description: "Theirs",
+      notes: "",
+      category: "",
+      amount: "1000",
+      currency: "CHF",
+      exchangeRate: "",
+      expenseDate: "2026-03-04",
+      payers: [{ participantId: theirs.ownerParticipantId, amount: "1000" }],
+      splitMethod: "equal",
+      splitEntries: [{ participantId: theirs.ownerParticipantId }],
+    });
+
+    await takeGroupVersion(group.groupId, {
+      now: new Date(Date.now() + 60_000),
+    });
+    const listed = await listEarlierVersions(
+      await authorizeGroup(ada, group.groupId),
+    );
+    expect(lastChangedByOf(listed)).toEqual([{ name: "Ada", isReader: true }]);
+  });
+
+  it("calls them by their name in the group, not the one on their account", async () => {
+    const ada = await createTestUser({ name: "Ada" });
+    const benjamin = await createTestUser({ name: "Benjamin Carter" });
+    const group = await createTestGroup(ada, { name: "Flat" });
+    const joined = await createMember({
+      groupId: group.groupId,
+      userId: benjamin.userId,
+      displayName: "Ben",
+    });
+    if (joined.status === "taken") throw new Error("unexpected");
+    await createExpense(await authorizeGroup(benjamin, group.groupId), {
+      description: "Lamp",
+      notes: "",
+      category: "",
+      amount: "1000",
+      currency: "CHF",
+      exchangeRate: "",
+      expenseDate: "2026-03-04",
+      payers: [{ participantId: group.ownerParticipantId, amount: "1000" }],
+      splitMethod: "equal",
+      splitEntries: [{ participantId: group.ownerParticipantId }],
+    });
+
+    await takeGroupVersion(group.groupId, {
+      now: new Date(Date.now() + 60_000),
+    });
+    const listed = await listEarlierVersions(group.access);
+    expect(lastChangedByOf(listed)).toEqual([{ name: "Ben", isReader: false }]);
   });
 
   it("answers a version of another group as one that is not there", async () => {
