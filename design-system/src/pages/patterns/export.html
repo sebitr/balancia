@@ -16,38 +16,61 @@
     <div class="spec" style="display: flex; justify-content: center">
       <div class="frame frame--phone" style="width: 100%">
         <div style="padding: 1rem">
-          <div class="card">
-            <div class="card-header"><div class="card-title">Export</div></div>
-            <div class="card-content">
-              <p class="note" style="margin: 0 0 0.75rem">
-                Your data, in a format you can open anywhere. The file is built
-                on this server and sent straight to you.
-              </p>
-              <!-- Stacked, full width. Three buttons in a row do not fit at
-                   375px without shrinking each below a comfortable target. -->
-              <div style="display: flex; flex-direction: column; gap: 0.5rem">
-                <button class="btn btn--outline btn--sm">CSV</button>
-                <button class="btn btn--outline btn--sm">Excel</button>
-                <button class="btn btn--outline btn--sm">JSON</button>
+          <h3>Export or import</h3>
+          <ul class="list">
+            <li>
+              <div class="list-row">
+                <span class="list-main">
+                  <span class="list-title">CSV</span>
+                  <span class="list-sub"
+                    >One row per person per expense, ready to sort and
+                    total.</span
+                  >
+                </span>
               </div>
-              <p class="note" style="margin: 0.75rem 0 0; font-size: 0.75rem">
-                CSV and Excel hold one row per person per expense, ready to sort
-                and total. JSON is the complete record — every amount exactly as
-                stored — and is the one to keep for an archive.
-              </p>
-              <p class="note" style="margin: 0.5rem 0 0; font-size: 0.75rem">
-                Receipts are not in these files — download them from each
-                expense.
-              </p>
-            </div>
-          </div>
+            </li>
+            <li>
+              <div class="list-row">
+                <span class="list-main">
+                  <span class="list-title">Excel</span>
+                  <span class="list-sub"
+                    >The same rows, formatted for a spreadsheet.</span
+                  >
+                </span>
+              </div>
+            </li>
+            <li>
+              <div class="list-row">
+                <span class="list-main">
+                  <span class="list-title">JSON · For archives</span>
+                  <span class="list-sub"
+                    >The complete record — every amount exactly as stored.</span
+                  >
+                </span>
+              </div>
+            </li>
+          </ul>
+          <p class="note" style="margin: 0.5rem 0; font-size: 0.75rem">
+            Receipts are not in these files — download them from each expense.
+          </p>
+          <ul class="list">
+            <li>
+              <div class="list-row">
+                <span class="list-main">
+                  <span class="list-title">Import data</span>
+                </span>
+              </div>
+            </li>
+          </ul>
         </div>
       </div>
     </div>
     <p class="note" style="margin-top: 0.75rem">
-      Above <code>sm</code> the three buttons become a row. Nothing else about
-      the card changes: the explanation is not a tooltip or a help link, because
-      choosing a format is exactly the moment the difference matters.
+      A panel, opened by one row of the group's settings: a sheet on a phone, a
+      dialog from <code>lg</code>. The explanation is not a tooltip or a help
+      link, because choosing a format is exactly the moment the difference
+      matters. Import is there for whoever could import now; in an archived
+      group it goes, and the row is just "Export".
     </p>
   </section>
 

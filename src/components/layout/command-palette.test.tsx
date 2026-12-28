@@ -501,6 +501,17 @@ describe("CommandPalette", () => {
       : [];
   }
 
+  it("does not send a guest to the group's settings, which hold nothing for them", async () => {
+    answer({ "": { groups: [], people: [], entries: [] } });
+    renderPalette({ isGuest: true });
+    const dialog = await openWithKeys("Search this group");
+    await userEvent
+      .setup()
+      .type(within(dialog).getByRole("combobox"), "settings");
+
+    expect(screens(dialog)).toEqual([]);
+  });
+
   it("lists a few of the group's screens at rest, after the actions, and not the one being read", async () => {
     at.path = "/groups/g1/expenses";
     renderPalette();

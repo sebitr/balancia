@@ -32,7 +32,6 @@ import { Collapse } from "@/components/ui/collapse";
 import { toastUndoable } from "@/components/ui/sonner";
 import { useAutosave } from "@/components/ui/use-autosave";
 import { useDateFormatter, useNumberLocale } from "@/i18n/format-context";
-import { formatMoney, money } from "@/modules/currencies/money";
 import {
   createInvitationAction,
   revokeInvitationAction,
@@ -48,7 +47,8 @@ import { AskToLink } from "./ask-to-link";
 import type { Contribution } from "./contribution";
 import { ContributionBar, useCoveredText } from "./contribution-bar";
 import { MergeWith } from "./merge-with";
-import { LeaveGroup, type Outstanding } from "./leave-group";
+import { LeaveGroup } from "./leave-group";
+import { outstandingFrom } from "./outstanding";
 import type { PersonView } from "./people-card";
 import type { LedgerFigures } from "./people-ledger";
 import { PositionCell } from "./position-cell";
@@ -476,33 +476,7 @@ export function PersonPanel({
     }
   };
 
-  /*
-   * What this person is not square in, said once for both of the ways out of
-   * the group that it blocks: being removed, and leaving.
-   */
-  const outstanding: Outstanding | null =
-    person.balances.length === 0
-      ? null
-      : {
-          amounts: person.balances
-            .map((balance) => {
-              const value = BigInt(balance.minorUnits);
-              return formatMoney(
-                money(value < 0n ? -value : value, balance.currency),
-                { locale },
-              );
-            })
-            .join(", "),
-          direction: person.balances.every(
-            (balance) => BigInt(balance.minorUnits) < 0n,
-          )
-            ? "owes"
-            : person.balances.every(
-                  (balance) => BigInt(balance.minorUnits) > 0n,
-                )
-              ? "owed"
-              : "mixed",
-        };
+  const outstanding = outstandingFrom(person.balances, locale);
 
   return (
     <div

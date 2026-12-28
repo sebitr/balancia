@@ -81,6 +81,7 @@ export default async function GroupLayout({
   const { groupId } = await params;
   const access = await resolveAccess(groupId);
   const live = !getEnv().DEMO_MODE;
+  const isGuest = access.actor.kind === "guest";
   const [actor, sidebarCollapsed, narrow, faceHues, deviceGroups, sharing] =
     await Promise.all([
       access.actor.kind === "guest"
@@ -128,7 +129,7 @@ export default async function GroupLayout({
         >
           <AppShell
             actor={actor}
-            bottomNav={<GroupNav groupId={access.groupId} />}
+            bottomNav={<GroupNav groupId={access.groupId} isGuest={isGuest} />}
             // From `lg` up the sidebar lights this group and its Add adds to it —
             // inside the offline provider for the same reason as the bar: Add
             // opens the local drawer when the routed one cannot load.
@@ -143,7 +144,7 @@ export default async function GroupLayout({
             // device's window was last a phone's, where the header is not drawn
             // and its counts are not read (see `narrow-window.ts`).
             groupHeader={
-              <GroupHeader groupId={access.groupId}>
+              <GroupHeader groupId={access.groupId} isGuest={isGuest}>
                 {narrow ? (
                   <GroupHeaderFactsFallback name={access.group.name} />
                 ) : (
@@ -166,7 +167,7 @@ export default async function GroupLayout({
               <GroupSwitcher
                 groupId={access.groupId}
                 groupName={access.group.name}
-                isGuest={access.actor.kind === "guest"}
+                isGuest={isGuest}
                 otherGuestGroups={deviceGroups !== null}
               />
             }

@@ -1,51 +1,58 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import { redirect } from "next/navigation";
+import { useTranslations } from "next-intl";
 import { getTranslations } from "next-intl/server";
+import { History } from "lucide-react";
+import { ArchiveRow, DeleteRow } from "@/components/groups/danger-zone";
+import { ExportSetting } from "@/components/groups/export-setting";
+import { GroupDetailsRows } from "@/components/groups/group-details-rows";
+import { GroupNotificationsRow } from "@/components/groups/group-notifications-row";
+import { InviteLinkSetting } from "@/components/groups/invite-link-setting";
+import { LeaveGroup } from "@/components/members/leave-group";
+import { outstandingFrom } from "@/components/members/outstanding";
 import {
-  ChevronRight,
-  History,
-  Repeat2,
-  Upload,
-  type LucideIcon,
-} from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CurrencyModeNote } from "@/components/groups/currency-mode-note";
-import { DangerZone } from "@/components/groups/danger-zone";
-import { ExportCard } from "@/components/groups/export-card";
-import { EarlierVersionsCard } from "@/components/snapshots/earlier-versions-card";
-import { GroupSettingsForm } from "@/components/groups/group-settings-form";
-import { InviteLinkCard } from "@/components/groups/invite-link-card";
+  SettingsGroup,
+  SettingsRows,
+} from "@/components/settings/settings-card";
+import {
+  SettingsFactRow,
+  SettingsLinkRow,
+} from "@/components/settings/settings-row";
+import { getDateFormatter, getNumberLocale } from "@/i18n/preferences";
 import { requireGroupAccess } from "@/lib/actions";
-import { PUSH } from "@/components/motion/transitions";
+import type { GroupAccess } from "@/lib/security/authorization";
 import { describeJoinLink } from "@/lib/security/join-link";
+import { loadGroupBalances } from "@/modules/balances/service";
 import {
   countUnclaimedParticipants,
   getGroupProfile,
 } from "@/modules/groups/service";
 import { isGroupIcon, isGroupIconColor } from "@/modules/groups/icons";
+import { listMutedGroups } from "@/modules/notifications/service";
 import { summarizeEarlierVersions } from "@/modules/snapshots/service";
 
 /**
- * The group's own settings.
+ * The group's own settings: a short list of rows, each showing what it is set
+ * to.
  *
- * Ordered by how often it is opened for each: what the group is called, then
- * the link that lets everybody else in, then getting the data out, then the
- * screens this one is the way to, then the two ways to end it. The invite
- * link sits that high because it is the one control here that reaches past the
- * group — the rest says what the group is, that one says who else is in it.
- * Every card writes as it is used; none of them has a Save. The currency mode
- * used to be a card here; it cannot be changed, so it is a line at the foot of
- * Details instead.
+ * It was six cards that explained themselves in place, some fourteen help
+ * texts of equal weight, and nobody could find the one thing they had come
+ * for. So a row says its name and its value and nothing else, and what there
+ * is to know is said in the panel or the confirmation it opens, at the moment
+ * it matters. A sentence added here for safety is how the page fills up again.
  *
- * From `lg` up the same cards in the same order stand in two columns: what
- * the group is and who else can be in it on the left — Details, then the
- * link — and what this screen is the way out to on the right — the export,
- * the shortcuts, and the two ways to end the group last of all, apart at the
- * foot. Read down the left and then the right, that is exactly the order
- * above, which is the order a phone and a screen reader keep at every width.
- * The board drew the link at the top of the right-hand column; it moved
- * across because Details is one card here where the board drew three, and
- * the right would otherwise have run twice the length of the left.
+ * In order: what the group is and how it reaches people; its data; the ways to
+ * end it. The owner has every row. A member has the three that are theirs —
+ * whether the group may notify them, its data, and leaving — and is not told
+ * about the rest. A guest has none, so has no Settings among the group's
+ * places, and an address typed or kept is sent to the group.
+ *
+ * Archived, the way back stands first, and what the server would refuse is not
+ * offered: the link says it is closed, and there is no import.
+ *
+ * What is not here is somewhere better: Activity has its own place, recurring
+ * expenses are reached from the transactions, and the currency is on every
+ * amount and, from `lg`, beside the group's name.
  */
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -58,45 +65,64 @@ export default async function GroupSettingsPage({
 }: PageProps<"/groups/[groupId]/settings">) {
   const { groupId } = await params;
   const access = await requireGroupAccess(groupId);
-  const t = await getTranslations("settingsPage");
-  const tGroup = await getTranslations("groupSettings");
+  if (access.actor.kind === "guest") redirect(`/groups/${groupId}`);
 
+  const [t, dates] = await Promise.all([
+    getTranslations("settingsPage"),
+    getDateFormatter(),
+  ]);
+  const archived = access.group.archivedAt !== null;
   const manage = access.permissions.manageGroupSettings;
   const invites = access.permissions.manageInvitations;
-  // Each of these is read for one card, so a reader who cannot see that card
+  const leaves = access.permissions.leaveGroup;
+  // Each of these is read for one row, so a reader who cannot see that row
   // pays for none of it.
-  const [profile, joinLink, unclaimedCount, versions] = await Promise.all([
-    manage ? getGroupProfile(access.groupId) : null,
-    invites ? describeJoinLink(access.groupId) : null,
-    invites ? countUnclaimedParticipants(access.groupId) : 0,
-    access.permissions.viewEarlierVersions
-      ? summarizeEarlierVersions(access)
-      : null,
-  ]);
-  // One instant for the whole render, so the card's "in 6 days" is a
+  const [profile, joinLink, unclaimedCount, muted, versions, outstanding] =
+    await Promise.all([
+      manage ? getGroupProfile(access.groupId) : null,
+      invites && !archived ? describeJoinLink(access.groupId) : null,
+      invites && !archived ? countUnclaimedParticipants(access.groupId) : 0,
+      listMutedGroups(access.actor.userId),
+      access.permissions.viewEarlierVersions
+        ? summarizeEarlierVersions(access)
+        : null,
+      leaves ? readOutstanding(access) : null,
+    ]);
+  // One instant for the whole render, so the link's "in 6 days" is a
   // subtraction the browser can repeat and get the same answer.
   const now = new Date().toISOString();
 
+  const notifications = (
+    <GroupNotificationsRow
+      groupId={access.groupId}
+      muted={muted.includes(access.groupId)}
+    />
+  );
+  const exports = access.permissions.exportData;
+  const showsVersions =
+    versions !== null &&
+    // An archived group changes no more, so there will be no first one.
+    (versions.count > 0 || (versions.keeping && !archived));
+
   return (
-    // `data-layout="wide"` asks the screen for the room two columns need from
-    // `lg` up; below it the screen does not read it. The columns are halves at
-    // `lg`, where a 1024px window beside the sidebar leaves each about 360px,
-    // and seven to five from `xl`, as the overview's are. Each column is a
-    // stack of its own, so a tall card on one side never opens a gap on the
-    // other; on a phone the two stacks are simply one after the other, at the
-    // same 20px.
-    <div
-      data-layout="wide"
-      className="flex flex-col gap-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 xl:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]"
-    >
+    // Wide from `lg` like the group's other screens, so its header stays where
+    // it is; the list itself keeps a readable width, because a label and its
+    // value read as a pair only while the eye can cross between them.
+    <div data-layout="wide" className="flex flex-col gap-5 lg:max-w-2xl">
       {/* From `lg` the lit tab says it; kept for a screen reader. */}
       <h1 className="font-heading text-2xl font-semibold tracking-tight lg:sr-only">
         {t("title")}
       </h1>
 
-      <div data-slot="settings-column" className="flex min-w-0 flex-col gap-5">
+      {manage && archived && (
+        <SettingsGroup>
+          <ArchiveRow groupId={access.groupId} archived />
+        </SettingsGroup>
+      )}
+
+      <SettingsGroup>
         {profile ? (
-          <GroupSettingsForm
+          <GroupDetailsRows
             groupId={access.groupId}
             name={profile.name}
             description={profile.description}
@@ -105,142 +131,141 @@ export default async function GroupSettingsPage({
               isGroupIconColor(profile.iconColor) ? profile.iconColor : null
             }
             timezone={access.group.timezone}
-            currencyMode={access.group.currencyMode}
-            baseCurrency={access.group.baseCurrency}
-          />
-        ) : (
-          <Card>
-            <CardHeader>
-              <CardTitle>{tGroup("details")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <p className="text-sm text-muted-foreground">{t("ownerOnly")}</p>
-              <div className="border-t pt-4">
-                <CurrencyModeNote
-                  currencyMode={access.group.currencyMode}
-                  baseCurrency={access.group.baseCurrency}
-                />
-              </div>
-            </CardContent>
-          </Card>
-        )}
-
-        {invites && (
-          <InviteLinkCard
-            groupId={access.groupId}
-            groupName={access.group.name}
             link={
-              joinLink
-                ? {
-                    status: joinLink.status,
-                    url: joinLink.url,
-                    expiresAt: joinLink.expiresAt?.toISOString() ?? null,
+              invites && (
+                <InviteLinkSetting
+                  groupId={access.groupId}
+                  groupName={access.group.name}
+                  link={
+                    joinLink
+                      ? {
+                          status: joinLink.status,
+                          url: joinLink.url,
+                          expiresAt: joinLink.expiresAt?.toISOString() ?? null,
+                        }
+                      : null
                   }
-                : null
-            }
-            unclaimedCount={unclaimedCount}
-            now={now}
-          />
-        )}
-      </div>
-
-      <div data-slot="settings-column" className="flex min-w-0 flex-col gap-5">
-        {access.permissions.exportData && (
-          <ExportCard
-            groupId={access.groupId}
-            canImport={access.permissions.importData}
-          />
-        )}
-
-        {/* Beside Export, as the group's data: what this server keeps of it
-            on its own, and the way back to any of those days. */}
-        {versions && (
-          <EarlierVersionsCard groupId={access.groupId} summary={versions} />
-        )}
-
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("shortcuts")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <ul className="divide-y divide-border overflow-hidden rounded-lg border">
-              {/* Says where it came from, so the screen's back arrow returns
-                  here: the transactions list is the other way in. */}
-              <ShortcutRow
-                href={`/groups/${groupId}/recurring?from=settings`}
-                icon={Repeat2}
-                label={t("recurring")}
-              />
-              {/* For everyone who can open this screen, as the overview's row
-                  is: Activity asks for no more access than settings does. */}
-              <ShortcutRow
-                href={`/groups/${groupId}/activity`}
-                icon={History}
-                label={t("activity")}
-              />
-              {access.permissions.importData && (
-                <ShortcutRow
-                  href={`/groups/${groupId}/import`}
-                  icon={Upload}
-                  label={t("import")}
+                  archived={archived}
+                  unclaimedCount={unclaimedCount}
+                  now={now}
                 />
-              )}
-            </ul>
-          </CardContent>
-        </Card>
-
-        {/* A step more room above it from `lg` up, where it sits at the foot
-            of a short column rather than a phone's long scroll: the two
-            ways to end the group stand apart, as the board draws them, and
-            do not read as one more card of shortcuts. */}
-        {manage && (
-          <div className="lg:pt-4">
-            <DangerZone
-              groupId={access.groupId}
-              groupName={access.group.name}
-              archived={access.group.archivedAt !== null}
-              // The owner, who alone sees Delete, can always read the summary.
-              recoverable={
-                versions !== null && versions.keeping && versions.count > 0
-              }
-            />
-          </div>
+              )
+            }
+          >
+            {notifications}
+          </GroupDetailsRows>
+        ) : (
+          notifications
         )}
-      </div>
+      </SettingsGroup>
+
+      {(exports || showsVersions) && (
+        <SettingsGroup>
+          <SettingsRows>
+            {exports && (
+              <ExportSetting
+                groupId={access.groupId}
+                canImport={access.permissions.importData && !archived}
+              />
+            )}
+            {showsVersions && (
+              <EarlierVersionsRow
+                groupId={access.groupId}
+                newest={
+                  versions.newest && dates.plain(versions.newest, "dayMonth")
+                }
+              />
+            )}
+          </SettingsRows>
+        </SettingsGroup>
+      )}
+
+      {(manage || leaves) && (
+        <SettingsGroup>
+          <SettingsRows>
+            {manage && !archived && (
+              <ArchiveRow groupId={access.groupId} archived={false} />
+            )}
+            {manage && (
+              <DeleteRow
+                groupId={access.groupId}
+                groupName={access.group.name}
+                // The owner, who alone sees Delete, can always read the summary.
+                recoverable={
+                  versions !== null && versions.keeping && versions.count > 0
+                }
+              />
+            )}
+            {leaves && (
+              <LeaveGroup
+                groupId={access.groupId}
+                groupName={access.group.name}
+                isOwner={false}
+                archived={archived}
+                outstanding={outstanding}
+                asRow
+              />
+            )}
+          </SettingsRows>
+        </SettingsGroup>
+      )}
     </div>
   );
 }
 
-/** A screen this one is the way to, not a setting. */
-function ShortcutRow({
-  href,
-  icon: Icon,
-  label,
+/**
+ * The way into the days this server kept, with the newest as its value.
+ *
+ * Before the first night there is nothing to open, and the row says when there
+ * will be. What the versions are, and that they are not a backup, is said on
+ * their own screen.
+ */
+function EarlierVersionsRow({
+  groupId,
+  newest,
 }: {
-  href: string;
-  icon: LucideIcon;
-  label: string;
+  groupId: string;
+  /** Already written out. Null until there is a version to open. */
+  newest: string | null;
 }) {
+  const t = useTranslations("earlierVersions");
+
+  if (newest === null) {
+    return (
+      <SettingsFactRow
+        icon={History}
+        label={t("title")}
+        summary={t("fromTonight")}
+      />
+    );
+  }
   return (
-    <li>
-      <Link
-        href={href}
-        transitionTypes={PUSH}
-        className="flex items-center gap-2.5 px-3 py-3 transition-colors duration-150 hover:bg-muted/60"
-      >
-        <Icon
-          aria-hidden="true"
-          className="size-4.5 shrink-0 text-muted-foreground"
-          strokeWidth={1.5}
-        />
-        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-          {label}
-        </span>
-        <ChevronRight
-          aria-hidden="true"
-          className="size-[15px] shrink-0 text-muted-foreground"
-        />
-      </Link>
-    </li>
+    <SettingsLinkRow
+      href={`/groups/${groupId}/versions`}
+      icon={History}
+      label={t("title")}
+      summary={newest}
+    />
   );
+}
+
+/** What the reader is not square in, in every currency: it holds them here. */
+async function readOutstanding(access: GroupAccess) {
+  const [{ currencies }, locale] = await Promise.all([
+    loadGroupBalances(access),
+    getNumberLocale(),
+  ]);
+  const open = currencies.flatMap((entry) =>
+    entry.balances
+      .filter(
+        (balance) =>
+          balance.participantId === access.participantId &&
+          balance.amount !== 0n,
+      )
+      .map((balance) => ({
+        minorUnits: balance.amount.toString(),
+        currency: entry.currency,
+      })),
+  );
+  return outstandingFrom(open, locale);
 }

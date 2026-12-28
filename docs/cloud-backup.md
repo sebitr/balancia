@@ -462,7 +462,8 @@ group, which is yours. What comes back, cent for cent, is in
 [data-migration.md](data-migration.md#restoring-as-a-new-group).
 
 **Download as JSON** saves the group exactly as Export writes it, to keep, or
-to fold into a group you made with _Import a backup_ in its settings.
+to fold into a group you made: its settings, then **Export or import** →
+**Import data**.
 
 ### Without Balancia
 

@@ -26,7 +26,7 @@ export interface GroupLink {
  * The group's invite link as one row of the People screen: whether it works,
  * and the one thing to do with it.
  *
- * Settings has the whole card (`InviteLinkCard`), where the link's lifetime is
+ * Settings has everything else (`InviteLinkSetting`), where the link's lifetime is
  * changed and the link is turned off. Here it answers the question a list of
  * people who are not in yet raises, which is only ever "how do I get them in":
  * share the link that works, or make one when none does. Nothing in it takes

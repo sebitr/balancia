@@ -2512,8 +2512,7 @@
     "expires": "Expire",
     "expiryNote": "Ce lien reste valable {count, plural, one {1 jour} other {# jours}}. Tu peux modifier sa durée ou le révoquer dans les paramètres.",
     "expiryNoteNever": "Ce lien reste valable tant que tu ne l’as pas révoqué dans les paramètres.",
-    "expiresNote": "Toute personne ayant le lien peut demander à rejoindre le groupe jusque-là.",
-    "expiresNoteNever": "Toute personne ayant le lien peut demander à rejoindre le groupe tant que tu ne l’as pas révoqué.",
+    "joinNote": "Toute personne ayant le lien peut demander à rejoindre le groupe.",
     "expiryChoice": {
       "day": "Dans 24 heures",
       "week": "Dans 7 jours",
@@ -2528,7 +2527,6 @@
     "expiryFailed": "La date d’expiration n’a pas pu être modifiée.",
     "noDuplicates": "Pas de doublons",
     "noDuplicatesBody": "Les personnes déjà ajoutées peuvent simplement choisir leur nom. Leurs dépenses et leur historique restent associés à la même personne.",
-    "statusActive": "Actif",
     "statusExpired": "Expiré",
     "statusRevoked": "Révoqué",
     "none": "Il n’y a pas encore de lien du groupe.",
@@ -2538,7 +2536,6 @@
     "unclaimed": "{count, plural, one {1 personne n’a pas encore de compte} other {# personnes n’ont pas encore de compte}}",
     "peopleLink": "Personnes",
     "revoke": "Révoquer le lien",
-    "revokeNote": "Le lien cesse de fonctionner immédiatement. Les personnes déjà dans le groupe ne sont pas affectées, et tu peux créer un nouveau lien à tout moment.",
     "revokeConfirmTitle": "Révoquer le lien du groupe ?",
     "revokeConfirmBody": "Les personnes qui l’ont encore ne pourront plus rejoindre le groupe, y compris celles en cours d’inscription. Celles déjà dans le groupe y restent.",
     "revoked": "Le lien du groupe a été révoqué.",
@@ -2554,7 +2551,10 @@
     "rowExpired": "Le lien du groupe a expiré",
     "rowRevoked": "Le lien du groupe est désactivé",
     "rowWaiting": "Un seul lien à envoyer : chaque personne l’ouvre et choisit son nom.",
-    "rowAllHere": "Tout le monde est là. Un lien ne sert que si quelqu’un doit encore rejoindre le groupe."
+    "rowAllHere": "Tout le monde est là. Un lien ne sert que si quelqu’un doit encore rejoindre le groupe.",
+    "noneValue": "Pas encore créé",
+    "neverExpires": "N’expire jamais",
+    "closedArchived": "Fermé tant que le groupe est archivé."
   },
   "guestWidget": {
     "title": "Tu es dans {group} sans compte",
@@ -2678,28 +2678,19 @@
     "description": "Description",
     "timezone": "Fuseau horaire",
     "timezoneHelp": "Détermine ce qui compte comme aujourd’hui pour les nouvelles transactions, quand les dépenses récurrentes sont ajoutées, et les heures affichées dans Activité.",
-    "saving": "Enregistrement…",
     "saved": "Modifications enregistrées",
     "failed": "Ces modifications n’ont pas pu être enregistrées.",
-    "nameAndIcon": "Nom et icône",
     "nameRequired": "Le groupe a besoin d’un nom.",
-    "changeIcon": "Changer l’icône du groupe",
-    "descriptionPlaceholder": "À quoi sert ce groupe"
+    "descriptionPlaceholder": "À quoi sert ce groupe",
+    "editHint": "Nom, icône et description"
   },
   "dangerZone": {
-    "title": "Zone sensible",
-    "archiveTitle": "Archiver ce groupe",
-    "restoreTitle": "Restaurer ce groupe",
-    "archiveBody": "Tout est conservé, mais plus aucune dépense ne peut être ajoutée.",
+    "archiveTitle": "Archiver le groupe",
+    "restoreTitle": "Restaurer le groupe",
     "restoreBody": "Le rendre à nouveau modifiable.",
-    "archive": "Archiver",
-    "restore": "Restaurer",
-    "archived": "Groupe archivé",
+    "archived": "Groupe archivé. Plus aucune dépense ne peut être ajoutée.",
     "restored": "Groupe restauré",
-    "deleteTitle": "Supprimer ce groupe",
-    "deleteBody": "Supprime toutes les dépenses, tous les remboursements et tous les reçus. Action irréversible.",
-    "deleteBodyRecoverable": "Supprime toutes les dépenses, tous les remboursements et tous les reçus, pour tout le monde. Tu peux le restaurer comme nouveau groupe pendant 30 jours.",
-    "delete": "Supprimer",
+    "deleteTitle": "Supprimer le groupe",
     "confirmTitle": "Supprimer « {name} » ?",
     "confirmBody": "Le groupe disparaît pour tout le monde, avec toutes ses dépenses, tous ses remboursements, ses reçus et ses invitations. Cette action est irréversible. Exporte-le d’abord si tu veux en garder une copie.",
     "confirmBodyRecoverable": "Le groupe disparaît pour tout le monde, avec toutes ses dépenses, tous ses remboursements, ses reçus et ses invitations. Pendant 30 jours, toi seul peux le restaurer comme nouveau groupe, sans ses reçus, depuis Paramètres → Données et imports → Groupes supprimés. Ensuite, il disparaît définitivement.",
@@ -3287,16 +3278,8 @@
   },
   "settingsPage": {
     "title": "Paramètres du groupe",
-    "shortcuts": "Raccourcis",
-    "recurring": "Dépenses récurrentes",
-    "activity": "Activité",
     "import": "Importer des données",
-    "modeConverted": "Un solde commun, en {currency}",
-    "modeSeparate": "Un solde par devise",
-    "modeFixed": "Ce choix ne peut plus changer une fois le groupe créé, car chaque montant déjà saisi en dépend.",
-    "ownerOnly": "Seul le propriétaire du groupe peut modifier ces paramètres.",
     "export": "Export",
-    "exportIntro": "Tes données, dans un format que tu peux ouvrir partout. Le fichier est créé sur ce serveur et t’est envoyé directement.",
     "csv": "CSV",
     "csvSub": "Une ligne par personne et par dépense, prête à trier et à totaliser.",
     "excel": "Excel",
@@ -3305,9 +3288,9 @@
     "jsonPill": "Pour archiver",
     "jsonSub": "L’enregistrement complet — chaque montant exactement tel qu’il est stocké.",
     "exportNote": "Les reçus ne sont pas dans ces fichiers — télécharge-les depuis chaque dépense.",
-    "restoreNote": "Un export JSON peut être réimporté ici.",
-    "restoreAction": "Importer une sauvegarde",
-    "exportStarted": "Le fichier {format} arrive."
+    "exportStarted": "Le fichier {format} arrive.",
+    "notifications": "Notifications",
+    "exportOrImport": "Exporter ou importer"
   },
   "transactionDetail": {
     "types": {
@@ -5075,10 +5058,6 @@
   },
   "earlierVersions": {
     "title": "Versions précédentes",
-    "settingsIntro": "Le groupe tel qu’il était à la fin de chacun des 30 derniers jours, et de chacun des 12 derniers mois, gardé par ce serveur.",
-    "open": "Voir les versions précédentes",
-    "newest": "La plus récente : {date}",
-    "kept": "{count, plural, one {# version gardée} other {# versions gardées}}",
     "empty": "La première version précédente est gardée cette nuit.",
     "emptyBody": "Ensuite, le groupe est gardé tel qu’il était à la fin de chaque jour où il change.",
     "off": "Ce serveur ne garde plus de nouvelles versions. Celles déjà gardées restent jusqu’à ce qu’elles soient trop anciennes.",
@@ -5142,7 +5121,8 @@
       "help": "Chaque nuit, chaque groupe modifié est gardé tel qu’il était : un par jour pendant 30 jours, un par mois pendant 12 mois. Les propriétaires peuvent en faire une copie, et les membres peuvent les consulter. Ce serveur peut les lire, ce n’est donc pas une sauvegarde.",
       "offNote": "Désactiver ceci arrête de garder de nouvelles versions. Celles déjà gardées restent, et sont supprimées quand elles deviennent trop anciennes.",
       "saveFailed": "Le paramètre n’a pas pu être enregistré."
-    }
+    },
+    "fromTonight": "Dès ce soir"
   },
   "mcpViews": {
     "nothingToShow": "Rien à afficher ici : l’assistant a le détail.",

@@ -1,5 +1,5 @@
 import type { ComponentProps, ReactNode } from "react";
-import { ChevronRight, type LucideIcon } from "lucide-react";
+import { ChevronRight, Download, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { HubLink } from "./hub-link";
 
@@ -22,9 +22,11 @@ import { HubLink } from "./hub-link";
 function IconTile({
   icon: Icon,
   accent,
+  tone,
 }: {
   icon: LucideIcon;
   accent?: boolean;
+  tone?: "destructive";
 }) {
   return (
     <span
@@ -34,7 +36,11 @@ function IconTile({
         // One row in the hub is tinted, and only one: the way you are paid is
         // the only destination there that is about money leaving somebody
         // else's account rather than about how this one is set up.
-        accent ? "bg-primary/18 text-primary-ink" : "bg-wash-3",
+        accent
+          ? "bg-primary/18 text-primary-ink"
+          : tone === "destructive"
+            ? "bg-destructive/10 text-destructive-ink"
+            : "bg-wash-3",
         // The desk's menu draws the bare icon, all of them in the row's ink.
         "in-data-[slot=settings-menu]:size-4 in-data-[slot=settings-menu]:rounded-none in-data-[slot=settings-menu]:bg-transparent in-data-[slot=settings-menu]:text-current",
       )}
@@ -47,8 +53,11 @@ function IconTile({
 interface RowContent {
   readonly icon?: LucideIcon;
   readonly label: string;
-  /** The live value, computed from current state. Absent where there is none. */
-  readonly summary?: string | null;
+  /**
+   * The live value, computed from current state. Absent where there is none.
+   * Words, or something that draws only words: a date counting down.
+   */
+  readonly summary?: ReactNode;
   /**
    * The rest of a summary, which only the phone's row has room for: the desk's
    * menu says `summary` and stops.
@@ -70,6 +79,8 @@ interface RowContent {
   readonly badge?: ReactNode;
   /** Tints the icon tile with the accent. The payouts row, and only it. */
   readonly accent?: boolean;
+  /** For the one row on a screen that cannot simply be pressed back. */
+  readonly tone?: "destructive";
 }
 
 function RowBody({
@@ -81,13 +92,18 @@ function RowBody({
   trailing,
   badge,
   accent,
+  tone,
   chevron,
+  htmlFor,
 }: RowContent & {
   chevron: boolean;
+  /** The control at the row's end, which its label then names. */
+  htmlFor?: string;
 }) {
+  const Label = htmlFor ? "label" : "span";
   return (
     <>
-      {icon && <IconTile icon={icon} accent={accent} />}
+      {icon && <IconTile icon={icon} accent={accent} tone={tone} />}
       {/* Label and summary share one line while they both fit, and the summary
           drops to a second line when they do not.
 
@@ -104,7 +120,15 @@ function RowBody({
           is still what pushes the summary to the right edge. */}
       <span className="flex min-w-0 flex-auto flex-wrap items-center gap-x-3 gap-y-0.5">
         <span className="flex min-w-0 flex-auto items-center gap-2">
-          <span className="truncate text-sm font-medium">{label}</span>
+          <Label
+            htmlFor={htmlFor}
+            className={cn(
+              "truncate text-sm font-medium",
+              tone === "destructive" && "text-destructive-ink",
+            )}
+          >
+            {label}
+          </Label>
           {badge}
         </span>
         {!trailing && summary && (
@@ -145,8 +169,11 @@ function RowBody({
  * pointer the 44 back. Its focus ring is drawn inward there: the menu scrolls,
  * and would cut off one drawn around the row.
  */
+const ROW_BOX = "flex min-h-11 w-full items-center gap-3 px-4 py-3.5 text-left";
+
 const ROW = cn(
-  "tap-target flex min-h-11 w-full items-center gap-3 px-4 py-3.5 text-left",
+  "tap-target",
+  ROW_BOX,
   "transition-colors hover:bg-wash-1 focus-visible:ring-3",
   "focus-visible:ring-ring focus-visible:outline-none focus-visible:-outline-offset-2",
   "in-data-[slot=settings-menu]:min-h-10 in-data-[slot=settings-menu]:rounded-xl in-data-[slot=settings-menu]:px-3 in-data-[slot=settings-menu]:py-1.5 in-data-[slot=settings-menu]:focus-visible:ring-inset",
@@ -181,9 +208,12 @@ export function SettingsButtonRow({
   icon,
   label,
   summary,
+  detail,
+  description,
   trailing,
   badge,
   accent,
+  tone,
   ...props
 }: RowContent &
   ComponentProps<"button"> & {
@@ -196,12 +226,53 @@ export function SettingsButtonRow({
         icon={icon}
         label={label}
         summary={summary}
+        detail={detail}
+        description={description}
         trailing={trailing}
         badge={badge}
         accent={accent}
+        tone={tone}
         chevron={chevron}
       />
     </button>
+  );
+}
+
+/** A row that hands over a file. A plain anchor: the browser fetches it. */
+export function SettingsDownloadRow({
+  href,
+  onClick,
+  ...content
+}: RowContent & { href: string; onClick?: () => void }) {
+  return (
+    <a href={href} download onClick={onClick} className={ROW}>
+      <RowBody
+        {...content}
+        chevron={false}
+        trailing={
+          <Download
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
+          />
+        }
+      />
+    </a>
+  );
+}
+
+/**
+ * A row that opens nothing: something that is so and cannot be changed here,
+ * or a switch, which is `trailing` and is named by the label through
+ * `htmlFor`. Drawn without a hover or a chevron, so it does not ask for a tap.
+ */
+export function SettingsFactRow({
+  htmlFor,
+  ...content
+}: RowContent & { htmlFor?: string }) {
+  return (
+    <div className={ROW_BOX}>
+      <RowBody {...content} htmlFor={htmlFor} chevron={false} />
+    </div>
   );
 }
 

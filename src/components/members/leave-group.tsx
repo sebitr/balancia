@@ -18,20 +18,16 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import {
+  SettingsButtonRow,
+  SettingsFactRow,
+} from "@/components/settings/settings-row";
 import { leaveGroupAction } from "@/modules/groups/actions";
+import type { Outstanding } from "./outstanding";
 
 /**
- * What somebody still has open, already formatted: every currency they are
- * not square in, and which way the money runs. `mixed` is owing in one
- * currency and owed in another.
- */
-export interface Outstanding {
-  readonly amounts: string;
-  readonly direction: "owes" | "owed" | "mixed";
-}
-
-/**
- * Leaving the group, at the foot of the reader's own row.
+ * Leaving the group: at the foot of the reader's own row on People, and as a
+ * row of the group's settings.
  *
  * Drawn as the removal at the foot of anybody else's row is, because it is
  * that removal — asked for by the person it removes. It is held back for the
@@ -53,12 +49,18 @@ export function LeaveGroup({
   isOwner,
   archived,
   outstanding,
+  asRow = false,
 }: {
   groupId: string;
   groupName: string;
   isOwner: boolean;
   archived: boolean;
   outstanding: Outstanding | null;
+  /**
+   * Drawn as a row of the group's settings. Held back there, it is a row that
+   * says why and opens nothing, rather than a greyed one.
+   */
+  asRow?: boolean;
 }) {
   const router = useRouter();
   const t = useTranslations("membersPage");
@@ -102,6 +104,52 @@ export function LeaveGroup({
     }
   };
 
+  const confirmation = (
+    <AlertDialogContent>
+      <AlertDialogHeader>
+        <AlertDialogTitle>
+          {t("leaveTitle", { group: groupName })}
+        </AlertDialogTitle>
+        <AlertDialogDescription>{t("leaveBody")}</AlertDialogDescription>
+      </AlertDialogHeader>
+      <AlertDialogFooter>
+        <AlertDialogCancel disabled={pending}>
+          {t("stayInGroup")}
+        </AlertDialogCancel>
+        <AlertDialogAction
+          variant="destructive"
+          onClick={(event) => {
+            event.preventDefault();
+            void onLeave();
+          }}
+          disabled={pending}
+        >
+          <BusyLabel busy={pending}>{t("leave")}</BusyLabel>
+        </AlertDialogAction>
+      </AlertDialogFooter>
+    </AlertDialogContent>
+  );
+
+  if (asRow) {
+    if (reason) {
+      return (
+        <SettingsFactRow
+          icon={LogOut}
+          label={t("leave")}
+          description={reason}
+        />
+      );
+    }
+    return (
+      <AlertDialog open={open} onOpenChange={setOpen}>
+        <AlertDialogTrigger
+          render={<SettingsButtonRow icon={LogOut} label={t("leave")} />}
+        />
+        {confirmation}
+      </AlertDialog>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-1.5 border-t border-border pt-3.5">
       <AlertDialog open={open} onOpenChange={setOpen}>
@@ -118,29 +166,7 @@ export function LeaveGroup({
           <LogOut aria-hidden="true" />
           {t("leaveGroup")}
         </AlertDialogTrigger>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("leaveTitle", { group: groupName })}
-            </AlertDialogTitle>
-            <AlertDialogDescription>{t("leaveBody")}</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel disabled={pending}>
-              {t("stayInGroup")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={(event) => {
-                event.preventDefault();
-                void onLeave();
-              }}
-              disabled={pending}
-            >
-              <BusyLabel busy={pending}>{t("leave")}</BusyLabel>
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
+        {confirmation}
       </AlertDialog>
       <span id={reasonId} className="text-xs text-pretty text-muted-foreground">
         {reason ?? t("leaveHint")}

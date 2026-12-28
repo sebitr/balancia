@@ -1,20 +1,17 @@
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { screen, within } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { createTranslator } from "use-intl/core";
 import en from "../../../../../messages/en.json";
+import { createDateFormatter } from "@/i18n/format";
 import { renderWithIntl } from "../../../../../tests/helpers/intl";
 import type { GroupAccess } from "@/lib/security/authorization";
 
 /**
- * The shortcuts on a group's settings: the screens this one is the way to.
+ * Which rows a group's settings show, to whom and in what order.
  *
- * Activity is one of them, for everyone who can open settings at all — the
- * Activity screen asks for no more than that, and a Restore on it is still
- * offered only to whoever may press it. Import stays the owner's.
- *
- * The page is a Server Component, called here and its output mounted. The
- * cards above and below the shortcuts are stand-ins with suites of their own.
+ * The page is a Server Component, called here and its output mounted. The rows
+ * are the real ones; what is stood in for is the server behind them.
  */
 
 vi.mock("next-intl/server", () => ({
@@ -39,14 +36,35 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-const { requireGroupAccess } = vi.hoisted(() => ({
-  requireGroupAccess: vi.fn<() => Promise<GroupAccess>>(),
-}));
+const DATES = createDateFormatter({
+  formatLocale: "en",
+  timeZone: "UTC",
+  dateFormat: "auto",
+});
 
-vi.mock("@/lib/actions", () => ({ requireGroupAccess }));
-vi.mock("@/lib/security/join-link", () => ({
-  describeJoinLink: async () => null,
+const { requireGroupAccess, summarize, describeJoinLink, balances, redirect } =
+  vi.hoisted(() => ({
+    requireGroupAccess: vi.fn<() => Promise<GroupAccess>>(),
+    summarize: vi.fn(),
+    describeJoinLink: vi.fn(),
+    balances: vi.fn(),
+    redirect: vi.fn((to: string) => {
+      throw new Error(`redirected to ${to}`);
+    }),
+  }));
+
+vi.mock("next/navigation", () => ({
+  redirect,
+  usePathname: () => "/groups/g1/settings",
+  useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }),
 }));
+vi.mock("@/i18n/preferences", () => ({
+  getNumberLocale: async () => "en",
+  getDateFormatter: async () => DATES,
+}));
+vi.mock("@/lib/actions", () => ({ requireGroupAccess }));
+vi.mock("@/lib/security/join-link", () => ({ describeJoinLink }));
+vi.mock("@/modules/balances/service", () => ({ loadGroupBalances: balances }));
 vi.mock("@/modules/groups/service", () => ({
   getGroupProfile: async () => ({
     name: "Lisbon, March",
@@ -56,67 +74,55 @@ vi.mock("@/modules/groups/service", () => ({
   }),
   countUnclaimedParticipants: async () => 0,
 }));
-
-// Each stand-in marks where its card would be, so the layout can be read.
-vi.mock("@/components/groups/group-settings-form", () => ({
-  GroupSettingsForm: () => <div data-card="details" />,
-}));
-vi.mock("@/components/groups/currency-mode-note", () => ({
-  CurrencyModeNote: () => null,
-}));
-vi.mock("@/components/groups/invite-link-card", () => ({
-  InviteLinkCard: () => <div data-card="link" />,
+vi.mock("@/modules/notifications/service", () => ({
+  listMutedGroups: async () => [],
 }));
 vi.mock("@/modules/snapshots/service", () => ({
-  summarizeEarlierVersions: async () => ({
-    count: 0,
-    newest: null,
-    keeping: true,
-  }),
+  summarizeEarlierVersions: summarize,
 }));
-vi.mock("@/components/snapshots/earlier-versions-card", () => ({
-  EarlierVersionsCard: () => <section aria-label="Earlier versions" />,
-}));
-vi.mock("@/components/groups/export-card", () => ({
-  ExportCard: () => <div data-card="export" />,
-}));
-vi.mock("@/components/groups/danger-zone", () => ({
-  DangerZone: () => <div data-card="danger" />,
-}));
+vi.mock("@/modules/groups/actions", () => ({}));
+vi.mock("@/modules/join/actions", () => ({}));
+vi.mock("@/modules/notifications/actions", () => ({}));
 
 const { default: GroupSettingsPage } = await import("./page");
 
-const NOTHING = {
-  manageGroupSettings: false,
-  manageInvitations: false,
-  importData: false,
-  exportData: false,
-};
-
-const EVERYTHING = {
-  manageGroupSettings: true,
-  manageInvitations: true,
-  importData: true,
-  exportData: true,
+const PERMISSIONS = {
+  owner: {
+    manageGroupSettings: true,
+    manageInvitations: true,
+    importData: true,
+    exportData: true,
+    viewEarlierVersions: true,
+  },
+  member: {
+    importData: true,
+    exportData: true,
+    viewEarlierVersions: true,
+    leaveGroup: true,
+  },
+  guest: {},
 };
 
 function access(
-  role: GroupAccess["role"],
-  permissions: Record<string, boolean>,
+  role: "owner" | "member" | "guest",
+  archivedAt: Date | null = null,
 ): GroupAccess {
   return {
     groupId: "g1",
-    actor: { kind: "user", userId: "u1", name: "Ada" },
+    actor:
+      role === "guest"
+        ? { kind: "guest" }
+        : { kind: "user", userId: "u1", name: "Ada" },
     participantId: "p-ada",
     role,
-    permissions,
+    permissions: PERMISSIONS[role],
     group: {
       id: "g1",
       name: "Lisbon, March",
       currencyMode: "separate",
       baseCurrency: "EUR",
       timezone: "Europe/Lisbon",
-      archivedAt: null,
+      archivedAt,
     },
   } as unknown as GroupAccess;
 }
@@ -128,110 +134,134 @@ async function renderSettings() {
   return renderWithIntl(page);
 }
 
+/** The rows top to bottom, by what each is called and is set to. */
+function rows(container: HTMLElement): (string | null)[] {
+  return [
+    ...container.querySelectorAll("section button, section a, section label"),
+  ]
+    .filter((row) => row.getAttribute("role") !== "switch")
+    .map((row) => row.textContent);
+}
+
+const cards = (container: HTMLElement) =>
+  [...container.querySelectorAll("section")].map(rows);
+
 beforeEach(() => {
   vi.clearAllMocks();
+  summarize.mockResolvedValue({
+    count: 3,
+    newest: "2026-12-23",
+    keeping: true,
+  });
+  describeJoinLink.mockResolvedValue({
+    status: "active",
+    url: "https://balancia.test/join/g/T",
+    expiresAt: null,
+  });
+  balances.mockResolvedValue({ currencies: [] });
 });
 
-describe("the settings shortcut to a group's history", () => {
-  it("opens the Activity screen for a member who owns nothing here", async () => {
-    requireGroupAccess.mockResolvedValue(access("member", NOTHING));
-
-    await renderSettings();
-
-    const row = screen.getByRole("link", { name: "Activity" });
-    expect(row).toHaveAttribute("href", "/groups/g1/activity");
-    expect(row).toHaveAttribute("data-transition", "push");
-    expect(screen.queryByRole("link", { name: "Import data" })).toBeNull();
-  });
-
-  it("is offered to a guest as well", async () => {
-    requireGroupAccess.mockResolvedValue(access("guest", NOTHING));
-
-    await renderSettings();
-
-    expect(screen.getByRole("link", { name: "Activity" })).toHaveAttribute(
-      "href",
-      "/groups/g1/activity",
-    );
-  });
-
-  it("sits between the recurring expenses and the import", async () => {
-    requireGroupAccess.mockResolvedValue(access("owner", EVERYTHING));
-
-    await renderSettings();
-
-    const shortcuts = screen
-      .getByRole("link", { name: "Activity" })
-      .closest("ul")!;
-    expect(
-      within(shortcuts)
-        .getAllByRole("link")
-        .map((link) => link.textContent),
-    ).toEqual(["Recurring expenses", "Activity", "Import data"]);
-  });
-});
-
-/**
- * From `lg` up the cards stand in two columns. The order is the page's own —
- * Details, the link, the export, the shortcuts, the danger zone — and the
- * columns split it rather than shuffle it, so a screen reader and a keyboard
- * meet the same screen at every width.
- */
-describe("the settings at a desk's width", () => {
-  it("asks for the wide column and splits the cards into two stacks in order", async () => {
-    requireGroupAccess.mockResolvedValue(access("owner", EVERYTHING));
-
+describe("a group's settings", () => {
+  it("are eight rows in three cards for its owner", async () => {
+    requireGroupAccess.mockResolvedValue(access("owner"));
     const { container } = await renderSettings();
 
-    const page = container.querySelector<HTMLElement>('[data-layout="wide"]');
-    expect(page).not.toBeNull();
+    expect(cards(container)).toEqual([
+      [
+        expect.stringMatching(/^Lisbon, MarchName, icon and description$/),
+        "Group linkNever expires",
+        expect.stringMatching(/^Timezone.*Lisbon/),
+        "Notifications",
+      ],
+      ["Export or import", expect.stringMatching(/^Earlier versions.*23/)],
+      ["Archive group", "Delete group"],
+    ]);
+    // Nobody's balance is read for a reader who has no Leave.
+    expect(balances).not.toHaveBeenCalled();
+  });
 
-    const columns = [
-      ...page!.querySelectorAll<HTMLElement>('[data-slot="settings-column"]'),
-    ];
-    expect(columns).toHaveLength(2);
+  it("are only what is theirs for a member", async () => {
+    requireGroupAccess.mockResolvedValue(access("member"));
+    const { container } = await renderSettings();
 
-    const cardsIn = (column: HTMLElement) =>
-      [...column.querySelectorAll("[data-card]")].map((card) =>
-        card.getAttribute("data-card"),
-      );
-    expect(cardsIn(columns[0])).toEqual(["details", "link"]);
-    expect(cardsIn(columns[1])).toEqual(["export", "danger"]);
+    expect(cards(container)).toEqual([
+      ["Notifications"],
+      ["Export or import", expect.stringMatching(/^Earlier versions/)],
+      ["Leave group"],
+    ]);
+    expect(describeJoinLink).not.toHaveBeenCalled();
+  });
+
+  it("send a guest to the group, having nothing for them", async () => {
+    requireGroupAccess.mockResolvedValue(access("guest"));
+    await expect(renderSettings()).rejects.toThrow("redirected to /groups/g1");
+  });
+
+  it("tell a member who owes why they cannot leave, and offer no button", async () => {
+    balances.mockResolvedValue({
+      currencies: [
+        {
+          currency: "EUR",
+          balances: [
+            { participantId: "p-ada", amount: -4500n },
+            { participantId: "p-ben", amount: 4500n },
+          ],
+        },
+        { currency: "CHF", balances: [{ participantId: "p-ada", amount: 0n }] },
+      ],
+    });
+    requireGroupAccess.mockResolvedValue(access("member"));
+    await renderSettings();
+
+    expect(screen.getByText(/€45\.00/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Leave group/ })).toBeNull();
+  });
+
+  it("put the way back first once archived, and offer nothing it refuses", async () => {
+    requireGroupAccess.mockResolvedValue(access("owner", new Date()));
+    const { container } = await renderSettings();
+
+    const [first, second, third, last] = cards(container);
+    expect(first).toEqual([expect.stringMatching(/^Restore group/)]);
+    // The link is a fact here, not a row to press.
+    expect(second).toHaveLength(3);
     expect(
-      within(columns[1]).getByRole("link", { name: "Activity" }),
+      screen.getByText("Closed while the group is archived."),
     ).toBeInTheDocument();
-  });
-
-  it("lays nothing out side by side below lg", async () => {
-    requireGroupAccess.mockResolvedValue(access("owner", EVERYTHING));
-
-    const { container } = await renderSettings();
-
-    const page = container.querySelector<HTMLElement>('[data-layout="wide"]')!;
-    // One column on a phone; every grid class waits for `lg` or `xl`.
-    expect(page.className).toMatch(/(^|\s)flex-col(\s|$)/);
-    for (const name of page.className.split(/\s+/)) {
-      if (name.includes("grid")) expect(name).toMatch(/^(lg|xl):/);
-    }
+    expect(third[0]).toBe("Export");
+    expect(last).toEqual(["Delete group"]);
+    expect(describeJoinLink).not.toHaveBeenCalled();
   });
 });
 
 describe("the way into a group's earlier versions", () => {
-  it("is there for whoever may look at them", async () => {
-    requireGroupAccess.mockResolvedValue(
-      access("member", { ...NOTHING, viewEarlierVersions: true }),
-    );
+  it("opens them", async () => {
+    requireGroupAccess.mockResolvedValue(access("member"));
     await renderSettings();
     expect(
-      screen.getByRole("region", { name: "Earlier versions" }),
-    ).toBeInTheDocument();
+      screen.getByRole("link", { name: /Earlier versions/ }),
+    ).toHaveAttribute("href", "/groups/g1/versions");
   });
 
-  it("is not drawn for a guest, who cannot export the group either", async () => {
-    requireGroupAccess.mockResolvedValue(access("guest", NOTHING));
+  it("says when the first is kept, before there is one", async () => {
+    summarize.mockResolvedValue({ count: 0, newest: null, keeping: true });
+    requireGroupAccess.mockResolvedValue(access("member"));
     await renderSettings();
-    expect(
-      screen.queryByRole("region", { name: "Earlier versions" }),
-    ).toBeNull();
+    expect(screen.getByText("From tonight")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Earlier versions/ })).toBeNull();
+  });
+
+  it("promises an archived group no first one", async () => {
+    summarize.mockResolvedValue({ count: 0, newest: null, keeping: true });
+    requireGroupAccess.mockResolvedValue(access("owner", new Date()));
+    await renderSettings();
+    expect(screen.queryByText("Earlier versions")).toBeNull();
+  });
+
+  it("is not there on a server that keeps none", async () => {
+    summarize.mockResolvedValue({ count: 0, newest: null, keeping: false });
+    requireGroupAccess.mockResolvedValue(access("member"));
+    await renderSettings();
+    expect(screen.queryByText("Earlier versions")).toBeNull();
   });
 });

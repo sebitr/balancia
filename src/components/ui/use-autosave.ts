@@ -45,7 +45,11 @@ export interface Autosave<T> {
  * meant to throw away.
  *
  * A failed write is not retried on its own: the next edit is the retry, and
- * until then the fields still show what was typed. `ready` is the other way
+ * until then the fields still show what was typed. A screen whose draft is
+ * drawn as the stored value rather than in an open field asks for `revert`
+ * instead, so that it never goes on showing something the server refused. What
+ * a sheet is still holding is left alone either way, and is not sent by
+ * another write finishing underneath it. `ready` is the other way
  * nothing is sent — a name that is empty, an address half typed — and the
  * screen says so beside the field rather than in a toast the reader did not
  * ask for.
@@ -62,6 +66,7 @@ export function useAutosave<T extends object>({
   write,
   announce,
   settled,
+  revert = false,
   quietMs = QUIET,
 }: {
   /** Read once, on mount: what is stored now. */
@@ -75,6 +80,8 @@ export function useAutosave<T extends object>({
   announce: (undo: () => void) => void;
   /** Once at the end of a run, for the refresh the screen needs. */
   settled?: () => void;
+  /** Puts the draft back to what is stored when a write is refused. */
+  revert?: boolean;
   quietMs?: number;
 }): Autosave<T> {
   const [draft, setDraft] = useState(initial);
@@ -83,6 +90,8 @@ export function useAutosave<T extends object>({
   const draftNow = useRef(initial);
   const persisted = useRef(initial);
   const inFlight = useRef(false);
+  // Whether a sheet is still deciding: its choices wait for `flush`.
+  const holding = useRef(false);
   const quiet = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // What Undo would put back, and the timer that forgets it once the toast
@@ -114,7 +123,13 @@ export function useAutosave<T extends object>({
     inFlight.current = true;
     setSaving(true);
     try {
-      if (!(await current.write(next))) return;
+      if (!(await current.write(next))) {
+        if (revert && !holding.current) {
+          draftNow.current = persisted.current;
+          setDraft(persisted.current);
+        }
+        return;
+      }
       persisted.current = next;
       if (announceIt) {
         undoTo.current ??= before;
@@ -130,7 +145,10 @@ export function useAutosave<T extends object>({
       setSaving(false);
     }
 
-    if (!current.same(draftNow.current, persisted.current)) {
+    if (
+      !holding.current &&
+      !current.same(draftNow.current, persisted.current)
+    ) {
       await save();
       return;
     }
@@ -142,6 +160,7 @@ export function useAutosave<T extends object>({
     undoTo.current = null;
     clear(forget);
     clear(quiet);
+    holding.current = false;
     draftNow.current = back;
     setDraft(back);
     void save(false);
@@ -153,7 +172,8 @@ export function useAutosave<T extends object>({
     setDraft(next);
 
     clear(quiet);
-    if (when === "held") return;
+    holding.current = when === "held";
+    if (holding.current) return;
     if (when === "chosen") {
       void save();
       return;
@@ -163,6 +183,7 @@ export function useAutosave<T extends object>({
 
   const flush = () => {
     clear(quiet);
+    holding.current = false;
     void save();
   };
 

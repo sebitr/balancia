@@ -67,9 +67,12 @@ function isHeaded(path: string): boolean {
  */
 export function GroupHeader({
   groupId,
+  isGuest,
   children,
 }: {
   groupId: string;
+  /** A guest has no Settings among the tabs; see `group-nav.tsx`. */
+  isGuest?: boolean;
   /** The tile, the name and the meta line; see `group-header-facts.tsx`. */
   children: ReactNode;
 }) {
@@ -94,7 +97,7 @@ export function GroupHeader({
           <SettleUpLink groupId={groupId} isHere={path === "/settle"} />
         )}
       </div>
-      <GroupTabs groupId={groupId} />
+      <GroupTabs groupId={groupId} isGuest={isGuest} />
     </header>
   );
 }

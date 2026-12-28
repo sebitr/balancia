@@ -5,7 +5,7 @@ backup, or from another app.
 
 ## Restoring a Balancia backup
 
-Group settings → **Export** → **JSON** produces the canonical file: integer
+Group settings → **Export or import** → **JSON** produces the canonical file: integer
 minor units, every payer and every share, exactly as stored. There are two
 ways back in, and they do different things.
 
@@ -16,8 +16,8 @@ by you, and brings the group back as it was: the copy's balances are the
 original's, cent for cent, in every currency. It never writes into a group
 that exists. See _Restoring as a new group_ below.
 
-**Import into a group you made** — group settings → **Import data**, or the
-_Import a backup_ link under the export list. The import writes the file's
+**Import into a group you made** — group settings → **Export or
+import** → **Import data**. The import writes the file's
 entries into whichever group you run it from; it does not create one, and it
 never edits the group's name, currency mode or timezone. It is the way to fold
 one group's entries into another, and it reads a file of up to 1 MB — about
@@ -139,7 +139,7 @@ the interesting decisions — who is who, what will be skipped — need a human.
    keeps each currency balanced independently, `converted` folds everything into
    one base currency. This cannot be changed later without reinterpreting every
    amount.
-2. Open **Settings → Import data**, or `/groups/<id>/import`.
+2. Open the group's settings → **Export or import** → **Import data**, or `/groups/<id>/import`.
 3. **Upload the file.** It is parsed on your own server. Nothing is sent
    anywhere. One file can be up to 1 MB — see _How large a file_ below.
 4. **Read the preview.** It reports how many expenses and repayments were found,

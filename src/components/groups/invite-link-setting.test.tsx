@@ -2,16 +2,16 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
-import { InviteLinkCard } from "./invite-link-card";
+import { InviteLinkSetting } from "./invite-link-setting";
 
 /**
- * The invite link card in group settings.
+ * The group's invite link in its settings: a row, and the panel it opens.
  *
- * The interesting behaviour is which of the four states the card is in, and
- * what each one offers: a live link can be shared and moved, a dead one can
- * only be replaced, and revoking asks first. Every mutation is mocked — the
- * server is the boundary, and what is asserted is what the card does with the
- * answer.
+ * The interesting behaviour is which state the link is in, and what each one
+ * offers: a live link can be shared and moved, a dead one can only be
+ * replaced, an archived group's cannot be used at all, and revoking asks
+ * first. Every mutation is mocked — the server is the boundary, and what is
+ * asserted is what is done with the answer.
  */
 
 const refresh = vi.fn();
@@ -53,11 +53,11 @@ vi.mock("sonner", () => ({
 const NOW = "2026-08-19T12:00:00.000Z";
 const URL = "https://balancia.test/join/g/SECRET-TOKEN";
 
-function renderCard(
-  overrides: Partial<React.ComponentProps<typeof InviteLinkCard>> = {},
+function renderRow(
+  overrides: Partial<React.ComponentProps<typeof InviteLinkSetting>> = {},
 ) {
   return renderWithIntl(
-    <InviteLinkCard
+    <InviteLinkSetting
       groupId="g1"
       groupName="Lisbon, March"
       link={{
@@ -65,6 +65,7 @@ function renderCard(
         url: URL,
         expiresAt: "2026-08-26T12:00:00.000Z",
       }}
+      archived={false}
       unclaimedCount={3}
       now={NOW}
       {...overrides}
@@ -72,17 +73,36 @@ function renderCard(
   );
 }
 
+/** The row, pressed: what the panel says is what most of these are about. */
+async function renderCard(overrides: Parameters<typeof renderRow>[0] = {}) {
+  const view = renderRow(overrides);
+  await userEvent.setup().click(screen.getByRole("button"));
+  return view;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
 describe("a live link", () => {
-  it("shows the link, what it is, and when it stops", () => {
-    renderCard();
+  it("says on its row when it stops, and nothing else", () => {
+    renderRow();
 
-    expect(screen.getByText("Active")).toBeInTheDocument();
-    // A state, not money: never the green that means somebody owes you.
-    expect(screen.getByText("Active").className).not.toMatch(/positive/);
+    expect(
+      screen.getByRole("button", { name: /Group link.*Expires in 7 days/ }),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/SECRET-TOKEN/)).toBeNull();
+  });
+
+  it("says so when it never stops", () => {
+    renderRow({ link: { status: "active", url: URL, expiresAt: null } });
+
+    expect(screen.getByRole("button")).toHaveTextContent("Never expires");
+  });
+
+  it("shows the link and when it stops", async () => {
+    await renderCard();
+
     // Shown without the scheme, which is noise nobody reads out loud.
     expect(
       screen.getByText("balancia.test/join/g/SECRET-TOKEN"),
@@ -94,7 +114,7 @@ describe("a live link", () => {
     // `userEvent.setup()` installs a working clipboard in jsdom, so what is
     // read back here is what a person would paste.
     const user = userEvent.setup();
-    renderCard();
+    await renderCard();
 
     await user.click(screen.getByRole("button", { name: "Copy" }));
 
@@ -108,7 +128,7 @@ describe("a live link", () => {
       ok: true,
       data: { expiresAt: null },
     });
-    renderCard();
+    await renderCard();
 
     await user.click(screen.getByRole("button", { name: /In 7 days/ }));
     await user.click(
@@ -133,7 +153,7 @@ describe("a live link", () => {
       ok: true,
       data: { expiresAt: "2026-08-20T12:00:00.400Z" },
     });
-    const view = renderCard();
+    const view = await renderCard();
 
     await user.click(screen.getByRole("button", { name: /In 7 days/ }));
     await user.click(
@@ -145,7 +165,7 @@ describe("a live link", () => {
     // And still 24 once the refresh brings the server's own date back down,
     // paired with the instant that render was drawn at.
     view.rerender(
-      <InviteLinkCard
+      <InviteLinkSetting
         groupId="g1"
         groupName="Lisbon, March"
         link={{
@@ -153,6 +173,7 @@ describe("a live link", () => {
           url: URL,
           expiresAt: "2026-08-20T12:00:00.400Z",
         }}
+        archived={false}
         unclaimedCount={3}
         now="2026-08-19T12:00:00.500Z"
       />,
@@ -164,7 +185,7 @@ describe("a live link", () => {
   it("puts the old date back when the change is refused", async () => {
     const user = userEvent.setup();
     setJoinLinkExpiryAction.mockResolvedValueOnce({ ok: false });
-    renderCard();
+    await renderCard();
 
     await user.click(screen.getByRole("button", { name: /In 7 days/ }));
     await user.click(
@@ -177,7 +198,7 @@ describe("a live link", () => {
 
   it("asks before revoking, and only then revokes", async () => {
     const user = userEvent.setup();
-    renderCard();
+    await renderCard();
 
     await user.click(screen.getByRole("button", { name: "Revoke link" }));
     expect(revokeJoinLinkAction).not.toHaveBeenCalled();
@@ -191,8 +212,8 @@ describe("a live link", () => {
     expect(success).toHaveBeenCalled();
   });
 
-  it("points at the people who have yet to walk through it", () => {
-    renderCard();
+  it("points at the people who have yet to walk through it", async () => {
+    await renderCard();
 
     expect(
       screen.getByText("3 people have no account yet"),
@@ -203,8 +224,8 @@ describe("a live link", () => {
     );
   });
 
-  it("says nothing about accounts once everybody has one", () => {
-    renderCard({ unclaimedCount: 0 });
+  it("says nothing about accounts once everybody has one", async () => {
+    await renderCard({ unclaimedCount: 0 });
 
     expect(screen.queryByRole("link", { name: "People" })).toBeNull();
   });
@@ -213,11 +234,11 @@ describe("a live link", () => {
 describe("a link that is over", () => {
   it("still shows a revoked link, with one way forward", async () => {
     const user = userEvent.setup();
-    renderCard({
+    await renderCard({
       link: { status: "revoked", url: URL, expiresAt: null },
     });
 
-    expect(screen.getByText("Revoked")).toBeInTheDocument();
+    expect(screen.getAllByText("Revoked")[0]).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Share" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Revoke link" })).toBeNull();
 
@@ -225,8 +246,8 @@ describe("a link that is over", () => {
     expect(createJoinLinkAction).toHaveBeenCalled();
   });
 
-  it("says an expired link is expired rather than revoked", () => {
-    renderCard({
+  it("says an expired link is expired rather than revoked", async () => {
+    await renderCard({
       link: {
         status: "expired",
         url: URL,
@@ -234,13 +255,15 @@ describe("a link that is over", () => {
       },
     });
 
-    expect(screen.getByText("Expired")).toBeInTheDocument();
+    expect(screen.getAllByText("Expired")[0]).toBeInTheDocument();
   });
 });
 
 describe("a link that cannot be shown", () => {
-  it("explains itself and offers a replacement", () => {
-    renderCard({ link: { status: "active", url: null, expiresAt: null } });
+  it("explains itself and offers a replacement", async () => {
+    await renderCard({
+      link: { status: "active", url: null, expiresAt: null },
+    });
 
     expect(screen.getByText(/can no longer be shown here/)).toBeInTheDocument();
     expect(
@@ -252,10 +275,32 @@ describe("a link that cannot be shown", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers to make the first one when a group has never had a link", () => {
-    renderCard({ link: null });
+  it("offers to make the first one when a group has never had a link", async () => {
+    await renderCard({ link: null });
 
     expect(screen.getByText("There is no group link yet.")).toBeInTheDocument();
-    expect(screen.queryByText("Active")).toBeNull();
+  });
+});
+
+describe("the link of an archived group", () => {
+  it("says it is closed and offers nothing, however long it had left", () => {
+    renderRow({ archived: true, link: null });
+
+    expect(
+      screen.getByText("Closed while the group is archived."),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+});
+
+describe("the row of a link that cannot be used", () => {
+  it.each([
+    ["Expired", { status: "expired", url: URL, expiresAt: NOW }],
+    ["Revoked", { status: "revoked", url: URL, expiresAt: null }],
+    ["None yet", null],
+  ] as const)("says %s", (words, link) => {
+    renderRow({ link });
+    expect(screen.getByRole("button")).toHaveTextContent(words);
   });
 });

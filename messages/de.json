@@ -2202,8 +2202,7 @@
     "expires": "Läuft ab",
     "expiryNote": "Dieser Link ist {count, plural, one {1 Tag} other {# Tage}} gültig. In den Gruppeneinstellungen kannst du die Gültigkeitsdauer ändern oder den Link widerrufen.",
     "expiryNoteNever": "Dieser Link ist gültig, bis du ihn in den Gruppeneinstellungen widerrufst.",
-    "expiresNote": "Bis dahin kann jeder mit dem Link um Beitritt bitten.",
-    "expiresNoteNever": "Jeder mit dem Link kann um Beitritt bitten, bis du ihn widerrufst.",
+    "joinNote": "Jeder mit dem Link kann um Beitritt bitten.",
     "expiryChoice": {
       "day": "In 24 Stunden",
       "week": "In 7 Tagen",
@@ -2218,7 +2217,6 @@
     "expiryFailed": "Das Ablaufdatum konnte nicht geändert werden.",
     "noDuplicates": "Keine Duplikate",
     "noDuplicatesBody": "Personen, die bereits in der Gruppe sind, können einfach ihren Namen auswählen. Ihre Ausgaben und ihr Verlauf bleiben derselben Person zugeordnet.",
-    "statusActive": "Aktiv",
     "statusExpired": "Abgelaufen",
     "statusRevoked": "Widerrufen",
     "none": "Es gibt noch keinen Gruppenlink.",
@@ -2228,7 +2226,6 @@
     "unclaimed": "{count, plural, one {1 Person hat noch kein Konto} other {# Personen haben noch kein Konto}}",
     "peopleLink": "Personen",
     "revoke": "Link widerrufen",
-    "revokeNote": "Der Link funktioniert sofort nicht mehr. Personen, die bereits in der Gruppe sind, sind davon nicht betroffen. Du kannst jederzeit einen neuen Link erstellen.",
     "revokeConfirmTitle": "Gruppenlink widerrufen?",
     "revokeConfirmBody": "Wer den Link noch hat, kann der Gruppe nicht mehr beitreten – auch nicht, wenn der Beitritt bereits begonnen wurde. Personen, die schon in der Gruppe sind, bleiben dabei.",
     "revoked": "Der Gruppenlink wurde widerrufen.",
@@ -2248,7 +2245,10 @@
     "rowExpired": "Der Gruppenlink ist abgelaufen",
     "rowRevoked": "Der Gruppenlink ist ausgeschaltet",
     "rowWaiting": "Ein Link für alle: Jede Person öffnet ihn und wählt ihren Namen.",
-    "rowAllHere": "Alle sind da. Ein Link hilft nur, wenn noch jemand der Gruppe beitreten soll."
+    "rowAllHere": "Alle sind da. Ein Link hilft nur, wenn noch jemand der Gruppe beitreten soll.",
+    "noneValue": "Noch keiner",
+    "neverExpires": "Läuft nie ab",
+    "closedArchived": "Geschlossen, solange die Gruppe archiviert ist."
   },
   "guestWidget": {
     "title": "Du bist als Gast in {group}",
@@ -2393,28 +2393,19 @@
     "description": "Beschreibung",
     "timezone": "Zeitzone",
     "timezoneHelp": "Legt fest, was für neue Einträge als heute gilt, wann wiederkehrende Ausgaben hinzugefügt werden und welche Uhrzeiten im Verlauf angezeigt werden.",
-    "saving": "Wird gespeichert …",
     "saved": "Änderungen gespeichert",
     "failed": "Die Änderungen konnten nicht gespeichert werden.",
-    "nameAndIcon": "Name und Symbol",
     "nameRequired": "Die Gruppe braucht einen Namen.",
-    "changeIcon": "Gruppensymbol ändern",
-    "descriptionPlaceholder": "Wofür ist diese Gruppe?"
+    "descriptionPlaceholder": "Wofür ist diese Gruppe?",
+    "editHint": "Name, Symbol und Beschreibung"
   },
   "dangerZone": {
-    "title": "Gefahrenzone",
-    "archiveTitle": "Diese Gruppe archivieren",
-    "restoreTitle": "Diese Gruppe wiederherstellen",
-    "archiveBody": "Alles bleibt erhalten, aber es können keine neuen Ausgaben hinzugefügt werden.",
+    "archiveTitle": "Gruppe archivieren",
+    "restoreTitle": "Gruppe wiederherstellen",
     "restoreBody": "Die Gruppe wieder bearbeitbar machen.",
-    "archive": "Archivieren",
-    "restore": "Wiederherstellen",
-    "archived": "Gruppe archiviert",
+    "archived": "Gruppe archiviert. Es können keine neuen Ausgaben hinzugefügt werden.",
     "restored": "Gruppe wiederhergestellt",
-    "deleteTitle": "Diese Gruppe löschen",
-    "deleteBody": "Entfernt alle Ausgaben, Rückzahlungen und Belege. Das lässt sich nicht rückgängig machen.",
-    "deleteBodyRecoverable": "Entfernt alle Ausgaben, Rückzahlungen und Belege, für alle. Du kannst sie 30 Tage lang als neue Gruppe wiederherstellen.",
-    "delete": "Löschen",
+    "deleteTitle": "Gruppe löschen",
     "confirmTitle": "„{name}“ löschen?",
     "confirmBody": "Die Gruppe wird für alle Mitglieder gelöscht – einschließlich aller Ausgaben, Rückzahlungen, Belege und Einladungen. Das lässt sich nicht rückgängig machen. Exportiere die Gruppe vorher, wenn du eine Kopie behalten möchtest.",
     "confirmBodyRecoverable": "Die Gruppe wird für alle Mitglieder gelöscht – einschließlich aller Ausgaben, Rückzahlungen, Belege und Einladungen. 30 Tage lang kannst nur du sie ohne ihre Belege als neue Gruppe wiederherstellen, unter Einstellungen → Daten & Importe → Gelöschte Gruppen. Danach ist sie endgültig weg.",
@@ -2871,15 +2862,10 @@
   },
   "settingsPage": {
     "title": "Gruppeneinstellungen",
-    "shortcuts": "Verknüpfungen",
-    "recurring": "Wiederkehrende Ausgaben",
     "import": "Daten importieren",
     "convertedNote": "",
     "separateNote": "",
-    "modeFixed": "Das lässt sich nach dem Erstellen der Gruppe nicht mehr ändern, da alle bereits eingetragenen Beträge davon abhängen.",
-    "ownerOnly": "Nur der Gruppeninhaber kann diese Einstellungen ändern.",
     "export": "Export",
-    "exportIntro": "Deine Daten in einem Format, das du überall öffnen kannst. Die Datei wird auf diesem Server erstellt und direkt an dich gesendet.",
     "csv": "CSV",
     "csvSub": "Eine Zeile pro Person und Ausgabe – bereit zum Sortieren und Summieren.",
     "excel": "Excel",
@@ -2888,16 +2874,13 @@
     "jsonPill": "Für Archive",
     "jsonSub": "Der vollständige Datensatz – jeder Betrag genau wie gespeichert.",
     "exportNote": "Belege sind in diesen Dateien nicht enthalten – lade sie bei der jeweiligen Ausgabe herunter.",
-    "restoreNote": "Ein JSON-Export lässt sich wieder importieren.",
-    "restoreAction": "Sicherung importieren",
     "exportStarted": "Die Datei im Format {format} wird gleich heruntergeladen.",
     "currencyMode": "",
     "currencyModeSeparate": "",
     "currencyModeConverted": "",
     "currencyModeFixed": "",
-    "activity": "Aktivität",
-    "modeConverted": "Abrechnung in {currency}",
-    "modeSeparate": "Getrennte Abrechnung je Währung"
+    "notifications": "Benachrichtigungen",
+    "exportOrImport": "Exportieren oder importieren"
   },
   "transactionDetail": {
     "types": {
@@ -5415,10 +5398,6 @@
   },
   "earlierVersions": {
     "title": "Frühere Versionen",
-    "settingsIntro": "Die Gruppe, wie sie am Ende jedes der letzten 30 Tage und jedes der letzten 12 Monate war, aufbewahrt auf diesem Server.",
-    "open": "Frühere Versionen ansehen",
-    "newest": "Neueste: {date}",
-    "kept": "{count, plural, one {# Version aufbewahrt} other {# Versionen aufbewahrt}}",
     "empty": "Die erste frühere Version wird heute Nacht aufbewahrt.",
     "emptyBody": "Danach wird die Gruppe am Ende jedes Tages aufbewahrt, an dem sie sich ändert.",
     "off": "Dieser Server bewahrt keine neuen Versionen mehr auf. Bereits aufbewahrte bleiben, bis sie zu alt sind.",
@@ -5482,7 +5461,8 @@
       "help": "Jede Nacht wird jede geänderte Gruppe so aufbewahrt, wie sie war: 30 Tage lang eine pro Tag, 12 Monate lang eine pro Monat. Besitzer können aus jeder eine Kopie erstellen, Mitglieder können sie ansehen. Dieser Server kann sie lesen, daher sind sie kein Backup.",
       "offNote": "Ausschalten beendet das Aufbewahren neuer Versionen. Bereits aufbewahrte bleiben und werden gelöscht, wenn sie zu alt werden.",
       "saveFailed": "Die Einstellung konnte nicht gespeichert werden."
-    }
+    },
+    "fromTonight": "Ab heute Nacht"
   },
   "mcpViews": {
     "nothingToShow": "Hier gibt es nichts anzuzeigen: Der Assistent hat die Details.",

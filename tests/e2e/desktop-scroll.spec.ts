@@ -15,7 +15,10 @@ test.use({
   viewport: { width: 1600, height: 900 },
 });
 
-const SHORT = ["", "/expenses", "/members"] as const;
+const SHORT = ["", "/expenses", "/members", "/settings"] as const;
+
+/** A window in which Settings is longer than the window and People is not. */
+const LOW = { width: 1600, height: 640 };
 
 /** Where the centred column and the tabs start, and what the page scrolls. */
 async function measure(page: Page) {
@@ -51,12 +54,14 @@ test("a group screen with little in it does not scroll on a desktop window", asy
     expect(screenBottom, `/groups/<id>${path}`).toBe(900);
   }
 
-  // Settings is longer than the window, and ends where its content does
-  // rather than a header's height later.
+  // In a low window Settings is longer than the window, and ends where its
+  // content does rather than a header's height later.
+  await page.setViewportSize(LOW);
   await page.goto(`/groups/${groupId}/settings`);
   await expect(
     page.locator('[data-slot="screen"] > [role="status"]'),
   ).toHaveCount(0);
+  expect((await measure(page)).overflow).toBeGreaterThan(0);
   const tail = await page.evaluate(() => {
     const screen = document.querySelector('[data-slot="screen"]')!;
     const end = Math.max(
@@ -77,7 +82,8 @@ test("a scrollbar coming and going moves nothing sideways", async ({
 }) => {
   await registerAndSignIn(page);
   const groupId = await createGroup(page, { name: "Still column" });
-  await page.goto(`/groups/${groupId}`);
+  await page.setViewportSize(LOW);
+  await page.goto(`/groups/${groupId}/members`);
   const start = await measure(page);
   expect(start.overflow).toBe(0);
 
@@ -107,7 +113,7 @@ test("a scrollbar coming and going moves nothing sideways", async ({
   // The drawer locks the page behind it, which takes the bar away. The page
   // makes up for that whether there was a bar to take or only the room for
   // one, and the backdrop covers the window to its very edge.
-  for (const path of ["", "/settings"]) {
+  for (const path of ["/members", "/settings"]) {
     await page.goto(`/groups/${groupId}${path}`);
     await openAddDrawer(page);
     await expect(

@@ -261,6 +261,17 @@ describe("the People screen at the desk", () => {
     );
   });
 
+  it("offers no group link while the group is archived and closed to newcomers", async () => {
+    requireGroupAccess.mockResolvedValue({
+      ...ACCESS,
+      group: { ...ACCESS.group, archivedAt: new Date() },
+    } as GroupAccess);
+    await open();
+
+    expect(screen.queryByText(/Group link/)).not.toBeInTheDocument();
+    expect(describeJoinLink).not.toHaveBeenCalled();
+  });
+
   it("offers no group link to a reader who cannot hand it out", async () => {
     requireGroupAccess.mockResolvedValue({
       ...ACCESS,

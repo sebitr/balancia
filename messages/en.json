@@ -2512,8 +2512,7 @@
     "expires": "Expires",
     "expiryNote": "This link is valid for {count, plural, one {1 day} other {# days}}. You can change its duration or revoke it in the group settings.",
     "expiryNoteNever": "This link stays valid until you revoke it in the group settings.",
-    "expiresNote": "Anyone with the link can ask to join until then.",
-    "expiresNoteNever": "Anyone with the link can ask to join until you revoke it.",
+    "joinNote": "Anyone with the link can ask to join.",
     "expiryChoice": {
       "day": "In 24 hours",
       "week": "In 7 days",
@@ -2528,7 +2527,6 @@
     "expiryFailed": "The expiry date could not be changed.",
     "noDuplicates": "No duplicates",
     "noDuplicatesBody": "People already in the group can simply choose their name. Their expenses and history stay attached to the same person.",
-    "statusActive": "Active",
     "statusExpired": "Expired",
     "statusRevoked": "Revoked",
     "none": "There is no group link yet.",
@@ -2538,7 +2536,6 @@
     "unclaimed": "{count, plural, one {1 person has no account yet} other {# people have no account yet}}",
     "peopleLink": "People",
     "revoke": "Revoke link",
-    "revokeNote": "The link stops working immediately. People already in the group are unaffected, and you can create a new link any time.",
     "revokeConfirmTitle": "Revoke the group link?",
     "revokeConfirmBody": "Anyone still holding it will no longer be able to join, including anyone part-way through. People already in the group keep their place.",
     "revoked": "The group link was revoked.",
@@ -2554,7 +2551,10 @@
     "rowExpired": "The group link has expired",
     "rowRevoked": "The group link is switched off",
     "rowWaiting": "One link to send: everyone opens it and picks their own name.",
-    "rowAllHere": "Everyone is here. A link is only useful if someone still has to join the group."
+    "rowAllHere": "Everyone is here. A link is only useful if someone still has to join the group.",
+    "noneValue": "None yet",
+    "neverExpires": "Never expires",
+    "closedArchived": "Closed while the group is archived."
   },
   "guestWidget": {
     "title": "You are in {group} as a guest",
@@ -2678,28 +2678,19 @@
     "description": "Description",
     "timezone": "Timezone",
     "timezoneHelp": "Decides what counts as today for new entries, when recurring expenses are added, and the times shown in Activity.",
-    "saving": "Saving…",
     "saved": "Changes saved",
     "failed": "Those changes could not be saved.",
-    "nameAndIcon": "Name & icon",
     "nameRequired": "The group needs a name.",
-    "changeIcon": "Change the group's icon",
-    "descriptionPlaceholder": "What this group is for"
+    "descriptionPlaceholder": "What this group is for",
+    "editHint": "Name, icon and description"
   },
   "dangerZone": {
-    "title": "Danger zone",
-    "archiveTitle": "Archive this group",
-    "restoreTitle": "Restore this group",
-    "archiveBody": "Keeps everything, but stops new expenses being added.",
+    "archiveTitle": "Archive group",
+    "restoreTitle": "Restore group",
     "restoreBody": "Make it editable again.",
-    "archive": "Archive",
-    "restore": "Restore",
-    "archived": "Group archived",
+    "archived": "Group archived. No new expenses can be added.",
     "restored": "Group restored",
-    "deleteTitle": "Delete this group",
-    "deleteBody": "Removes every expense, repayment and receipt. Cannot be undone.",
-    "deleteBodyRecoverable": "Removes every expense, repayment and receipt, for everyone. You can restore it as a new group for 30 days.",
-    "delete": "Delete",
+    "deleteTitle": "Delete group",
     "confirmTitle": "Delete “{name}”?",
     "confirmBody": "The group goes for everyone in it, with every expense, repayment, receipt and invitation. This cannot be undone. Export it first if you want a copy.",
     "confirmBodyRecoverable": "The group goes for everyone in it, with every expense, repayment, receipt and invitation. For 30 days you alone can restore it as a new group, without its receipts, from Settings → Data & imports → Deleted groups. After that it is gone for good.",
@@ -3287,16 +3278,8 @@
   },
   "settingsPage": {
     "title": "Group settings",
-    "shortcuts": "Shortcuts",
-    "recurring": "Recurring expenses",
-    "activity": "Activity",
     "import": "Import data",
-    "modeConverted": "One shared balance, in {currency}",
-    "modeSeparate": "A balance per currency",
-    "modeFixed": "This cannot be changed once the group exists, because every amount already entered depends on it.",
-    "ownerOnly": "Only the group owner can change these settings.",
     "export": "Export",
-    "exportIntro": "Your data, in a format you can open anywhere. The file is built on this server and sent straight to you.",
     "csv": "CSV",
     "csvSub": "One row per person per expense, ready to sort and total.",
     "excel": "Excel",
@@ -3305,9 +3288,9 @@
     "jsonPill": "For archives",
     "jsonSub": "The complete record — every amount exactly as stored.",
     "exportNote": "Receipts are not in these files — download them from each expense.",
-    "restoreNote": "A JSON export can be read back in.",
-    "restoreAction": "Import a backup",
-    "exportStarted": "{format} file is on its way."
+    "exportStarted": "{format} file is on its way.",
+    "notifications": "Notifications",
+    "exportOrImport": "Export or import"
   },
   "transactionDetail": {
     "types": {
@@ -5075,10 +5058,6 @@
   },
   "earlierVersions": {
     "title": "Earlier versions",
-    "settingsIntro": "The group as it stood at the end of each of the last 30 days, and of each of the last 12 months, kept by this server.",
-    "open": "See earlier versions",
-    "newest": "Newest: {date}",
-    "kept": "{count, plural, one {# version kept} other {# versions kept}}",
     "empty": "The first earlier version is kept tonight.",
     "emptyBody": "From then on, the group is kept as it stood at the end of each day it changes.",
     "off": "This server has stopped keeping new versions. Those already kept stay until they are too old.",
@@ -5142,7 +5121,8 @@
       "help": "Each night, every group that changed is kept as it stood: a day at a time for 30 days, a month at a time for 12 months. Owners can make a copy from any of them, and members can look at them. This server can read them, so they are not a backup.",
       "offNote": "Turning this off stops new versions being kept. Those already kept stay, and are deleted as they grow too old.",
       "saveFailed": "The setting could not be saved."
-    }
+    },
+    "fromTonight": "From tonight"
   },
   "mcpViews": {
     "nothingToShow": "Nothing to show here: the assistant has the details.",

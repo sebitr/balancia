@@ -19,6 +19,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { SettingsButtonRow } from "@/components/settings/settings-row";
 import { setJoinLinkExpiryAction } from "@/modules/join/actions";
 import {
   JOIN_LINK_EXPIRY_CHOICES,
@@ -282,6 +283,7 @@ export function ExpiryRow({
   expiresAt,
   now,
   disabled = false,
+  flush = false,
   onChange,
 }: {
   groupId: string;
@@ -295,6 +297,8 @@ export function ExpiryRow({
    */
   now: string;
   disabled?: boolean;
+  /** Drawn as a row of a settings list, with no box of its own. */
+  flush?: boolean;
   /**
    * Told when the reader moves the value, for a caller that says something
    * about it elsewhere on the screen.
@@ -363,28 +367,42 @@ export function ExpiryRow({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <button
-            type="button"
-            disabled={disabled || pending}
-            className="flex w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+      {flush ? (
+        <DropdownMenuTrigger
+          render={
+            <SettingsButtonRow
+              icon={Clock}
+              label={label}
+              summary={<RemainingLabel expiresAt={value} now={at} />}
+              disabled={disabled || pending}
+              chevron
+            />
+          }
+        />
+      ) : (
+        <DropdownMenuTrigger
+          render={
+            <button
+              type="button"
+              disabled={disabled || pending}
+              className="flex w-full items-center gap-2 rounded-lg border border-border bg-card px-3 py-2.5 text-left transition-colors duration-150 hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none disabled:opacity-50"
+            />
+          }
+        >
+          <Clock
+            aria-hidden="true"
+            className="size-4 shrink-0 text-muted-foreground"
           />
-        }
-      >
-        <Clock
-          aria-hidden="true"
-          className="size-4 shrink-0 text-muted-foreground"
-        />
-        <span className="min-w-0 flex-1 text-sm">{label}</span>
-        <span className="text-sm font-medium">
-          <RemainingLabel expiresAt={value} now={at} />
-        </span>
-        <ChevronRight
-          aria-hidden="true"
-          className="size-3.5 shrink-0 text-muted-foreground"
-        />
-      </DropdownMenuTrigger>
+          <span className="min-w-0 flex-1 text-sm">{label}</span>
+          <span className="text-sm font-medium">
+            <RemainingLabel expiresAt={value} now={at} />
+          </span>
+          <ChevronRight
+            aria-hidden="true"
+            className="size-3.5 shrink-0 text-muted-foreground"
+          />
+        </DropdownMenuTrigger>
+      )}
       <DropdownMenuContent align="end">
         {/*
           Only "Never" can be checked. The other three are durations measured
