@@ -1065,7 +1065,21 @@
       "assistantEmpty": "Kein KI-Assistent hat in dieser Gruppe etwas geändert."
     },
     "someone": "Jemand",
-    "withDescription": "{action}: {description}",
+    "you": "Du",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "restore": {
+      "action": "Wiederherstellen",
+      "expense": "Ausgabe „{description}“ wiederherstellen",
+      "settlement": "Rückzahlung über {amount} wiederherstellen",
+      "recurring": "Wiederkehrende Ausgabe „{description}“ wiederherstellen",
+      "participant": "{name} wieder zur Gruppe hinzufügen",
+      "unnamedParticipant": "Entfernte Person wiederherstellen",
+      "unnamed": "Gelöschtes wiederherstellen",
+      "done": "Wiederhergestellt",
+      "failed": "Konnte nicht wiederhergestellt werden. Versuch es erneut."
+    },
+    "viaAssistant": "über einen KI-Assistenten",
     "actions": {
       "expense": {
         "created": "hat eine Ausgabe hinzugefügt",
@@ -1091,10 +1105,10 @@
         "restored": "hat jemanden wieder zur Gruppe hinzugefügt",
         "merged": "hat zwei Plätze zusammengeführt",
         "merge_undone": "hat eine Zusammenführung rückgängig gemacht",
-        "payouts_updated": "hat geändert, wie die Rückzahlung erfolgen soll"
+        "payouts_updated": "hat die eigenen Angaben zur Rückzahlung aktualisiert"
       },
       "guest_link": {
-        "created": "hat jemandem einen persönlichen Link geschickt",
+        "created": "hat einen persönlichen Link erstellt",
         "revoked": "hat einen persönlichen Link widerrufen",
         "redeemed": "hat den persönlichen Link geöffnet"
       },
@@ -1103,16 +1117,16 @@
         "updated": "hat eine wiederkehrende Ausgabe geändert",
         "deleted": "hat eine wiederkehrende Ausgabe entfernt",
         "restored": "hat eine wiederkehrende Ausgabe wiederhergestellt",
-        "generated": "hat automatisch eine Ausgabe hinzugefügt",
         "paused": "hat eine wiederkehrende Ausgabe pausiert",
-        "resumed": "hat eine wiederkehrende Ausgabe fortgesetzt"
+        "resumed": "hat eine wiederkehrende Ausgabe fortgesetzt",
+        "generated": "hat automatisch eine Ausgabe hinzugefügt"
       },
       "import": {
-        "completed": "hat einen Import abgeschlossen"
+        "completed": "hat eine Datei importiert"
       },
       "group": {
         "created": "hat die Gruppe erstellt",
-        "updated": "hat die Gruppe aktualisiert",
+        "updated": "hat die Gruppeneinstellungen aktualisiert",
         "archived": "hat die Gruppe archiviert",
         "unarchived": "hat die Gruppe aus dem Archiv geholt",
         "copied": "hat eine Kopie der Gruppe erstellt"
@@ -1128,20 +1142,6 @@
         "generated": "hat automatisch eine Einnahme hinzugefügt"
       }
     },
-    "left": "hat die Gruppe verlassen",
-    "joinedWithGroupLink": "ist über den Gruppenlink beigetreten",
-    "claimedPersonalLink": "hat den persönlichen Link in ein Konto umgewandelt",
-    "restore": {
-      "action": "Wiederherstellen",
-      "expense": "Ausgabe „{description}“ wiederherstellen",
-      "settlement": "Rückzahlung über {amount} wiederherstellen",
-      "recurring": "Wiederkehrende Ausgabe „{description}“ wiederherstellen",
-      "participant": "{name} wieder zur Gruppe hinzufügen",
-      "unnamedParticipant": "Entfernte Person wiederherstellen",
-      "unnamed": "Gelöschtes wiederherstellen",
-      "done": "Wiederhergestellt",
-      "failed": "Konnte nicht wiederhergestellt werden. Versuch es erneut."
-    },
     "actionsNamed": {
       "participant": {
         "created": "hat {name} zur Gruppe hinzugefügt",
@@ -1149,103 +1149,119 @@
         "removed": "hat {name} aus der Gruppe entfernt",
         "restored": "hat {name} wieder zur Gruppe hinzugefügt",
         "merged": "hat {name} mit dem eigenen Platz zusammengeführt",
-        "merge_undone": "hat {name} wieder einen eigenen Platz gegeben"
+        "merge_undone": "hat die Zusammenführung mit {name} rückgängig gemacht"
       },
       "guest_link": {
-        "created": "hat {name} einen persönlichen Link geschickt",
+        "created": "hat einen persönlichen Link für {name} erstellt",
         "revoked": "hat den persönlichen Link von {name} widerrufen"
       },
       "reminder": {
         "sent": "hat {name} eine Erinnerung gesendet"
       }
     },
+    "left": "hat die Gruppe verlassen",
+    "joinedWithGroupLink": "ist über den Gruppenlink beigetreten",
+    "claimedPersonalLink": "hat den persönlichen Link durch ein Konto ersetzt",
+    "tookPlaceWithAccount": "hat das eigene Konto mit der Gruppe verknüpft",
+    "participantRenamed": "hat {before} in {name} umbenannt",
+    "renamedSelf": "hat den eigenen Namen geändert",
+    "updatedOwnDetails": "hat die eigenen Angaben aktualisiert",
+    "yourRepayment": {
+      "created": "hat deine Rückzahlung erfasst",
+      "updated": "hat deine Rückzahlung bearbeitet",
+      "deleted": "hat deine Rückzahlung gelöscht",
+      "restored": "hat deine Rückzahlung wiederhergestellt"
+    },
+    "converted": {
+      "expenseToRepayment": "hat eine Ausgabe in eine Rückzahlung umgewandelt",
+      "incomeToRepayment": "hat eine Einnahme in eine Rückzahlung umgewandelt",
+      "repaymentToExpense": "hat eine Rückzahlung in eine Ausgabe umgewandelt",
+      "repaymentToIncome": "hat eine Rückzahlung in eine Einnahme umgewandelt"
+    },
+    "expenseEdited": {
+      "description": "hat eine Ausgabe umbenannt",
+      "incomeDescription": "hat eine Einnahme umbenannt",
+      "amount": "hat den Betrag geändert",
+      "toIncome": "hat eine Ausgabe in eine Einnahme umgewandelt",
+      "toExpense": "hat eine Einnahme in eine Ausgabe umgewandelt",
+      "date": "hat das Datum geändert",
+      "category": "hat die Kategorie geändert",
+      "payers": "hat geändert, wer bezahlt hat",
+      "receivers": "hat geändert, wer das Geld erhalten hat",
+      "split": "hat die Aufteilung geändert",
+      "notes": "hat die Notizen geändert",
+      "receipts": "hat die Belege aktualisiert",
+      "fields": "hat {fields} geändert"
+    },
+    "groupRestored": "hat diese Gruppe aus einer früheren Version erstellt",
+    "groupEdited": {
+      "name": "hat die Gruppe umbenannt",
+      "description": "hat die Beschreibung der Gruppe geändert",
+      "timezone": "hat die Zeitzone der Gruppe geändert",
+      "icon": "hat das Symbol der Gruppe geändert"
+    },
+    "imported": "{count, plural, =0 {hat nichts importiert} one {hat # Eintrag importiert} other {hat # Einträge importiert}}",
+    "folded": {
+      "description": "hat {entries} umbenannt",
+      "date": "hat das Datum für {entries} geändert",
+      "category": "hat die Kategorie für {entries} geändert",
+      "payers": "hat für {entries} geändert, wer bezahlt hat",
+      "split": "hat die Aufteilung für {entries} geändert",
+      "notes": "hat die Notizen für {entries} geändert",
+      "receipts": "hat die Belege für {entries} aktualisiert",
+      "edited": "hat {entries} bearbeitet",
+      "sameExpense": "hat eine Ausgabe {count}-mal bearbeitet",
+      "sameIncome": "hat eine Einnahme {count}-mal bearbeitet"
+    },
+    "theirRepayment": {
+      "created": "hat die eigene Rückzahlung erfasst",
+      "updated": "hat die eigene Rückzahlung bearbeitet",
+      "deleted": "hat die eigene Rückzahlung gelöscht",
+      "restored": "hat die eigene Rückzahlung wiederhergestellt"
+    },
     "actionsYou": {
       "guest_link": {
-        "created": "hat dir einen persönlichen Link geschickt",
+        "created": "hat einen persönlichen Link für dich erstellt",
         "revoked": "hat deinen persönlichen Link widerrufen"
       },
       "reminder": {
-        "sent": "hat dich erinnert"
+        "sent": "hat dir eine Erinnerung gesendet"
       }
     },
-    "repaymentRecorded": {
-      "between": "hat die Rückzahlung von {from} über {amount} an {to} erfasst",
-      "toYou": "hat die Rückzahlung von {from} über {amount} an dich erfasst",
-      "yours": "hat deine Rückzahlung über {amount} an {to} erfasst",
-      "theirs": "hat die Rückzahlung über {amount} an {to} erfasst",
-      "theirsToYou": "hat die Rückzahlung an dich über {amount} erfasst"
-    },
-    "withAmount": "{action}: {description} ({amount})",
-    "viaAssistant": "über einen KI-Assistenten",
-    "repaymentWas": "{line} (vorher: {before})",
-    "participantRenamed": "hat {before} in {name} umbenannt",
-    "groupCreated": "hat die Gruppe „{name}“ erstellt",
-    "groupRestored": "hat diese Gruppe aus „{name}“ mit dem Stand vom {date} erstellt",
-    "groupCopied": "hat eine Kopie dieser Gruppe mit dem Stand vom {date} erstellt",
-    "groupChanged": {
-      "renamed": "hat den Gruppennamen von „{before}“ in „{name}“ geändert",
-      "timezone": "hat die Zeitzone der Gruppe auf {timezone} gesetzt",
-      "fields": "hat die Gruppe aktualisiert: {fields}"
-    },
-    "groupFields": {
-      "name": "den Namen",
-      "description": "die Beschreibung",
-      "timezone": "die Zeitzone",
-      "icon": "das Symbol"
-    },
-    "expenseChanged": {
-      "amount": "hat den Betrag von „{description}“ von {before} auf {after} geändert",
-      "renamed": "hat „{before}“ in „{description}“ umbenannt",
-      "fields": "hat „{description}“ bearbeitet: {fields}"
-    },
     "expenseFields": {
-      "description": "die Beschreibung",
-      "amount": "den Betrag",
-      "direction": "die Art",
-      "date": "das Datum",
-      "category": "die Kategorie",
-      "payers": "wer bezahlt hat",
-      "split": "die Aufteilung",
-      "notes": "die Notizen",
-      "receipts": "die Belege"
+      "description": "Beschreibung",
+      "amount": "Betrag",
+      "direction": "Art",
+      "date": "Datum",
+      "category": "Kategorie",
+      "payers": "Zahler",
+      "receivers": "Empfänger",
+      "split": "Aufteilung",
+      "notes": "Notizen",
+      "receipts": "Belege"
     },
-    "importCompleted": "{imported, plural, =0 {Nichts aus „{file}“ importiert} one {# Eintrag aus „{file}“ importiert} other {# Einträge aus „{file}“ importiert}}{failed, plural, =0 {} one {, # konnte nicht importiert werden} other {, # konnten nicht importiert werden}}",
-    "repaymentEdited": {
-      "between": "hat die Rückzahlung von {from} über {amount} an {to} bearbeitet",
-      "toYou": "hat die Rückzahlung von {from} über {amount} an dich bearbeitet",
-      "yours": "hat deine Rückzahlung über {amount} an {to} bearbeitet",
-      "theirs": "hat die Rückzahlung über {amount} an {to} bearbeitet",
-      "theirsToYou": "hat die Rückzahlung über {amount} an dich bearbeitet"
+    "moreFields": "{count} weitere Angaben",
+    "groupFields": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "timezone": "Zeitzone",
+      "icon": "Symbol"
     },
-    "repaymentDeleted": {
-      "between": "hat die Rückzahlung von {from} über {amount} an {to} gelöscht",
-      "toYou": "hat die Rückzahlung von {from} über {amount} an dich gelöscht",
-      "yours": "hat deine Rückzahlung über {amount} an {to} gelöscht",
-      "theirs": "hat die Rückzahlung über {amount} an {to} gelöscht",
-      "theirsToYou": "hat die Rückzahlung über {amount} an dich gelöscht"
+    "importFailed": "{count, plural, =0 {} one {# konnte nicht importiert werden} other {# konnten nicht importiert werden}}",
+    "was": "vorher: {before}",
+    "asOf": "Stand vom {date}",
+    "confirmedBy": "bestätigt von {owner}",
+    "confirmedByYou": "von dir bestätigt",
+    "payer": "Du",
+    "payee": "dich",
+    "paidTo": "{from} an {to}",
+    "foldedCount": {
+      "expenses": "{count} Ausgaben",
+      "income": "{count} Einnahmen",
+      "entries": "{count} Einträge"
     },
-    "repaymentRestored": {
-      "between": "hat die Rückzahlung von {from} über {amount} an {to} wiederhergestellt",
-      "toYou": "hat die Rückzahlung von {from} über {amount} an dich wiederhergestellt",
-      "yours": "hat deine Rückzahlung über {amount} an {to} wiederhergestellt",
-      "theirs": "hat die Rückzahlung über {amount} an {to} wiederhergestellt",
-      "theirsToYou": "hat die Rückzahlung über {amount} an dich wiederhergestellt"
-    },
-    "convertedToRepayment": {
-      "between": "hat „{description}“ in die Rückzahlung von {from} über {amount} an {to} umgewandelt",
-      "toYou": "hat „{description}“ in die Rückzahlung von {from} über {amount} an dich umgewandelt",
-      "yours": "hat „{description}“ in deine Rückzahlung über {amount} an {to} umgewandelt",
-      "theirs": "hat „{description}“ in die Rückzahlung über {amount} an {to} umgewandelt",
-      "theirsToYou": "hat „{description}“ in die Rückzahlung über {amount} an dich umgewandelt",
-      "plain": "hat „{description}“ in eine Rückzahlung umgewandelt"
-    },
-    "convertedToExpense": {
-      "full": "hat eine Rückzahlung über {before} in die Ausgabe „{description}“ ({amount}) umgewandelt",
-      "plain": "hat eine Rückzahlung in die Ausgabe „{description}“ umgewandelt"
-    },
-    "today": "Heute",
-    "yesterday": "Gestern",
-    "you": "Du",
+    "foldedTitles": "{title} und {count} weitere",
+    "untitled": "Ohne Titel",
     "self": {
       "actions": {
         "expense": {
@@ -1270,10 +1286,12 @@
           "updated": "hast die Angaben einer Person aktualisiert",
           "removed": "hast jemanden aus der Gruppe entfernt",
           "restored": "hast jemanden wieder zur Gruppe hinzugefügt",
-          "payouts_updated": "hast geändert, wie du Geld zurückerhältst"
+          "merged": "hast zwei Plätze zusammengeführt",
+          "merge_undone": "hast eine Zusammenführung rückgängig gemacht",
+          "payouts_updated": "hast deine Angaben zur Rückzahlung aktualisiert"
         },
         "guest_link": {
-          "created": "hast jemandem einen persönlichen Link geschickt",
+          "created": "hast einen persönlichen Link erstellt",
           "revoked": "hast einen persönlichen Link widerrufen",
           "redeemed": "hast deinen persönlichen Link geöffnet"
         },
@@ -1282,19 +1300,19 @@
           "updated": "hast eine wiederkehrende Ausgabe geändert",
           "deleted": "hast eine wiederkehrende Ausgabe entfernt",
           "restored": "hast eine wiederkehrende Ausgabe wiederhergestellt",
-          "generated": "hast automatisch eine Ausgabe hinzugefügt",
           "paused": "hast eine wiederkehrende Ausgabe pausiert",
-          "resumed": "hast eine wiederkehrende Ausgabe fortgesetzt"
+          "resumed": "hast eine wiederkehrende Ausgabe fortgesetzt",
+          "generated": "hast automatisch eine Ausgabe hinzugefügt"
         },
         "import": {
-          "completed": "hast einen Import abgeschlossen"
+          "completed": "hast eine Datei importiert"
         },
         "group": {
           "created": "hast die Gruppe erstellt",
-          "updated": "hast die Gruppe aktualisiert",
+          "updated": "hast die Gruppeneinstellungen aktualisiert",
           "archived": "hast die Gruppe archiviert",
           "unarchived": "hast die Gruppe aus dem Archiv geholt",
-          "copied": "hat eine Kopie der Gruppe erstellt"
+          "copied": "hast eine Kopie der Gruppe erstellt"
         },
         "reminder": {
           "sent": "hast eine Erinnerung gesendet"
@@ -1312,70 +1330,72 @@
           "created": "hast {name} zur Gruppe hinzugefügt",
           "updated": "hast die Angaben von {name} aktualisiert",
           "removed": "hast {name} aus der Gruppe entfernt",
-          "restored": "hast {name} wieder zur Gruppe hinzugefügt"
+          "restored": "hast {name} wieder zur Gruppe hinzugefügt",
+          "merged": "hast {name} mit deinem Platz zusammengeführt",
+          "merge_undone": "hast die Zusammenführung mit {name} rückgängig gemacht"
         },
         "guest_link": {
-          "created": "hast {name} einen persönlichen Link geschickt",
+          "created": "hast einen persönlichen Link für {name} erstellt",
           "revoked": "hast den persönlichen Link von {name} widerrufen"
         },
         "reminder": {
           "sent": "hast {name} eine Erinnerung gesendet"
         }
       },
-      "repaymentRecorded": {
-        "between": "hast die Rückzahlung von {from} über {amount} an {to} erfasst",
-        "toYou": "hast die Rückzahlung von {from} über {amount} an dich erfasst",
-        "yours": "hast deine Rückzahlung über {amount} an {to} erfasst"
-      },
-      "repaymentEdited": {
-        "between": "hast die Rückzahlung von {from} über {amount} an {to} bearbeitet",
-        "toYou": "hast die Rückzahlung von {from} über {amount} an dich bearbeitet",
-        "yours": "hast deine Rückzahlung über {amount} an {to} bearbeitet"
-      },
-      "repaymentDeleted": {
-        "between": "hast die Rückzahlung von {from} über {amount} an {to} gelöscht",
-        "toYou": "hast die Rückzahlung von {from} über {amount} an dich gelöscht",
-        "yours": "hast deine Rückzahlung über {amount} an {to} gelöscht"
-      },
-      "repaymentRestored": {
-        "between": "hast die Rückzahlung von {from} über {amount} an {to} wiederhergestellt",
-        "toYou": "hast die Rückzahlung von {from} über {amount} an dich wiederhergestellt",
-        "yours": "hast deine Rückzahlung über {amount} an {to} wiederhergestellt"
-      },
-      "participantRenamed": "hast {before} in {name} umbenannt",
-      "groupCreated": "hast die Gruppe „{name}“ erstellt",
-      "groupRestored": "hast diese Gruppe aus „{name}“ mit dem Stand vom {date} erstellt",
-      "groupCopied": "hat eine Kopie dieser Gruppe mit dem Stand vom {date} erstellt",
-      "groupChanged": {
-        "renamed": "hast den Gruppennamen von „{before}“ in „{name}“ geändert",
-        "timezone": "hast die Zeitzone der Gruppe auf {timezone} gesetzt",
-        "fields": "hast die Gruppe aktualisiert: {fields}"
-      },
-      "expenseChanged": {
-        "amount": "hast den Betrag von „{description}“ von {before} auf {after} geändert",
-        "renamed": "hast „{before}“ in „{description}“ umbenannt",
-        "fields": "hast „{description}“ bearbeitet: {fields}"
-      },
       "left": "hast die Gruppe verlassen",
       "joinedWithGroupLink": "bist über den Gruppenlink beigetreten",
-      "claimedPersonalLink": "hast deinen persönlichen Link in ein Konto umgewandelt",
-      "importCompleted": "{imported, plural, =0 {hast nichts aus „{file}“ importiert} one {hast # Eintrag aus „{file}“ importiert} other {hast # Einträge aus „{file}“ importiert}}{failed, plural, =0 {} one {, # konnte nicht importiert werden} other {, # konnten nicht importiert werden}}",
-      "convertedToRepayment": {
-        "between": "hast „{description}“ in die Rückzahlung von {from} über {amount} an {to} umgewandelt",
-        "toYou": "hast „{description}“ in die Rückzahlung von {from} über {amount} an dich umgewandelt",
-        "yours": "hast „{description}“ in deine Rückzahlung über {amount} an {to} umgewandelt",
-        "plain": "hast „{description}“ in eine Rückzahlung umgewandelt"
+      "claimedPersonalLink": "hast deinen persönlichen Link durch ein Konto ersetzt",
+      "tookPlaceWithAccount": "hast dein Konto mit der Gruppe verknüpft",
+      "participantRenamed": "hast {before} in {name} umbenannt",
+      "renamedSelf": "hast deinen Namen geändert",
+      "updatedOwnDetails": "hast deine Angaben aktualisiert",
+      "yourRepayment": {
+        "created": "hast deine Rückzahlung erfasst",
+        "updated": "hast deine Rückzahlung bearbeitet",
+        "deleted": "hast deine Rückzahlung gelöscht",
+        "restored": "hast deine Rückzahlung wiederhergestellt"
       },
-      "convertedToExpense": {
-        "full": "hast eine Rückzahlung über {before} in die Ausgabe „{description}“ ({amount}) umgewandelt",
-        "plain": "hast eine Rückzahlung in die Ausgabe „{description}“ umgewandelt"
+      "converted": {
+        "expenseToRepayment": "hast eine Ausgabe in eine Rückzahlung umgewandelt",
+        "incomeToRepayment": "hast eine Einnahme in eine Rückzahlung umgewandelt",
+        "repaymentToExpense": "hast eine Rückzahlung in eine Ausgabe umgewandelt",
+        "repaymentToIncome": "hast eine Rückzahlung in eine Einnahme umgewandelt"
       },
-      "tookPlaceWithAccount": "hast deinen Platz mit deinem Konto übernommen"
-    },
-    "tookPlaceWithAccount": "hat den Platz mit dem eigenen Konto übernommen",
-    "mergeConfirmed": {
-      "byOwner": "hat {from} mit dem eigenen Platz zusammengeführt, bestätigt von {owner}",
-      "byYou": "hat {from} mit dem eigenen Platz zusammengeführt, bestätigt von dir"
+      "expenseEdited": {
+        "description": "hast eine Ausgabe umbenannt",
+        "incomeDescription": "hast eine Einnahme umbenannt",
+        "amount": "hast den Betrag geändert",
+        "toIncome": "hast eine Ausgabe in eine Einnahme umgewandelt",
+        "toExpense": "hast eine Einnahme in eine Ausgabe umgewandelt",
+        "date": "hast das Datum geändert",
+        "category": "hast die Kategorie geändert",
+        "payers": "hast geändert, wer bezahlt hat",
+        "receivers": "hast geändert, wer das Geld erhalten hat",
+        "split": "hast die Aufteilung geändert",
+        "notes": "hast die Notizen geändert",
+        "receipts": "hast die Belege aktualisiert",
+        "fields": "hast {fields} geändert"
+      },
+      "groupRestored": "hast diese Gruppe aus einer früheren Version erstellt",
+      "groupEdited": {
+        "name": "hast die Gruppe umbenannt",
+        "description": "hast die Beschreibung der Gruppe geändert",
+        "timezone": "hast die Zeitzone der Gruppe geändert",
+        "icon": "hast das Symbol der Gruppe geändert"
+      },
+      "imported": "{count, plural, =0 {hast nichts importiert} one {hast # Eintrag importiert} other {hast # Einträge importiert}}",
+      "folded": {
+        "description": "hast {entries} umbenannt",
+        "date": "hast das Datum für {entries} geändert",
+        "category": "hast die Kategorie für {entries} geändert",
+        "payers": "hast für {entries} geändert, wer bezahlt hat",
+        "split": "hast die Aufteilung für {entries} geändert",
+        "notes": "hast die Notizen für {entries} geändert",
+        "receipts": "hast die Belege für {entries} aktualisiert",
+        "edited": "hast {entries} bearbeitet",
+        "sameExpense": "hast eine Ausgabe {count}-mal bearbeitet",
+        "sameIncome": "hast eine Einnahme {count}-mal bearbeitet"
+      }
     }
   },
   "recurring": {

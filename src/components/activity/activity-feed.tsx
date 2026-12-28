@@ -1,22 +1,34 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { getLocale, getTranslations } from "next-intl/server";
-import { MemberAvatar } from "@/components/entries/pills";
+import { Bot, ChevronDown } from "lucide-react";
 import { getDateFormatter, getNumberLocale } from "@/i18n/preferences";
 import {
   restorableKind,
   type ActivityEntry,
   type RestorableKind,
 } from "@/modules/activity/service";
+import { cn } from "@/lib/utils";
+import { ActivityFace } from "./activity-face";
 import {
   actorOf,
   amountOf,
-  describeActivity,
   didByReader,
+  editedFields,
+  isIncome,
+  listFields,
   NOBODY,
+  speak,
+  textOf,
+  wordActivity,
   type ActivityPeople,
   type ActivityTranslate,
+  type ActivityWords,
 } from "./describe";
+import { FoldedRun } from "./folded-run";
+import { glyphOf } from "./glyph";
 import { RestoreDeleted } from "./restore-deleted";
+import { foldRuns, runGlyph, sharedField, wordRun } from "./runs";
 import { UndoMerge } from "./undo-merge";
 
 /**
@@ -45,10 +57,32 @@ import { UndoMerge } from "./undo-merge";
  * question, answered in one query before this renders; see
  * `findRestorableDeletions`.
  *
- * From `lg` a day is one card and an event one line of it: the face of whoever
- * did it where the dot was, and the time in a column of its own at the end.
- * The markup is the phone's, placed differently, so nothing is said twice.
+ * ## What a line shows
+ *
+ * The face of whoever did it, with the icon of what they did on its corner;
+ * their name and the act, and nothing else, as the sentence; under it what it
+ * was about and what that came to. A third line is there only when there is
+ * something to say on it: what it was before, that an assistant did it, the
+ * way back.
+ *
+ * Several small edits in a row by one person are one line that opens; which
+ * ones is `runs.ts`'s question.
+ *
+ * From `lg` a day is one card and the same pieces stand on one row of it, the
+ * amounts and the times each in a column at the end.
+ *
+ * A screen reader is given the line as one sentence (`speak`), and the pieces
+ * are hidden from it. The sentence is the name of the link, or of the button
+ * that opens a run, which is stretched over the row; Restore and Undo stand
+ * above it.
  */
+
+const ROW =
+  "relative flex gap-3.5 py-2.5 text-sm lg:min-h-12 lg:gap-3 lg:px-4 lg:py-2 lg:transition-colors lg:has-[>a,>button]:hover:bg-wash-1 lg:motion-reduce:transition-none";
+
+/** A link or a button laid over the whole of its row. */
+const OVER_ROW =
+  "absolute inset-0 rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:rounded-none lg:focus-visible:ring-inset";
 
 export async function ActivityFeed({
   entries,
@@ -119,7 +153,7 @@ export async function ActivityFeed({
   return (
     <div className="flex flex-col gap-5 lg:gap-6">
       {days.map((day) => (
-        <section key={day.key} className="flex flex-col gap-2">
+        <section key={day.key} className="flex flex-col gap-1 lg:gap-2">
           <h2 className="text-xs font-medium text-muted-foreground lg:text-sm lg:text-foreground">
             {day.key === today
               ? t("today")
@@ -127,112 +161,146 @@ export async function ActivityFeed({
                 ? t("yesterday")
                 : dates.at(day.at, { style: "long", timeZone })}
           </h2>
-          <ol className="space-y-3 lg:space-y-0 lg:divide-y lg:divide-border lg:overflow-hidden lg:rounded-xl lg:bg-card lg:ring-1 lg:ring-border">
-            {day.rows.map((entry) => {
+          <ol className="lg:divide-y lg:divide-border lg:overflow-hidden lg:rounded-xl lg:bg-card lg:ring-1 lg:ring-border">
+            {foldRuns(day.rows).map((run) => {
+              const [entry] = run;
               // Every line names who did it. A run by one person once named
               // them on its first line only, which left the lines under it
-              // with a verb and no subject — and each line here carries its
-              // own time, so each is read as an event of its own, not as a
-              // continuation of the one above.
+              // with a verb and no subject.
               const actor = actorOf(entry, translate, people.names, people.you);
-              const kind = restorableKind(entry);
-              const href = openHref(entry, groupId, openable);
-              const undo = mergeUndo.get(entry.id);
-              // "Balancia" is nobody in the group, so it has no face.
+              const clock = dates.clock(entry.createdAt, timeZone);
+              const seat = entry.actorParticipantId;
               const person =
-                actor === "Balancia" ? null : entry.actorParticipantId;
+                actor === "Balancia"
+                  ? null
+                  : {
+                      name:
+                        (seat && people.names.get(seat)) ||
+                        entry.actorLabel ||
+                        actor,
+                      hueKey: seat ?? undefined,
+                      you: didByReader(entry, people.you),
+                    };
+              const said = (words: ActivityWords, ...rest: string[]) =>
+                [`${actor} ${speak(words, translate)}`, ...rest].join(", ");
 
-              const text = (
-                <>
-                  <span className="block">
-                    <span className="font-medium">{actor} </span>
-                    <span className="text-muted-foreground">
-                      {describeActivity(entry, translate, reader)}
-                    </span>
-                  </span>
-                  <time
-                    dateTime={entry.createdAt.toISOString()}
-                    // Placed against the row from `lg`, past any button; wide
-                    // enough for "11:45 PM", so the times line up.
-                    className="text-xs text-muted-foreground lg:absolute lg:top-1/2 lg:right-4 lg:w-16 lg:-translate-y-1/2 lg:text-right lg:tabular-nums"
+              if (run.length > 1) {
+                const words = wordRun(run, translate, reader);
+                const mixed = sharedField(run) === null;
+                return (
+                  <FoldedRun
+                    key={entry.id}
+                    spoken={said(words, clock)}
+                    rowClassName={ROW}
+                    buttonClassName={OVER_ROW}
+                    summary={
+                      <>
+                        <ActivityFace person={person} glyph={runGlyph(run)} />
+                        <LineBody
+                          actor={actor}
+                          words={words}
+                          assistant={t("filter.assistant")}
+                          time={{ at: entry.createdAt, clock }}
+                          opens
+                        />
+                      </>
+                    }
                   >
-                    {dates.clock(entry.createdAt, timeZone)}
-                  </time>
-                  {undo && (
-                    <span className="block text-xs text-muted-foreground">
-                      {tMerge("undoUntil", {
-                        date: dates.at(undo.until, {
-                          style: "long",
-                          timeZone,
-                        }),
+                    <ul className="pb-2">
+                      {run.map((edit) => {
+                        const title =
+                          textOf(edit.metadata?.description) ?? t("untitled");
+                        const fields = mixed
+                          ? listFields(
+                              editedFields(edit),
+                              isIncome(edit),
+                              translate,
+                              reader.language,
+                            )
+                          : null;
+                        const at = dates.clock(edit.createdAt, timeZone);
+                        return (
+                          <li
+                            key={edit.id}
+                            className="relative flex items-baseline gap-2.5 py-2.5 pl-[54px] text-xs lg:py-2 lg:pr-4 lg:pl-15"
+                          >
+                            <Over
+                              href={openHref(edit, groupId, openable)}
+                              spoken={[title, fields, at]
+                                .filter(Boolean)
+                                .join(", ")}
+                            />
+                            <span aria-hidden="true" className="min-w-0 flex-1">
+                              <span className="block truncate">{title}</span>
+                              {fields && (
+                                <span className="block text-muted-foreground">
+                                  {fields}
+                                </span>
+                              )}
+                            </span>
+                            <time
+                              aria-hidden="true"
+                              dateTime={edit.createdAt.toISOString()}
+                              className="shrink-0 text-muted-foreground tabular-nums"
+                            >
+                              {at}
+                            </time>
+                          </li>
+                        );
                       })}
-                    </span>
-                  )}
-                </>
-              );
+                    </ul>
+                  </FoldedRun>
+                );
+              }
+
+              const words = wordActivity(entry, translate, reader);
+              const kind = restorableKind(entry);
+              const undo = mergeUndo.get(entry.id);
+              const until = undo
+                ? tMerge("undoUntil", {
+                    date: dates.at(undo.until, { style: "long", timeZone }),
+                  })
+                : null;
 
               return (
-                <li
-                  key={entry.id}
-                  // The buttons stand above the link, which covers the row.
-                  className="group/row flex gap-3 text-sm lg:relative lg:min-h-11 lg:items-center lg:py-2 lg:pr-23 lg:pl-4 lg:transition-colors lg:has-[a]:hover:bg-wash-1 lg:has-[a:focus-visible]:bg-wash-1 lg:motion-reduce:transition-none lg:[&>button]:relative lg:[&>button]:z-10"
-                >
-                  {person ? (
-                    <>
-                      <span
-                        aria-hidden="true"
-                        className="mt-2 size-1.5 shrink-0 rounded-full bg-border lg:hidden"
+                <li key={entry.id} className={ROW}>
+                  <Over
+                    href={openHref(entry, groupId, openable)}
+                    spoken={said(words, ...(until ? [until] : []), clock)}
+                  />
+                  <ActivityFace person={person} glyph={glyphOf(entry)} />
+                  <LineBody
+                    actor={actor}
+                    words={words}
+                    assistant={t("filter.assistant")}
+                    time={{ at: entry.createdAt, clock }}
+                    until={until}
+                  >
+                    {kind && entry.entityId && (
+                      <RestoreDeleted
+                        groupId={groupId}
+                        kind={kind}
+                        entityId={entry.entityId}
+                        label={restoreLabel(
+                          entry,
+                          kind,
+                          translate,
+                          numberLocale,
+                        )}
+                        deleted={restorable.has(entry.id)}
                       />
-                      <span aria-hidden="true" className="hidden lg:flex">
-                        <MemberAvatar
-                          name={
-                            people.names.get(person) ??
-                            entry.actorLabel ??
-                            actor
-                          }
-                          hueKey={person}
-                          selected={didByReader(entry, people.you)}
-                          className="size-6"
-                        />
-                      </span>
-                    </>
-                  ) : (
-                    <span
-                      aria-hidden="true"
-                      className="mt-2 size-1.5 shrink-0 rounded-full bg-border lg:mt-0 lg:flex lg:size-6 lg:items-center lg:justify-center lg:bg-transparent"
-                    >
-                      <span className="hidden size-1.5 rounded-full bg-muted-foreground lg:block" />
-                    </span>
-                  )}
-                  {href ? (
-                    <Link
-                      href={href}
-                      className="min-w-0 flex-1 rounded-sm focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:after:absolute lg:after:inset-0 lg:group-first/row:after:rounded-t-xl lg:group-last/row:after:rounded-b-xl lg:focus-visible:ring-0 lg:focus-visible:after:ring-2 lg:focus-visible:after:ring-ring lg:focus-visible:after:ring-inset"
-                    >
-                      {text}
-                    </Link>
-                  ) : (
-                    <span className="min-w-0 flex-1">{text}</span>
-                  )}
-                  {kind && entry.entityId && (
-                    <RestoreDeleted
-                      groupId={groupId}
-                      kind={kind}
-                      entityId={entry.entityId}
-                      label={restoreLabel(entry, kind, translate, numberLocale)}
-                      deleted={restorable.has(entry.id)}
-                    />
-                  )}
-                  {undo && (
-                    <UndoMerge
-                      mergeId={undo.mergeId}
-                      words={{
-                        undo: tCommon("undo"),
-                        undone: tMerge("undone"),
-                        failed: tMerge("failed"),
-                      }}
-                    />
-                  )}
+                    )}
+                    {undo && (
+                      <UndoMerge
+                        mergeId={undo.mergeId}
+                        words={{
+                          undo: tCommon("undo"),
+                          undone: tMerge("undone"),
+                          failed: tMerge("failed"),
+                        }}
+                      />
+                    )}
+                  </LineBody>
                 </li>
               );
             })}
@@ -242,6 +310,131 @@ export async function ActivityFeed({
     </div>
   );
 }
+
+/** The line in words, as the link over its row when it leads somewhere. */
+function Over({ href, spoken }: { href: string | null; spoken: string }) {
+  const words = <span className="sr-only">{spoken}</span>;
+  return href ? (
+    <Link href={href} className={OVER_ROW}>
+      {words}
+    </Link>
+  ) : (
+    words
+  );
+}
+
+/**
+ * The words of a line, beside the face.
+ *
+ * On a phone they are paired: the sentence with the time, the title with the
+ * amount. Each pair is a row of its own, so that a long amount never narrows
+ * the sentence above it. From `lg` the pairs dissolve (`contents`) and the
+ * pieces take their places on one row, by `order`.
+ */
+function LineBody({
+  actor,
+  words,
+  assistant,
+  time,
+  until = null,
+  opens = false,
+  children,
+}: {
+  actor: string;
+  words: ActivityWords;
+  /** What the assistant's mark says. */
+  assistant: string;
+  time: { at: Date; clock: string };
+  /** Until when a merge can be undone. */
+  until?: string | null;
+  /** The line opens to the edits it stands for. */
+  opens?: boolean;
+  /** Restore and Undo. */
+  children?: ReactNode;
+}) {
+  const { detail, amount, note, struck } = words;
+  const quiet = "text-xs text-muted-foreground";
+  return (
+    <div className="flex min-w-0 flex-1 flex-col justify-center lg:flex-row lg:items-center lg:justify-start lg:gap-2.5">
+      <span aria-hidden="true" className={PAIR}>
+        <span className="min-w-0 flex-1 text-pretty lg:max-w-3/5 lg:flex-none">
+          <span className="font-semibold">{actor}</span> {words.sentence}
+        </span>
+        <span
+          className={cn(
+            quiet,
+            "flex shrink-0 items-center gap-1.5 lg:order-7 lg:justify-end",
+          )}
+        >
+          <time
+            dateTime={time.at.toISOString()}
+            // Wide enough for "11:45 PM", so the times line up.
+            className="tabular-nums lg:w-16 lg:text-right"
+          >
+            {time.clock}
+          </time>
+          {opens && (
+            <ChevronDown className="size-4 transition-transform duration-150 group-data-open/run:rotate-180 motion-reduce:transition-none lg:order-first" />
+          )}
+        </span>
+      </span>
+      {(detail || amount) && (
+        <span aria-hidden="true" className={PAIR}>
+          <span
+            className={cn(
+              "min-w-0 flex-1 truncate text-muted-foreground lg:order-1 lg:flex-initial",
+              struck && "line-through",
+            )}
+          >
+            {detail}
+          </span>
+          {amount && (
+            <span className="shrink-0 font-medium tabular-nums lg:order-6">
+              {amount}
+            </span>
+          )}
+        </span>
+      )}
+      {note && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            quiet,
+            "tabular-nums",
+            // Under the figure it is about, and before it from `lg`.
+            amount ? "text-right lg:order-5 lg:shrink-0" : "lg:order-2",
+          )}
+        >
+          {note}
+        </span>
+      )}
+      {words.assistant && (
+        <span
+          aria-hidden="true"
+          className={cn(
+            quiet,
+            "flex items-center gap-1.5 lg:order-2 lg:shrink-0",
+          )}
+        >
+          <Bot className="size-3.5" />
+          {assistant}
+        </span>
+      )}
+      {until && (
+        <span aria-hidden="true" className={cn(quiet, "lg:order-2")}>
+          {until}
+        </span>
+      )}
+      <div className="relative z-10 mt-1.5 flex self-start empty:hidden lg:order-3 lg:mt-0 lg:shrink-0 lg:self-center">
+        {children}
+      </div>
+      <span className="hidden flex-1 lg:order-4 lg:block" />
+    </div>
+  );
+}
+
+/** Two pieces of a line side by side on a phone; no box of its own from `lg`. */
+const PAIR = "flex items-baseline gap-2.5 lg:contents";
 
 /** The calendar day an instant falls on in `timeZone`, as `2026-11-24`. */
 function dayKey(instant: Date, timeZone: string): string {

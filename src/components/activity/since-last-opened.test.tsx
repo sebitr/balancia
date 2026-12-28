@@ -123,9 +123,13 @@ describe("since your last visit", () => {
     });
     renderWithIntl(rendered!);
 
+    expect(screen.getByText("recorded a repayment")).toBeInTheDocument();
+    expect(screen.getByText("Sam → you")).toBeInTheDocument();
+    expect(screen.getByText("€30.00")).toBeInTheDocument();
+    // One sentence for a screen reader, and the pieces kept from it.
     expect(
-      screen.getByText("recorded Sam's repayment of €30.00 to you"),
-    ).toBeInTheDocument();
+      screen.getByText("Bob recorded a repayment, Sam to you, €30.00"),
+    ).toHaveClass("sr-only");
   });
 
   /**
@@ -154,11 +158,7 @@ describe("since your last visit", () => {
     });
     renderWithIntl(rendered!);
 
-    expect(
-      screen.getByText(
-        "made this group from “Lisbon trip” as it was on 07/12/2026",
-      ),
-    ).toBeInTheDocument();
+    expect(screen.getByText("as it was on 07/12/2026")).toBeInTheDocument();
     expect(screen.queryByText(/December 7/)).toBeNull();
   });
 });

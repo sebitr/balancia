@@ -5,7 +5,13 @@ import type {
 import { formatMoney, money } from "@/modules/currencies/money";
 
 /**
- * The wording of one activity event.
+ * The wording of one activity event, in the parts a line is drawn from.
+ *
+ * A line used to be one string: "edited “Dinner”: the receipts · via an AI
+ * assistant". Everything it was about hung off the verb, so a reader had to
+ * read each line to its end to find out what it was. Now the sentence is the
+ * act and nothing else ("updated the receipts"), and the entry, its amount and
+ * what it was before stand beside it, each in a place of its own.
  *
  * Action ids are dotted ("expense.created"), which is also how next-intl
  * addresses nested keys, so an id maps straight onto `actions.expense.created`.
@@ -73,7 +79,7 @@ export function didByReader(entry: ActivityEntry, you: string | null): boolean {
  * must be changed together: a line the first set says and the second does not
  * is told in the third person under a "You".
  */
-function byReader(
+export function byReader(
   entry: ActivityEntry,
   t: ActivityTranslate,
   you: string | null,
@@ -90,39 +96,86 @@ function byReader(
 /** Nobody named and nobody reading: every line in its short form. */
 export const NOBODY: ActivityPeople = { you: null, names: new Map() };
 
+/** One event, said: what each part of its line shows. */
+export interface ActivityWords {
+  /** The verb and what it was done to, following the actor's name. */
+  readonly sentence: string;
+  /** What it was about: the entry's title, who paid whom, a file, a date. */
+  readonly detail: string | null;
+  /** The detail as it is read out, where an arrow stands for a word. */
+  readonly spokenDetail?: string;
+  readonly amount: string | null;
+  /** What it was before, or who agreed to it. */
+  readonly note: string | null;
+  /** The detail names something that was deleted. */
+  readonly struck: boolean;
+  /** An AI assistant did it, with the account holder's say-so. */
+  readonly assistant: boolean;
+}
+
+type Parts = { readonly sentence: string } & Partial<ActivityWords>;
+
 /**
  * `reader` may be left out by a caller with no names to hand — a test about
  * some other line, say. A repayment then keeps its short form, since there is
  * nobody it could name.
  */
-export function describeActivity(
+export function wordActivity(
   entry: ActivityEntry,
   translate: ActivityTranslate,
   reader: ActivityReader = { ...NOBODY, locale: "en" },
-): string {
-  const line = describeLine(entry, translate, reader);
-  /*
-   * An assistant did it, with the account holder's say-so. The line is still
-   * the account holder's — their name in front, their verb — and this is the
-   * road it came by, in words every reader has. It names no client: a
-   * registered name is the application's own claim, and printing it would be
-   * printing something anyone can type. A verified host could be shown here
-   * later; until one is checked, "an AI assistant" is all that is known.
-   */
-  return entry.viaAssistant === true && translate.has("viaAssistant")
-    ? `${line}${VIA_SEPARATOR}${translate("viaAssistant")}`
-    : line;
+): ActivityWords {
+  return {
+    detail: null,
+    amount: null,
+    note: null,
+    struck: false,
+    ...partsOf(entry, byReader(entry, translate, reader.you), reader),
+    /*
+     * The line is still the account holder's — their name in front, their
+     * verb — and this is the road it came by, in words every reader has. It
+     * names no client: a registered name is the application's own claim, and
+     * printing it would be printing something anyone can type. A verified host
+     * could be shown here later; until one is checked, "an AI assistant" is
+     * all that is known.
+     */
+    assistant: entry.viaAssistant === true,
+  };
 }
 
-/** The middle dot the lists use between a thing and what qualifies it. */
-const VIA_SEPARATOR = " · ";
+/**
+ * A line as one sentence, with its pauses in: what a screen reader is given,
+ * in place of pieces it would run together.
+ */
+export function speak(
+  words: ActivityWords,
+  translate: ActivityTranslate,
+): string {
+  return [
+    words.sentence,
+    words.spokenDetail ?? words.detail,
+    words.amount,
+    words.note,
+    words.assistant ? translate("viaAssistant") : null,
+  ]
+    .filter((part): part is string => Boolean(part))
+    .join(", ");
+}
 
-function describeLine(
+/** `wordActivity` and `speak` in one, for a caller that only wants the words. */
+export function describeActivity(
   entry: ActivityEntry,
   translate: ActivityTranslate,
-  reader: ActivityReader,
+  reader?: ActivityReader,
 ): string {
-  const t = byReader(entry, translate, reader.you);
+  return speak(wordActivity(entry, translate, reader), translate);
+}
+
+function partsOf(
+  entry: ActivityEntry,
+  t: ActivityTranslate,
+  reader: ActivityReader,
+): Parts {
   /*
    * Somebody who left. Leaving writes the removal event, because the action
    * is a database enum and a new kind would need a migration; what tells the
@@ -130,61 +183,51 @@ function describeLine(
    * the actor's name in front, so this reads "Ada left the group", not "Ada
    * removed Ada from the group".
    */
-  if (
+  if (leftByThemselves(entry)) return { sentence: t("left") };
+
+  return (
+    wordConversion(entry, t, reader) ??
+    wordLink(entry, t, reader.you) ??
+    wordJoin(entry, t) ??
+    wordRepayment(entry, t, reader) ??
+    wordExpenseEdit(entry, t, reader) ??
+    wordGroup(entry, t, reader) ??
+    wordPerson(entry, t, reader) ??
+    wordImport(entry, t) ??
+    wordPlainly(entry, t, reader)
+  );
+}
+
+/** Whether a removal is somebody leaving: they are the one who did it. */
+export function leftByThemselves(entry: ActivityEntry): boolean {
+  return (
     entry.action === "participant.removed" &&
     entry.actorParticipantId !== null &&
     entry.actorParticipantId === entry.entityId
-  ) {
-    return t("left");
-  }
-
-  const converted = describeConversion(entry, t, reader);
-  if (converted !== null) return converted;
-
-  const link = describeLinkEvent(entry, t, reader.you);
-  if (link !== null) return link;
-
-  const joined = describeJoin(entry, t);
-  if (joined !== null) return joined;
-
-  const repayment = describeRepayment(entry, t, reader);
-  if (repayment !== null) return repayment;
-
-  const edit = describeExpenseEdit(entry, t, reader);
-  if (edit !== null) return edit;
-
-  const group = describeGroupEvent(entry, t, reader);
-  if (group !== null) return group;
-
-  const person = describePersonEvent(entry, t, reader);
-  if (person !== null) return person;
-
-  if (entry.action === "import.completed") {
-    const imported = describeImport(entry, t);
-    if (imported !== null) return imported;
-  }
-
-  const metadata = entry.metadata ?? {};
-  const base = phraseFor(entry, t);
-
-  /*
-   * The entry an event was about, when it is about an entry: what it was
-   * called and what it came to. The description alone left two edits of one
-   * expense reading the same, and said nothing of a deletion's size.
-   */
-  const description = metadata.description;
-  if (typeof description === "string" && description.length > 0) {
-    const amount = amountOf(metadata, reader.locale);
-    return amount
-      ? t("withAmount", { action: base, description, amount })
-      : t("withDescription", { action: base, description });
-  }
-  return base;
+  );
 }
 
 /**
- * The plain phrase for an event: what the action id says, said for what the
- * event actually was.
+ * What the action id says, over the entry it was about, when it is about one:
+ * what it was called and what it came to.
+ */
+function wordPlainly(
+  entry: ActivityEntry,
+  t: ActivityTranslate,
+  reader: ActivityReader,
+): Parts {
+  const key = `actions.${phraseKey(entry)}`;
+  const metadata = entry.metadata ?? {};
+  return {
+    sentence: t.has(key) ? t(key) : entry.action,
+    detail: textOf(metadata.description),
+    amount: amountOf(metadata, reader.locale),
+    struck: entry.action.endsWith(".deleted"),
+  };
+}
+
+/**
+ * The key of an event's plain phrase, for what the event actually was.
  *
  * Several events share one action id and mean different things. Pausing and
  * resuming a recurring expense are both `recurring.updated`; taking a group
@@ -194,12 +237,7 @@ function describeLine(
  * a new value would need a migration for, so what tells them apart is read
  * from the metadata and gets a phrase of its own here.
  */
-function phraseFor(entry: ActivityEntry, t: ActivityTranslate): string {
-  const key = phraseKey(entry);
-  return t.has(`actions.${key}`) ? t(`actions.${key}`) : entry.action;
-}
-
-function phraseKey(entry: ActivityEntry): string {
+export function phraseKey(entry: ActivityEntry): string {
   const metadata = entry.metadata ?? {};
 
   if (
@@ -211,7 +249,7 @@ function phraseKey(entry: ActivityEntry): string {
   if (entry.action === "group.archived" && metadata.archived === false) {
     return "group.unarchived";
   }
-  if (metadata.direction === "in") {
+  if (isIncome(entry)) {
     const verb = /^expense\.(created|updated|deleted|restored)$/.exec(
       entry.action,
     )?.[1];
@@ -221,12 +259,18 @@ function phraseKey(entry: ActivityEntry): string {
   return entry.action;
 }
 
+/** Whether the entry an event is about is money that came in. */
+export function isIncome(entry: ActivityEntry): boolean {
+  return entry.metadata?.direction === "in";
+}
+
 /**
- * A stored day written out in the screen's language, for a caller that
- * passed no formatter of the reader's own. Midnight UTC and read in UTC, so
- * the day cannot move under a zone.
+ * A stored day written out in the reader's notation, or in the screen's
+ * language for a caller that passed no formatter. Midnight UTC and read in
+ * UTC, so the day cannot move under a zone.
  */
-function longDay(plain: string, reader: ActivityReader): string {
+function dayOf(plain: string, reader: ActivityReader): string {
+  if (reader.day) return reader.day(plain);
   const date = new Date(`${plain}T00:00:00Z`);
   if (Number.isNaN(date.getTime())) return plain;
   try {
@@ -240,7 +284,7 @@ function longDay(plain: string, reader: ActivityReader): string {
 }
 
 /** A non-empty string, or null. Metadata is free-form JSON. */
-function textOf(value: unknown): string | null {
+export function textOf(value: unknown): string | null {
   return typeof value === "string" && value.length > 0 ? value : null;
 }
 
@@ -266,110 +310,93 @@ function listOf(
   }
 }
 
+/** A list that begins a line of its own: "Name and icon". */
+function capitalized(text: string): string {
+  return text.charAt(0).toLocaleUpperCase() + text.slice(1);
+}
+
+/** "was €10.00", when there is something it was and it is not that now. */
+function wasNote(
+  t: ActivityTranslate,
+  was: string | null,
+  now: string | null,
+): string | null {
+  return was !== null && was !== now ? t("was", { before: was }) : null;
+}
+
 /**
- * Which way a repayment line is told, and who and what it names.
+ * Who paid whom: "Sam → you".
  *
  * "you" where the reader is one of the two people, as every other repayment in
- * the app says it since #427; and "their repayment" where the person named in
- * front of the line is the one who paid, so the line does not repeat them —
- * "Sam recorded Sam's repayment" is the sentence this avoids. That holds when
- * the reader recorded their own, since the feed names the reader in that place
- * too.
+ * the app says it since #427. Null when either cannot be named: a person this
+ * group no longer resolves, or an event that never recorded them.
  */
-type Shape = "between" | "toYou" | "yours" | "theirs" | "theirsToYou";
-
-interface Repayment {
-  readonly shape: Shape;
-  readonly amount: string;
-  readonly from: string;
-  readonly to: string;
-}
-
-/**
- * The repayment an event is about, or null when it cannot be said: a name this
- * group no longer resolves, or an amount that will not read.
- */
-function readRepayment(
-  entry: ActivityEntry,
+function transferOf(
   metadata: ActivityMetadata,
+  t: ActivityTranslate,
   reader: ActivityReader,
-): Repayment | null {
-  const { from, to } = metadata;
-  if (typeof from !== "string" || typeof to !== "string") return null;
-
-  const amount = amountOf(metadata, reader.locale);
-  const fromName = reader.names.get(from);
-  const toName = reader.names.get(to);
-  if (!amount || fromName === undefined || toName === undefined) return null;
-
-  const { you } = reader;
-  const toYou = you !== null && to === you;
-
-  let shape: Shape;
-  if (you !== null && from === you) {
-    // The reader's own repayment is "your", whoever recorded it — and when
-    // the reader did, the feed says "You recorded your repayment", not "Ada
-    // recorded their repayment" beside a "You" everywhere else.
-    shape = "yours";
-  } else if (
-    entry.actorParticipantId !== null &&
-    from === entry.actorParticipantId
-  ) {
-    shape = toYou ? "theirsToYou" : "theirs";
-  } else {
-    shape = toYou ? "toYou" : "between";
-  }
-  return { shape, amount, from: fromName, to: toName };
+): Pick<ActivityWords, "detail" | "spokenDetail"> | null {
+  const nameOf = (id: unknown, you: string): string | undefined => {
+    if (typeof id !== "string") return undefined;
+    return id === reader.you ? you : reader.names.get(id);
+  };
+  const from = nameOf(metadata.from, t("payer"));
+  const to = nameOf(metadata.to, t("payee"));
+  if (from === undefined || to === undefined) return null;
+  return {
+    detail: `${from} → ${to}`,
+    spokenDetail: t("paidTo", { from, to }),
+  };
 }
 
-const REPAYMENT_LINES = {
-  "settlement.created": "repaymentRecorded",
-  "settlement.updated": "repaymentEdited",
-  "settlement.deleted": "repaymentDeleted",
-  "settlement.restored": "repaymentRestored",
-} as const;
-
 /**
- * A repayment's event, said as who paid whom and how much.
+ * A repayment's event: whose it was in the sentence, who paid whom under it.
  *
  * "recorded a repayment" sat next to "added an expense: Groceries" and said
- * nothing a reader could use, and "deleted a repayment" said less. The
- * service fills in the two people even for the events that never recorded
- * them (`listGroupActivity`), so every kind of repayment event can name them.
+ * nothing a reader could use. The service fills in the two people even for the
+ * events that never recorded them (`listGroupActivity`), so every kind of
+ * repayment event can name them.
  *
- * Each combination is a whole message: French cannot build "le remboursement
- * de Sam" out of parts without meeting "de Anna", and it agrees nothing the
- * same way English does.
+ * It is "your repayment" where the reader paid, whoever recorded it, and
+ * "their repayment" where the person named in front of the line is the one who
+ * paid; both are whole messages, since a language agrees them its own way.
  *
- * An edit that moved the figure says what it was — "(was €10.00)" — since the
- * new amount alone cannot tell the reader anything changed.
- *
- * Null — and the plain phrase — when the event cannot say it.
+ * An edit that moved the figure says what it was, since the new amount alone
+ * cannot tell the reader anything changed.
  */
-function describeRepayment(
+function wordRepayment(
   entry: ActivityEntry,
   t: ActivityTranslate,
   reader: ActivityReader,
-): string | null {
-  const group = REPAYMENT_LINES[entry.action as keyof typeof REPAYMENT_LINES];
-  if (!group || entry.entityType !== "settlement") return null;
+): Parts | null {
+  const verb = /^settlement\.(created|updated|deleted|restored)$/.exec(
+    entry.action,
+  )?.[1];
+  if (!verb || entry.entityType !== "settlement") return null;
 
   const metadata = entry.metadata ?? {};
-  const repayment = readRepayment(entry, metadata, reader);
-  if (!repayment) return null;
-
-  const line = t(`${group}.${repayment.shape}`, {
-    amount: repayment.amount,
-    from: repayment.from,
-    to: repayment.to,
-  });
-
-  if (entry.action !== "settlement.updated") return line;
+  const amount = amountOf(metadata, reader.locale);
+  const payer = textOf(metadata.from);
+  const whose =
+    payer === null
+      ? "actions.settlement"
+      : payer === reader.you
+        ? "yourRepayment"
+        : payer === entry.actorParticipantId
+          ? "theirRepayment"
+          : "actions.settlement";
   const before = recordOf(metadata.before);
-  const was = before ? amountOf(before, reader.locale) : null;
-  return was && was !== repayment.amount
-    ? t("repaymentWas", { line, before: was })
-    : line;
+
+  return {
+    sentence: t(`${whose}.${verb}`),
+    ...transferOf(metadata, t, reader),
+    amount,
+    note:
+      verb === "updated" && before
+        ? wasNote(t, amountOf(before, reader.locale), amount)
+        : null,
+    struck: verb === "deleted",
+  };
 }
 
 /**
@@ -377,114 +404,170 @@ function describeRepayment(
  *
  * `listGroupActivity` folds the repayment that was created and the expense
  * that was deleted into one entry, with the deleted one as `replaces`. Said
- * from the new row's side, since that is the one still standing: what it was,
- * and what it is now.
- *
- * The old row is named by its description rather than as "an expense": an
- * income converts as well, and "turned the expense Salary" would be wrong.
+ * from the new row's side, since that is the one still standing: what it is
+ * now, and under it what it was.
  */
-function describeConversion(
+function wordConversion(
   entry: ActivityEntry,
   t: ActivityTranslate,
   reader: ActivityReader,
-): string | null {
+): Parts | null {
   const { replaces } = entry;
   if (!replaces) return null;
   const metadata = entry.metadata ?? {};
   const before = replaces.metadata ?? {};
+  const amount = amountOf(metadata, reader.locale);
 
   if (entry.action === "settlement.created") {
-    const description = textOf(before.description);
-    if (!description) return null;
-    const repayment = readRepayment(entry, metadata, reader);
-    return repayment
-      ? t(`convertedToRepayment.${repayment.shape}`, {
-          description,
-          amount: repayment.amount,
-          from: repayment.from,
-          to: repayment.to,
-        })
-      : t("convertedToRepayment.plain", { description });
+    const title = textOf(before.description);
+    const transfer = transferOf(metadata, t, reader);
+    return {
+      sentence: t(
+        before.direction === "in"
+          ? "converted.incomeToRepayment"
+          : "converted.expenseToRepayment",
+      ),
+      amount,
+      ...(transfer
+        ? { ...transfer, note: wasNote(t, title, null) }
+        : { detail: title }),
+    };
   }
 
   if (entry.action === "expense.created") {
-    const description = textOf(metadata.description);
-    if (!description) return null;
-    const amount = amountOf(metadata, reader.locale);
-    const was = amountOf(before, reader.locale);
-    return amount && was
-      ? t("convertedToExpense.full", { description, amount, before: was })
-      : t("convertedToExpense.plain", { description });
+    return {
+      sentence: t(
+        isIncome(entry)
+          ? "converted.repaymentToIncome"
+          : "converted.repaymentToExpense",
+      ),
+      detail: textOf(metadata.description),
+      amount,
+      note: wasNote(t, amountOf(before, reader.locale), amount),
+    };
   }
 
   return null;
 }
 
+/** The order an edit's fields are named in: what moves money, then the rest. */
+const FIELD_ORDER = [
+  "amount",
+  "payers",
+  "split",
+  "date",
+  "direction",
+  "category",
+  "description",
+  "notes",
+  "receipts",
+] as const;
+
+export type EditedField = (typeof FIELD_ORDER)[number];
+
 /**
- * An edit of an expense, said by what it changed.
- *
- * The edit event records which parts of the entry moved, and the description
- * and amount it had before. One change that is worth a sentence of its own —
- * the figure, the name — gets it; several are listed by field, without values,
- * which are the entry's own business. An event written before any of this was
- * recorded has no list and falls back to the plain "edited an expense".
+ * What an edit of an expense changed, of the fields there are words for. Empty
+ * for an event written before any of this was recorded, and for one that only
+ * a newer version understands.
  */
-function describeExpenseEdit(
-  entry: ActivityEntry,
+export function editedFields(entry: ActivityEntry): EditedField[] {
+  const changed: unknown = entry.metadata?.changed;
+  if (entry.action !== "expense.updated" || !Array.isArray(changed)) return [];
+  return FIELD_ORDER.filter((field) => changed.includes(field));
+}
+
+/** Above this many, a line names the first two and counts the rest. */
+const FIELDS_NAMED = 3;
+
+/** Several fields as one list: "the amount, the date and 2 other details". */
+export function listFields(
+  fields: readonly EditedField[],
+  income: boolean,
   t: ActivityTranslate,
-  reader: ActivityReader,
-): string | null {
-  if (entry.action !== "expense.updated") return null;
-  const metadata = entry.metadata ?? {};
-  const description = textOf(metadata.description);
-  const changed = Array.isArray(metadata.changed)
-    ? metadata.changed.filter(
-        (field): field is string =>
-          typeof field === "string" && t.has(`expenseFields.${field}`),
-      )
-    : [];
-  if (!description || changed.length === 0) return null;
-
-  const before = recordOf(metadata.before);
-
-  if (changed.length === 1 && changed[0] === "description") {
-    const was = textOf(before?.description);
-    if (was) return t("expenseChanged.renamed", { before: was, description });
-  }
-  if (changed.length === 1 && changed[0] === "amount" && before) {
-    const was = amountOf(before, reader.locale);
-    const now = amountOf(metadata, reader.locale);
-    if (was && now) {
-      return t("expenseChanged.amount", {
-        description,
-        before: was,
-        after: now,
-      });
-    }
-  }
-
-  return t("expenseChanged.fields", {
-    description,
-    fields: listOf(
-      changed.map((field) => t(`expenseFields.${field}`)),
-      reader.language,
-    ),
-  });
+  language: string | undefined,
+): string {
+  // On an income the payers are the people who received it.
+  const words = fields.map((field) =>
+    t(`expenseFields.${field === "payers" && income ? "receivers" : field}`),
+  );
+  return listOf(
+    words.length <= FIELDS_NAMED
+      ? words
+      : [...words.slice(0, 2), t("moreFields", { count: words.length - 2 })],
+    language,
+  );
 }
 
 /**
- * The group itself: made, changed, or taken out of the archive.
+ * An edit of an expense, said by what it changed.
+ *
+ * One field gets a verb of its own: "changed the category", "renamed an
+ * expense". Several are listed by name, without values, which are the entry's
+ * own business. The receipts of an entry are "updated" and no more: the event
+ * does not record whether one was put on it or taken off.
+ *
+ * The amount is shown when the edit moved money; beside a new category it
+ * would only suggest that it had.
+ */
+function wordExpenseEdit(
+  entry: ActivityEntry,
+  t: ActivityTranslate,
+  reader: ActivityReader,
+): Parts | null {
+  const fields = editedFields(entry);
+  const [only] = fields;
+  if (!only) return null;
+
+  const metadata = entry.metadata ?? {};
+  const before = recordOf(metadata.before) ?? {};
+  const income = isIncome(entry);
+  const title = textOf(metadata.description);
+  const amount = amountOf(metadata, reader.locale);
+
+  const single: Record<EditedField, string> = {
+    description: income ? "incomeDescription" : "description",
+    amount: "amount",
+    direction: income ? "toIncome" : "toExpense",
+    date: "date",
+    category: "category",
+    payers: income ? "receivers" : "payers",
+    split: "split",
+    notes: "notes",
+    receipts: "receipts",
+  };
+
+  return {
+    sentence:
+      fields.length === 1
+        ? t(`expenseEdited.${single[only]}`)
+        : t("expenseEdited.fields", {
+            fields: listFields(fields, income, t, reader.language),
+          }),
+    detail: title,
+    amount:
+      fields.includes("amount") || fields.includes("direction") ? amount : null,
+    note: fields.includes("amount")
+      ? wasNote(t, amountOf(before, reader.locale), amount)
+      : fields.includes("description")
+        ? wasNote(t, textOf(before.description), title)
+        : null,
+  };
+}
+
+/**
+ * The group itself: made, copied, or changed.
  *
  * A change of the group's settings is told by what moved — a rename says from
  * what to what — rather than "updated the group", which was all the log could
  * say of a save that had changed the name, nothing at all, or the time zone.
  */
-function describeGroupEvent(
+function wordGroup(
   entry: ActivityEntry,
   t: ActivityTranslate,
   reader: ActivityReader,
-): string | null {
+): Parts | null {
   const metadata = entry.metadata ?? {};
+  const name = textOf(metadata.name);
 
   if (entry.action === "group.created") {
     /*
@@ -497,14 +580,13 @@ function describeGroupEvent(
     const from = recordOf(metadata.restoredFrom);
     const source = textOf(from?.name);
     const asOf = textOf(from?.asOf);
-    if (source && asOf) {
-      return t("groupRestored", {
-        name: source,
-        date: reader.day ? reader.day(asOf) : longDay(asOf, reader),
-      });
-    }
-    const name = textOf(metadata.name);
-    return name ? t("groupCreated", { name }) : null;
+    return source && asOf
+      ? {
+          sentence: t("groupRestored"),
+          detail: source,
+          note: t("asOf", { date: dayOf(asOf, reader) }),
+        }
+      : { sentence: t("actions.group.created"), detail: name };
   }
   /*
    * The other side of the same press, in the group the copy was made from
@@ -514,11 +596,10 @@ function describeGroupEvent(
    */
   if (entry.action === "group.copied") {
     const asOf = textOf(metadata.asOf);
-    return asOf
-      ? t("groupCopied", {
-          date: reader.day ? reader.day(asOf) : longDay(asOf, reader),
-        })
-      : null;
+    return {
+      sentence: t("actions.group.copied"),
+      detail: asOf ? t("asOf", { date: dayOf(asOf, reader) }) : null,
+    };
   }
   if (entry.action !== "group.updated") return null;
 
@@ -528,23 +609,32 @@ function describeGroupEvent(
           typeof field === "string" && t.has(`groupFields.${field}`),
       )
     : [];
-  if (changed.length === 0) return null;
+  const [only] = changed;
+  if (!only) return null;
 
-  const name = textOf(metadata.name);
-  const was = textOf(metadata.previousName);
-  if (changed.length === 1 && changed[0] === "name" && name && was) {
-    return t("groupChanged.renamed", { before: was, name });
+  const was = wasNote(t, textOf(metadata.previousName), name);
+  if (changed.length > 1) {
+    return {
+      sentence: t("actions.group.updated"),
+      detail: capitalized(
+        listOf(
+          changed.map((field) => t(`groupFields.${field}`)),
+          reader.language,
+        ),
+      ),
+      note: was,
+    };
   }
-  const timezone = textOf(metadata.timezone);
-  if (changed.length === 1 && changed[0] === "timezone" && timezone) {
-    return t("groupChanged.timezone", { timezone });
-  }
-  return t("groupChanged.fields", {
-    fields: listOf(
-      changed.map((field) => t(`groupFields.${field}`)),
-      reader.language,
-    ),
-  });
+  return {
+    sentence: t(`groupEdited.${only}`),
+    detail:
+      only === "name"
+        ? name
+        : only === "timezone"
+          ? textOf(metadata.timezone)
+          : null,
+    note: only === "name" ? was : null,
+  };
 }
 
 /**
@@ -557,11 +647,11 @@ function describeGroupEvent(
  * keys inside it, so an id still maps onto exactly one action phrase and the
  * named form is a rendering choice made here.
  */
-function describePersonEvent(
+function wordPerson(
   entry: ActivityEntry,
   t: ActivityTranslate,
   reader: ActivityReader,
-): string | null {
+): Parts | null {
   const metadata = entry.metadata ?? {};
 
   if (entry.action === "reminder.sent") {
@@ -571,10 +661,10 @@ function describePersonEvent(
       (entry.entityId ? reader.names.get(entry.entityId) : undefined) ??
       textOf(metadata.recipient);
     if (reader.you !== null && entry.entityId === reader.you) {
-      return t("actionsYou.reminder.sent");
+      return { sentence: t("actionsYou.reminder.sent") };
     }
     return recipient
-      ? t("actionsNamed.reminder.sent", { name: recipient })
+      ? { sentence: t("actionsNamed.reminder.sent", { name: recipient }) }
       : null;
   }
 
@@ -582,44 +672,67 @@ function describePersonEvent(
   const name = textOf(metadata.displayName);
   if (!name) return null;
 
-  // F6: a merge an owner confirmed says who, and says "you" to that owner.
-  // A clean merge, the account holder's alone, falls through to the plain
-  // named line below.
-  const owner = textOf(metadata.ownerName);
-  if (entry.action === "participant.merged" && owner) {
-    return reader.you !== null && metadata.ownerParticipantId === reader.you
-      ? t("mergeConfirmed.byYou", { from: name })
-      : t("mergeConfirmed.byOwner", { from: name, owner });
+  if (entry.action === "participant.updated") {
+    const was = textOf(metadata.previousName);
+    const renamed = was !== null && was !== name;
+    // Their own details, changed by themselves: "Ada updated Ada's details" is
+    // the sentence this avoids.
+    if (
+      entry.actorParticipantId !== null &&
+      entry.actorParticipantId === entry.entityId
+    ) {
+      return renamed
+        ? {
+            sentence: t("renamedSelf"),
+            detail: name,
+            note: wasNote(t, was, name),
+          }
+        : { sentence: t("updatedOwnDetails") };
+    }
+    if (renamed) {
+      return { sentence: t("participantRenamed", { before: was, name }) };
+    }
   }
 
-  const was = textOf(metadata.previousName);
-  if (entry.action === "participant.updated" && was && was !== name) {
-    return t("participantRenamed", { before: was, name });
-  }
-  return t.has(`actionsNamed.${entry.action}`)
-    ? t(`actionsNamed.${entry.action}`, { name })
-    : null;
+  const key = `actionsNamed.${entry.action}`;
+  if (!t.has(key)) return null;
+
+  // F6: a merge an owner confirmed says who, and says "you" to that owner. A
+  // clean merge, the account holder's alone, has nobody to name.
+  const owner =
+    entry.action === "participant.merged" ? textOf(metadata.ownerName) : null;
+  const byYou =
+    reader.you !== null && metadata.ownerParticipantId === reader.you;
+  return {
+    sentence: t(key, { name }),
+    detail: !owner
+      ? null
+      : byYou
+        ? t("confirmedByYou")
+        : t("confirmedBy", { owner }),
+  };
 }
 
 /**
  * An import, said by what it did: how many entries came in, and from what.
  *
- * Null for one that did not record its file, which keeps the plain "completed
- * an import".
+ * Null for one that did not record its file, which keeps the plain "imported a
+ * file".
  */
-function describeImport(
-  entry: ActivityEntry,
-  t: ActivityTranslate,
-): string | null {
+function wordImport(entry: ActivityEntry, t: ActivityTranslate): Parts | null {
+  if (entry.action !== "import.completed") return null;
   const metadata = entry.metadata ?? {};
   const file = textOf(metadata.fileName);
   const { imported, failed } = metadata;
   if (!file || typeof imported !== "number") return null;
-  return t("importCompleted", {
-    file,
-    imported,
-    failed: typeof failed === "number" ? failed : 0,
-  });
+  return {
+    sentence: t("imported", { count: imported }),
+    detail: file,
+    note:
+      typeof failed === "number" && failed > 0
+        ? t("importFailed", { count: failed })
+        : null,
+  };
 }
 
 /** The amount an event recorded, formatted, or null if it cannot be read. */
@@ -645,7 +758,7 @@ export function amountOf(
 }
 
 /**
- * A personal link: sent to somebody, revoked, or opened by them.
+ * A personal link: created for somebody, revoked, or opened by them.
  *
  * The events are named `guest_link.*` in the database, and the feed used to
  * call them that — "created a guest link" — while the People screen called the
@@ -654,53 +767,58 @@ export function amountOf(
  * Here, as on the People screen, the one that belongs to a person is their
  * personal link and the one the whole group shares is the group link.
  *
+ * It is "created" and not "sent": the event is written when the link is made,
+ * and nothing knows whether anybody passed it on.
+ *
  * Joining through the group link writes `guest_link.created` as well, with
  * the newcomer as their own actor and `via: "join_link"` beside it, because
- * the join mints a personal link behind the scenes. Nobody sent anybody
- * anything, so it is told as the join it was.
+ * the join mints a personal link behind the scenes. It is told as the join it
+ * was.
  *
  * Whom a link was for is in the metadata — `participantName` always, and
  * `participantId` on events written since the feed started reading it. Older
  * rows lack one or the other and fall back to the phrase without them.
  */
-function describeLinkEvent(
+function wordLink(
   entry: ActivityEntry,
   t: ActivityTranslate,
   viewerId: string | null,
-): string | null {
+): Parts | null {
   if (!entry.action.startsWith("guest_link.")) return null;
   const metadata = entry.metadata ?? {};
 
   if (entry.action === "guest_link.created" && metadata.via === "join_link") {
-    return t("joinedWithGroupLink");
+    return { sentence: t("joinedWithGroupLink") };
   }
 
-  const personId = metadata.participantId;
   if (
     viewerId !== null &&
-    personId === viewerId &&
+    metadata.participantId === viewerId &&
     // Their own link opened by themselves is not news about "you" twice.
     entry.actorParticipantId !== viewerId &&
     t.has(`actionsYou.${entry.action}`)
   ) {
-    return t(`actionsYou.${entry.action}`);
+    return { sentence: t(`actionsYou.${entry.action}`) };
   }
 
-  const name = metadata.participantName;
-  if (
-    typeof name === "string" &&
-    name.length > 0 &&
-    t.has(`actionsNamed.${entry.action}`)
-  ) {
-    return t(`actionsNamed.${entry.action}`, { name });
-  }
-  return null;
+  const name = textOf(metadata.participantName);
+  return name && t.has(`actionsNamed.${entry.action}`)
+    ? { sentence: t(`actionsNamed.${entry.action}`, { name }) }
+    : null;
 }
+
+/** How somebody came in with an account of their own, by the event's `via`. */
+const JOINED_BY: Readonly<Record<string, string>> = {
+  join_link: "joinedWithGroupLink",
+  guest_link: "claimedPersonalLink",
+  address: "tookPlaceWithAccount",
+  request: "tookPlaceWithAccount",
+};
 
 /**
  * Somebody coming into the group with an account of their own.
  *
- * Both ways in write `member.added` with the newcomer as their own actor, and
+ * Every way in writes `member.added` with the newcomer as their own actor, and
  * the event's plain phrase — "added someone to the group", once "added a
  * member" — then read as if they had brought somebody else in: "Ada added a
  * member", about Ada arriving. `via` says which way it was. Through the group
@@ -709,18 +827,18 @@ function describeLinkEvent(
  * their verified address, or asked in the app and accepted, it is an account
  * taking a place the group already kept for them.
  *
- * An event with neither keeps the plain phrase.
+ * An event with none of these keeps the plain phrase.
  */
-function describeJoin(
-  entry: ActivityEntry,
-  t: ActivityTranslate,
-): string | null {
-  if (entry.action !== "member.added") return null;
-  const via = entry.metadata?.via;
-  if (via === "join_link") return t("joinedWithGroupLink");
-  if (via === "guest_link") return t("claimedPersonalLink");
-  if (via === "address" || via === "request") return t("tookPlaceWithAccount");
-  return null;
+export function joinedBy(entry: ActivityEntry): string | null {
+  const via = textOf(entry.metadata?.via);
+  return entry.action === "member.added" && via
+    ? (JOINED_BY[via] ?? null)
+    : null;
+}
+
+function wordJoin(entry: ActivityEntry, t: ActivityTranslate): Parts | null {
+  const how = joinedBy(entry);
+  return how ? { sentence: t(how) } : null;
 }
 
 /**

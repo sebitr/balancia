@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Bot } from "lucide-react";
 import { SlidingTray } from "@/components/ui/sliding-tray";
 import { cn } from "@/lib/utils";
 
@@ -49,12 +50,15 @@ export async function ActivityFilter({
               aria-current={filter === one ? "page" : undefined}
               data-chosen={filter === one || undefined}
               className={cn(
-                "tap-target flex h-7 items-center justify-center rounded-md text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none lg:h-7.5 lg:px-3 lg:text-sm",
+                "tap-target flex h-7 items-center justify-center gap-1.5 rounded-md text-xs transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none motion-reduce:transition-none lg:h-7.5 lg:px-3 lg:text-sm",
                 filter === one
                   ? "bg-accent font-semibold text-foreground"
                   : "font-medium text-muted-foreground hover:text-foreground",
               )}
             >
+              {one === "assistant" && (
+                <Bot aria-hidden="true" className="size-3.5" />
+              )}
               {t(`filter.${one}`)}
             </Link>
           </li>

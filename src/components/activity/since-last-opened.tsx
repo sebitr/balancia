@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
+import { Bot } from "lucide-react";
 import { PUSH } from "@/components/motion/transitions";
 import { getDateFormatter, getNumberLocale } from "@/i18n/preferences";
+import { cn } from "@/lib/utils";
 import type { ActivityEntry } from "@/modules/activity/service";
 import {
   actorOf,
-  describeActivity,
   NOBODY,
+  speak,
+  wordActivity,
   type ActivityPeople,
   type ActivityTranslate,
 } from "./describe";
@@ -94,6 +97,7 @@ export async function SinceLastOpened({
           // Named on every line, as in the full history: a line that begins
           // with a verb reads as if its subject had been dropped.
           const actor = actorOf(entry, translate, people.names, people.you);
+          const words = wordActivity(entry, translate, reader);
 
           return (
             <li
@@ -104,9 +108,46 @@ export async function SinceLastOpened({
                 aria-hidden="true"
                 className="mt-[6px] size-[5px] shrink-0 rounded-full bg-primary"
               />
-              <span className="min-w-0 flex-1 text-muted-foreground">
-                <span className="font-medium text-foreground">{actor} </span>
-                {describeActivity(entry, translate, reader)}
+              {/* One sentence for a screen reader, as in the full history. */}
+              <span className="sr-only">
+                {`${actor} ${speak(words, translate)}`}
+              </span>
+              <span aria-hidden="true" className="min-w-0 flex-1">
+                <span className="block text-pretty">
+                  <span className="font-medium">{actor}</span> {words.sentence}
+                </span>
+                {(words.detail || words.amount) && (
+                  <span className="flex items-baseline gap-2.5">
+                    <span
+                      className={cn(
+                        "min-w-0 flex-1 truncate text-muted-foreground",
+                        words.struck && "line-through",
+                      )}
+                    >
+                      {words.detail}
+                    </span>
+                    {words.amount && (
+                      <span className="shrink-0 font-medium tabular-nums">
+                        {words.amount}
+                      </span>
+                    )}
+                  </span>
+                )}
+                {(words.note || words.assistant) && (
+                  <span className="flex flex-wrap items-center gap-x-2.5 text-xs text-muted-foreground">
+                    {words.assistant && (
+                      <span className="flex items-center gap-1.5">
+                        <Bot className="size-3.5" />
+                        {t("filter.assistant")}
+                      </span>
+                    )}
+                    {words.note && (
+                      <span className={cn(words.amount && "ml-auto")}>
+                        {words.note}
+                      </span>
+                    )}
+                  </span>
+                )}
               </span>
             </li>
           );
