@@ -1,6 +1,6 @@
 # Opening the app with no signal lists the groups you can add to
 
-Branch: `claude/amazing-thompson-okmm5e`
+Merged: 2026-12-28 in #702
 
 The offline page is a file written at build time, and the policy sent with it
 named a nonce it could not carry, so the browser refused every script on it: no
