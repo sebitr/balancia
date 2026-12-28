@@ -1,6 +1,6 @@
 # Activity shows who did it, an icon for what they did, and one plain sentence
 
-Branch: `claude/activity-faces-and-icons`
+Merged: 2026-12-28 in #706
 
 The group's history was grey dots and long muted sentences. Each line now has
 the person's face with an icon on its corner, a short sentence, and the entry
