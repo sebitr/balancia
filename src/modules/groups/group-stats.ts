@@ -18,7 +18,11 @@ import {
 } from "./member-stats";
 
 /**
- * A whole group, read as statistics.
+ * A whole group, read as statistics, for the mobile API.
+ *
+ * The web's own page asks other questions of the same rows, over periods with
+ * names, and has `spending-report.ts` for them. This is what
+ * `GET /api/groups/:id/stats` answers, and a published client reads it.
  *
  * The member screen answers "what did one person put in"; this answers the
  * three questions a group has about itself — what it spent, who carried it,
@@ -38,8 +42,8 @@ import {
  *
  * A third rule is this file's own: **money in is not money out.** An entry
  * recorded as income (`direction: "in"`) is revenue, reported beside spending
- * and never inside it. Netting the two is a choice the reader makes with the
- * toggle, and it reaches exactly two figures — the total and the per-person
+ * and never inside it. Netting the two is a choice the client offers its
+ * reader, and it reaches exactly two figures — the total and the per-person
  * average — because a category chart drawn from netted amounts would show a
  * refund as a category that was never spent in.
  *
@@ -240,7 +244,7 @@ export interface GroupStatsInput {
 const MONTHLY_LIMIT = 24;
 
 /** Descending on minor units, which is how every list here is ordered. */
-function byAmountDesc(a: bigint, b: bigint): number {
+export function byAmountDesc(a: bigint, b: bigint): number {
   return b > a ? 1 : b < a ? -1 : 0;
 }
 
@@ -250,7 +254,7 @@ function byAmountDesc(a: bigint, b: bigint): number {
  * Integer arithmetic throughout: these are minor units, and the average of two
  * of them rounds half-up to a whole cent rather than going through a float.
  */
-function medianOf(values: readonly bigint[]): bigint {
+export function medianOf(values: readonly bigint[]): bigint {
   if (values.length === 0) return 0n;
   const sorted = [...values].sort((a, b) => (a > b ? 1 : a < b ? -1 : 0));
   const middle = Math.floor(sorted.length / 2);
@@ -260,7 +264,7 @@ function medianOf(values: readonly bigint[]): bigint {
 }
 
 /** `value ÷ divisor`, rounded half away from zero. Zero for a zero divisor. */
-function divide(value: bigint, divisor: bigint): bigint {
+export function divide(value: bigint, divisor: bigint): bigint {
   if (divisor <= 0n) return 0n;
   const sign = value < 0n ? -1n : 1n;
   const magnitude = value < 0n ? -value : value;
@@ -344,6 +348,66 @@ interface CategoryTally {
   children: Map<string, bigint>;
 }
 
+/**
+ * What the given spending went on, largest category first.
+ *
+ * Shared with `spending-report.ts`, so the page and the API file an entry the
+ * same way.
+ */
+export function categorySlicesOf(
+  facts: readonly GroupStatsEntryFact[],
+): GroupCategorySlice[] {
+  const byCategory = new Map<string | null, CategoryTally>();
+  let totalSpent = 0n;
+
+  for (const fact of facts) {
+    const total = totalOf(fact);
+    totalSpent += total;
+    const { key, child, known } = categoryKeyOf(
+      fact.category,
+      fact.subcategory,
+    );
+    const tally = byCategory.get(key) ?? {
+      amount: 0n,
+      known,
+      children: new Map<string, bigint>(),
+    };
+    tally.amount += total;
+    // A subcategory counts only under a parent that still admits it. One that
+    // does not — `travel` / `flights`, filed before travel was retired — falls
+    // into the parent's remainder, where it is reported as spending nobody has
+    // filed rather than as a child of a category it never belonged to.
+    if (known && key && child) {
+      tally.children.set(child, (tally.children.get(child) ?? 0n) + total);
+    }
+    byCategory.set(key, tally);
+  }
+
+  return [...byCategory.entries()]
+    .map(([category, tally]) => {
+      const children = [...tally.children.entries()]
+        .sort((a, b) => byAmountDesc(a[1], b[1]))
+        .map(([subcategory, amount]) => ({
+          subcategory,
+          amount,
+          percent: percentOf(amount, tally.amount),
+        }));
+      const filed = children.reduce((sum, child) => sum + child.amount, 0n);
+      return {
+        category,
+        known: tally.known,
+        amount: tally.amount,
+        percent: percentOf(tally.amount, totalSpent),
+        children,
+        // Subtraction, never a second sum: this is what makes the children and
+        // the parent reconcile to the cent whatever the rounding did above.
+        remainder: tally.amount - filed,
+      };
+    })
+    .filter((slice) => slice.amount > 0n)
+    .sort((a, b) => byAmountDesc(a.amount, b.amount));
+}
+
 function statsForCurrency(
   input: GroupStatsInput,
   currency: string,
@@ -362,7 +426,6 @@ function statsForCurrency(
   let revenueCount = 0;
 
   const entryTotals: bigint[] = [];
-  const byCategory = new Map<string | null, CategoryTally>();
   const paidBy = new Map<string, bigint>();
   const shareBy = new Map<string, bigint>();
   const weekdays: WeekdaySlice[] = Array.from({ length: 7 }, (_, index) => ({
@@ -423,25 +486,6 @@ function statsForCurrency(
       );
     }
 
-    const { key, child, known } = categoryKeyOf(
-      fact.category,
-      fact.subcategory,
-    );
-    const tally = byCategory.get(key) ?? {
-      amount: 0n,
-      known,
-      children: new Map<string, bigint>(),
-    };
-    tally.amount += total;
-    // A subcategory counts only under a parent that still admits it. One that
-    // does not — `travel` / `flights`, filed before travel was retired — falls
-    // into the parent's remainder, where it is reported as spending nobody has
-    // filed rather than as a child of a category it never belonged to.
-    if (known && key && child) {
-      tally.children.set(child, (tally.children.get(child) ?? 0n) + total);
-    }
-    byCategory.set(key, tally);
-
     const index = bucketIndexOf(starts, fact.expenseDate);
     if (index !== null) {
       buckets[index] = {
@@ -498,29 +542,9 @@ function statsForCurrency(
     })
     .sort((a, b) => byAmountDesc(a.share, b.share));
 
-  const categories: GroupCategorySlice[] = [...byCategory.entries()]
-    .map(([category, tally]) => {
-      const children = [...tally.children.entries()]
-        .sort((a, b) => byAmountDesc(a[1], b[1]))
-        .map(([subcategory, amount]) => ({
-          subcategory,
-          amount,
-          percent: percentOf(amount, tally.amount),
-        }));
-      const filed = children.reduce((sum, child) => sum + child.amount, 0n);
-      return {
-        category,
-        known: tally.known,
-        amount: tally.amount,
-        percent: percentOf(tally.amount, totalSpent),
-        children,
-        // Subtraction, never a second sum: this is what makes the children and
-        // the parent reconcile to the cent whatever the rounding did above.
-        remainder: tally.amount - filed,
-      };
-    })
-    .filter((slice) => slice.amount > 0n)
-    .sort((a, b) => byAmountDesc(a.amount, b.amount));
+  const categories = categorySlicesOf(
+    selected.filter((fact) => isSpending(fact.direction)),
+  );
 
   const topThree = categories
     .slice(0, 3)
@@ -560,7 +584,7 @@ function statsForCurrency(
 }
 
 /** Which currencies the group has spending in, busiest first. */
-function currenciesOf(facts: readonly GroupStatsEntryFact[]): string[] {
+export function currenciesOf(facts: readonly GroupStatsEntryFact[]): string[] {
   const volume = new Map<string, bigint>();
   for (const fact of facts) {
     if (!isSpending(fact.direction)) continue;

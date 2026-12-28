@@ -63,10 +63,6 @@ const EXEMPT: { file: string; why: string }[] = [
     why: "the zero line drawn across a balance bar: a rule, and it has to carry against the bar's own wash",
   },
   {
-    file: "src/components/groups/group-statistics.tsx",
-    why: "as balance-list.tsx",
-  },
-  {
     file: "src/components/members/member-statistics.tsx",
     why: "as balance-list.tsx",
   },
