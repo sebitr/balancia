@@ -916,6 +916,12 @@ TEXT
   # invent it at the first `up`, owned by root, on a host where that means the
   # operator cannot drop a logo in without sudo.
   mkdir -p -- "$root_dir/public/payment-methods" 2> /dev/null || :
+  # Readable by everyone, whatever the umask: the app reads it as a user of its
+  # own inside the container, and does not start when it cannot. Nothing here is
+  # secret. On every run rather than only when the directory is made, so that
+  # running this again repairs an install that has it the other way.
+  chmod 755 -- "$root_dir/public" "$root_dir/public/payment-methods" \
+    2> /dev/null || :
 
   resolve_paths
 }
