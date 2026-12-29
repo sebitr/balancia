@@ -179,6 +179,9 @@ export const balanciaJsonAdapter: ImportAdapter = {
     const participants = new Map<string, StagedParticipant>();
     const nameById = new Map<string, string>();
     const usedNames = new Set<string>();
+    // The last number given out for each name, so that the next repeat carries
+    // on from there instead of trying every number before it again.
+    const lastSuffix = new Map<string, number>();
     let renamedForClash = 0;
 
     for (const entry of asArray(root.participants)) {
@@ -188,11 +191,17 @@ export const balanciaJsonAdapter: ImportAdapter = {
       const declared = asText(record.displayName);
       if (!declared) continue;
 
+      const key = declared.toLowerCase();
       let name = declared;
-      for (let suffix = 2; usedNames.has(name.toLowerCase()); suffix += 1) {
+      let suffix = lastSuffix.get(key) ?? 1;
+      while (usedNames.has(name.toLowerCase())) {
+        suffix += 1;
         name = `${declared} (${suffix})`;
       }
-      if (name !== declared) renamedForClash += 1;
+      if (name !== declared) {
+        renamedForClash += 1;
+        lastSuffix.set(key, suffix);
+      }
       usedNames.add(name.toLowerCase());
       if (id) nameById.set(id, name);
       participants.set(name, {

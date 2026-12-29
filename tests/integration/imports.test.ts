@@ -22,7 +22,7 @@ import {
   type ImportPreview,
 } from "@/modules/imports/service";
 import type { StagedExpense, StagedRow } from "@/modules/imports/types";
-import { MAX_IMPORT_BYTES } from "@/modules/imports/limits";
+import { MAX_IMPORT_BYTES, MAX_MAPPED_NAMES } from "@/modules/imports/limits";
 import { splitwiseCsvAdapter } from "@/modules/imports/splitwise-csv";
 import { loadGroupBalances } from "@/modules/balances/service";
 import { balancesSumToZero } from "@/modules/balances/engine";
@@ -131,6 +131,35 @@ describe("staging", () => {
     await expect(
       stageImport(group.access, { name: "big.csv", bytes }),
     ).rejects.toThrow(/larger than 1 MB/);
+  });
+
+  it("refuses a file naming more people than one import can map", async () => {
+    // The commit refuses such a mapping, so a preview of it is a dead end —
+    // and one row to match for each of tens of thousands of names.
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const naming = (count: number) =>
+      Buffer.from(
+        JSON.stringify({
+          balancia: { exportVersion: 1 },
+          participants: Array.from({ length: count }, (_, index) => ({
+            displayName: `Person ${index}`,
+          })),
+        }),
+      );
+
+    await expect(
+      stageImport(group.access, {
+        name: "backup.json",
+        bytes: naming(MAX_MAPPED_NAMES + 1),
+      }),
+    ).rejects.toThrow(/names 1001 people/);
+
+    const preview = await stageImport(group.access, {
+      name: "backup.json",
+      bytes: naming(MAX_MAPPED_NAMES),
+    });
+    expect(preview.sourceParticipants).toHaveLength(MAX_MAPPED_NAMES);
   });
 
   it("holds rows to what the database and the forms accept, and says so", async () => {
