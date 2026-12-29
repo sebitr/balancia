@@ -217,7 +217,14 @@ export function Tide({
 
     // The rows come and go without this component hearing of it: a link knows
     // for itself that it is current, and the groups arrive when they are read.
-    const changes = new MutationObserver(() => controller.refresh());
+    // The fold button changes its picture at every fold, which `update` below
+    // has just been told of: measuring it all again would be the same work
+    // twice, in the one frame that can least spare it.
+    const inToggle = ({ target }: MutationRecord) =>
+      target instanceof Element && target.closest("[data-tide-toggle]");
+    const changes = new MutationObserver((records) => {
+      if (!records.every(inToggle)) controller.refresh();
+    });
     changes.observe(host, {
       subtree: true,
       childList: true,

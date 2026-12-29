@@ -111,7 +111,10 @@ function Offer({
       </span>
       {/* Over the page and out of its flow. Above the phone's bar and the
           raised Add on it, below everything that opens over the page. */}
-      <div className="pointer-events-none fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-2 px-4 lg:bottom-6 lg:left-(--app-sidebar-w)">
+      <div
+        data-pinned=""
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(7rem+env(safe-area-inset-bottom))] z-20 flex flex-col items-center gap-2 px-4 lg:bottom-6 lg:left-(--app-sidebar-w)"
+      >
         <LivePill hidden={!inView} />
         {offered && (
           <Button

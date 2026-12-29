@@ -13,10 +13,15 @@ import type { NavigationGroup } from "@/modules/balances/navigation";
 const nav = vi.hoisted(() => ({
   pathname: "/dashboard",
   refresh: vi.fn(),
+  rendered: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => nav.pathname,
+  usePathname: () => {
+    // Asked by the list, once each time it is rendered.
+    nav.rendered();
+    return nav.pathname;
+  },
   useRouter: () => ({ refresh: nav.refresh }),
 }));
 
@@ -40,7 +45,7 @@ vi.mock("next/link", () => ({
 
 const { GroupRow, SidebarGroups, SidebarGroupsFallback } =
   await import("./sidebar-groups");
-const { SidebarFrame } = await import("./sidebar-context");
+const { SidebarFrame, useSidebar } = await import("./sidebar-context");
 const { KnownGroupsOwner, forgetKnownGroups } = await import("./known-groups");
 
 /** The account every screen in this file is drawn for, unless it says. */
@@ -322,6 +327,31 @@ describe("SidebarGroups", () => {
     const tile = lisbon.querySelector("[data-slot=group-icon-tile]");
     expect(tile).not.toHaveClass("text-positive-ink");
     expect(tile).not.toHaveClass("text-negative-ink");
+  });
+
+  /*
+   * The menu draws this list three times, and it is the stylesheet that folds
+   * the rows: rendering them all again as well only holds up the first frame.
+   */
+  it("is not rendered again when the menu folds", async () => {
+    const Fold = () => {
+      const { collapsed, setCollapsed } = useSidebar();
+      return <button onClick={() => setCollapsed(!collapsed)}>Fold</button>;
+    };
+    cleanup();
+    renderWithIntl(
+      <KnownGroupsOwner userId={ADA}>
+        <SidebarFrame initialCollapsed={false}>
+          <Fold />
+          <SidebarGroups groups={[LISBON, SKI]} groupId={null} />
+        </SidebarFrame>
+      </KnownGroupsOwner>,
+    );
+    nav.rendered.mockClear();
+    await userEvent.click(screen.getByRole("button", { name: "Fold" }));
+    expect(nav.rendered).not.toHaveBeenCalled();
+    await userEvent.click(screen.getByRole("button", { name: /Settled up/ }));
+    expect(nav.rendered).toHaveBeenCalled();
   });
 
   it("says so when there are no groups, or when they could not be read", async () => {

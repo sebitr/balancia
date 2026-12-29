@@ -253,8 +253,9 @@ export function AppShell({
         id="app-content"
         data-slot="app-screen"
         className={cn(
-          // Positioned, so the menu can slide it beside its own edge as it
-          // folds; see `tide/tide-motion.ts`.
+          // The menu slides this beside its own edge as it folds, so anything
+          // `fixed` in here says so with `data-pinned`; see
+          // `tide/tide-motion.ts`.
           //
           // A column from `lg` up, where a group's header stands above the
           // screen: the screen then takes what the header leaves rather than

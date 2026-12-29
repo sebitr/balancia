@@ -20,7 +20,7 @@ import {
   useKnownGroupsOwner,
 } from "./known-groups";
 import { MenuGroupTile } from "./app-sidebar";
-import { useSidebar } from "./sidebar-context";
+import { useSettledOpen } from "./sidebar-context";
 import { TideLabel, TideNote, TidePicture, TideRow } from "./tide/tide";
 
 /**
@@ -313,7 +313,7 @@ function GroupList({
   const tDashboard = useTranslations("dashboard");
   const pathname = usePathname();
   const router = useRouter();
-  const { collapsed, settledOpen, setSettledOpen } = useSidebar();
+  const [settledOpen, setSettledOpen] = useSettledOpen();
   const foldId = useId();
 
   if (failed) {
@@ -322,10 +322,7 @@ function GroupList({
         <button
           type="button"
           onClick={() => router.refresh()}
-          className={cn(
-            "mx-3.5 rounded-md px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
-            collapsed && "sr-only",
-          )}
+          className="mx-3.5 rounded-md px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:bg-wash-2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none in-data-[sidebar=collapsed]:sr-only"
         >
           {t("switcherRetry")}
         </button>
@@ -336,12 +333,7 @@ function GroupList({
   if (groups.length === 0) {
     return (
       <TideNote>
-        <p
-          className={cn(
-            "px-[27px] py-2 text-xs text-pretty text-muted-foreground",
-            collapsed && "sr-only",
-          )}
-        >
+        <p className="px-[27px] py-2 text-xs text-pretty text-muted-foreground in-data-[sidebar=collapsed]:sr-only">
           {t("sidebarNoGroups")}
         </p>
       </TideNote>

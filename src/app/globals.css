@@ -683,7 +683,7 @@
    * points at the folded width with
    * `data-sidebar="collapsed"` (below), so a press on the toggle moves all of
    * them at once without any of them being told. Below `lg` there is no
-   * sidebar, and nothing reads them.
+   * sidebar, and nothing reads them. It is not inherited; see below.
    *
    * 16rem holds a group's name and "you are owed €1,248.00" on one line at
    * the desk's type size, clear of the menu's edge as it leans; 4.5rem is a
@@ -691,7 +691,6 @@
    */
   --app-sidebar-w-expanded: 16rem;
   --app-sidebar-w-collapsed: 4.5rem;
-  --app-sidebar-w: var(--app-sidebar-w-expanded);
 
   /*
    * How wide a screen that asks for the width may grow beside the sidebar —
@@ -701,7 +700,23 @@
   --app-content-max: 75rem;
 }
 
-[data-sidebar="collapsed"] {
+/*
+ * The width the menu has now, for the frame around it and for what is pinned
+ * to the window beside it (`data-pinned`), and for nothing else. A variable
+ * that is inherited is worked out again for every element on the page when it
+ * changes, and this one changes at the press that folds the menu, which is the
+ * frame that has the least time to spare.
+ */
+@property --app-sidebar-w {
+  syntax: "*";
+  inherits: false;
+}
+[data-sidebar],
+[data-sidebar] [data-pinned] {
+  --app-sidebar-w: var(--app-sidebar-w-expanded);
+}
+[data-sidebar="collapsed"],
+[data-sidebar="collapsed"] [data-pinned] {
   --app-sidebar-w: var(--app-sidebar-w-collapsed);
 }
 
@@ -722,9 +737,10 @@
  *
  * The lock is Base UI's: `overflow: hidden`, inline, on the body. Where a bar
  * was showing it writes a gutter on the root as well, which is the strip this
- * is here to avoid, and is set aside. It has to be that spelling: a moment
- * before it locks, it tries `overflow-y` alone to see what the browser makes
- * of it, and must not find its answer changed by this. And a browser that
+ * is here to avoid, and is set aside. `data-page-locked` is the frame saying
+ * so (`sidebar-context.tsx`), and not a selector on the body's `style`: with
+ * one of those, every frame of everything that is moved by script sends the
+ * browser back to the root to ask whether it matches now. And a browser that
  * knows no gutter is left alone. There the root keeps a bar of its own while it
  * is locked, and says so with `data-base-ui-scroll-locked`.
  */
@@ -732,18 +748,14 @@
   :root:has([data-slot="app-frame"]) {
     scrollbar-gutter: stable;
   }
-  :root:not([data-base-ui-scroll-locked]):has(
-      > body[style*="overflow: hidden"] [data-slot="app-frame"]
-    ) {
+  :root[data-page-locked]:not([data-base-ui-scroll-locked]) {
     scrollbar-gutter: auto !important;
   }
-  :root:not([data-base-ui-scroll-locked])
-    > body[style*="overflow: hidden"]
+  :root[data-page-locked]:not([data-base-ui-scroll-locked])
     [data-slot="app-frame"] {
     grid-template-columns: var(--app-sidebar-w) minmax(0, 1fr) auto;
   }
-  :root:not([data-base-ui-scroll-locked])
-    > body[style*="overflow: hidden"]
+  :root[data-page-locked]:not([data-base-ui-scroll-locked])
     [data-slot="app-frame"]::after {
     content: "";
     grid-column: 3;
