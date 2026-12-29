@@ -64,6 +64,11 @@ browser keeps up to ten; opening an eleventh takes the one opened longest ago
 off the device, and its link still opens it. Removing a group from the device
 leaves the seat and its link as they were.
 
+Opening a group's shared link again, in a browser that already holds a guest
+seat in that group, opens the group. In any other browser the link asks who
+you are, because it is the same link for everybody; a guest moving to another
+device needs their own personal link, from the group's owner.
+
 Making an account, or signing in, on a device that holds guest seats shows
 "Bring your groups into your account": every group on the device, with the
 name you have there, where you stand in each currency and how many expenses

@@ -16,7 +16,9 @@ import {
   redeemInvitation,
   resolveGuestSession,
 } from "@/lib/security/guest-session";
+import { createJoinLink } from "@/lib/security/join-link";
 import { createInvitation, revokeInvitation } from "@/modules/groups/service";
+import { joinAsGuest } from "@/modules/join/service";
 import {
   addTestParticipant,
   createTestGroup,
@@ -73,6 +75,7 @@ const {
 const { offerGuestSeats } = await import("@/modules/auth/session-handoff");
 const { listBringableSeats } = await import("@/modules/guests/bring");
 const { GET: openInvitation } = await import("@/app/join/[token]/route");
+const { GET: openSharedLink } = await import("@/app/join/g/[token]/route");
 
 beforeEach(() => {
   browser.jar.clear();
@@ -95,6 +98,18 @@ async function openLink(token: string): Promise<Response> {
     }),
     { params: Promise.resolve({ token }) } as never,
   );
+}
+
+/** Opens a group's shared link, through the real route; answers the path. */
+async function openGroupLink(token: string): Promise<string> {
+  const response = await openSharedLink(
+    new Request(`http://localhost/join/g/${token}`, {
+      headers: { "user-agent": "Mozilla/5.0 (vitest)" },
+    }),
+    { params: Promise.resolve({ token }) } as never,
+  );
+  expect(response.status).toBe(303);
+  return new URL(response.headers.get("location")!).pathname;
 }
 
 /** Redeems a link and keeps the session on this device, as every way in does. */
@@ -415,5 +430,65 @@ describe("the list of groups on this device", () => {
     for (const userId of [flat.owner.userId, ski.owner.userId, grace.userId]) {
       expect(sent).not.toContain(userId);
     }
+  });
+});
+
+/**
+ * The link most guests have is the group's, because it is the one that gets
+ * posted in a chat — so it is also the one they open to come back. They used
+ * to be met as a stranger: their own name was refused as somebody else's, and
+ * typing it again made a second place that took the first one's off this
+ * device.
+ */
+describe("a group's shared link, opened again by one of its guests", () => {
+  /** Joins through the shared link as somebody new, as the join flow does. */
+  async function joinedByLink(name: string) {
+    const owner = await createTestUser({ name: `${name} owner` });
+    const group = await createTestGroup(owner, { name });
+    const link = await createJoinLink(group.groupId);
+    const outcome = await joinAsGuest({
+      groupId: group.groupId,
+      participantId: null,
+      displayName: "Cleo",
+    });
+    if (outcome.status !== "joined") throw new Error("Expected a join");
+    await holdLink(outcome.invitationToken);
+    return { owner, group, link };
+  }
+
+  it("opens the group they are in", async () => {
+    const flat = await joinedByLink("Flat");
+    const before = heldTokens();
+
+    expect(await openGroupLink(flat.link.token)).toBe(
+      `/groups/${flat.group.groupId}`,
+    );
+    expect(heldTokens()).toEqual(before);
+  });
+
+  it("finds the group behind one opened since", async () => {
+    const flat = await joinedByLink("Flat");
+    await joinedByLink("Ski trip");
+
+    expect(await openGroupLink(flat.link.token)).toBe(
+      `/groups/${flat.group.groupId}`,
+    );
+  });
+
+  it("still asks who they are in a group they have no place in", async () => {
+    await joinedByLink("Flat");
+    const ski = await groupWithLink("Ski trip");
+    const link = await createJoinLink(ski.group.groupId);
+
+    expect(await openGroupLink(link.token)).toBe("/join/start");
+  });
+
+  it("asks again once their place in the group is gone", async () => {
+    const flat = await groupWithLink("Flat");
+    const link = await createJoinLink(flat.group.groupId);
+    await holdLink(flat.invitation.token);
+    await revokeInvitation(flat.group.access, flat.participantId);
+
+    expect(await openGroupLink(link.token)).toBe("/join/start");
   });
 });
