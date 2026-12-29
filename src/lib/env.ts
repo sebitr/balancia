@@ -146,10 +146,9 @@ const envSchema = z
     /**
      * Maximum receipt upload size in bytes (default 10 MiB).
      *
-     * Capped at `UPLOAD_CEILING_BYTES`, which the build fixed: the proxy in
-     * front of every route keeps no more of a request than `next.config.ts`
-     * allowed it, so a larger value here would promise uploads that arrive cut
-     * in half. See `src/lib/upload-limit.ts`.
+     * Capped at `UPLOAD_CEILING_BYTES`: an upload is held in memory several
+     * times over on its way to storage, and that is what a small container can
+     * be asked for. See `src/lib/upload-limit.ts`.
      */
     UPLOAD_MAX_BYTES: z.coerce
       .number()
@@ -158,7 +157,7 @@ const envSchema = z
       .max(
         UPLOAD_CEILING_BYTES,
         `UPLOAD_MAX_BYTES cannot be above ${UPLOAD_CEILING_BYTES} (25 MiB), ` +
-          "the largest body this build of Balancia can receive. Lower it, " +
+          "the largest file Balancia will receive. Lower it, " +
           "or remove it for the default of 10 MiB.",
       )
       .default(10 * 1024 * 1024),

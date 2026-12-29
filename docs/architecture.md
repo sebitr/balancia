@@ -47,7 +47,9 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
   input, resolve the actor, call a domain service, render.
 - `src/proxy.ts` — Next.js 16's `proxy` convention (the former `middleware`).
   Runs on the Node.js runtime for every request: strict CSP with a per-request
-  nonce (hashes for the prerendered `/offline`), and origin validation.
+  nonce (hashes for the prerendered `/offline`), and origin validation. The
+  routes that take a file are left out, because Next holds a copy of every body
+  that passes through it; `src/lib/security/upload-route.ts` does its work there.
 - `src/modules/<domain>` — business logic per domain (`activity`,
   `attachments`, `auth`, `backup`, `balances`, `categorization`, `currencies`, `demo`,
   `expenses`, `exports`, `groups`, `guests`, `imports`, `join`,

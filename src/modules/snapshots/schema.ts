@@ -51,8 +51,7 @@ export const SUPPORTED_EXPORT_VERSION = 1;
  * The import's ceiling is a million bytes because it travels in a Server
  * Action, and Next caps an action's body at that. A restore is posted to a
  * route of its own instead, so its ceiling is the one every upload route has:
- * `UPLOAD_CEILING_BYTES`, which the proxy is configured to carry in full (see
- * `src/lib/upload-limit.ts`). At a little over a kilobyte an entry, that is
+ * `UPLOAD_CEILING_BYTES` (see `src/lib/upload-limit.ts`). At a little over a kilobyte an entry, that is
  * some twenty thousand entries — years of a busy household. It is an estimate
  * from the export's shape, not yet checked against real groups' sizes (the
  * snapshots brief, §4.8, asks for that measurement).

@@ -1826,9 +1826,8 @@ TEXT
   fi
 
   # UPLOAD_MAX_BYTES used to be accepted up to 200 MiB, and the app now refuses
-  # to start above 25 MiB — the most a request body can carry through the proxy
-  # layer the image is built with (UPLOAD_CEILING_BYTES in
-  # src/lib/upload-limit.ts; keep the number here in step with it). A higher
+  # to start above 25 MiB (UPLOAD_CEILING_BYTES in src/lib/upload-limit.ts;
+  # keep the number here in step with it). A higher
   # value never worked past 10 MiB anyway. A repair for the same reason as the
   # one above: the alternative is a container that restart-loops.
   upload_max=$(value_of UPLOAD_MAX_BYTES)

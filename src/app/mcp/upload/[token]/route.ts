@@ -8,6 +8,7 @@ import { describeError } from "@/lib/server-errors";
 import { getClientIp } from "@/lib/security/actor";
 import { authorizeGroup } from "@/lib/security/authorization";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
+import { uploadRoute } from "@/lib/security/upload-route";
 import { readUploadForm } from "@/lib/upload-limit";
 import {
   actorOf,
@@ -34,8 +35,8 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ token: string }> },
 ) {
-  return trackRoute("/mcp/upload/[token]", "POST", () =>
-    handle(request, context),
+  return uploadRoute(request, () =>
+    trackRoute("/mcp/upload/[token]", "POST", () => handle(request, context)),
   );
 }
 
