@@ -132,12 +132,12 @@ as is anything with fewer than eight distinct characters, which was typed
 rather than generated.
 
 So is every secret this repository commits — the development stack's, CI's,
-the end-to-end suite's and the image build's placeholder — whenever `APP_URL`
-is not a loopback address. Those are published in the source and each is long
+the end-to-end suite's, the restore drill's and the image build's placeholder —
+whenever `APP_URL` is not a loopback address. Those are published in the source and each is long
 enough to pass the length rule, so an instance running one on a public address
-has a secret anyone can look up. On localhost they are allowed, because CI and
-the Docker build run production code under them there. `bootstrap.sh` looks
-for all of these on every run and offers to generate a replacement.
+has a secret anyone can look up. On localhost they are allowed, because CI, the
+Docker build and the drill run production code under them there. `bootstrap.sh`
+looks for all of these on every run and offers to generate a replacement.
 
 Changing it signs nobody out and breaks no link: session and invitation tokens
 are random values stored as hashes, and none of them is derived from this. The

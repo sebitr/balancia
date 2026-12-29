@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { parseEnv } from "./env";
 
 /**
  * The restore drill, held apart from production.
@@ -331,6 +332,31 @@ describe("compose.drill.yaml over compose.yaml", () => {
 
     for (const key of ["app", "worker"]) {
       expect(DRILL.services[key]?.environment, key).toMatchObject(cutOff);
+    }
+  });
+
+  /**
+   * The restored database holds the cloud backup destinations people have
+   * connected, with their credentials sealed under AUTH_SECRET. With
+   * production's secret the drill can open them, and its jobs then write to
+   * real accounts and run retention there, where the newest file may be one
+   * production has written since. With a secret of its own it cannot.
+   */
+  it("cannot open the credentials sealed in the restored database", () => {
+    for (const key of ["app", "worker"]) {
+      const secret = DRILL.services[key]?.environment.AUTH_SECRET;
+      // A literal: an interpolated one would be production's, from .env.
+      expect(secret, key).toMatch(/^[a-z0-9-]{32,}$/);
+      // The app has to start with it. The drill runs as production, where a
+      // short, repetitive or placeholder-looking secret is refused.
+      expect(
+        parseEnv({
+          NODE_ENV: "production",
+          APP_URL: "http://localhost:3300",
+          DATABASE_URL: "postgres://balancia:x@db:5432/balancia",
+          AUTH_SECRET: secret,
+        }).AUTH_SECRET,
+      ).toBe(secret);
     }
   });
 

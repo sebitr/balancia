@@ -33,6 +33,14 @@ name: balancia-drill
 # undelivered, would reach them from here. So everything production talks to
 # is taken away, for the worker as well as the app.
 x-drill-environment: &drill-environment
+  # The drill's own, and published in this file. The restored database holds
+  # the cloud backup destinations people have connected, their credentials
+  # sealed under production's secret. With that secret the drill's jobs would
+  # open them, write to those people's real accounts, and run retention there
+  # against files production has written since the backup was taken. With this
+  # one the credentials stay shut. Passwords are not sealed under it, so
+  # signing in works.
+  AUTH_SECRET: drill-only-secret-7f3c9a1e5b8d2046c7e1a9b3
   # Where the drill is reached — the port below, on this host or down an SSH
   # tunnel. Production's address would fail every sign-in on the origin check.
   APP_URL: http://localhost:3300

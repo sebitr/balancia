@@ -1798,6 +1798,7 @@ TEXT
   case $(lower "$auth_secret") in
     dev-secret* | dev-only-secret* | ci-secret* | ci-only-secret* | \
       e2e-secret* | e2e-only-secret* | test-secret* | test-only-secret* | \
+      drill-secret* | drill-only-secret* | \
       *insecure* | *placeholder* | change-me* | changeme* | password* | \
       secret* | balancia*)
       weak_secret=1

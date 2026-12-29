@@ -42,14 +42,14 @@ const optionalPort = z.preprocess(
  * The secrets this repository commits on purpose, by family: the development
  * stack's `dev-only-insecure-secret-…` (and the `dev-only-secret-…` the docs
  * show), CI's `ci-only-secret-…`, the end-to-end suite's `e2e-only-secret-…`,
- * the unit tests' `test-secret-…`, and the image build's
- * `build-time-placeholder-…`.
+ * the restore drill's `drill-only-secret-…`, the unit tests' `test-secret-…`,
+ * and the image build's `build-time-placeholder-…`.
  *
  * Every one of them is 32 characters or more, so the length rule passes them
  * all, and each is one paste away from a production `.env`.
  */
 const REPOSITORY_SECRET =
-  /^(dev|ci|e2e|test)-(only-)?(insecure-)?secret|insecure|placeholder/i;
+  /^(dev|ci|e2e|test|drill)-(only-)?(insecure-)?secret|insecure|placeholder/i;
 
 /**
  * Fewer distinct characters than this, and a secret was typed rather than

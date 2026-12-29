@@ -320,10 +320,20 @@ delete.
 over `compose.yaml`, it gives the drill its own project, volumes, containers
 and image tag; publishes the app on `127.0.0.1:3300` and the database not at
 all; and takes the drill off everything production talks to — a
-`DATABASE_URL` outside the stack, an S3 bucket, the mail server, the push keys
-— because the restored database holds real people's addresses and push
-subscriptions, and the drill runs the same background jobs production does. It
+`DATABASE_URL` outside the stack, an S3 bucket, the mail server, the push keys,
+the cloud accounts people back their groups up to — because the restored
+database holds real people's addresses, push subscriptions and cloud
+credentials, and the drill runs the same background jobs production does. It
 needs Compose 2.24.4 or newer; `docker compose version` says which you have.
+
+The cloud accounts are closed by giving the drill an `AUTH_SECRET` of its own.
+The credentials in the database are sealed under production's, so the drill
+cannot open them, and cloud backups fail there with a request to reconnect.
+That is the drill working. Accounts, passwords, groups and receipts are not
+sealed under it, and restore as they were.
+
+**Do not drill with a `compose.drill.yaml` that does not set `AUTH_SECRET`.**
+Its jobs write to those accounts and can delete newer backups from them.
 
 ### The drill
 
@@ -339,6 +349,8 @@ they would check production and report the drill healthy.
 git clone --depth 1 --branch v1.2.3 https://github.com/sebitr/balancia.git /tmp/balancia-drill
 cd /tmp/balancia-drill
 cp /path/to/backup/env .env
+#    The drill file from main, whatever the version: see below.
+curl -fsSLO https://raw.githubusercontent.com/sebitr/balancia/main/compose.drill.yaml
 
 # 2. The drill's image, tagged balancia-drill:local.
 docker compose -f compose.yaml -f compose.drill.yaml -p balancia-drill build
@@ -380,13 +392,9 @@ Then open <http://localhost:3300> — through
 and open a group. Passkeys and Sign in with Apple are tied to production's
 address and will not work here; a password will.
 
-A release older than the drill file has no `compose.drill.yaml` in its
-checkout, and step 2 stops at the missing file. Take it from `main` — the
-services and volumes it renames have been the same since 0.1.0:
-
-```bash
-curl -fsSLO https://raw.githubusercontent.com/sebitr/balancia/main/compose.drill.yaml
-```
+Step 1 takes the drill file from `main` rather than from the checkout. Releases
+up to 3.2.1 carry one that leaves the cloud accounts open, and the oldest carry
+none. The services and volumes it renames have been the same since 0.1.0.
 
 The drill builds its image from the checkout even where production pulls the
 published one: naming files with `-f` takes the place of the `COMPOSE_FILE`
