@@ -173,6 +173,55 @@ describe("backing up an installation", () => {
     expect(run.stderr).toContain("receipts");
   });
 
+  /**
+   * The script dumps the `db` container. With DATABASE_URL naming another
+   * server that container still runs, empty, and dumping it used to pass for a
+   * backup: exit 0, and an archive that reads back, of nothing.
+   */
+  it.each([
+    ["another host", "postgres://balancia:pw@db.example.com:5432/balancia"],
+    ["another host, quoted", "'postgresql://u:p%40ss@10.0.0.5/balancia'"],
+    ["another host, no password", "postgres://pg.internal/balancia"],
+    ["another host named in a query", "postgres:///balancia?host=/run/pg"],
+    ["another database in the container", "postgres://balancia:pw@db/other"],
+  ])("refuses to pass off the unused database as a backup: %s", (_, url) => {
+    writeFileSync(
+      path.join(install, ".env"),
+      `${ENV_FILE}DATABASE_URL=${url}\n`,
+    );
+
+    for (const args of [[], ["--database-only"]]) {
+      const run = backup(args);
+
+      expect(run.status).toBe(1);
+      expect(run.stdout).toBe("");
+      expect(run.stderr).toContain("DATABASE_URL");
+      // The address may carry a password, and this is usually a cron log.
+      expect(run.stderr).not.toContain(url.replaceAll("'", ""));
+    }
+    expect(backups()).toEqual([]);
+  });
+
+  it.each([
+    ["nothing", ""],
+    ["the db container", "postgres://balancia:p%2Fw@db:5432/balancia"],
+    [
+      "the container by name",
+      '"postgresql://balancia:pw@balancia-db/balancia"',
+    ],
+    ["options after it", "postgres://balancia:pw@db/balancia?sslmode=disable"],
+  ])("goes ahead when DATABASE_URL names %s", (_, url) => {
+    writeFileSync(
+      path.join(install, ".env"),
+      `${ENV_FILE}DATABASE_URL=${url}\n`,
+    );
+
+    const run = backup();
+
+    expect(run.status, run.stderr).toBe(0);
+    expect(backups()).toHaveLength(1);
+  });
+
   it("writes the dump and nothing else with --database-only", () => {
     const run = backup(["--database-only"]);
 

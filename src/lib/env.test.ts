@@ -536,6 +536,7 @@ describe("environment validation", () => {
         "playwright.config.ts",
         "e2e-only-secret-0123456789abcdef0123456789abcdef",
       ],
+      ["compose.drill.yaml", "drill-only-secret-7f3c9a1e5b8d2046c7e1a9b3"],
       [
         "docs/environment.md",
         "dev-only-secret-0123456789abcdef0123456789abcdef",

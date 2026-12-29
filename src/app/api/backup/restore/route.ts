@@ -3,6 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { trackRoute } from "@/lib/metrics/http";
 import { getCurrentUser } from "@/lib/security/actor";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
+import { uploadRoute } from "@/lib/security/upload-route";
 import { readBodyText } from "@/lib/upload-limit";
 import { MAX_RESTORE_BYTES } from "@/modules/snapshots/schema";
 import {
@@ -32,11 +33,13 @@ import {
  * restorer itself takes no request and returns no response, so the server's
  * own snapshots can call it from a job when they arrive.
  *
- * The session only: no API key reaches it (see `scope.ts`). Same-origin is
- * enforced for every state-changing request by `src/proxy.ts`.
+ * The session only: no API key reaches it (see `scope.ts`). `uploadRoute`
+ * refuses a request another site's page makes.
  */
 export async function POST(request: Request) {
-  return trackRoute("/api/backup/restore", "POST", () => handlePost(request));
+  return uploadRoute(request, () =>
+    trackRoute("/api/backup/restore", "POST", () => handlePost(request)),
+  );
 }
 
 /** Room for the envelope around the group: the name, the place, the flag. */

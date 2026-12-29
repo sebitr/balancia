@@ -42,14 +42,14 @@ const optionalPort = z.preprocess(
  * The secrets this repository commits on purpose, by family: the development
  * stack's `dev-only-insecure-secret-…` (and the `dev-only-secret-…` the docs
  * show), CI's `ci-only-secret-…`, the end-to-end suite's `e2e-only-secret-…`,
- * the unit tests' `test-secret-…`, and the image build's
- * `build-time-placeholder-…`.
+ * the restore drill's `drill-only-secret-…`, the unit tests' `test-secret-…`,
+ * and the image build's `build-time-placeholder-…`.
  *
  * Every one of them is 32 characters or more, so the length rule passes them
  * all, and each is one paste away from a production `.env`.
  */
 const REPOSITORY_SECRET =
-  /^(dev|ci|e2e|test)-(only-)?(insecure-)?secret|insecure|placeholder/i;
+  /^(dev|ci|e2e|test|drill)-(only-)?(insecure-)?secret|insecure|placeholder/i;
 
 /**
  * Fewer distinct characters than this, and a secret was typed rather than
@@ -146,10 +146,9 @@ const envSchema = z
     /**
      * Maximum receipt upload size in bytes (default 10 MiB).
      *
-     * Capped at `UPLOAD_CEILING_BYTES`, which the build fixed: the proxy in
-     * front of every route keeps no more of a request than `next.config.ts`
-     * allowed it, so a larger value here would promise uploads that arrive cut
-     * in half. See `src/lib/upload-limit.ts`.
+     * Capped at `UPLOAD_CEILING_BYTES`: an upload is held in memory several
+     * times over on its way to storage, and that is what a small container can
+     * be asked for. See `src/lib/upload-limit.ts`.
      */
     UPLOAD_MAX_BYTES: z.coerce
       .number()
@@ -158,7 +157,7 @@ const envSchema = z
       .max(
         UPLOAD_CEILING_BYTES,
         `UPLOAD_MAX_BYTES cannot be above ${UPLOAD_CEILING_BYTES} (25 MiB), ` +
-          "the largest body this build of Balancia can receive. Lower it, " +
+          "the largest file Balancia will receive. Lower it, " +
           "or remove it for the default of 10 MiB.",
       )
       .default(10 * 1024 * 1024),

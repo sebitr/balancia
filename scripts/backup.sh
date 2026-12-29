@@ -20,7 +20,8 @@
 #
 # pg_dump runs inside the db container: the host needs no PostgreSQL client of
 # its own, and the dump is always written by the same major version that holds
-# the data.
+# the data. It reaches no other database, so when DATABASE_URL in .env names one
+# outside the stack this refuses to run rather than dump the one not in use.
 #
 #   -k, --keep N          once this backup is safely written, delete all but
 #                         the N newest in DEST (default: keep every one)
@@ -149,6 +150,34 @@ value_of() {
   esac
   printf '%s' "$raw"
 }
+
+# DATABASE_URL overrides the database in the stack, and the `db` container
+# goes on running without it, empty. Dumping that one would write an archive
+# that reads back, of nothing, and call it a backup — so anything but the
+# container's own database stops here. The value is never printed: it may carry
+# a password, and this is usually read in a log.
+database_url=$(value_of DATABASE_URL)
+if [ -n "$database_url" ]; then
+  address=${database_url#*://}
+  query=${address#"${address%%\?*}"}
+  address=${address%%\?*}
+  address=${address##*@}
+  bundled=false
+  case $address in
+    db/balancia | db:5432/balancia) bundled=true ;;
+    balancia-db/balancia | balancia-db:5432/balancia) bundled=true ;;
+  esac
+  # A connection string can also say where it goes after the `?`.
+  case $query in
+    *[?\&]host=* | *[?\&]port=* | *[?\&]dbname=* | *[?\&]database=*) bundled=false ;;
+  esac
+  [ "$bundled" = true ] ||
+    die 'DATABASE_URL names a database outside this stack.' \
+      'This script dumps the one in the db container, which the app is not using.' \
+      'Nothing was backed up. Dump the other one where it runs, and keep the' \
+      'receipts and .env beside it: docs/backup-and-restore.md, "If your database' \
+      'is outside the stack".'
+fi
 
 mkdir -p -- "$dest_root" 2> /dev/null || die "Could not create $dest_root"
 dest_root=$(CDPATH='' cd -- "$dest_root" && pwd)

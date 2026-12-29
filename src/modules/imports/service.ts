@@ -32,6 +32,7 @@ import { categorizeImportedExpense } from "./categories";
 import {
   IMPORT_TEXT_LIMITS,
   MAX_IMPORT_BYTES,
+  MAX_MAPPED_NAMES,
   fitText,
   fitToImportLimits,
 } from "./limits";
@@ -310,6 +311,14 @@ export async function stageImport(
       throw new ImportError(error.message, error.detail);
     }
     throw error;
+  }
+
+  // The commit takes no more names than this, so past it the preview would be a
+  // dead end: thousands of people to match, and a refusal at the end.
+  if (parsed.participants.length > MAX_MAPPED_NAMES) {
+    throw new ImportError(
+      `That file names ${parsed.participants.length} people, and one import can read ${MAX_MAPPED_NAMES}.`,
+    );
   }
 
   // What the database or the forms would refuse is dropped or shortened here,

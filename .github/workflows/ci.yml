@@ -486,6 +486,35 @@ jobs:
           docker logs balancia-worker
           exit 1
 
+      # The two-command install, as the README gives it: the script on its own,
+      # fetching its companions, then `docker compose up`. Everything above
+      # starts the image by hand, and passed for a release whose installer left
+      # a mounted directory the container could not read.
+      #
+      # Under sudo, because the runner's own user is uid 1001 and so is the
+      # container's. As that user the directory is readable whatever its mode,
+      # and the step would pass with the fault in it.
+      - name: Install with bootstrap.sh and start it
+        if: steps.scope.outputs.text_only != 'true'
+        run: |
+          docker rm --force balancia-web balancia-worker
+          # compose.image.yaml names the published image; this is the one here.
+          docker tag balancia:ci sebitro/balancia:latest
+
+          fetch=$(mktemp -d)
+          ln -s "$GITHUB_WORKSPACE" "$fetch/main"
+          cp scripts/bootstrap.sh "$fetch/bootstrap.sh"
+          sudo env BALANCIA_RAW_BASE="file://$fetch" BALANCIA_VERSION=main \
+            sh "$fetch/bootstrap.sh" --defaults --dir /srv/balancia
+
+          compose="sudo docker compose --project-directory /srv/balancia"
+          if ! $compose up --detach --wait --wait-timeout 120; then
+            echo "::error::the installation did not become healthy"
+            $compose logs app
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:3000/api/health/ready
+
   audit:
     name: Dependency audit
     runs-on: ubuntu-latest

@@ -3,6 +3,7 @@ import { apiActor, isUuid } from "@/app/api/mobile";
 import { getClientIp } from "@/lib/security/actor";
 import { authorizeGroup } from "@/lib/security/authorization";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
+import { uploadRoute } from "@/lib/security/upload-route";
 import {
   fileTooLarge,
   uploadAttachment,
@@ -25,8 +26,10 @@ export async function POST(
   request: Request,
   context: RouteContext<"/api/groups/[groupId]/attachments">,
 ) {
-  return trackRoute("/api/groups/[groupId]/attachments", "POST", () =>
-    handlePost(request, context),
+  return uploadRoute(request, () =>
+    trackRoute("/api/groups/[groupId]/attachments", "POST", () =>
+      handlePost(request, context),
+    ),
   );
 }
 

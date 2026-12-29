@@ -6,13 +6,15 @@ import { matchPublicPath } from "@/lib/public-pages";
 import { offlineScriptSources } from "@/lib/pwa/offline-policy";
 import { OFFLINE_URL } from "@/lib/pwa/precache-urls.mjs";
 import { APPLE_CALLBACK_PATH } from "@/modules/auth/apple-paths";
+import { isCrossOriginWrite, setHardeningHeaders } from "@/lib/security/edge";
 import { SHARE_CARD_PREFIX } from "@/modules/groups/share-card";
 
 /**
  * Security headers and origin validation.
  *
  * This is Next.js 16's `proxy` convention (the former `middleware`). It runs on
- * the Node.js runtime for every request and does three things:
+ * the Node.js runtime for every request but static files and the upload routes
+ * (see the matcher at the end), and does three things:
  *
  *  1. Sets a strict Content-Security-Policy with a per-request nonce, plus the
  *     usual hardening headers. The offline page, a file written at build time,
@@ -25,8 +27,6 @@ import { SHARE_CARD_PREFIX } from "@/modules/groups/share-card";
  *
  * A correlation ID is attached so a request can be followed through the logs.
  */
-
-const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 /**
  * The one endpoint a cross-origin POST is supposed to reach.
@@ -135,24 +135,10 @@ export function proxy(request: NextRequest): NextResponse {
   // Origin check for state-changing requests. Server Actions are additionally
   // protected by Next.js itself; this covers route handlers too.
   if (
-    !SAFE_METHODS.has(request.method) &&
-    !CROSS_ORIGIN_POST_ALLOWED.has(request.nextUrl.pathname)
+    !CROSS_ORIGIN_POST_ALLOWED.has(request.nextUrl.pathname) &&
+    isCrossOriginWrite(request)
   ) {
-    const origin = request.headers.get("origin");
-    if (origin) {
-      const host = request.headers.get("host");
-      let originHost: string | null = null;
-      try {
-        originHost = new URL(origin).host;
-      } catch {
-        originHost = null;
-      }
-      if (!originHost || (host && originHost !== host)) {
-        return new NextResponse("Cross-origin request rejected", {
-          status: 403,
-        });
-      }
-    }
+    return new NextResponse("Cross-origin request rejected", { status: 403 });
   }
 
   // A public page has one address per language and no other. A spelling that
@@ -202,48 +188,15 @@ export function proxy(request: NextRequest): NextResponse {
       isDevelopment,
     ),
   );
-  response.headers.set("X-Content-Type-Options", "nosniff");
-  response.headers.set("X-Frame-Options", "DENY");
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
-  response.headers.set(
-    "Permissions-Policy",
-    // camera=(self): the receipt scanner's live document camera. Frames are
-    // processed on the device and never uploaded; see src/lib/doc-scan.
-    // microphone=(self): saying an entry instead of typing it, in
-    // src/components/entries/voice-button.tsx. The recogniser is the
-    // browser's own and nothing here keeps or uploads audio. Leaving this
-    // empty does not merely withhold a permission prompt — it disables the
-    // microphone for the document, so the recogniser is refused before the
-    // reader is ever asked, which is how the voice button spent a release
-    // listening and hearing nothing.
-    "camera=(self), microphone=(self), geolocation=(), interest-cohort=()",
-  );
-  response.headers.set("X-Request-Id", requestId);
-  response.headers.set("Cross-Origin-Opener-Policy", "same-origin");
-  // Nothing here is meant to be pulled into another site's page. Receipts are
-  // already behind an authorized handler that answers with
-  // `Content-Disposition: attachment`, so this is the same rule stated once
-  // more at the edge, where it also covers whatever is added next.
-  //
-  // The share card is the one thing that is. `/join/og/<accent>/<icon>` is
-  // the picture in the bubble a join link is pasted into, and being drawn
-  // inside somebody else's app is its entire job — a card refused there is a
-  // broken image, which is worse than the naked URL it replaced. Opening it
-  // costs nothing: the path holds no token and no group id, and the drawing
-  // is an icon and a colour. See `src/app/join/og/[color]/[icon]/route.tsx`.
-  response.headers.set(
-    "Cross-Origin-Resource-Policy",
-    isShareCard(request.nextUrl.pathname) ? "cross-origin" : "same-origin",
-  );
-  // Adobe's crossdomain.xml convention. Long dead in browsers, still read by
-  // some PDF and Flash-descended clients, and one line to close.
-  response.headers.set("X-Permitted-Cross-Domain-Policies", "none");
-
-  if (!isDevelopment) {
-    response.headers.set(
-      "Strict-Transport-Security",
-      "max-age=63072000; includeSubDomains",
-    );
+  setHardeningHeaders(response.headers, requestId);
+  // The share card is the one thing here meant to be drawn in another site's
+  // page. `/join/og/<accent>/<icon>` is the picture in the bubble a join link
+  // is pasted into — a card refused there is a broken image, which is worse
+  // than the naked URL it replaced. Opening it costs nothing: the path holds
+  // no token and no group id, and the drawing is an icon and a colour. See
+  // `src/app/join/og/[color]/[icon]/route.tsx`.
+  if (isShareCard(request.nextUrl.pathname)) {
+    response.headers.set("Cross-Origin-Resource-Policy", "cross-origin");
   }
 
   return response;
@@ -259,6 +212,11 @@ export const config = {
     // through Apple's CDN, so a per-request nonce would make it uncacheable;
     // and Apple's fetcher wants a plain 200, so nothing that could ever learn
     // to redirect belongs in front of it.
-    "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icons/|\\.well-known/).*)",
+    //
+    // The routes ending in `$` take a file. Next holds a copy of the body of
+    // every request this covers, before the route can say who may send one, so
+    // they are left out and do what this file does through `uploadRoute`. The
+    // list has to be a literal: Next reads it at build time.
+    "/((?!_next/static|_next/image|favicon.ico|sw.js|manifest.webmanifest|icons/|\\.well-known/|api/backup/restore$|api/groups/[^/]+/attachments$|api/groups/[^/]+/receipt-scan$|mcp/upload/[^/]+$).*)",
   ],
 };

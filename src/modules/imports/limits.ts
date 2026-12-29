@@ -56,7 +56,8 @@ export const IMPORT_TEXT_LIMITS = {
  * How many source names one participant mapping may carry.
  *
  * A mapping is checked name by name against the run it belongs to; this only
- * bounds the work before that check can start. A Splitwise export names the
+ * bounds the work before that check can start. `stageImport` refuses a file
+ * naming more, since its preview could never be committed. A Splitwise export names the
  * people of one group, and a whole account's JSON backup rarely more than a
  * few dozen.
  */
