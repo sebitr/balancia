@@ -568,6 +568,56 @@
     "recentTitle": "Recent in your groups",
     "recentAll": "All notifications"
   },
+  "people": {
+    "list": {
+      "switchLabel": "Show your balance by",
+      "groups": "Groups",
+      "people": "People",
+      "searchLabel": "Search people",
+      "searchPlaceholder": "{count, plural, one {Search # person} other {Search # people}}",
+      "noMatch": "Nobody is called “{query}”",
+      "square": "Nothing to settle with these people",
+      "squareMany": "{count, plural, one {Nothing to settle with # person} other {Nothing to settle with # people}}",
+      "inGroups": "in {groups}",
+      "guestInGroups": "Guest, in {groups}",
+      "andOthers": "{count, plural, one {{group} and # other group} other {{group} and # other groups}}",
+      "owedOverall": "you are owed overall",
+      "oweOverall": "you owe overall",
+      "oweIn": "you owe in {groups}",
+      "eachWay": "{amount} each way"
+    },
+    "page": {
+      "back": "Back to your groups",
+      "withYou": "{count, plural, =0 {In no open group with you} one {In # group with you} other {In # groups with you}}",
+      "guestWithYou": "{count, plural, =0 {Guest, in no open group with you} one {Guest, in # group with you} other {Guest, in # groups with you}}",
+      "nothing": "Nothing to settle between you",
+      "nothingBody": "Neither of you has a repayment to make in the groups you share.",
+      "owedOverall": "You are owed overall",
+      "oweOverall": "You owe overall",
+      "youOwe": "You owe",
+      "owedToYou": "Owed to you",
+      "sameAmount": "You owe each other the same amount",
+      "bothWays": "This takes {count, plural, =2 {two repayments} other {# repayments}}. {name} pays you back {owed} in {owedIn}, and you pay {name} back {owe} in {oweIn}.",
+      "bothWaysEven": "{count, plural, =2 {Both repayments are} other {All # repayments are}} still open: {name} pays you back in {owedIn}, and you pay {name} back in {oweIn}.",
+      "howTitle": "How this is calculated",
+      "howPlan": "Each group works out the fewest repayments that settle everybody. This page adds up the ones between you and {name}.",
+      "howMoves": "So the amount can change when anybody adds an expense, even if you and {name} did nothing. Somebody else may be the one to pay you back.",
+      "howCurrencies": "Different currencies are never added together.",
+      "gotIt": "Got it",
+      "settleInEach": "Settle in each group",
+      "byGroup": "By group",
+      "archived": "Archived",
+      "leftOpen": "{name} left this group. You can still record a repayment.",
+      "calledHere": "Called “{name}” here.",
+      "seeEntries": "See entries",
+      "seeEntriesIn": "See entries, {group}"
+    },
+    "member": {
+      "title": "In all your groups",
+      "alsoIn": "Also in {groups}",
+      "nothing": "Nothing to settle"
+    }
+  },
   "group": {
     "live": {
       "show": "{count, plural, one {# change. Show it} other {# changes. Show them}}",

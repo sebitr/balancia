@@ -4,12 +4,15 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/ui/page-header";
 import { EntriesWithRow } from "@/components/members/entries-with-row";
 import { MemberPosition } from "@/components/members/member-position";
+import { InAllGroupsRow } from "@/components/people/in-all-groups-row";
+import { toPersonRow } from "@/components/people/person-view";
 import { MemberStatistics } from "@/components/members/member-statistics";
 import { SettleActions } from "@/components/settlements/settle-actions";
 import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
 import { nameInGroup } from "@/lib/security/authorization";
 import { getDateFormatter } from "@/i18n/preferences";
+import { loadPerson } from "@/modules/balances/people";
 import { loadGroupBalances } from "@/modules/balances/service";
 import { counterpartiesOf } from "@/modules/groups/overview";
 import { loadMemberStats } from "@/modules/groups/member-stats-service";
@@ -77,8 +80,13 @@ export default async function MemberStatsPage({
   const person = people.find((candidate) => candidate.id === participantId);
   if (!person) notFound();
 
-  const [balances, stats, t, tCommon, dates] = await Promise.all([
+  const [balances, elsewhere, stats, t, tCommon, dates] = await Promise.all([
     loadGroupBalances(access),
+    // The same person in the reader's other groups, which only an account has.
+    // Null on the reader's own page: they are not somebody they can owe.
+    access.actor.kind === "user"
+      ? loadPerson(access.actor.userId, participantId)
+      : null,
     loadMemberStats(access, participantId),
     getTranslations("memberStats"),
     getTranslations("common"),
@@ -209,6 +217,9 @@ export default async function MemberStatsPage({
   ]);
 
   const senderName = nameInGroup(access);
+  const otherGroups = (elsewhere?.places ?? [])
+    .filter((place) => place.group.id !== access.groupId)
+    .map((place) => place.group.name);
 
   return (
     <div data-layout="wide" className="flex flex-col gap-3.5 lg:gap-5">
@@ -284,6 +295,16 @@ export default async function MemberStatsPage({
             }
           />
         ))}
+
+        {otherGroups.length > 0 && elsewhere && (
+          <div className="contents lg:col-span-2 lg:block">
+            <InAllGroupsRow
+              handle={participantId}
+              otherGroups={otherGroups}
+              totals={toPersonRow(elsewhere).totals}
+            />
+          </div>
+        )}
 
         {/* The entries behind the number, for whoever wants to know why it is
             what it is. */}

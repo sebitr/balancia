@@ -22,6 +22,9 @@ import {
   type SettledGroupView,
 } from "@/components/dashboard/settled-groups";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
+import { HomeViews } from "@/components/people/home-views";
+import { PeopleList } from "@/components/people/people-list";
+import { toPersonRow } from "@/components/people/person-view";
 import { NameNudge } from "@/components/dashboard/name-nudge";
 import { resolveFormatPreferences } from "@/i18n/preferences";
 import { getCurrentUser } from "@/lib/security/actor";
@@ -32,6 +35,7 @@ import {
   loadHomeOverviewOnce,
   type GroupPosition,
 } from "@/modules/balances/overview";
+import { loadPeople } from "@/modules/balances/people";
 import { getUserPreferredCurrency } from "@/modules/auth/service";
 import { isGroupIcon, isGroupIconColor } from "@/modules/groups/icons";
 import { todayIso } from "@/modules/currencies/provider";
@@ -160,6 +164,10 @@ export default async function DashboardPage() {
     todayIso(now),
   );
   const { buckets, netPosition } = overview;
+  const people = await loadPeople(user.userId, overview);
+  /** Nobody else in any open group: there is no second way to look at it. */
+  const alone =
+    people.needsYou.length + people.owesYou.length + people.square.length === 0;
 
   /*
    * The sheet is mounted on both branches below, because both offer to create
@@ -241,6 +249,38 @@ export default async function DashboardPage() {
   const open =
     buckets.needsYou.length + buckets.youAreOwed.length + unstarted.length;
 
+  const byGroup = (
+    <>
+      {/* This label has to stay neutral about direction, in every
+          language. `directionOf` files a group holding a debt in one
+          currency and a credit in another under this section on
+          purpose — without a rate it has no single sign, and
+          prompting someone to look is the harmless mistake. Its row
+          still shows both figures, so a heading that says "you owe
+          money" is contradicted by the green number underneath it.
+          "Needs you" is not; the French said "Tu dois de l'argent"
+          and was. */}
+      {buckets.needsYou.length > 0 && (
+        <Section label={t("sectionNeedsYou")}>
+          <GroupList groups={buckets.needsYou.map(toRow)} now={nowIso} />
+        </Section>
+      )}
+
+      {buckets.youAreOwed.length > 0 && (
+        <Section label={t("sectionYouAreOwed")}>
+          <GroupList groups={buckets.youAreOwed.map(toRow)} now={nowIso} />
+        </Section>
+      )}
+
+      <SettledGroups
+        unstarted={unstarted.map(toQuiet)}
+        settled={settled.map(toQuiet)}
+        archived={buckets.archived.map(toQuiet)}
+        now={nowIso}
+      />
+    </>
+  );
+
   return (
     <>
       <div
@@ -314,39 +354,20 @@ export default async function DashboardPage() {
                   install nudge on its first load. */}
               <InstallPrompt />
 
-              {/* This label has to stay neutral about direction, in every
-                  language. `directionOf` files a group holding a debt in one
-                  currency and a credit in another under this section on
-                  purpose — without a rate it has no single sign, and
-                  prompting someone to look is the harmless mistake. Its row
-                  still shows both figures, so a heading that says "you owe
-                  money" is contradicted by the green number underneath it.
-                  "Needs you" is not; the French said "Tu dois de l'argent"
-                  and was. */}
-              {buckets.needsYou.length > 0 && (
-                <Section label={t("sectionNeedsYou")}>
-                  <GroupList
-                    groups={buckets.needsYou.map(toRow)}
-                    now={nowIso}
-                  />
-                </Section>
+              {alone ? (
+                byGroup
+              ) : (
+                <HomeViews
+                  groups={byGroup}
+                  people={
+                    <PeopleList
+                      needsYou={people.needsYou.map(toPersonRow)}
+                      owesYou={people.owesYou.map(toPersonRow)}
+                      square={people.square.map(toPersonRow)}
+                    />
+                  }
+                />
               )}
-
-              {buckets.youAreOwed.length > 0 && (
-                <Section label={t("sectionYouAreOwed")}>
-                  <GroupList
-                    groups={buckets.youAreOwed.map(toRow)}
-                    now={nowIso}
-                  />
-                </Section>
-              )}
-
-              <SettledGroups
-                unstarted={unstarted.map(toQuiet)}
-                settled={settled.map(toQuiet)}
-                archived={buckets.archived.map(toQuiet)}
-                now={nowIso}
-              />
             </div>
           </div>
 

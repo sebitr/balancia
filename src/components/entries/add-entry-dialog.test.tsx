@@ -24,14 +24,15 @@ import { AddEntryDrawer } from "./add-entry-drawer";
  * service layer's problem.
  */
 
-const { createExpense, updateExpense, deleteExpense, back } = vi.hoisted(
-  () => ({
+const { createExpense, updateExpense, deleteExpense, back, push, replace } =
+  vi.hoisted(() => ({
     createExpense: vi.fn(),
     updateExpense: vi.fn(),
     deleteExpense: vi.fn(),
     back: vi.fn(),
-  }),
-);
+    push: vi.fn(),
+    replace: vi.fn(),
+  }));
 
 vi.mock("@/modules/expenses/actions", () => ({
   createExpenseAction: createExpense,
@@ -55,8 +56,8 @@ vi.mock("@/components/expenses/upload-receipt", () => ({
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
-    push: vi.fn(),
-    replace: vi.fn(),
+    push,
+    replace,
     back,
     refresh: vi.fn(),
   }),
@@ -112,6 +113,8 @@ beforeEach(() => {
   deleteExpense.mockReset();
   deleteExpense.mockResolvedValue({ ok: true, data: undefined });
   back.mockReset();
+  push.mockReset();
+  replace.mockReset();
 });
 
 afterEach(() => {
@@ -167,6 +170,38 @@ async function fillIn(user: ReturnType<typeof userEvent.setup>) {
     "Groceries",
   );
 }
+
+/**
+ * Opened from a person's page, which is outside the group, the drawer is the
+ * standalone route: nothing is behind it, and its usual way out is the group.
+ */
+describe("leaving the drawer for the person it was opened from", () => {
+  const PERSON = "0d9f7e1a-5c1f-4a77-9a55-4f0a3a5b1c2d";
+
+  it("goes back to the person, and leaves no form behind in the history", async () => {
+    const user = userEvent.setup();
+    renderDialog(
+      { dismissTo: "group" },
+      `/groups/g1/expenses/new#person=${PERSON}`,
+    );
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(replace).toHaveBeenCalledWith(`/people/${PERSON}`),
+    );
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("goes to the group for anything that is not a person's id", async () => {
+    const user = userEvent.setup();
+    renderDialog(
+      { dismissTo: "group" },
+      "/groups/g1/expenses/new#person=..%2F..%2Fevil.example",
+    );
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(push).toHaveBeenCalledWith("/groups/g1"));
+    expect(replace).not.toHaveBeenCalled();
+  });
+});
 
 describe("the entry dialog on a desk", () => {
   it("puts the kinds of entry in the title's row", () => {

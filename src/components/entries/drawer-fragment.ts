@@ -81,6 +81,27 @@ export function typeOf(params: URLSearchParams): "settle" | undefined {
   return params.get(TYPE_PARAM) === "settle" ? "settle" : undefined;
 }
 
+/**
+ * The person whose page the drawer was opened from, by the id that page is
+ * addressed with.
+ *
+ * That page is outside the group, so the drawer opens there as a route of its
+ * own and leaving it would lead into the group. This says to go back to the
+ * person instead, where the repayment just recorded is one of several. An id
+ * and never an address: a link is something anybody can write, and what it may
+ * choose is whose page comes next, not which site.
+ */
+export const PERSON_PARAM = "person";
+
+const PLACE_ID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** The person page a fragment asks to go back to, or null. */
+export function personReturnOf(params: URLSearchParams): string | null {
+  const id = params.get(PERSON_PARAM) ?? "";
+  return PLACE_ID.test(id) ? `/people/${id}` : null;
+}
+
 /** Anything `URLSearchParams` can be built from: a query string, another set, or a plain record. */
 export type FragmentParams =
   string | URLSearchParams | Readonly<Record<string, string>>;

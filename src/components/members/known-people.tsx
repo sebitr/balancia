@@ -37,10 +37,10 @@ function fold(value: string): string {
  * has. Names only — never the group names beside them, which would offer
  * somebody for a word that is not what they are called.
  */
-export function matchKnownPeople(
-  people: readonly KnownPerson[],
+export function matchKnownPeople<Person extends { readonly name: string }>(
+  people: readonly Person[],
   query: string,
-): KnownPerson[] {
+): Person[] {
   const needle = fold(query);
   if (needle === "") return [...people];
   return people.filter((person) => fold(person.name).includes(needle));

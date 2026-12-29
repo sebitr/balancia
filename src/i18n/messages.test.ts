@@ -309,6 +309,10 @@ describe("French copy", () => {
     const ADDRESSES_SEVERAL = new Set([
       // "Entre vous deux" — the reader and one other member.
       "memberStats.eyebrowBetween",
+      // The same two, on one person's page across groups.
+      "people.page.nothing",
+      "people.page.nothingBody",
+      "people.page.sameAmount",
     ]);
 
     // Two signals, because a string can vouvoyer without a pronoun in it:

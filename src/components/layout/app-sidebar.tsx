@@ -405,7 +405,8 @@ export function SidebarLink({
   transitionTypes?: string[];
 }) {
   const pathname = usePathname();
-  const isCurrent = pathname === href;
+  // A person is one of Home's own lists opened, and no row of the menu's.
+  const isWithin = href === "/dashboard" && pathname.startsWith("/people/");
   const hasCount = count !== undefined && count > 0;
 
   return (
@@ -416,7 +417,9 @@ export function SidebarLink({
       control={(row) => (
         <Link
           href={href}
-          aria-current={isCurrent ? "page" : undefined}
+          aria-current={
+            pathname === href ? "page" : isWithin ? "true" : undefined
+          }
           aria-label={accessibleName}
           transitionTypes={transitionTypes}
           {...row}
