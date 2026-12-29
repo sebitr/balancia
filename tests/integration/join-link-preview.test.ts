@@ -35,6 +35,7 @@ vi.mock("@/lib/security/actor", () => ({
   getClientIp: async () => "203.0.113.10",
   getCurrentUser: async () => null,
   getCurrentActor: async () => null,
+  getDeviceGuestSessions: async () => [],
 }));
 
 const cookies = vi.hoisted(() => ({

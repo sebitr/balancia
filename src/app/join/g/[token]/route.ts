@@ -2,7 +2,11 @@ import { NextResponse } from "next/server";
 import { and, eq } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { participants } from "@/lib/db/schema";
-import { getClientIp, getCurrentUser } from "@/lib/security/actor";
+import {
+  getClientIp,
+  getCurrentUser,
+  getDeviceGuestSessions,
+} from "@/lib/security/actor";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
 import {
   InvalidJoinLinkError,
@@ -107,6 +111,24 @@ export async function GET(
         )
         .limit(1);
       if (member) {
+        return NextResponse.redirect(
+          new URL(`/groups/${link.groupId}`, env.appOrigin),
+          { status: 303 },
+        );
+      }
+    } else {
+      /*
+       * A guest already in the group, coming back by the link they joined
+       * with: it is the one in the chat, and the only one most of them ever
+       * had. Sent on to `/join/start` they were a stranger — their own name
+       * refused as claimed by somebody else, and typing it again a second
+       * place, which took the first one's off this browser.
+       *
+       * Only the place this browser holds a live session for. The link says
+       * nothing about who is opening it, so anywhere else they are asked.
+       */
+      const held = await getDeviceGuestSessions();
+      if (held.some((session) => session.groupId === link.groupId)) {
         return NextResponse.redirect(
           new URL(`/groups/${link.groupId}`, env.appOrigin),
           { status: 303 },
