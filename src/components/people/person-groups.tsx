@@ -110,7 +110,7 @@ function PlaceRow({
             )}
             transitionTypes={PUSH}
             aria-label={t("seeEntriesIn", { group: place.groupName })}
-            className="hidden min-h-6 items-center rounded-sm text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:-mb-1 lg:inline-flex"
+            className="hidden items-center rounded-sm text-xs text-muted-foreground underline decoration-border underline-offset-4 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none lg:-mb-1 lg:inline-flex lg:min-h-6"
           >
             {t("seeEntries")}
           </Link>
