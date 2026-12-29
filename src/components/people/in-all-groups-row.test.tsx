@@ -27,6 +27,26 @@ describe("InAllGroupsRow", () => {
     expect(row).toHaveTextContent("you are owed");
   });
 
+  it("writes each currency with the decimals it has", () => {
+    const owed = (currency: string, owedToYou: string) => ({
+      currency,
+      youOwe: "0",
+      owedToYou,
+      oweIn: [],
+      owedIn: ["Flat"],
+    });
+    renderWithIntl(
+      <InAllGroupsRow
+        handle="grace-in-flat"
+        otherGroups={["Ski trip"]}
+        totals={[owed("JPY", "1200"), owed("KWD", "1500")]}
+      />,
+    );
+    const row = screen.getByRole("link", { name: /In all your groups/ });
+    expect(row).toHaveTextContent("¥1,200");
+    expect(row).toHaveTextContent("KWD 1.500");
+  });
+
   it("says so when there is nothing to settle, and never 'settled up'", () => {
     renderWithIntl(
       <InAllGroupsRow handle="ben" otherGroups={["Ski trip"]} totals={[]} />,
