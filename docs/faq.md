@@ -92,6 +92,21 @@ name, and the group's balance only after you press **Accept**. Nothing links a
 place to your account by itself: not a matching name, not a matching address,
 not the owner.
 
+## Can I see what one person and I owe each other in all our groups?
+
+Yes, with an account. On Home, press **People** under your total. Each person
+you share a group with has one row, and opening it shows the total between you
+in each currency, then the groups it comes from. Different currencies are never
+added together.
+
+You still record a repayment in one group at a time, since it is an entry in
+that group. If Grace owes you in one group and you owe Grace in another, that is
+two repayments, and the page says so rather than calling it settled.
+
+People are matched by their account, or because somebody picked the same guest
+from another group, and never by name. A guest whose name was typed again in
+each group is a row for each.
+
 ## I have two places in one group. Can they become one?
 
 Yes, when one of them is your account's and the other is a guest place. On the

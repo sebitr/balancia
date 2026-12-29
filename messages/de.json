@@ -590,6 +590,56 @@
     "recentTitle": "Aktuelles aus deinen Gruppen",
     "recentAll": "Alle Benachrichtigungen"
   },
+  "people": {
+    "list": {
+      "switchLabel": "Deinen Saldo anzeigen nach",
+      "groups": "Gruppen",
+      "people": "Personen",
+      "searchLabel": "Personen suchen",
+      "searchPlaceholder": "{count, plural, one {# Person durchsuchen} other {# Personen durchsuchen}}",
+      "noMatch": "Niemand heißt „{query}“",
+      "square": "Mit diesen Personen ist nichts offen",
+      "squareMany": "{count, plural, one {Mit # Person ist nichts offen} other {Mit # Personen ist nichts offen}}",
+      "inGroups": "in {groups}",
+      "guestInGroups": "Gast, in {groups}",
+      "andOthers": "{count, plural, one {{group} und # weiteren Gruppe} other {{group} und # weiteren Gruppen}}",
+      "owedOverall": "insgesamt dir geschuldet",
+      "oweOverall": "schuldest du insgesamt",
+      "oweIn": "schuldest du in {groups}",
+      "eachWay": "{amount} auf beiden Seiten"
+    },
+    "page": {
+      "back": "Zurück zu deinen Gruppen",
+      "withYou": "{count, plural, =0 {In keiner offenen Gruppe mit dir} one {In # Gruppe mit dir} other {In # Gruppen mit dir}}",
+      "guestWithYou": "{count, plural, =0 {Gast, in keiner offenen Gruppe mit dir} one {Gast, in # Gruppe mit dir} other {Gast, in # Gruppen mit dir}}",
+      "nothing": "Zwischen euch ist nichts offen",
+      "nothingBody": "In euren gemeinsamen Gruppen steht zwischen euch keine Rückzahlung aus.",
+      "owedOverall": "Insgesamt bekommst du Geld zurück",
+      "oweOverall": "Insgesamt schuldest du Geld",
+      "youOwe": "Du schuldest",
+      "owedToYou": "Dir geschuldet",
+      "sameAmount": "Ihr schuldet euch gegenseitig gleich viel",
+      "bothWays": "Dafür braucht es {count, plural, =2 {zwei Rückzahlungen} other {# Rückzahlungen}}. {name} zahlt dir {owed} in {owedIn} zurück, und du zahlst {name} {owe} in {oweIn} zurück.",
+      "bothWaysEven": "{count, plural, =2 {Beide Rückzahlungen sind} other {Alle # Rückzahlungen sind}} noch offen: {name} zahlt dir in {owedIn} zurück, und du zahlst {name} in {oweIn} zurück.",
+      "howTitle": "So wird das berechnet",
+      "howPlan": "Jede Gruppe berechnet, wie alle mit möglichst wenigen Rückzahlungen quitt werden. Diese Seite zählt die zwischen dir und {name} zusammen.",
+      "howMoves": "Der Betrag kann sich deshalb ändern, sobald jemand eine Ausgabe hinzufügt, auch wenn du und {name} nichts getan habt. Vielleicht zahlt dir dann jemand anderes das Geld zurück.",
+      "howCurrencies": "Verschiedene Währungen werden nie zusammengezählt.",
+      "gotIt": "Verstanden",
+      "settleInEach": "In jeder Gruppe begleichen",
+      "byGroup": "Nach Gruppe",
+      "archived": "Archiviert",
+      "leftOpen": "{name} ist nicht mehr in dieser Gruppe. Du kannst trotzdem eine Rückzahlung erfassen.",
+      "calledHere": "Heißt hier „{name}“.",
+      "seeEntries": "Einträge ansehen",
+      "seeEntriesIn": "Einträge ansehen, {group}"
+    },
+    "member": {
+      "title": "In allen deinen Gruppen",
+      "alsoIn": "Auch in {groups}",
+      "nothing": "Nichts offen"
+    }
+  },
   "group": {
     "live": {
       "show": "{count, plural, one {# Änderung. Anzeigen} other {# Änderungen. Anzeigen}}",

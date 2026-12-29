@@ -568,6 +568,56 @@
     "recentTitle": "Récemment dans tes groupes",
     "recentAll": "Toutes les notifications"
   },
+  "people": {
+    "list": {
+      "switchLabel": "Afficher ton solde par",
+      "groups": "Groupes",
+      "people": "Personnes",
+      "searchLabel": "Rechercher une personne",
+      "searchPlaceholder": "{count, plural, one {Rechercher parmi # personne} other {Rechercher parmi # personnes}}",
+      "noMatch": "Personne ne s’appelle « {query} »",
+      "square": "Rien à régler avec ces personnes",
+      "squareMany": "{count, plural, one {Rien à régler avec # personne} other {Rien à régler avec # personnes}}",
+      "inGroups": "dans {groups}",
+      "guestInGroups": "Sans compte, dans {groups}",
+      "andOthers": "{count, plural, one {{group} et # autre groupe} other {{group} et # autres groupes}}",
+      "owedOverall": "on te doit au total",
+      "oweOverall": "tu dois au total",
+      "oweIn": "tu dois dans {groups}",
+      "eachWay": "{amount} de chaque côté"
+    },
+    "page": {
+      "back": "Retour à tes groupes",
+      "withYou": "{count, plural, =0 {Dans aucun groupe ouvert avec toi} one {Dans # groupe avec toi} other {Dans # groupes avec toi}}",
+      "guestWithYou": "{count, plural, =0 {Sans compte, dans aucun groupe ouvert avec toi} one {Sans compte, dans # groupe avec toi} other {Sans compte, dans # groupes avec toi}}",
+      "nothing": "Rien à régler entre vous",
+      "nothingBody": "Il n’y a aucun remboursement à faire entre vous dans les groupes que vous partagez.",
+      "owedOverall": "On te doit au total",
+      "oweOverall": "Tu dois au total",
+      "youOwe": "Tu dois",
+      "owedToYou": "On te doit",
+      "sameAmount": "Vous vous devez la même somme",
+      "bothWays": "Il faut {count, plural, =2 {deux remboursements} other {# remboursements}}. {name} te rembourse {owed} dans {owedIn}, et tu rembourses {owe} à {name} dans {oweIn}.",
+      "bothWaysEven": "{count, plural, =2 {Les deux remboursements restent} other {Les # remboursements restent}} à faire : {name} te rembourse dans {owedIn}, et tu rembourses {name} dans {oweIn}.",
+      "howTitle": "Comment c’est calculé",
+      "howPlan": "Chaque groupe calcule le moins de remboursements possible pour que tout soit soldé. Cette page additionne ceux entre toi et {name}.",
+      "howMoves": "Le montant peut donc changer dès que quelqu’un ajoute une dépense, même si {name} et toi n’avez rien fait. C’est peut-être une autre personne qui te remboursera.",
+      "howCurrencies": "Les différentes devises ne sont jamais additionnées.",
+      "gotIt": "Compris",
+      "settleInEach": "À régler dans chaque groupe",
+      "byGroup": "Par groupe",
+      "archived": "Archivés",
+      "leftOpen": "{name} ne fait plus partie du groupe. Tu peux encore enregistrer un remboursement.",
+      "calledHere": "Ici, son nom est « {name} ».",
+      "seeEntries": "Voir les transactions",
+      "seeEntriesIn": "Voir les transactions, {group}"
+    },
+    "member": {
+      "title": "Dans tous tes groupes",
+      "alsoIn": "Aussi dans {groups}",
+      "nothing": "Rien à régler"
+    }
+  },
   "group": {
     "live": {
       "show": "{count, plural, one {# changement. L’afficher} other {# changements. Les afficher}}",

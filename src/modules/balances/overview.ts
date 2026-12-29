@@ -468,7 +468,7 @@ async function loadLastCleared(
  * leaves them out, and every total skips them — yet each one's whole history
  * used to be summed on every visit, and archived groups only pile up.
  */
-async function readPositions(
+export async function readPositions(
   groups: readonly GroupSummary[],
   db: Database | undefined,
 ): Promise<GroupPosition[]> {

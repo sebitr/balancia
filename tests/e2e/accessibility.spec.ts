@@ -202,12 +202,33 @@ test("the signed-in screens, at a desk and on a phone", async ({
   await expect(page.getByText("Pay Blaise back")).toBeVisible();
   await expectNoBlockingViolations(page, "Settling up");
 
+  await page.goto("/dashboard?view=people");
+  const person = page
+    .getByRole("tabpanel", { name: "People" })
+    .getByRole("link", { name: /Blaise/ });
+  await expect(person).toBeVisible();
+  await expectNoBlockingViolations(page, "Home by person");
+  const personPath = (await person.getAttribute("href"))!;
+  await page.goto(personPath);
+  await expect(page.getByText("You owe Blaise")).toBeVisible();
+  await expectNoBlockingViolations(page, "One person across groups");
+
   await page.setViewportSize(PHONE);
   const onAPhone: { screen: string; path: string; shows: Locator }[] = [
     {
       screen: "Notifications",
       path: "/notifications",
       shows: page.getByRole("button", { name: "Options for Checked trip" }),
+    },
+    {
+      screen: "Home by person",
+      path: "/dashboard?view=people",
+      shows: person,
+    },
+    {
+      screen: "One person across groups",
+      path: personPath,
+      shows: page.getByRole("button", { name: "How this is calculated" }),
     },
     {
       screen: "Transactions",

@@ -203,6 +203,16 @@ describe("AppSidebar", () => {
     ).toHaveAttribute("aria-haspopup", "dialog");
   });
 
+  /** A person's page is one of Home's lists opened, with no row of its own. */
+  it("keeps Home lit on a person's page, without calling it the page", () => {
+    cleanup();
+    renderSidebar({ pathname: "/people/3f0c1d52-9a5e-4c55-8f0f-6b1d2c3e4f50" });
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
   it("opens the command palette the shell mounts beside it", async () => {
     cleanup();
     nav.pathname = "/dashboard";

@@ -575,7 +575,8 @@ What the sign-in guarantees, and where each is enforced:
   ([`people-across-groups.md`](design/people-across-groups.md) §2), uses the words
   only to find which seat is meant, by the same ambiguity-averse rule as
   everywhere else, and never returns the account id. Its figures are listed per
-  group and per currency and never totalled (§3 rule 5).
+  group and per currency and never totalled: §3 rule 5 wants a total shown with
+  the groups it is made of, and an answer read aloud would lose them.
 - **A cross-group search pages one list out of several.** Each group's page comes
   from the same reader and the same filter rules as `balancia_list_transactions`;
   the pages are merged on the key that orders a single group (date, then when the
