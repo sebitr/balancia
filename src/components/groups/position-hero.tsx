@@ -128,7 +128,7 @@ export function PositionHero({
         down the balances gets this.
       */}
       {!settled && (
-        <div data-slot="position-strip" aria-hidden="true">
+        <div data-slot="position-strip" data-pinned="" aria-hidden="true">
           {/* The overview's own column at every width: the phone's, and from
               `lg` up the wide one its two columns sit in, gutters and all —
               see `<Screen>` — so the figure lines up with the card it copies. */}

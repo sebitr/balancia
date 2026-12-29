@@ -125,21 +125,36 @@ describe("the page beside the menu", () => {
   it("slides with the menu's edge, and is let go once there", () => {
     const { page, picture, menu, fold } = setUp();
     fold(true);
-    expect(page.style.left).toBe("");
+    expect(page.style.translate).toBe("");
     expect(menu.style.width).toBe("256px");
 
     fold(false);
     // The layout is at its new width at once; the page starts where it was.
-    expect(Number.parseFloat(page.style.left)).toBe(OPEN - FOLDED);
+    expect(Number.parseFloat(page.style.translate)).toBe(OPEN - FOLDED);
     expect(Number.parseFloat(picture.style.translate)).toBe(OPEN - FOLDED);
     nextFrame();
     nextFrame();
-    expect(Number.parseFloat(page.style.left)).toBeLessThan(OPEN - FOLDED);
+    expect(Number.parseFloat(page.style.translate)).toBeLessThan(OPEN - FOLDED);
 
     rest();
-    expect(page.style.left).toBe("");
+    expect(page.style.translate).toBe("");
     expect(picture.style.translate).toBe("");
     expect(menu.style.width).toBe("72px");
+  });
+
+  /*
+   * As a picture the browser already has. Moved by `left` it was painted again
+   * from top to bottom for every frame, which is what made a fold stutter.
+   */
+  it("slides on a layer of its own, for as long as it moves and no longer", () => {
+    const { page, fold } = setUp();
+    fold(true);
+    expect(page.style.willChange).toBe("");
+    fold(false);
+    expect(page.style.willChange).toBe("translate");
+    expect(page.style.left).toBe("");
+    rest();
+    expect(page.style.willChange).toBe("");
   });
 
   /*
@@ -179,19 +194,65 @@ describe("the page beside the menu", () => {
       expect(width).toBeGreaterThanOrEqual(FOLDED);
       expect(width).toBeLessThanOrEqual(before);
       before = width;
-      const behind = Number(page.style.left.replace("px", ""));
+      const behind = Number(page.style.translate.replace("px", ""));
       expect(Number.isInteger(behind)).toBe(true);
     }
   });
 
-  it("never takes a transform, which would carry off what is fixed in it", () => {
-    const { page, fold } = setUp();
-    fold(true);
-    fold(false);
-    nextFrame();
-    expect(page.style.translate).toBe("");
-    expect(page.style.transform).toBe("");
-    expect(page.style.willChange).toBe("");
+  /*
+   * What is `fixed` inside a moving element hangs from that element and not
+   * from the window: on a page scrolled down, out of sight.
+   */
+  describe("with something pinned to the window in it", () => {
+    function pinned(scrolled: number) {
+      const all = setUp();
+      const strip = all.page.appendChild(document.createElement("div"));
+      strip.dataset.pinned = "";
+      const place = { top: 33 - scrolled, height: 2000 };
+      box(all.page, () => ({
+        ...place,
+        bottom: place.top + place.height,
+      }));
+      vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(
+        800,
+      );
+      all.fold(true);
+      return { ...all, strip, place };
+    }
+
+    it("leaves it where it is, and hands it back at the end", () => {
+      const { strip, fold } = pinned(500);
+      expect(strip.getAttribute("style")).toBeNull();
+      fold(false);
+      // The page starts 467px above the window, and ends 733px below it.
+      expect(strip.style.left).toBe("0px");
+      expect(strip.style.marginTop).toBe("467px");
+      expect(strip.style.marginBottom).toBe("733px");
+      rest();
+      expect(strip.style.left).toBe("");
+      expect(strip.style.marginTop).toBe("");
+      expect(strip.style.marginBottom).toBe("");
+    });
+
+    it("keeps it there when the page is scrolled meanwhile", () => {
+      const { strip, place, fold } = pinned(500);
+      fold(false);
+      nextFrame();
+      place.top -= 100;
+      vi.stubGlobal("scrollY", 600);
+      nextFrame();
+      expect(strip.style.marginTop).toBe("567px");
+      expect(strip.style.marginBottom).toBe("633px");
+    });
+
+    it("hands it back when the menu goes away in the middle of a slide", () => {
+      const { strip, fold, tide } = pinned(500);
+      fold(false);
+      nextFrame();
+      tide.destroy();
+      expect(strip.style.left).toBe("");
+      expect(strip.style.marginTop).toBe("");
+    });
   });
 
   it("is let go when the menu goes away in the middle of a slide", () => {
@@ -200,7 +261,8 @@ describe("the page beside the menu", () => {
     fold(false);
     nextFrame();
     tide.destroy();
-    expect(page.style.left).toBe("");
+    expect(page.style.translate).toBe("");
+    expect(page.style.willChange).toBe("");
   });
 
   it("lands at once for a reader who asked for less motion", () => {
@@ -208,7 +270,7 @@ describe("the page beside the menu", () => {
     const { page, menu, fold } = setUp();
     fold(true);
     fold(false);
-    expect(page.style.left).toBe("");
+    expect(page.style.translate).toBe("");
     expect(menu.style.width).toBe("72px");
   });
 });

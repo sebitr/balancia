@@ -21,9 +21,10 @@ import { drawTide } from "./tide-shape";
  * everything else that starts at the menu's edge reads them. The current place
  * is read off the document, since the rows are slots the server fills and
  * streams, and a place is gone to when it is pressed, since its page is fetched
- * after that. The page is moved by `left` and never by a transform. A poured
- * name travels with its pour, the rows here being taller than one. And a menu
- * picks up where the one a navigation replaced had got to.
+ * after that. What is pinned to the window inside the page is held there while
+ * the page slides. A poured name travels with its pour, the rows here being
+ * taller than one. And a menu picks up where the one a navigation replaced had
+ * got to.
  */
 
 /** How far the open menu's shoreline leans towards the pointer. */
@@ -123,6 +124,11 @@ export function createTide(elements: TideElements, onOpen: () => void) {
   let hovered: Row | undefined;
   /** The entry whose name the pour carries. */
   let poured: Row | undefined;
+  /** The page, while it slides. */
+  let sliding: HTMLElement | null = null;
+  /** What in it is pinned to the window, and how far down that was held. */
+  let pins: HTMLElement[] = [];
+  let heldAt: number | null = null;
 
   // Damped so that it never runs past: the whole page rides on it, and a pixel
   // too far and back is every line of text on it shivering.
@@ -294,7 +300,61 @@ export function createTide(elements: TideElements, onOpen: () => void) {
     ring.style.translate = `${RING_INSET_PX}px ${row.center - row.height / 2 + 2}px`;
   }
 
+  /**
+   * The page is laid out once, at the width it will have, and slides there:
+   * laying it out again for every frame is what makes a fold stutter. On a
+   * layer of its own, which the browser moves without painting it again.
+   *
+   * That makes the page what everything `fixed` in it hangs from, instead of
+   * the window. So whatever is (`data-pinned`) is given the difference for as
+   * long as the page moves, and at rest nothing is left on either.
+   */
+  function slidePage(behind: number) {
+    const page = elements.getPage();
+    if (!page || !behind) {
+      releasePage();
+      return;
+    }
+    if (page !== sliding) {
+      releasePage();
+      sliding = page;
+      pins = Array.from(page.querySelectorAll<HTMLElement>("[data-pinned]"));
+      page.style.willChange = "translate";
+    }
+    if (pins.length > 0 && heldAt !== window.scrollY) {
+      heldAt = window.scrollY;
+      const { top, bottom } = page.getBoundingClientRect();
+      const below = bottom - document.documentElement.clientHeight;
+      for (const pin of pins) {
+        pin.style.left = "0px";
+        pin.style.marginTop = `${-top}px`;
+        pin.style.marginBottom = `${below}px`;
+      }
+    }
+    page.style.translate = `${behind}px`;
+  }
+
+  function releasePage() {
+    if (!sliding) return;
+    sliding.style.translate = "";
+    sliding.style.willChange = "";
+    for (const pin of pins) {
+      pin.style.left = "";
+      pin.style.marginTop = "";
+      pin.style.marginBottom = "";
+    }
+    sliding = null;
+    pins = [];
+    heldAt = null;
+  }
+
   function paint() {
+    // In whole pixels of the screen, for the text on the page to stay sharp.
+    // First, because it may have to measure, and what follows only writes.
+    const pixels = window.devicePixelRatio || 1;
+    const behind = Math.round((edge.x - edge.to) * pixels) / pixels;
+    slidePage(behind);
+
     const speed = bayTop.v + bayBottom.v;
     // A long menu scrolls: the bay stops where the list does, as its entry does.
     const within = (y: number) => Math.max(listTop, Math.min(listBottom, y));
@@ -326,20 +386,6 @@ export function createTide(elements: TideElements, onOpen: () => void) {
     const edgeWidth = `${edge.x.toFixed(1)}px`;
     menu.style.width = edgeWidth;
     inkList.style.width = edgeWidth;
-
-    /*
-     * The page is laid out once, at the width it will have, and slides there:
-     * laying it out again for every frame is what makes a fold stutter. By
-     * `left` and never a transform, because an element with a transform is
-     * what everything `fixed` inside it hangs from: anything pinned to the
-     * window would leave its place for as long as it moved. In whole pixels of
-     * the screen: a fraction is rounded by each thing on the page for itself,
-     * and they shift against one another as it slides.
-     */
-    const pixels = window.devicePixelRatio || 1;
-    const behind = Math.round((edge.x - edge.to) * pixels) / pixels;
-    const page = elements.getPage();
-    if (page) page.style.left = behind ? `${behind}px` : "";
 
     // The button is at its new place at once and only its picture slides there
     // with the edge, so nobody has to press a moving target. It stands a little
@@ -597,7 +643,7 @@ export function createTide(elements: TideElements, onOpen: () => void) {
       menu.removeEventListener("focusin", handleFocusIn);
       menu.removeEventListener("focusout", handleFocusOut);
       menu.removeEventListener("click", handleClick);
-      elements.getPage()?.style.removeProperty("left");
+      releasePage();
       elements.getTogglePicture()?.style.removeProperty("translate");
       if (started && width > 0) {
         left = {
