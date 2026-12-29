@@ -1,3 +1,3 @@
 # Opening and closing the desktop menu does not stutter
 
-Branch: `claude/fervent-hypatia-n5j1oy`
+Merged: 2026-12-29 in #710
