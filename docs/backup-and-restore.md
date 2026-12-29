@@ -112,6 +112,29 @@ tar czf - -C "$(dirname "$dir")" "$(basename "$dir")" \
   | age -r age1yourpublickey... > "balancia-$(basename "$dir").tar.gz.age"
 ```
 
+### If your database is outside the stack
+
+With `DATABASE_URL` in `.env` naming a database of your own, the script stops
+and writes nothing. It dumps the one in the `db` container, which still runs but
+is not the one the app uses, and a backup of that restores to an empty
+instance. Take the three parts yourself, close together, with a `pg_dump` at
+least as new as your server:
+
+```bash
+umask 077
+dir="/var/backups/balancia/$(date -u +%Y%m%dT%H%M%SZ)"
+mkdir -p "$dir"
+pg_dump --format=custom --no-owner --file="$dir/balancia.dump" "$DATABASE_URL"
+docker run --rm -v balancia-uploads:/data:ro alpine:3.21 \
+  tar czf - -C /data . > "$dir/uploads.tar.gz"
+cp .env "$dir/env"
+```
+
+`$DATABASE_URL` is the address in `.env`, seen from wherever you run this.
+[`scripts/deploy.sh`](self-hosting.md#upgrading-over-ssh) takes its restore
+point with the same script, so on such an instance it needs `--skip-backup`
+and a dump of your own beforehand.
+
 ### Automating it
 
 `--keep N` deletes all but the newest N backups in the destination. It runs

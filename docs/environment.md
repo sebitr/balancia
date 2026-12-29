@@ -102,6 +102,8 @@ DATABASE_URL=postgres://balancia:password@localhost:5432/balancia
 Under Compose the entrypoint assembles this from `POSTGRES_PASSWORD`,
 percent-encoding the password. Set it explicitly only to point the app at a
 database outside the Compose project; an explicit value always wins.
+`scripts/backup.sh` cannot reach such a database and refuses to run: see
+[If your database is outside the stack](backup-and-restore.md#if-your-database-is-outside-the-stack).
 
 Required, with one exception: an instance running as a demo (`DEMO_MODE=true`)
 keeps everything in memory and connects to no database, so it needs none. Every
