@@ -207,6 +207,10 @@ export function AmountCard({
       {needsRate && baseCurrency && (
         <div className="space-y-2 rounded-lg border border-border bg-muted p-3.5">
           <ExchangeRateField
+            // A new currency is a new question. What was typed for the last one
+            // must not count as the reader's own answer to it, or a suggestion
+            // would not fill the field.
+            key={`${currency}|${baseCurrency}`}
             id="entry-rate"
             from={currency}
             to={baseCurrency}

@@ -2991,6 +2991,136 @@ describe("the currency picker", () => {
  * differences are what saving does and the two things an entry that already
  * happened cannot become.
  */
+/**
+ * A rate is a fact about one pair of currencies. Kept across a change of
+ * currency it was relabelled rather than emptied: the dollar rate sat under
+ * "1 JPY in CHF", and a 10,000 yen dinner was saved at 9,200 francs.
+ */
+describe("the exchange rate, when the currency changes", () => {
+  const rateField = () =>
+    screen.getByRole("textbox", { name: /Exchange rate/ });
+  const choose = async (
+    user: ReturnType<typeof userEvent.setup>,
+    from: string,
+    to: string,
+  ) => {
+    await user.click(screen.getByRole("button", { name: from }));
+    await user.click(
+      sheet("Currency").getByRole("button", { name: new RegExp(`^${to}`) }),
+    );
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("does not carry one currency's rate to the next", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await enterAmount(user, "10000");
+    await choose(user, "CHF", "USD");
+    await user.type(rateField(), "0.92");
+
+    await choose(user, "USD", "JPY");
+
+    expect(rateField()).toHaveAccessibleName(/1 JPY/);
+    expect(rateField()).toHaveValue("");
+  });
+
+  it("keeps the rate when the same currency is chosen again", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await choose(user, "CHF", "USD");
+    await user.type(rateField(), "0.92");
+
+    await choose(user, "USD", "USD");
+
+    expect(rateField()).toHaveValue("0.92");
+  });
+
+  /** An entry's own rate is never replaced — while it is still its own. */
+  it("takes a suggestion for the new currency on an entry being corrected", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        Response.json({
+          rate: url.includes("from=JPY") ? "0.0056" : "0.81",
+          quotedOn: "2026-08-12",
+          provider: "ECB",
+        }),
+      ),
+    );
+    renderForm({
+      editing: {
+        kind: "expense",
+        id: "e1",
+        type: "expense",
+        amountText: "10000.00",
+        currency: "USD",
+        exchangeRate: "0.92",
+        date: "2026-08-12",
+        description: "Dinner",
+        category: "",
+        subcategory: "",
+        notes: "",
+        payerId: "herve",
+        settleTo: null,
+        includedIds: ["seb", "herve"],
+        splitMethod: "equal",
+        splitValues: {},
+        paymentMethod: "",
+      },
+    });
+    await screen.findByText(/0\.81/);
+    expect(rateField()).toHaveValue("0.92");
+
+    await choose(user, "USD", "JPY");
+
+    await waitFor(() => expect(rateField()).toHaveValue("0.0056"));
+  });
+
+  /**
+   * The tab puts the group's currency back and the debt then puts its own, in
+   * one turn. A change measured against what was on screen would see none.
+   */
+  it("still opens a repayment in the debt's currency when it is the expense's too", async () => {
+    const user = userEvent.setup();
+    renderForm({ outstanding: [{ ...OUTSTANDING[0]!, currency: "USD" }] });
+    await choose(user, "CHF", "USD");
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+
+    expect(screen.getByRole("button", { name: "USD" })).toBeInTheDocument();
+    expect(rateField()).toHaveValue("");
+  });
+
+  it("does not carry it to a debt in another currency either", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      outstanding: [
+        { ...OUTSTANDING[0]!, currency: "EUR", amountFormatted: "€128.40" },
+        {
+          fromParticipantId: "cyril",
+          fromName: "Cyril",
+          toParticipantId: "seb",
+          toName: "Seb",
+          amountMinor: "9000",
+          currency: "USD",
+          amountFormatted: "$90.00",
+        },
+      ],
+    });
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    await user.type(rateField(), "0.94");
+
+    await user.click(screen.getByRole("button", { name: /Cyril/ }));
+
+    expect(rateField()).toHaveAccessibleName(/1 USD/);
+    expect(rateField()).toHaveValue("");
+  });
+});
+
 describe("editing an entry", () => {
   const EXPENSE = {
     kind: "expense" as const,

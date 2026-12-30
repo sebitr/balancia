@@ -748,6 +748,19 @@ export function AddEntryForm({
   const [rate, setRate] = useState(
     editing?.exchangeRate ?? rule?.exchangeRate ?? "",
   );
+  /**
+   * The only way the currency changes, because the rate goes with it: a rate
+   * belongs to one pair of currencies, and the old one left under the new
+   * label is a figure nobody typed.
+   *
+   * The currency is set even when it reads as unchanged. Switching to a
+   * repayment has just put the group's back, and this render still holds the
+   * one from before.
+   */
+  const changeCurrency = (code: string) => {
+    setCurrency(code);
+    if (code !== currency) setRate("");
+  };
   const [description, setDescription] = useState(
     editing?.description ?? draft?.description ?? "",
   );
@@ -1549,7 +1562,7 @@ export function AddEntryForm({
   const takePair = (pair: DebtPair) => {
     setSettleFrom(pair.fromParticipantId);
     setSettleTo(pair.toParticipantId);
-    setCurrency(pair.currency);
+    changeCurrency(pair.currency);
     /*
      * Every other path into Settle prefills the exact figure; a named pair is
      * the exception, and deliberately. There is no balance to propose, so the
@@ -1897,7 +1910,7 @@ export function AddEntryForm({
   const applyScan = (result: ScannedExpense) => {
     if (result.description !== "") setDescription(result.description);
     setAmountText(result.amount);
-    setCurrency(result.currency);
+    changeCurrency(result.currency);
     setDate(result.date);
     setMethod("exact");
     setIncludedIds([...result.participantIds]);
@@ -2726,7 +2739,7 @@ export function AddEntryForm({
       // 84.60 picked up again as yen is ¥84, not an amount the server
       // will refuse.
       onSelect={(code) => {
-        setCurrency(code);
+        changeCurrency(code);
         setAmountText((current) => sanitiseAmount(current, code));
         setSheet(null);
       }}
@@ -2872,7 +2885,7 @@ export function AddEntryForm({
       <button
         type="button"
         onClick={() => {
-          setCurrency(settleBalance.currency);
+          changeCurrency(settleBalance.currency);
           setAmountText(
             formatMinorUnits(
               settleBalance.minor.toString(),
@@ -3440,7 +3453,7 @@ export function AddEntryForm({
                     sanitiseAmount(heard.amountText, heard.currency),
                   );
                 }
-                if (heard.currency !== "") setCurrency(heard.currency);
+                if (heard.currency !== "") changeCurrency(heard.currency);
                 /*
                  * When nothing parsed, the raw words go in the description and
                  * the amount is left empty — the reader is one field from done
