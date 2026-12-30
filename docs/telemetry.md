@@ -34,22 +34,22 @@ than software that sends nothing, because it spends trust it did not earn.
 
 ## 2. Defaults
 
-|                                            | Self-hosted default                           |
-| ------------------------------------------ | --------------------------------------------- |
-| Anonymous usage statistics                 | **off**                                       |
-| Anonymous crash reports                    | **off**                                       |
-| Local product counters                     | not recorded until usage statistics are on    |
-| Public-page counts (§17)                   | **off** — follows the usage-statistics switch |
-| Local operational metrics (`/api/metrics`) | **off**, and never transmitted                |
-| Collector (`TELEMETRY_RECEIVER`)           | **off** — routes answer 404                   |
+|                                            | Self-hosted default                        |
+| ------------------------------------------ | ------------------------------------------ |
+| Anonymous usage statistics                 | **off**                                    |
+| Anonymous crash reports                    | **off**                                    |
+| Local product counters                     | not recorded until usage statistics are on |
+| Public-page counts (§17)                   | **never** — the project's own site only    |
+| Local operational metrics (`/api/metrics`) | **off**, and never transmitted             |
+| Collector (`TELEMETRY_RECEIVER`)           | **off** — routes answer 404                |
 
 Nothing about an upgrade changes this: the switches are stored, both default to
 false, and a migration never sets either.
 
 The table above is what an install does when nobody has said otherwise. A
 deployment can start with the switches on by setting `TELEMETRY_DEFAULT=true`
-(§8), which `scripts/bootstrap.sh` asks about; the first four rows then read
-"on from first run", and the last two are separate settings and unaffected.
+(§8), which `scripts/bootstrap.sh` asks about; the first three rows then read
+"on from first run", and the others are unaffected.
 
 There are two authorities and they are not equals:
 
@@ -299,9 +299,9 @@ a deployment setting `TELEMETRY_DEFAULT=true` (§8). Either way:
   and a receipt-OCR provider if you configured one — each of them switched on
   by you. A default-deny egress policy leaves the application working, and
   blocking that one host is enough to be certain about what this server sends
-  whatever the settings say. The only other address is the page counter's,
-  `telemetry.balancia.app` (§17), which is contacted by a reader's browser and
-  never by the server.
+  whatever the settings say. The page counter's address,
+  `telemetry.balancia.app` (§17), is contacted only by browsers reading the
+  project's own site.
 
 ---
 
@@ -517,8 +517,8 @@ An opted-in instance makes exactly these requests, and no others:
 
 One host, compiled in, no setting that changes it — so this table is the whole
 of what an opted-in _server_ can reach, and it stays true without a caveat.
-(Page counts, §17, are the one other thing an opted-in instance does, and it is
-the reader's browser that makes that request, to a different address.)
+Nor does it have its readers' browsers send anything: page counts, §17, are
+taken on the project's own site and on no other instance.
 
 `Content-Type: application/json`. Five-second timeout. **No retries** — a
 failed weekly report is simply not sent, and the next one is a week away; a
@@ -757,34 +757,39 @@ all. The trade is stated here rather than smoothed over.
 
 ## 17. Page counts on the public pages
 
-Alongside the weekly report, an opted-in instance counts views of its public
-pages with [Umami](https://umami.is), at `telemetry.balancia.app`: which were opened,
-where the reader came from, which of the page's own buttons they pressed, and
-how long the page took to draw. The public pages are the ones a stranger
-reads before there is an account — the homepage, the comparison pages and the
-sign-in and registration screens.
+**A self-hosted instance does none of this, whatever its telemetry switch
+says.** This section describes `https://balancia.app`, the project's own site.
+It counts views of its public pages with [Umami](https://umami.is), at
+`telemetry.balancia.app`: which were opened, where the reader came from, which
+of the page's own buttons they pressed, and how long the page took to draw. The
+public pages are the ones a stranger reads before there is an account — the
+homepage, the comparison pages and the sign-in and registration screens.
 
-### One consent, not two
+### Only on the project's own site
 
-There is no second switch and no setting of its own. Whatever decides the
-weekly report decides this too — the administrator's telemetry switch, and
-`TELEMETRY_DEFAULT` for where it starts (§2):
+Two things have to be true before a page renders the counter:
 
-| Telemetry              | Weekly report | Public-page counts |
-| ---------------------- | ------------- | ------------------ |
-| Off — the default      | no            | **no**             |
-| `TELEMETRY_MODE=local` | no            | **no**             |
-| Switched on            | yes           | yes                |
+| Instance                            | Telemetry   | Weekly report | Public-page counts |
+| ----------------------------------- | ----------- | ------------- | ------------------ |
+| Any other `APP_URL`                 | switched on | yes           | **never**          |
+| `APP_URL` is `https://balancia.app` | off         | no            | no                 |
+| `APP_URL` is `https://balancia.app` | `local`     | no            | no                 |
+| `APP_URL` is `https://balancia.app` | switched on | yes           | yes                |
 
-`local` mode gets its own row because it is the interesting one: the promise
-there is that nothing leaves the server, so a tracker that phoned home would
-break it. The gate is therefore _transmitting_, not _recording_ — the same
-question the weekly report asks before it sends.
+Everywhere else no script tag is rendered, no request is made, and the
+Content-Security-Policy does not admit the collector, so a page that tried
+would be stopped by the browser. `OFFICIAL_ORIGIN` in `src/lib/public-pages.ts`
+is the address compared against, and `umamiDestination` in
+`src/lib/analytics/umami.ts` is the comparison.
 
-With telemetry off, no script tag is rendered, no request is made, and there is
-nothing for a reader to opt out of. That is every self-hosted installation that
-has not asked for otherwise — either an administrator moving the switch, or the
-deployment answering yes to the wizard's telemetry question.
+**Up to and including 3.2.1 this was not so.** One switch turned on both the
+weekly report and these counts, on every instance. The switch is described as
+one report a week, and the screen it is on lists this instance's address under
+"Never collected" — but a page view names the host it was on, and it is the
+visitor's browser that sends it, so the collector also sees that visitor's IP
+address. An administrator who had read only the screen had agreed to something
+else, and on behalf of visitors nobody asked. An instance with telemetry on
+stops sending page counts when it is upgraded; there is nothing to switch off.
 
 ### Where the counts go
 
@@ -795,12 +800,7 @@ make every statement here conditional on nobody having changed it.
 
 It is not the host the weekly report goes to, and cannot be: Umami answers at
 `telemetry.balancia.app`, and the report's collector is the application itself,
-at `balancia.app`. The weekly report goes only to the second, from the server;
-the counts go only to the first, from the reader's browser. So the network-level
-check is two hostnames, each tied to one thing —
-
-> blocking `balancia.app` stops everything this server would send, and
-> blocking `telemetry.balancia.app` stops the page counts.
+at `balancia.app`.
 
 The website ID sits on the next line — `022fe040-…`, which is not a secret:
 Umami puts it in a `data-website-id` attribute, so it is in the page source of
@@ -953,24 +953,21 @@ CSP means host allowlists in `script-src` are ignored entirely; the tracker it
 goes on to load is trusted for having been created by it. The only directive
 that changes is `connect-src`, and the host it gains is derived from the script
 URL rather than stated separately, so the address the tracker posts to and the
-address the policy admits cannot disagree. That directive is present on any
-build carrying a website ID, whether or not telemetry is on — a permission is
-not a request, and `proxy.ts` runs on every request and must not read the
+address the policy admits cannot disagree. On the project's own site that
+directive is present whether or not telemetry is on — a permission is not a
+request, and `proxy.ts` runs on every request and must not read the
 database to decide a header.
 
 ### What this costs, said plainly
 
-This is the one thing an opted-in instance sends that is **not** covered by the
-guarantees in §16. The weekly report has no identifier of any kind; Umami
-derives a visitor ID by hashing the IP address together with the user agent and
-a rotating salt. No cookie is set and no IP is stored, but that hash is a
-pseudonym lasting about a day.
+These counts are **not** covered by the guarantees in §16. The weekly report
+has no identifier of any kind; Umami derives a visitor ID by hashing the IP
+address together with the user agent and a rotating salt. No cookie is set and
+no IP is stored, but that hash is a pseudonym lasting about a day.
 
-It is a defensible trade for pages that contain no expenses, no groups and no
-accounts, and it would not be defensible one page further in — which is
-exactly why the table above stops where it does. An administrator who wants the
-weekly report but not this should say so; there is currently one switch, and
-splitting it is the obvious next change if anyone asks.
+It is a defensible trade for the project to make about its own site, on pages
+that contain no expenses, no groups and no accounts. It is not one to make for
+the visitors of somebody else's, which is why the counter is not there.
 
 The landing page says which of the two states it is in, in its own copy, rather
 than leaving a reader to check the network tab.
@@ -993,7 +990,7 @@ than leaving a reader to check the network tab.
 | `src/lib/telemetry/receiver.ts`  | The collecting side                                       |
 | `src/lib/telemetry/settings.ts`  | Deployment ceiling × administrator switch                 |
 | `src/lib/metrics/`               | Local Prometheus metrics — unrelated to the above         |
-| `src/lib/analytics/umami.ts`     | Public-page counts, gated on the same opt-in (§17)        |
+| `src/lib/analytics/umami.ts`     | Public-page counts, on the project's own site (§17)       |
 | `src/lib/analytics/bridge.ts`    | The campaign-label allowlist and the click counter (§17)  |
 | `src/lib/analytics/events.ts`    | The buttons that are counted, as literal types (§17)      |
 | `src/app/settings/admin/`        | The administration screen                                 |

@@ -5,7 +5,7 @@ import {
   type QueuedEntry,
 } from "./outbox";
 import { belongsTo, type DeviceActor } from "./owner";
-import { classifyStatus, isDue, type ReplayVerdict } from "./replay";
+import { classifyAnswer, isDue, type ReplayVerdict } from "./replay";
 
 /**
  * Sending what was typed offline, once there is somewhere to send it.
@@ -52,29 +52,27 @@ async function send(entry: QueuedEntry): Promise<ReplayVerdict> {
       // The session cookie is what authorizes this; it is a same-origin
       // request, but say so rather than rely on the default.
       credentials: "same-origin",
+      // The route never redirects, so one is something in front of it sending
+      // this request to a page of its own.
+      redirect: "error",
       body: JSON.stringify(entry.payload),
     });
   } catch {
     return { kind: "retry" };
   }
-  return classifyStatus(response.status, await refusalCode(response));
+  return classifyAnswer(response.status, await jsonBody(response));
 }
 
 /**
- * The `code` a refusal carries, when it carries one.
+ * What the answer says, when it says it in JSON.
  *
- * Never throws. A body that is not the API's JSON — a proxy's error page, a
- * captive portal — is a refusal with no code, and not a reason for the flush
- * to lose its place.
+ * Never throws. A body that is not the API's — a proxy's error page, a captive
+ * portal — is an answer that says nothing, and not a reason for the flush to
+ * lose its place.
  */
-async function refusalCode(response: Response): Promise<string | undefined> {
-  if (response.ok) return undefined;
+async function jsonBody(response: Response): Promise<unknown> {
   try {
-    const body: unknown = await response.json();
-    if (typeof body !== "object" || body === null || !("code" in body)) {
-      return undefined;
-    }
-    return typeof body.code === "string" ? body.code : undefined;
+    return await response.json();
   } catch {
     return undefined;
   }

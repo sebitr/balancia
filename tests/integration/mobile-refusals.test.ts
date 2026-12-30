@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { expenses, groupMembers, groups, participants } from "@/lib/db/schema";
 import type { GuestActor, UserActor } from "@/lib/security/authorization";
-import { classifyStatus } from "@/lib/offline/replay";
+import { classifyAnswer } from "@/lib/offline/replay";
 import { createApiToken } from "@/modules/api-tokens/service";
 import { createExpense } from "@/modules/expenses/service";
 import { expenseInputSchema } from "@/modules/expenses/schemas";
@@ -130,6 +130,31 @@ async function expensesIn(groupId: string): Promise<number> {
   return rows.length;
 }
 
+/**
+ * The queue drops an entry on this answer and on no other, so the route's own
+ * words are held to it here: a success it stopped recognising would be sent
+ * again for ever.
+ */
+describe("an entry the server has taken", () => {
+  it("is read as written by the offline queue", async () => {
+    const owner = await createTestUser();
+    const group = await createTestGroup(owner);
+
+    const response = await expensesRoute.POST(
+      request("POST", {
+        key: await writeKey(owner),
+        body: dinner(group.ownerParticipantId),
+      }),
+      context({ groupId: group.groupId }),
+    );
+
+    expect(classifyAnswer(response.status, await response.json())).toEqual({
+      kind: "written",
+    });
+    expect(await expensesIn(group.groupId)).toBe(1);
+  });
+});
+
 describe("an entry naming somebody who has been removed", () => {
   it("is a 422 that says so, and the offline queue reads it as a refusal", async () => {
     const owner = await createTestUser();
@@ -155,7 +180,7 @@ describe("an entry naming somebody who has been removed", () => {
     // What the web's queue does with that answer: holds the entry back with
     // "Somebody on it may have been removed from the group", rather than
     // telling its author the group is no longer theirs.
-    expect(classifyStatus(response.status, body.code)).toEqual({
+    expect(classifyAnswer(response.status, body)).toEqual({
       kind: "blocked",
       reason: "refused",
     });
@@ -185,7 +210,7 @@ describe("a change to an archived group", () => {
     expect(await expensesIn(group.groupId)).toBe(0);
     // Held back as archived — a group its reader can still open — and not
     // retried, which would stall every entry queued behind it.
-    expect(classifyStatus(response.status, body.code)).toEqual({
+    expect(classifyAnswer(response.status, body)).toEqual({
       kind: "blocked",
       reason: "archived",
     });

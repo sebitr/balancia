@@ -748,6 +748,19 @@ export function AddEntryForm({
   const [rate, setRate] = useState(
     editing?.exchangeRate ?? rule?.exchangeRate ?? "",
   );
+  /**
+   * The only way the currency changes, because the rate goes with it: a rate
+   * belongs to one pair of currencies, and the old one left under the new
+   * label is a figure nobody typed.
+   *
+   * The currency is set even when it reads as unchanged. Switching to a
+   * repayment has just put the group's back, and this render still holds the
+   * one from before.
+   */
+  const changeCurrency = (code: string) => {
+    setCurrency(code);
+    if (code !== currency) setRate("");
+  };
   const [description, setDescription] = useState(
     editing?.description ?? draft?.description ?? "",
   );
@@ -1549,7 +1562,7 @@ export function AddEntryForm({
   const takePair = (pair: DebtPair) => {
     setSettleFrom(pair.fromParticipantId);
     setSettleTo(pair.toParticipantId);
-    setCurrency(pair.currency);
+    changeCurrency(pair.currency);
     /*
      * Every other path into Settle prefills the exact figure; a named pair is
      * the exception, and deliberately. There is no balance to propose, so the
@@ -1669,9 +1682,17 @@ export function AddEntryForm({
     ],
   );
   const settledDraft = useDebounced(draftSnapshot, DRAFT_DEBOUNCE_MS);
+  /**
+   * Whether this form's entry has been saved, here or in the group.
+   *
+   * The form outlives the save by the length of the drawer's way out, and the
+   * second above can end inside it. What it would write then is a finished
+   * entry, offered back as an unfinished one.
+   */
+  const saved = useRef(false);
 
   useEffect(() => {
-    if (!draftable) return;
+    if (!draftable || saved.current) return;
     if (
       !worthDrafting({
         amountText: settledDraft.amountText,
@@ -1897,7 +1918,7 @@ export function AddEntryForm({
   const applyScan = (result: ScannedExpense) => {
     if (result.description !== "") setDescription(result.description);
     setAmountText(result.amount);
-    setCurrency(result.currency);
+    changeCurrency(result.currency);
     setDate(result.date);
     setMethod("exact");
     setIncludedIds([...result.participantIds]);
@@ -1988,6 +2009,7 @@ export function AddEntryForm({
       // The entry exists now, so the draft of it does not. A rule that was
       // changed was never the draft, and whatever the group has half-written
       // stays where it is.
+      saved.current = true;
       if (!rule) void discardDraft(groupId);
 
       // Something that moves the money has landed. The toast below says so and
@@ -2116,6 +2138,7 @@ export function AddEntryForm({
     });
     // Queued counts as saved for the draft's purposes: the entry is on the
     // device either way, and keeping both would offer it back as unfinished.
+    saved.current = true;
     void discardDraft(groupId);
     toast.success(t("saved.queued"), { description: t("saved.queuedNote") });
     if (onSaved) onSaved();
@@ -2726,7 +2749,7 @@ export function AddEntryForm({
       // 84.60 picked up again as yen is ¥84, not an amount the server
       // will refuse.
       onSelect={(code) => {
-        setCurrency(code);
+        changeCurrency(code);
         setAmountText((current) => sanitiseAmount(current, code));
         setSheet(null);
       }}
@@ -2872,7 +2895,7 @@ export function AddEntryForm({
       <button
         type="button"
         onClick={() => {
-          setCurrency(settleBalance.currency);
+          changeCurrency(settleBalance.currency);
           setAmountText(
             formatMinorUnits(
               settleBalance.minor.toString(),
@@ -3440,7 +3463,7 @@ export function AddEntryForm({
                     sanitiseAmount(heard.amountText, heard.currency),
                   );
                 }
-                if (heard.currency !== "") setCurrency(heard.currency);
+                if (heard.currency !== "") changeCurrency(heard.currency);
                 /*
                  * When nothing parsed, the raw words go in the description and
                  * the amount is left empty — the reader is one field from done

@@ -329,6 +329,10 @@ What is sent is decided at the moment of sending, by address, in the hook in
 - An event is a literal type in `src/lib/analytics/events.ts` or it does not
   exist; there is no `track(name, payload)`.
 
+- It runs on `OFFICIAL_ORIGIN` and on no other instance. The telemetry switch
+  promises an administrator one report a week without this instance's address
+  in it, and a page view, sent by every visitor's browser, is neither.
+
 `src/lib/analytics/bridge.test.ts` runs the shipped script against group
 addresses. `docs/telemetry.md` §17 is what an administrator is told, and
 changes with the code or not at all.

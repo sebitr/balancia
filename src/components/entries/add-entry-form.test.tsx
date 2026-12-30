@@ -141,6 +141,17 @@ vi.mock("@/modules/recurring/actions", () => ({
   updateRecurringAction: updateRecurring,
 }));
 vi.mock("@/lib/offline/outbox", () => ({ enqueueEntry: enqueue }));
+// jsdom has no IndexedDB, so the real ones would answer without doing
+// anything. What matters here is when they are asked, and in what order.
+const { saveDraft, discardDraft } = vi.hoisted(() => ({
+  saveDraft: vi.fn(async () => {}),
+  discardDraft: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/offline/drafts", async (original) => ({
+  ...(await original<typeof import("@/lib/offline/drafts")>()),
+  saveDraft,
+  discardDraft,
+}));
 vi.mock("@/components/expenses/upload-receipt", () => ({
   uploadReceipt: upload,
 }));
@@ -217,6 +228,8 @@ function renderForm(
     stay,
     leaveRow,
     markSaved,
+    saveDraft,
+    discardDraft,
   ]) {
     action.mockClear();
   }
@@ -2991,6 +3004,217 @@ describe("the currency picker", () => {
  * differences are what saving does and the two things an entry that already
  * happened cannot become.
  */
+/**
+ * A rate is a fact about one pair of currencies. Kept across a change of
+ * currency it was relabelled rather than emptied: the dollar rate sat under
+ * "1 JPY in CHF", and a 10,000 yen dinner was saved at 9,200 francs.
+ */
+describe("the exchange rate, when the currency changes", () => {
+  const rateField = () =>
+    screen.getByRole("textbox", { name: /Exchange rate/ });
+  const choose = async (
+    user: ReturnType<typeof userEvent.setup>,
+    from: string,
+    to: string,
+  ) => {
+    await user.click(screen.getByRole("button", { name: from }));
+    await user.click(
+      sheet("Currency").getByRole("button", { name: new RegExp(`^${to}`) }),
+    );
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("does not carry one currency's rate to the next", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await enterAmount(user, "10000");
+    await choose(user, "CHF", "USD");
+    await user.type(rateField(), "0.92");
+
+    await choose(user, "USD", "JPY");
+
+    expect(rateField()).toHaveAccessibleName(/1 JPY/);
+    expect(rateField()).toHaveValue("");
+  });
+
+  it("keeps the rate when the same currency is chosen again", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await choose(user, "CHF", "USD");
+    await user.type(rateField(), "0.92");
+
+    await choose(user, "USD", "USD");
+
+    expect(rateField()).toHaveValue("0.92");
+  });
+
+  /** An entry's own rate is never replaced — while it is still its own. */
+  it("takes a suggestion for the new currency on an entry being corrected", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        Response.json({
+          rate: url.includes("from=JPY") ? "0.0056" : "0.81",
+          quotedOn: "2026-08-12",
+          provider: "ECB",
+        }),
+      ),
+    );
+    renderForm({
+      editing: {
+        kind: "expense",
+        id: "e1",
+        type: "expense",
+        amountText: "10000.00",
+        currency: "USD",
+        exchangeRate: "0.92",
+        date: "2026-08-12",
+        description: "Dinner",
+        category: "",
+        subcategory: "",
+        notes: "",
+        payerId: "herve",
+        settleTo: null,
+        includedIds: ["seb", "herve"],
+        splitMethod: "equal",
+        splitValues: {},
+        paymentMethod: "",
+      },
+    });
+    await screen.findByText(/0\.81/);
+    expect(rateField()).toHaveValue("0.92");
+
+    await choose(user, "USD", "JPY");
+
+    await waitFor(() => expect(rateField()).toHaveValue("0.0056"));
+  });
+
+  /**
+   * The tab puts the group's currency back and the debt then puts its own, in
+   * one turn. A change measured against what was on screen would see none.
+   */
+  it("still opens a repayment in the debt's currency when it is the expense's too", async () => {
+    const user = userEvent.setup();
+    renderForm({ outstanding: [{ ...OUTSTANDING[0]!, currency: "USD" }] });
+    await choose(user, "CHF", "USD");
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+
+    expect(screen.getByRole("button", { name: "USD" })).toBeInTheDocument();
+    expect(rateField()).toHaveValue("");
+  });
+
+  it("does not carry it to a debt in another currency either", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      outstanding: [
+        { ...OUTSTANDING[0]!, currency: "EUR", amountFormatted: "€128.40" },
+        {
+          fromParticipantId: "cyril",
+          fromName: "Cyril",
+          toParticipantId: "seb",
+          toName: "Seb",
+          amountMinor: "9000",
+          currency: "USD",
+          amountFormatted: "$90.00",
+        },
+      ],
+    });
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    await user.type(rateField(), "0.94");
+
+    await user.click(screen.getByRole("button", { name: /Cyril/ }));
+
+    expect(rateField()).toHaveAccessibleName(/1 USD/);
+    expect(rateField()).toHaveValue("");
+  });
+});
+
+/**
+ * The draft is written a second after the last keystroke, and a saved form is
+ * still on screen while it closes. A save inside that second put the draft
+ * back after it had been thrown away, and the group offered a finished expense
+ * as an unfinished one — which, added again, is the same dinner twice.
+ */
+describe("the draft of an entry that has been saved", () => {
+  // jsdom animates nothing, so a sheet that closes is gone in the same turn. A
+  // browser keeps it, and the form in it, until the slide has finished; this
+  // holds the slide open so the form is there when its second is up.
+  beforeEach(() => {
+    Element.prototype.getAnimations = () => [
+      { finished: new Promise(() => {}), pending: true } as Animation,
+    ];
+  });
+  afterEach(() => {
+    // @ts-expect-error -- jsdom has none to put back.
+    delete Element.prototype.getAnimations;
+  });
+
+  const PAST_THE_DEBOUNCE = 1_300;
+  const wait = () =>
+    act(() => new Promise((done) => setTimeout(done, PAST_THE_DEBOUNCE)));
+  const fill = () => {
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), {
+      target: { value: "48" },
+    });
+    fireEvent.change(screen.getByLabelText("Description"), {
+      target: { value: "Airport taxi" },
+    });
+  };
+  /** Whether the last thing asked of the store was to throw the draft away. */
+  const leftNoDraft = () => {
+    const last = (spy: { mock: { invocationCallOrder: number[] } }) =>
+      spy.mock.invocationCallOrder.at(-1) ?? 0;
+    return last(discardDraft) > last(saveDraft);
+  };
+
+  it("does not come back once the server has the entry", async () => {
+    renderForm({}, "/groups/g1/expenses/new");
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() => expect(createExpense).toHaveBeenCalled());
+
+    await wait();
+
+    expect(discardDraft).toHaveBeenCalledWith("g1");
+    expect(leftNoDraft()).toBe(true);
+  });
+
+  it("does not come back once the device has the entry", async () => {
+    renderForm({}, "/groups/g1/expenses/new");
+    setOnline(false);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() => expect(enqueue).toHaveBeenCalled());
+
+    await wait();
+
+    expect(discardDraft).toHaveBeenCalledWith("g1");
+    expect(leftNoDraft()).toBe(true);
+  });
+
+  it("is still kept when the save was refused", async () => {
+    renderForm({}, "/groups/g1/expenses/new");
+    createExpense.mockResolvedValue({ ok: false, error: "No." });
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() => expect(createExpense).toHaveBeenCalled());
+
+    await wait();
+
+    expect(saveDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        summary: { amount: "48", description: "Airport taxi" },
+      }),
+    );
+    expect(leftNoDraft()).toBe(false);
+  });
+});
+
 describe("editing an entry", () => {
   const EXPENSE = {
     kind: "expense" as const,
