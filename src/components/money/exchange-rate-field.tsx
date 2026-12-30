@@ -108,7 +108,10 @@ export function ExchangeRateField({
         value={value}
         onChange={(event) => {
           editedRef.current = true;
-          onChange(event.target.value);
+          // A comma is the only decimal mark on most European keypads. It
+          // becomes a point as it is typed, as it does in the amount, so what
+          // is on screen is what will be saved.
+          onChange(event.target.value.replaceAll(",", "."));
         }}
         placeholder="1.0854"
         required
