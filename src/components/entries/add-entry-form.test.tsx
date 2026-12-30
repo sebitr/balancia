@@ -141,6 +141,17 @@ vi.mock("@/modules/recurring/actions", () => ({
   updateRecurringAction: updateRecurring,
 }));
 vi.mock("@/lib/offline/outbox", () => ({ enqueueEntry: enqueue }));
+// jsdom has no IndexedDB, so the real ones would answer without doing
+// anything. What matters here is when they are asked, and in what order.
+const { saveDraft, discardDraft } = vi.hoisted(() => ({
+  saveDraft: vi.fn(async () => {}),
+  discardDraft: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/offline/drafts", async (original) => ({
+  ...(await original<typeof import("@/lib/offline/drafts")>()),
+  saveDraft,
+  discardDraft,
+}));
 vi.mock("@/components/expenses/upload-receipt", () => ({
   uploadReceipt: upload,
 }));
@@ -217,6 +228,8 @@ function renderForm(
     stay,
     leaveRow,
     markSaved,
+    saveDraft,
+    discardDraft,
   ]) {
     action.mockClear();
   }
@@ -3118,6 +3131,87 @@ describe("the exchange rate, when the currency changes", () => {
 
     expect(rateField()).toHaveAccessibleName(/1 USD/);
     expect(rateField()).toHaveValue("");
+  });
+});
+
+/**
+ * The draft is written a second after the last keystroke, and a saved form is
+ * still on screen while it closes. A save inside that second put the draft
+ * back after it had been thrown away, and the group offered a finished expense
+ * as an unfinished one — which, added again, is the same dinner twice.
+ */
+describe("the draft of an entry that has been saved", () => {
+  // jsdom animates nothing, so a sheet that closes is gone in the same turn. A
+  // browser keeps it, and the form in it, until the slide has finished; this
+  // holds the slide open so the form is there when its second is up.
+  beforeEach(() => {
+    Element.prototype.getAnimations = () => [
+      { finished: new Promise(() => {}), pending: true } as Animation,
+    ];
+  });
+  afterEach(() => {
+    // @ts-expect-error -- jsdom has none to put back.
+    delete Element.prototype.getAnimations;
+  });
+
+  const PAST_THE_DEBOUNCE = 1_300;
+  const wait = () =>
+    act(() => new Promise((done) => setTimeout(done, PAST_THE_DEBOUNCE)));
+  const fill = () => {
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), {
+      target: { value: "48" },
+    });
+    fireEvent.change(screen.getByLabelText("Description"), {
+      target: { value: "Airport taxi" },
+    });
+  };
+  /** Whether the last thing asked of the store was to throw the draft away. */
+  const leftNoDraft = () => {
+    const last = (spy: { mock: { invocationCallOrder: number[] } }) =>
+      spy.mock.invocationCallOrder.at(-1) ?? 0;
+    return last(discardDraft) > last(saveDraft);
+  };
+
+  it("does not come back once the server has the entry", async () => {
+    renderForm({}, "/groups/g1/expenses/new");
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() => expect(createExpense).toHaveBeenCalled());
+
+    await wait();
+
+    expect(discardDraft).toHaveBeenCalledWith("g1");
+    expect(leftNoDraft()).toBe(true);
+  });
+
+  it("does not come back once the device has the entry", async () => {
+    renderForm({}, "/groups/g1/expenses/new");
+    setOnline(false);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() => expect(enqueue).toHaveBeenCalled());
+
+    await wait();
+
+    expect(discardDraft).toHaveBeenCalledWith("g1");
+    expect(leftNoDraft()).toBe(true);
+  });
+
+  it("is still kept when the save was refused", async () => {
+    renderForm({}, "/groups/g1/expenses/new");
+    createExpense.mockResolvedValue({ ok: false, error: "No." });
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() => expect(createExpense).toHaveBeenCalled());
+
+    await wait();
+
+    expect(saveDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        summary: { amount: "48", description: "Airport taxi" },
+      }),
+    );
+    expect(leftNoDraft()).toBe(false);
   });
 });
 

@@ -1682,9 +1682,17 @@ export function AddEntryForm({
     ],
   );
   const settledDraft = useDebounced(draftSnapshot, DRAFT_DEBOUNCE_MS);
+  /**
+   * Whether this form's entry has been saved, here or in the group.
+   *
+   * The form outlives the save by the length of the drawer's way out, and the
+   * second above can end inside it. What it would write then is a finished
+   * entry, offered back as an unfinished one.
+   */
+  const saved = useRef(false);
 
   useEffect(() => {
-    if (!draftable) return;
+    if (!draftable || saved.current) return;
     if (
       !worthDrafting({
         amountText: settledDraft.amountText,
@@ -2001,6 +2009,7 @@ export function AddEntryForm({
       // The entry exists now, so the draft of it does not. A rule that was
       // changed was never the draft, and whatever the group has half-written
       // stays where it is.
+      saved.current = true;
       if (!rule) void discardDraft(groupId);
 
       // Something that moves the money has landed. The toast below says so and
@@ -2129,6 +2138,7 @@ export function AddEntryForm({
     });
     // Queued counts as saved for the draft's purposes: the entry is on the
     // device either way, and keeping both would offer it back as unfinished.
+    saved.current = true;
     void discardDraft(groupId);
     toast.success(t("saved.queued"), { description: t("saved.queuedNote") });
     if (onSaved) onSaved();
