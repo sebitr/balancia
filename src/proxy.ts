@@ -81,11 +81,11 @@ function buildCsp(scripts: readonly string[], isDevelopment: boolean): string {
   // compilation and nothing else; it is not `unsafe-eval`.
   const localInference = isWebAssemblyInferenceEnabled();
 
-  // Where public-page counts would go, if any are sent. Deliberately the
-  // compiled-in destination rather than the live telemetry state: this runs on
-  // every request and must not read the database, and a permission is not a
-  // request. The directive is therefore a superset of when the tag actually
-  // renders — it allows a connection that only an opted-in instance makes.
+  // Where public-page counts would go: null on every instance but the
+  // project's own site. There it is deliberately the compiled-in destination
+  // rather than the live telemetry state: this runs on every request and must
+  // not read the database, and a permission is not a request. The directive is
+  // therefore a superset of when the tag actually renders.
   //
   // Being a superset is also what removes a race: the policy does not have to
   // be recomputed when an administrator moves the telemetry switch.
@@ -102,8 +102,8 @@ function buildCsp(scripts: readonly string[], isDevelopment: boolean): string {
     "style-src": ["'self'", "'unsafe-inline'"],
     "img-src": ["'self'", "data:", "blob:"],
     "font-src": ["'self'", "data:"],
-    // Balancia talks to its own origin, and — on a build that carries a
-    // website ID — to the collector that counts the public pages. That host is
+    // Balancia talks to its own origin, and — on the project's own site — to
+    // the collector that counts the public pages. That host is
     // derived from the compiled-in script URL rather than stated separately,
     // so the address the tracker posts to and the address this admits cannot
     // drift apart.

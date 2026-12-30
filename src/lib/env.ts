@@ -1061,6 +1061,19 @@ export function isSemanticCategorizationEnabled(
 }
 
 /**
+ * The origin this instance is configured to answer at, or null when `APP_URL`
+ * is missing or is not an address.
+ *
+ * Read the same way and for the same reason as the flag above.
+ */
+export function configuredOrigin(
+  source: NodeJS.ProcessEnv = process.env,
+): string | null {
+  const raw = (source.APP_URL ?? "").trim();
+  return URL.canParse(raw) ? new URL(raw).origin : null;
+}
+
+/**
  * Whether on-device receipt scanning is switched on.
  *
  * Read the same way and for the same reason as the flag above.

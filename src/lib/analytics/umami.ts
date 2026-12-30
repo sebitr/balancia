@@ -1,18 +1,20 @@
+import { configuredOrigin } from "@/lib/env";
+import { OFFICIAL_ORIGIN } from "@/lib/public-pages";
 import { getEffectiveTelemetry } from "@/lib/telemetry/settings";
 
 /**
- * Page counts for the pages a stranger sees.
+ * Page counts for the pages a stranger sees, on the project's own site.
  *
- * Not a second thing to consent to. Balancia asks once — the telemetry
- * switch in Settings → Administration → Telemetry — and that one answer
- * governs both what it sends: the weekly usage report, and the counts for the
- * four public pages. With telemetry off, which is the default and the whole
- * of a self-hosted install until an administrator says otherwise, no tracker
- * is loaded and no request is made. There is no variable that turns this on
- * by itself, for the same reason there is none for telemetry.
+ * Nowhere else. An administrator who switches telemetry on is told it is one
+ * report a week and that this instance's address is never in it, and a page
+ * count is neither: it is sent by every visitor's browser, and it names the
+ * host the page was on. Up to 3.2.1 the one switch turned both on, on every
+ * instance. So the counter asks first whether this is `OFFICIAL_ORIGIN`, and a
+ * self-hosted instance sends the report it was asked about and nothing more.
  *
- * Where the counts go is compiled in below and is not configurable, so what
- * an administrator decides is *whether*, never *to whom*.
+ * On that one site the telemetry switch still decides: with it off, no tracker
+ * is loaded and no request is made. Where the counts go is compiled in below
+ * and is not configurable.
  *
  * The boundary is the other half of the design, and it is not a setting
  * either: the tracker is mounted on the public surface and nowhere else.
@@ -37,11 +39,8 @@ import { getEffectiveTelemetry } from "@/lib/telemetry/settings";
  * one would quietly carry "…unless somebody changed it", and a reader would
  * have to go and check the environment before believing any of it.
  *
- * With a constant, the network-level check is two hostnames and no more:
- * blocking telemetry.balancia.app covers the page counts, and blocking
- * balancia.app — where the weekly report goes — covers the rest, whatever the
- * settings say. They cannot be one host: Umami answers at this one, and the
- * report's collector is the application itself, at the other.
+ * It is not where the weekly report goes, and cannot be: Umami answers at this
+ * host, and the report's collector is the application itself, at balancia.app.
  *
  * A fork edits this line. Under the AGPL it is building from source to do
  * that anyway, so the cost is close to nothing next to the claim above.
@@ -88,7 +87,8 @@ export type UmamiConfig = {
 };
 
 /**
- * The destination, or null when there is not one yet.
+ * The destination, or null when there is none: on any instance but the
+ * project's own site, and in a build with no website to report to.
  *
  * Pure and synchronous, because `proxy.ts` calls it on every request to
  * decide one Content-Security-Policy directive and must not touch the
@@ -98,6 +98,8 @@ export type UmamiConfig = {
 export function umamiDestination(
   websiteId: string = UMAMI_WEBSITE_ID,
 ): UmamiConfig | null {
+  if (configuredOrigin() !== OFFICIAL_ORIGIN) return null;
+
   const id = websiteId.trim();
   if (id === "" || !WEBSITE_ID.test(id)) return null;
 
@@ -114,9 +116,7 @@ export function umamiDestination(
  *
  * `transmitting` rather than `recording` is the right question. Recording is
  * also true in `TELEMETRY_MODE=local`, where the promise is that nothing
- * leaves this server — loading a tracker there would break it. Transmitting
- * is exactly "this instance sends data to Balancia", which is the consent a
- * page count needs too.
+ * leaves this server — loading a tracker there would break it.
  *
  * `getEffectiveTelemetry` never throws and answers "off" when it cannot read
  * the database, so an instance that cannot check its own settings loads
@@ -126,8 +126,8 @@ export async function publicPageAnalytics(
   websiteId: string = UMAMI_WEBSITE_ID,
 ): Promise<UmamiConfig | null> {
   const destination = umamiDestination(websiteId);
-  // Ordering, not an optimisation: a build with nowhere to send anything must
-  // not query the database on a stranger's page view to find that out.
+  // Ordering, not an optimisation: an instance with nowhere to send anything
+  // must not query the database on a stranger's page view to find that out.
   if (!destination) return null;
 
   const telemetry = await getEffectiveTelemetry();
