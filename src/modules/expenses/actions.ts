@@ -212,13 +212,15 @@ export async function updateSettlementAction(
 /**
  * Changing an entry's type across the two tables it can live in: one
  * transaction, idempotent under the form's `clientKey`. See `convert.ts`.
- * The key is held to `createExpenseAction`'s rule.
+ * The key is held to `createExpenseAction`'s rule, and `version` is the same
+ * precondition as `updateExpenseAction`'s.
  */
 export async function convertExpenseToSettlementAction(
   groupId: string,
   expenseId: string,
   payload: unknown,
   clientKey?: string,
+  version?: string,
 ): Promise<ActionResult<{ settlementId: string }>> {
   if (clientKey !== undefined && !isIdempotencyKey(clientKey)) {
     const t = await getTranslations("serverErrors");
@@ -237,12 +239,12 @@ export async function convertExpenseToSettlementAction(
       access,
       expenseId,
       parsed.data,
-      { clientKey },
+      { clientKey, expectedVersion: version },
     );
     return { settlementId };
   });
 
-  if (result.ok) {
+  if (result.ok || result.code === "editConflict") {
     revalidateGroup(groupId);
     revalidatePath(`/groups/${groupId}/expenses/${expenseId}`);
   }
@@ -255,6 +257,7 @@ export async function convertSettlementToExpenseAction(
   settlementId: string,
   payload: unknown,
   clientKey?: string,
+  version?: string,
 ): Promise<ActionResult<{ expenseId: string }>> {
   if (clientKey !== undefined && !isIdempotencyKey(clientKey)) {
     const t = await getTranslations("serverErrors");
@@ -271,12 +274,12 @@ export async function convertSettlementToExpenseAction(
       access,
       settlementId,
       parsed.data,
-      { clientKey },
+      { clientKey, expectedVersion: version },
     );
     return { expenseId };
   });
 
-  if (result.ok) {
+  if (result.ok || result.code === "editConflict") {
     revalidateGroup(groupId);
     revalidatePath(`/groups/${groupId}/settlements/${settlementId}`);
   }

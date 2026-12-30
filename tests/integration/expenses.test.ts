@@ -17,8 +17,10 @@ import {
   deleteExpense,
   listExpenses,
   restoreExpense,
+  getExpense,
   updateExpense,
 } from "@/modules/expenses/service";
+import { EditConflictError } from "@/modules/expenses/edit-conflict";
 import {
   convertExpenseToSettlement,
   convertSettlementToExpense,
@@ -1448,6 +1450,59 @@ describe("changing an entry's kind", () => {
     ).rejects.toBeInstanceOf(AuthorizationError);
 
     expect(await liveSettlements(group.groupId)).toHaveLength(0);
+  });
+
+  /*
+   * Somebody corrects an expense while somebody else is turning the copy they
+   * opened into a repayment. The move used to go through, at the old amount,
+   * and the correction left with the row it had been made on.
+   */
+  it("refuses to replace an expense somebody has changed since", async () => {
+    const { group, lunch, repayment } = await lunchOwedByBlaise();
+    const expenseId = await createExpense(group.access, lunch);
+    const opened = (await getExpense(group.groupId, expenseId))!.version;
+    await updateExpense(group.access, expenseId, {
+      ...lunch,
+      description: "Lunch, corrected",
+    });
+
+    await expect(
+      convertExpenseToSettlement(group.access, expenseId, repayment, {
+        clientKey: randomUUID(),
+        expectedVersion: opened,
+      }),
+    ).rejects.toBeInstanceOf(EditConflictError);
+
+    expect(await liveSettlements(group.groupId)).toHaveLength(0);
+    const kept = (await getExpense(group.groupId, expenseId))!;
+    expect(kept.description).toBe("Lunch, corrected");
+
+    // From the copy as it now stands, the same move is an ordinary one.
+    await convertExpenseToSettlement(group.access, expenseId, repayment, {
+      expectedVersion: kept.version,
+    });
+    expect(await liveExpenses(group.groupId)).toHaveLength(0);
+    expect(await liveSettlements(group.groupId)).toHaveLength(1);
+  });
+
+  it("refuses to replace a repayment somebody has changed since", async () => {
+    const { group, lunch, repayment } = await lunchOwedByBlaise();
+    const settlementId = await createSettlement(group.access, repayment);
+    const opened = (await getSettlement(group.groupId, settlementId))!.version;
+    await updateSettlement(group.access, settlementId, {
+      ...repayment,
+      notes: "Corrected",
+    });
+
+    await expect(
+      convertSettlementToExpense(group.access, settlementId, lunch, {
+        clientKey: randomUUID(),
+        expectedVersion: opened,
+      }),
+    ).rejects.toBeInstanceOf(EditConflictError);
+
+    expect(await liveExpenses(group.groupId)).toHaveLength(0);
+    expect(await liveSettlements(group.groupId)).toHaveLength(1);
   });
 
   /*

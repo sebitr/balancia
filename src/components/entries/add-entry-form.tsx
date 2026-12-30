@@ -2175,6 +2175,7 @@ export function AddEntryForm({
       editing.id,
       input,
       heldClientKey(),
+      loadedVersion,
     );
     return {
       result,
@@ -2299,6 +2300,7 @@ export function AddEntryForm({
       editing.id,
       input,
       heldClientKey(),
+      loadedVersion,
     );
     return {
       result,

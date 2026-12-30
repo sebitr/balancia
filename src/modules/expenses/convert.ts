@@ -42,6 +42,13 @@ import { expenseForClientKey, removeExpense, writeExpense } from "./service";
  * creates do, and the loser's transaction rolls back before it has removed
  * anything, taking its copy of the new row with it.
  *
+ * `expectedVersion` is the version of the entry the form was opened on, the
+ * precondition an ordinary edit carries. A move replaces the entry whole, so
+ * without it a correction somebody saved in the meantime went with the old row
+ * and nobody was told. It is checked by the removal, and an
+ * `EditConflictError` there takes the new row down with it. A replay answers
+ * from its key before any of this, so it is not refused for its own change.
+ *
  * A move that fails for any other reason leaves the entry where it was, under
  * its old kind — which is also what the reader was looking at when they
  * pressed the button.
@@ -55,7 +62,12 @@ export async function convertExpenseToSettlement(
   access: GroupAccess,
   expenseId: string,
   input: SettlementInput,
-  options: { db?: Database; now?: Date; clientKey?: string } = {},
+  options: {
+    db?: Database;
+    now?: Date;
+    clientKey?: string;
+    expectedVersion?: string;
+  } = {},
 ): Promise<string> {
   // Both halves' permissions, before either half is attempted.
   requirePermission(access, "addSettlement");
@@ -88,6 +100,7 @@ export async function convertExpenseToSettlement(
       });
       const removed = await removeExpense(tx, access, expenseId, {
         replacedBy: written.settlementId,
+        expectedVersion: options.expectedVersion,
       });
       return {
         ...written,
@@ -121,7 +134,12 @@ export async function convertSettlementToExpense(
   access: GroupAccess,
   settlementId: string,
   input: ExpenseInput,
-  options: { db?: Database; now?: Date; clientKey?: string } = {},
+  options: {
+    db?: Database;
+    now?: Date;
+    clientKey?: string;
+    expectedVersion?: string;
+  } = {},
 ): Promise<string> {
   requirePermission(access, "addExpense");
   requirePermission(access, "addSettlement");
@@ -153,6 +171,7 @@ export async function convertSettlementToExpense(
       });
       const removed = await removeSettlement(tx, access, settlementId, {
         replacedBy: written.expenseId,
+        expectedVersion: options.expectedVersion,
       });
       return {
         ...written,

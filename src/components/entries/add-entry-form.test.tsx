@@ -3773,6 +3773,47 @@ describe("an edit somebody else saved first", () => {
     expect(updateSettlement).toHaveBeenCalledTimes(1);
     expect(updateSettlement.mock.calls[0][3]).toBe(OPENED.version);
   });
+
+  /*
+   * A change of type replaces the entry, so it is an edit like the other two:
+   * without the version it wrote over whatever somebody had just corrected.
+   */
+  it("sends the version with a change of type, and offers the reload", async () => {
+    const user = userEvent.setup();
+    renderForm({ editing: OPENED });
+    toSettlement.mockResolvedValueOnce(REFUSED);
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    await user.click(screen.getByRole("radio", { name: "To: Hervé" }));
+    await save(user);
+
+    expect(toSettlement.mock.calls[0][4]).toBe(OPENED.version);
+    expect(await screen.findByText(REFUSED.error)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Reload" })).toBeVisible();
+  });
+
+  it("sends it with the change back as well", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      editing: {
+        ...OPENED,
+        kind: "settlement",
+        id: "s1",
+        type: "settle",
+        description: "Migros",
+        settleTo: "herve",
+        includedIds: [],
+      },
+    });
+
+    await user.click(screen.getByRole("tab", { name: "Expense" }));
+    if (!description().getAttribute("value")) {
+      await user.type(description(), "Migros");
+    }
+    await save(user);
+
+    expect(toExpense.mock.calls[0][4]).toBe(OPENED.version);
+  });
 });
 
 /**
