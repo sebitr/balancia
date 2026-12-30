@@ -1703,7 +1703,7 @@
         },
         "splitwise": {
           "question": "Peut-on importer ses données depuis Splitwise ?",
-          "answer": "Oui. Balancia accepte l’export CSV d’un groupe Splitwise et les sauvegardes JSON. L’import affiche d’abord un aperçu, puis récupère les dépenses, les remboursements, les devises et les participants. Les parts finales sont conservées comme montants exacts, mais le nom de la méthode de répartition d’origine et les anciens taux de change ne sont pas recréés."
+          "answer": "Oui. Balancia accepte l’export CSV d’un groupe Splitwise, ou une sauvegarde JSON qui ne contient qu’un groupe. L’import affiche d’abord un aperçu, puis récupère les dépenses, les remboursements, les devises et les participants. Les parts finales sont conservées comme montants exacts, mais le nom de la méthode de répartition d’origine et les anciens taux de change ne sont pas recréés."
         },
         "openSource": {
           "question": "Balancia est-il open source ?",
@@ -1973,7 +1973,7 @@
         },
         "importIn": {
           "question": "Peut-on reprendre un groupe Splitwise ?",
-          "balancia": "Oui. Balancia importe l’export CSV d’un groupe ou la sauvegarde JSON du compte, avec un aperçu avant toute modification et sans doublon en cas de réimport.",
+          "balancia": "Oui. Balancia importe l’export CSV d’un groupe, ou une sauvegarde JSON qui ne contient qu’un groupe, avec un aperçu avant toute modification et sans doublon en cas de réimport.",
           "other": "Ses groupes s’exportent en CSV, le fichier que Balancia lit."
         },
         "exportOut": {
@@ -2005,7 +2005,7 @@
         },
         "migration": {
           "title": "Passer de Splitwise à Balancia",
-          "step1": "Exporte le groupe Splitwise en CSV, ou télécharge la sauvegarde JSON du compte si ton offre la propose.",
+          "step1": "Exporte le groupe Splitwise en CSV. Si tu as plusieurs groupes, exporte-les un par un : un import va dans un seul groupe Balancia.",
           "step2": "Dans Balancia, ouvre la page Import du groupe de destination.",
           "step3": "Ajoute le fichier et vérifie l’aperçu : les personnes, les dépenses et les remboursements qui seront créés.",
           "step4": "Associe les personnes importées aux participants du groupe, puis confirme.",
@@ -2024,7 +2024,7 @@
         },
         "importing": {
           "question": "Puis-je importer mes groupes Splitwise dans Balancia ?",
-          "answer": "Oui. Balancia lit l’export CSV d’un groupe Splitwise ou la sauvegarde JSON d’un compte, affiche un aperçu de chaque personne, dépense et remboursement à créer, et ne crée aucun doublon si le même fichier est importé deux fois."
+          "answer": "Oui. Balancia lit l’export CSV d’un groupe Splitwise, ou une sauvegarde JSON qui ne contient qu’un groupe, affiche un aperçu de chaque personne, dépense et remboursement à créer, et ne crée aucun doublon si le même fichier est importé deux fois."
         },
         "limits": {
           "question": "Balancia limite-t-il le nombre de dépenses ?",
@@ -2953,7 +2953,7 @@
     "fileLabel": "Sauvegarde ou export",
     "chooseFile": "Choisir un fichier",
     "noFileChosen": "Aucun fichier choisi",
-    "fileHelp": "Un export JSON Balancia, un CSV de groupe Splitwise, ou une sauvegarde JSON Splitwise, jusqu’à {limit} Mo. Le fichier est analysé sur ce serveur et n’est jamais transmis ailleurs.",
+    "fileHelp": "Un export JSON Balancia, un CSV de groupe Splitwise, ou une sauvegarde JSON Splitwise d’un seul groupe, jusqu’à {limit} Mo. Le fichier est analysé sur ce serveur et n’est jamais transmis ailleurs.",
     "read": "Lire le fichier",
     "readFailed": "Ce fichier n’a pas pu être lu.",
     "tooLarge": "Ce fichier dépasse {limit} Mo, le maximum qu’un import peut lire.",
@@ -3633,6 +3633,7 @@
     "fileTooLarge": "Ce fichier dépasse la limite d’envoi de {limit} Mo.",
     "fileType": "Les reçus doivent être une image JPEG, PNG, WebP, GIF, HEIC ou un PDF.",
     "importMappingInvalid": "Cette association ne correspond pas au fichier lu. Relis le fichier.",
+    "importSeveralGroups": "Ce fichier contient plusieurs groupes Splitwise, ou un groupe et des dépenses hors groupe, alors qu’un import va dans un seul groupe Balancia. Dans Splitwise, ouvre le groupe voulu, exporte-le en feuille de calcul, puis importe ce fichier ici.",
     "importParticipantUnknown": "Une personne que tu as associée ne fait plus partie de ce groupe. Relis le fichier et associe à nouveau les personnes.",
     "groupStorageFull": "Ce groupe n’a plus de place pour les reçus, celui-ci n’a donc pas été conservé.",
     "signedInRequired": "Il faut être connecté.",

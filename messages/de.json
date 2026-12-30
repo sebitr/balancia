@@ -1710,7 +1710,7 @@
       "body": "Lade einen Splitwise-CSV-Export oder ein JSON-Backup hoch. Balancia zeigt dir genau, was angelegt wird, bevor etwas gespeichert wird. Importierst du dieselbe Datei zweimal, entstehen keine Duplikate. Du musst nicht mit einer leeren Gruppe anfangen.",
       "steps": {
         "upload": "Lade deinen vorhandenen Export hoch.",
-        "preview": "Sieh dir die Vorschau an – alle Gruppen, Personen und Ausgaben, die erstellt werden.",
+        "preview": "Sieh dir die Vorschau an – alle Personen, Ausgaben und Rückzahlungen, die angelegt werden.",
         "map": "Ordne die Personen den Konten zu und importiere."
       },
       "link": "So funktioniert der Import",
@@ -1803,7 +1803,7 @@
         },
         "splitwise": {
           "question": "Kann ich meine Daten aus Splitwise importieren?",
-          "answer": "Ja. Balancia kann einen Gruppen-CSV-Export oder ein JSON-Backup von Splitwise importieren. Vor dem Import von Ausgaben, Rückzahlungen, Währungen und Personen wird eine Vorschau angezeigt. Die endgültigen Anteile bleiben als exakte Beträge erhalten, aber die ursprüngliche Bezeichnung der Aufteilungsmethode und historische Wechselkurse werden nicht übernommen."
+          "answer": "Ja. Balancia kann einen Gruppen-CSV-Export von Splitwise importieren, oder ein JSON-Backup, das nur eine Gruppe enthält. Vor dem Import von Ausgaben, Rückzahlungen, Währungen und Personen wird eine Vorschau angezeigt. Die endgültigen Anteile bleiben als exakte Beträge erhalten, aber die ursprüngliche Bezeichnung der Aufteilungsmethode und historische Wechselkurse werden nicht übernommen."
         },
         "openSource": {
           "question": "Ist Balancia Open Source?",
@@ -2514,7 +2514,7 @@
     "fileLabel": "Sicherung oder Export",
     "chooseFile": "Datei auswählen",
     "noFileChosen": "Keine Datei ausgewählt",
-    "fileHelp": "Ein Balancia-JSON-Export, eine Splitwise-Gruppen-CSV oder eine Splitwise-JSON-Sicherung bis zu {limit} MB. Die Datei wird auf diesem Server verarbeitet und nirgendwo sonst hingeschickt.",
+    "fileHelp": "Ein Balancia-JSON-Export, eine Splitwise-Gruppen-CSV oder eine Splitwise-JSON-Sicherung einer einzelnen Gruppe, bis zu {limit} MB. Die Datei wird auf diesem Server verarbeitet und nirgendwo sonst hingeschickt.",
     "read": "Datei einlesen",
     "readFailed": "Die Datei konnte nicht eingelesen werden.",
     "commitFailed": "Der Import konnte nicht abgeschlossen werden.",
@@ -3241,6 +3241,7 @@
     "endsBeforeFirst": "Das Enddatum liegt vor dem ersten Datum.",
     "noPermission": "Das kannst du in dieser Gruppe nicht tun. Bitte den Gruppeninhaber um Hilfe.",
     "importMappingInvalid": "Diese Zuordnung passt nicht zu der eingelesenen Datei. Lies die Datei erneut ein.",
+    "importSeveralGroups": "Diese Datei enthält mehrere Splitwise-Gruppen oder eine Gruppe und Ausgaben außerhalb davon. Ein Import landet aber in genau einer Balancia-Gruppe. Öffne in Splitwise die gewünschte Gruppe, exportiere sie als Tabelle und importiere diese Datei hier.",
     "importParticipantUnknown": "Eine zugeordnete Person gehört nicht mehr zu dieser Gruppe. Lies die Datei erneut ein und ordne die Personen noch einmal zu.",
     "groupStorageFull": "Der Speicherplatz für Belege in dieser Gruppe ist voll. Dieser Beleg wurde daher nicht gespeichert.",
     "participantHasBalance": "Bei {name} ist in dieser Gruppe noch ein Betrag offen. Begleicht zuerst die Schulden und entfernt die Person danach.",
@@ -4254,7 +4255,7 @@
         },
         "importIn": {
           "question": "Kann eine Splitwise-Gruppe übernommen werden?",
-          "balancia": "Ja. Balancia importiert den CSV-Export einer Gruppe oder das JSON-Backup eines Kontos. Vor dem Speichern wird eine Vorschau angezeigt; bei erneutem Import entstehen keine Duplikate.",
+          "balancia": "Ja. Balancia importiert den CSV-Export einer Gruppe oder ein JSON-Backup, das nur eine Gruppe enthält. Vor dem Speichern wird eine Vorschau angezeigt; bei erneutem Import entstehen keine Duplikate.",
           "other": "Gruppen lassen sich als CSV exportieren – dieses Dateiformat kann Balancia einlesen."
         },
         "exportOut": {
@@ -4286,7 +4287,7 @@
         },
         "migration": {
           "title": "Von Splitwise zu Balancia wechseln",
-          "step1": "Exportiere die Splitwise-Gruppe als CSV-Tabelle oder lade das JSON-Backup des Kontos herunter, falls dein Tarif es enthält.",
+          "step1": "Exportiere die Splitwise-Gruppe als CSV-Tabelle. Bei mehreren Gruppen exportiere jede einzeln: Ein Import landet in genau einer Balancia-Gruppe.",
           "step2": "Öffne in Balancia die Importseite der Gruppe, in die die Daten übernommen werden sollen.",
           "step3": "Lade die Datei hoch und prüfe die Vorschau: die Personen, Ausgaben und Rückzahlungen, die angelegt werden.",
           "step4": "Ordne die importierten Personen den Teilnehmenden der Gruppe zu und bestätige den Import.",
@@ -4305,7 +4306,7 @@
         },
         "importing": {
           "question": "Kann ich meine Splitwise-Gruppen in Balancia importieren?",
-          "answer": "Ja. Balancia liest den CSV-Export einer Splitwise-Gruppe oder ein JSON-Backup des Kontos ein und zeigt eine Vorschau aller Personen, Ausgaben und Rückzahlungen, die angelegt werden. Wird dieselbe Datei zweimal importiert, entstehen keine Duplikate."
+          "answer": "Ja. Balancia liest den CSV-Export einer Splitwise-Gruppe oder ein JSON-Backup mit nur einer Gruppe ein und zeigt eine Vorschau aller Personen, Ausgaben und Rückzahlungen, die angelegt werden. Wird dieselbe Datei zweimal importiert, entstehen keine Duplikate."
         },
         "limits": {
           "question": "Begrenzt Balancia die Anzahl der Ausgaben, die ich hinzufügen kann?",

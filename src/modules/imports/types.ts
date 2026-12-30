@@ -101,6 +101,8 @@ export class ImportParseError extends Error {
   constructor(
     message: string,
     readonly detail?: string,
+    /** A key under `serverErrors`, where the refusal has been translated. */
+    readonly code?: string,
   ) {
     super(message);
     this.name = "ImportParseError";

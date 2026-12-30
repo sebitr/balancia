@@ -1590,7 +1590,7 @@
       "body": "Upload a Splitwise CSV export or JSON backup and Balancia shows you exactly what it will create before writing anything. Run the same file twice and nothing is duplicated. You do not have to start from an empty group.",
       "steps": {
         "upload": "Upload the export you already have.",
-        "preview": "Read the preview — every group, person and expense it will create.",
+        "preview": "Read the preview — every person, expense and repayment it will create.",
         "map": "Map the people to accounts, and import."
       },
       "link": "How the import works",
@@ -1703,7 +1703,7 @@
         },
         "splitwise": {
           "question": "Can I import my data from Splitwise?",
-          "answer": "Yes. Balancia accepts a Splitwise group CSV export or JSON backup. It previews the import before bringing in expenses, repayments, currencies and people. Final shares are preserved as exact amounts, but the original split-method label and historical exchange rates are not recreated."
+          "answer": "Yes. Balancia accepts a Splitwise group CSV export, or a JSON backup that holds one group. It previews the import before bringing in expenses, repayments, currencies and people. Final shares are preserved as exact amounts, but the original split-method label and historical exchange rates are not recreated."
         },
         "openSource": {
           "question": "Is Balancia open source?",
@@ -1973,7 +1973,7 @@
         },
         "importIn": {
           "question": "Can a Splitwise group be brought across?",
-          "balancia": "Yes. Balancia imports a group's CSV export or the account's JSON backup, with a preview before anything is written and no duplicates on a re-run.",
+          "balancia": "Yes. Balancia imports a group's CSV export, or a JSON backup that holds one group, with a preview before anything is written and no duplicates on a re-run.",
           "other": "Its groups export as CSV, which is the file Balancia reads."
         },
         "exportOut": {
@@ -2005,7 +2005,7 @@
         },
         "migration": {
           "title": "Moving from Splitwise to Balancia",
-          "step1": "Export the Splitwise group as a CSV spreadsheet, or download the account's JSON backup if your plan includes it.",
+          "step1": "Export the Splitwise group as a CSV spreadsheet. If you have several groups, export each one: an import goes into one Balancia group.",
           "step2": "In Balancia, open the Import page of the group it should land in.",
           "step3": "Upload the file and read the preview: the people, expenses and repayments it will create.",
           "step4": "Match the imported people to the group's participants, then confirm.",
@@ -2024,7 +2024,7 @@
         },
         "importing": {
           "question": "Can I import my Splitwise groups into Balancia?",
-          "answer": "Yes. Balancia reads a Splitwise group CSV export or an account JSON backup, shows a preview of every person, expense and repayment it will create, and duplicates nothing if the same file is imported twice."
+          "answer": "Yes. Balancia reads a Splitwise group CSV export, or a JSON backup that holds one group, shows a preview of every person, expense and repayment it will create, and duplicates nothing if the same file is imported twice."
         },
         "limits": {
           "question": "Does Balancia limit how many expenses I can add?",
@@ -2953,7 +2953,7 @@
     "fileLabel": "Backup or export",
     "chooseFile": "Choose a file",
     "noFileChosen": "No file chosen",
-    "fileHelp": "A Balancia JSON export, a Splitwise group CSV, or a Splitwise JSON backup, up to {limit} MB. The file is parsed on this server and never sent anywhere else.",
+    "fileHelp": "A Balancia JSON export, a Splitwise group CSV, or a Splitwise JSON backup of one group, up to {limit} MB. The file is parsed on this server and never sent anywhere else.",
     "read": "Read the file",
     "readFailed": "That file could not be read.",
     "tooLarge": "That file is larger than {limit} MB, the most one import can read.",
@@ -3633,6 +3633,7 @@
     "fileTooLarge": "That file is larger than the {limit} MB upload limit.",
     "fileType": "Receipts must be a JPEG, PNG, WebP, GIF, HEIC image or a PDF.",
     "importMappingInvalid": "That matching does not fit the file that was read. Read the file again.",
+    "importSeveralGroups": "This file holds several Splitwise groups, or a group and expenses outside it, and an import goes into one Balancia group. In Splitwise, open the group you want, export it as a spreadsheet, and import that file here.",
     "importParticipantUnknown": "Somebody you matched is not in this group any more. Read the file again and match the people afresh.",
     "groupStorageFull": "This group has run out of room for receipts, so this one was not kept.",
     "signedInRequired": "You need to be signed in.",

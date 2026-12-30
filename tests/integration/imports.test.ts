@@ -108,6 +108,34 @@ describe("staging", () => {
     ).rejects.toThrow(ImportError);
   });
 
+  it("rejects a backup covering several Splitwise groups, in words the reader's language has", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const dinner = (id: number, groupId: number) => ({
+      id,
+      group_id: groupId,
+      cost: "10.00",
+      currency_code: "EUR",
+      date: "2026-03-02T19:00:00Z",
+      users: [
+        { user: { id: 1, first_name: "Ada" }, paid_share: "10.00" },
+        { user: { id: 2, first_name: "Blaise" }, owed_share: "10.00" },
+      ],
+    });
+
+    await expect(
+      stageImport(group.access, {
+        name: "backup.json",
+        bytes: Buffer.from(
+          JSON.stringify({ expenses: [dinner(1, 11), dinner(2, 22)] }),
+        ),
+      }),
+    ).rejects.toMatchObject({
+      name: "ImportError",
+      code: "importSeveralGroups",
+    });
+  });
+
   it("rejects an empty file", async () => {
     const actor = await createTestUser();
     const group = await createTestGroup(actor);

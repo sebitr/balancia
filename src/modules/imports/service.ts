@@ -308,7 +308,7 @@ export async function stageImport(
     parsed = adapter.parse(content);
   } catch (error) {
     if (error instanceof ImportParseError) {
-      throw new ImportError(error.message, error.detail);
+      throw new ImportError(error.message, error.detail, error.code);
     }
     throw error;
   }

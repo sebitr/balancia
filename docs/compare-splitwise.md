@@ -36,7 +36,7 @@ in both places or in neither, and the date above is `COMPARISON_REVIEWED` in
 | Can someone participate without registering? | Yes, through a revocable link scoped to one participant in one group.                                    | The standard Splitwise flow is account-based.                                                            |
 | Which splits are supported?                  | Equal, exact, percentage and weighted shares, with several payers on one transaction.                    | Splitwise supports shared bills and debts; consult its current product for exact plan-dependent options. |
 | How is currency handled?                     | Keep each currency separate or freeze a conversion rate with each expense.                               | Splitwise advertises currency conversion as a Pro feature using current rates.                           |
-| Can existing data move in?                   | Imports Splitwise group CSV exports and account JSON backups with a preview and duplicate protection.    | Splitwise's own help pages document CSV exports and a complete JSON backup for Pro accounts.             |
+| Can existing data move in?                   | Imports Splitwise group CSV exports, and JSON backups that hold one group, with a preview.               | Splitwise's own help pages document CSV exports and a complete JSON backup for Pro accounts.             |
 | Can data move out?                           | Every group exports to JSON, CSV and Excel.                                                              | Official help documents per-group CSV export and a complete JSON backup for Pro accounts.                |
 | Are receipts private?                        | Stored on the selected instance behind per-request authorization.                                        | Stored and processed as part of the managed Splitwise service.                                           |
 | Does it have native apps?                    | No. Balancia is an installable web app (PWA).                                                            | Yes. Splitwise provides web and native mobile applications.                                              |
@@ -57,11 +57,11 @@ the service and its vendors process information.
 
 ## Migration from Splitwise to Balancia
 
-1. Export the Splitwise group as CSV, or download the account JSON backup if it
-   is available on the account.
+1. Export the Splitwise group as CSV. With several groups, export each one: an
+   import goes into one Balancia group.
 2. In Balancia, open the destination group's **Import** page.
-3. Upload the file and review the groups, people, expenses and repayments in
-   the preview.
+3. Upload the file and review the people, expenses and repayments in the
+   preview.
 4. Map imported people to Balancia participants, then confirm.
 
 Balancia records a fingerprint for imported data. Running the same import again

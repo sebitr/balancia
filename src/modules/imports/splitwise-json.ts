@@ -44,6 +44,8 @@ interface SplitwiseExpenseUser {
 
 interface SplitwiseExpense {
   id?: number;
+  /** Null or zero for an expense between friends, outside any group. */
+  group_id?: number | string | null;
   description?: string;
   details?: string | null;
   cost?: string;
@@ -108,6 +110,23 @@ function extractExpenses(payload: unknown): SplitwiseExpense[] | null {
   return null;
 }
 
+/**
+ * How many Splitwise groups the live expenses come from, those outside any
+ * group counting as one more.
+ *
+ * An account's backup covers every group it was ever in, and an import goes
+ * into one Balancia group. Merged, a flat and a holiday share one set of
+ * balances, strangers are told to pay each other, and whoever is invited to
+ * the flat can read the holiday.
+ */
+function countGroups(expenses: readonly SplitwiseExpense[]): number {
+  return new Set(
+    expenses
+      .filter((expense) => !expense.deleted_at)
+      .map((expense) => String(expense.group_id || "none")),
+  ).size;
+}
+
 export const splitwiseJsonAdapter: ImportAdapter = {
   format: "splitwise_json",
 
@@ -146,6 +165,14 @@ export const splitwiseJsonAdapter: ImportAdapter = {
       throw new ImportParseError(
         "This JSON file does not contain a Splitwise expense list.",
         'Expected an array of expenses, or an object with an "expenses" array.',
+      );
+    }
+
+    if (countGroups(sourceExpenses) > 1) {
+      throw new ImportParseError(
+        "This file holds several Splitwise groups, or a group and expenses outside it, and an import goes into one Balancia group. In Splitwise, open the group you want, export it as a spreadsheet, and import that file here.",
+        undefined,
+        "importSeveralGroups",
       );
     }
 

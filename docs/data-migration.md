@@ -125,10 +125,22 @@ long as its version is not older than the one that made the file.
 
 Balancia reads two Splitwise formats:
 
-| Format               | Where it comes from                                      |
-| -------------------- | -------------------------------------------------------- |
-| **Group CSV export** | Splitwise → open a group → _Export as spreadsheet_       |
-| **JSON backup**      | A Splitwise API/backup export containing an expense list |
+| Format               | Where it comes from                                     |
+| -------------------- | ------------------------------------------------------- |
+| **Group CSV export** | Splitwise → open a group → _Export as spreadsheet_      |
+| **JSON backup**      | A Splitwise API/backup export that holds a single group |
+
+An account's JSON backup covers every group the account was ever in, and an
+import goes into one Balancia group. So a file whose expenses come from more
+than one Splitwise group is refused, and expenses outside any group count as a
+group of their own. Export each group as a spreadsheet instead and import each
+into a Balancia group of its own.
+
+Versions up to and including 3.2.1 did not look: they merged every group in the
+backup into the one it was imported into, with one set of balances across all
+of them. If that
+happened to you, import the spreadsheets into new groups and then delete the
+merged one, after moving over anything entered in it since.
 
 ### The workflow
 

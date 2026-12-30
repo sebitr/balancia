@@ -177,9 +177,10 @@ users can enter a rate manually.
 
 ## Can I import an existing Splitwise group?
 
-Yes. Upload a Splitwise CSV export or JSON backup, inspect the preview, map
-people to accounts and confirm the import. The same file can be processed again
-without duplicating previously imported records.
+Yes. Upload a Splitwise group's CSV export, or a JSON backup that holds one
+group, inspect the preview, map people to accounts and confirm the import. The
+same file can be processed again without duplicating previously imported
+records. A backup covering several groups is refused: export each one instead.
 
 See the [migration guide](data-migration.md) for supported fields and known
 limits.
