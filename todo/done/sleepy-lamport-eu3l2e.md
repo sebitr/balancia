@@ -1,6 +1,6 @@
 # Five faults that stop an install, lose a backup or tie up the server
 
-Branch: `claude/sleepy-lamport-eu3l2e`
+Merged: 2026-12-29 in #712
 
 - The two-command install left the payment logo directory unreadable to the
   container, so the app never started.
