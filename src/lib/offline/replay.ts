@@ -32,8 +32,15 @@ export type ReplayVerdict =
 const WRITTEN: ReplayVerdict = { kind: "written" };
 const RETRY: ReplayVerdict = { kind: "retry" };
 
+/** One field of a JSON body, when it is a string with something in it. */
+function textField(body: unknown, name: string): string | undefined {
+  if (typeof body !== "object" || body === null) return undefined;
+  const value: unknown = Reflect.get(body, name);
+  return typeof value === "string" && value !== "" ? value : undefined;
+}
+
 /**
- * A status code, and the `code` a refusal carries, read as one of three fates.
+ * A status code, and the JSON that came with it, read as one of three fates.
  *
  * 201 is what a write answers, whether it created the expense or found the
  * idempotency key already spent and handed back what it made last time. Both
@@ -42,7 +49,13 @@ const RETRY: ReplayVerdict = { kind: "retry" };
  *
  * 200 is accepted beside it because "already done" is conventionally that, and
  * this queue must not be the reason an entry is sent a third time if a future
- * version of the route — or something in front of it — says so.
+ * version of the route says so.
+ *
+ * Neither is believed on the status alone. A login proxy, a maintenance page
+ * and a Wi-Fi portal all answer 200 with a page of their own, and the entry
+ * dropped on the strength of one is the only copy there is. The route names
+ * the expense it wrote; anything that does not is somebody else talking, and
+ * asking again costs nothing, since the key makes a second write impossible.
  *
  * 401 is a *retry*, not a failure, and the distinction is the reason this
  * function exists. A session that expired while the phone was in a tunnel is
@@ -73,8 +86,11 @@ const RETRY: ReplayVerdict = { kind: "retry" };
  * database cannot store, so no later attempt will be answered differently, and
  * the entries queued behind it would wait on it for ever.
  */
-export function classifyStatus(status: number, code?: string): ReplayVerdict {
-  if (status === 200 || status === 201) return WRITTEN;
+export function classifyAnswer(status: number, body?: unknown): ReplayVerdict {
+  if (status === 200 || status === 201) {
+    return textField(body, "expenseId") ? WRITTEN : RETRY;
+  }
+  const code = textField(body, "code");
   if (status === 401 || status === 429) return RETRY;
   if (status === 403 || status === 404) {
     return { kind: "blocked", reason: "noAccess" };
