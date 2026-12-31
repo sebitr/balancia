@@ -182,6 +182,7 @@ describe("a refusal inside the group", () => {
     ["groupArchived"],
     ["noPermission"],
     ["importParticipantUnknown"],
+    ["importSeveralGroups"],
   ] as const)("answers %s with its own sentence", async (code) => {
     const result = await runAction("test", async () => {
       throw new AuthorizationError("An English sentence.", code);

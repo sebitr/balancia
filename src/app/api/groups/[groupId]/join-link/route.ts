@@ -27,8 +27,8 @@ import { trackRoute } from "@/lib/metrics/http";
  * the sealed copy still opens; POST mints a fresh one, revoking whatever the
  * group had; DELETE revokes it.
  *
- * All three are the owner's, through `manageInvitations`, which is the
- * permission gating the card they are called from on the web. This route used
+ * All three are the owner's — and, until there is one, the guest's who started
+ * the group — through `manageGroupLink`, which is the permission gating the card they are called from on the web. This route used
  * to check only that the caller was in the group at all, on the strength of a
  * comment saying any member may share the group they are in — which the web
  * has never done: all three of its pages read this link behind that same
@@ -47,7 +47,7 @@ async function requireLinkAdmin(
 ): Promise<GroupAccess> {
   const actor = await getCurrentActor(groupId);
   const access = await authorizeGroup(actor, groupId, { requireActive });
-  requirePermission(access, "manageInvitations");
+  requirePermission(access, "manageGroupLink");
   return access;
 }
 

@@ -17,8 +17,11 @@ import {
   deleteExpense,
   listExpenses,
   restoreExpense,
+  getExpense,
   updateExpense,
 } from "@/modules/expenses/service";
+import { EditConflictError } from "@/modules/expenses/edit-conflict";
+import { EntryReplacedError } from "@/modules/expenses/entry-replaced";
 import {
   convertExpenseToSettlement,
   convertSettlementToExpense,
@@ -1451,6 +1454,59 @@ describe("changing an entry's kind", () => {
   });
 
   /*
+   * Somebody corrects an expense while somebody else is turning the copy they
+   * opened into a repayment. The move used to go through, at the old amount,
+   * and the correction left with the row it had been made on.
+   */
+  it("refuses to replace an expense somebody has changed since", async () => {
+    const { group, lunch, repayment } = await lunchOwedByBlaise();
+    const expenseId = await createExpense(group.access, lunch);
+    const opened = (await getExpense(group.groupId, expenseId))!.version;
+    await updateExpense(group.access, expenseId, {
+      ...lunch,
+      description: "Lunch, corrected",
+    });
+
+    await expect(
+      convertExpenseToSettlement(group.access, expenseId, repayment, {
+        clientKey: randomUUID(),
+        expectedVersion: opened,
+      }),
+    ).rejects.toBeInstanceOf(EditConflictError);
+
+    expect(await liveSettlements(group.groupId)).toHaveLength(0);
+    const kept = (await getExpense(group.groupId, expenseId))!;
+    expect(kept.description).toBe("Lunch, corrected");
+
+    // From the copy as it now stands, the same move is an ordinary one.
+    await convertExpenseToSettlement(group.access, expenseId, repayment, {
+      expectedVersion: kept.version,
+    });
+    expect(await liveExpenses(group.groupId)).toHaveLength(0);
+    expect(await liveSettlements(group.groupId)).toHaveLength(1);
+  });
+
+  it("refuses to replace a repayment somebody has changed since", async () => {
+    const { group, lunch, repayment } = await lunchOwedByBlaise();
+    const settlementId = await createSettlement(group.access, repayment);
+    const opened = (await getSettlement(group.groupId, settlementId))!.version;
+    await updateSettlement(group.access, settlementId, {
+      ...repayment,
+      notes: "Corrected",
+    });
+
+    await expect(
+      convertSettlementToExpense(group.access, settlementId, lunch, {
+        clientKey: randomUUID(),
+        expectedVersion: opened,
+      }),
+    ).rejects.toBeInstanceOf(EditConflictError);
+
+    expect(await liveExpenses(group.groupId)).toHaveLength(0);
+    expect(await liveSettlements(group.groupId)).toHaveLength(1);
+  });
+
+  /*
    * The old row's deletion is on the Activity screen like any other, and that
    * screen offers deletions back. This one it must not: putting the expense
    * back beside the repayment that replaced it would count the money twice.
@@ -1516,6 +1572,37 @@ describe("changing an entry's kind", () => {
     expect(await findRestorableDeletions(group.access, folded)).toEqual(
       new Set(),
     );
+  });
+
+  /*
+   * A screen that offers no button is not a rule: the restore is also an API
+   * route and an assistant's tool, and a phone holding yesterday's list calls
+   * it without having seen this one.
+   */
+  it("refuses to put back an expense beside the repayment that replaced it", async () => {
+    const { group, lunch, repayment } = await lunchOwedByBlaise();
+    const expenseId = await createExpense(group.access, lunch);
+    await convertExpenseToSettlement(group.access, expenseId, repayment);
+
+    await expect(
+      restoreExpense(group.access, expenseId),
+    ).rejects.toBeInstanceOf(EntryReplacedError);
+
+    expect(await liveExpenses(group.groupId)).toHaveLength(0);
+    expect(await liveSettlements(group.groupId)).toHaveLength(1);
+  });
+
+  it("refuses to put back a repayment beside the expense that replaced it", async () => {
+    const { group, lunch, repayment } = await lunchOwedByBlaise();
+    const settlementId = await createSettlement(group.access, repayment);
+    await convertSettlementToExpense(group.access, settlementId, lunch);
+
+    await expect(
+      restoreSettlement(group.access, settlementId),
+    ).rejects.toBeInstanceOf(EntryReplacedError);
+
+    expect(await liveExpenses(group.groupId)).toHaveLength(1);
+    expect(await liveSettlements(group.groupId)).toHaveLength(0);
   });
 
   it("still offers an ordinary deletion back from Activity", async () => {

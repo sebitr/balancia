@@ -309,6 +309,36 @@ A new test or build step that reads a file from `docs/` or `todo/` belongs in
 the unit tests. In one of those four jobs, a pull request that breaks it by
 editing the file would pass, and `main` would fail after the merge.
 
+## Cutting a release
+
+Push a version tag on a commit of `main`, and nothing else:
+
+```bash
+git tag v9.0.0 origin/main
+```
+
+```bash
+git push origin v9.0.0
+```
+
+`release.yml` then runs CI on that commit, publishes the image, and creates the
+GitHub release with the installer attached. The release appears last, once the
+installer is on it.
+
+**Never publish the release on GitHub's page.** The README, the guides and the
+homepage all download the installer from the latest release, and GitHub calls a
+release the latest the moment it is published, while its installer is only made
+at the end of that run. v3.1.0 was published by hand and its run failed, so
+every install answered 404 for a week.
+
+To write the notes yourself, use **Save draft** on that page instead, with the
+tag you are about to push, and then push the tag. The run attaches the installer
+to your draft and publishes it. Notes can also be edited afterwards.
+
+If the run fails, there is no new release and installs go on using the previous
+one. Run the failed jobs again if the cause was outside the repository;
+otherwise fix it on `main` and cut the next number.
+
 ## Installing Balancia (PWA)
 
 The service worker and the install experience are separate concerns. Serwist

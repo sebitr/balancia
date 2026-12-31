@@ -23,6 +23,15 @@ const CREATIONS: ReadonlySet<ActivityAction> = new Set([
   "expense.created",
   "settlement.created",
 ]);
+/**
+ * What a change of kind can write in the other's place: a new entry, or, when
+ * the change is taken back, the one that was there before.
+ */
+const ARRIVALS: ReadonlySet<ActivityAction> = new Set([
+  ...CREATIONS,
+  "expense.restored",
+  "settlement.restored",
+]);
 const REMOVALS: ReadonlySet<ActivityAction> = new Set([
   "expense.deleted",
   "settlement.deleted",
@@ -54,16 +63,31 @@ function sameActor(a: ActivityEntry, b: ActivityEntry): boolean {
  * Whatever is not half of a pair, including a half whose partner is not in
  * `entries`, is left as it is. The deletion's own words are carried on the
  * creation as `replaces`, and the deletion leaves the list.
+ *
+ * Taking a change back is the same act the other way round, and reads the same:
+ * the entry that returned is restored rather than created. One entry may then
+ * have arrived several times, so a deletion belongs to the last arrival that
+ * is not after it.
  */
 export function foldConversions(
   entries: readonly ActivityEntry[],
 ): ActivityEntry[] {
-  const creations = new Map<string, ActivityEntry>();
+  const arrivals = new Map<string, ActivityEntry[]>();
   for (const entry of entries) {
-    if (CREATIONS.has(entry.action) && entry.entityId) {
-      creations.set(entry.entityId, entry);
+    if (ARRIVALS.has(entry.action) && entry.entityId) {
+      const known = arrivals.get(entry.entityId);
+      if (known) known.push(entry);
+      else arrivals.set(entry.entityId, [entry]);
     }
   }
+  const arrivalBefore = (removal: ActivityEntry, entityId: string) =>
+    (arrivals.get(entityId) ?? [])
+      .filter((entry) => entry.createdAt <= removal.createdAt)
+      .reduce<ActivityEntry | undefined>(
+        (last, entry) =>
+          last && last.createdAt >= entry.createdAt ? last : entry,
+        undefined,
+      );
 
   // creation event id -> the deletion it replaces
   const replaced = new Map<string, ActivityEntry>();
@@ -83,7 +107,7 @@ export function foldConversions(
       unlinked.push(entry);
       continue;
     }
-    const creation = creations.get(replacedBy);
+    const creation = arrivalBefore(entry, replacedBy);
     if (
       creation &&
       creation.entityType !== entry.entityType &&

@@ -34,9 +34,9 @@ import { useOnline } from "./use-online";
  * lost their evening. So the count is stated plainly, on the screen the
  * entries belong to, and tapping it shows exactly which ones.
  *
- * It renders nothing when the queue is empty and there is a network, which is
- * almost always. Being offline alone is worth a line too: it explains why the
- * numbers below are the ones from earlier.
+ * It renders nothing when the queue is empty, which is almost always. That the
+ * numbers below are the ones from earlier is a line of its own, on every screen
+ * of the app: see `FreshnessNotice`.
  *
  * The group on screen and the reader's own entries in it, both from
  * `useDeviceActor` — see `listQueuedFor` for why nobody else's are counted.
@@ -59,17 +59,13 @@ export function PendingStrip() {
   }, [reload]);
 
   const blocked = entries.filter((entry) => entry.status === "blocked").length;
-  if (entries.length === 0 && online) return null;
+  if (entries.length === 0) return null;
 
   return (
     <>
       <button
         type="button"
-        onClick={() => entries.length > 0 && setShowing(true)}
-        // Not a button at all when there is nothing to open — offline with an
-        // empty queue is a statement, and a control that does nothing invites
-        // a tap that answers nothing.
-        aria-disabled={entries.length === 0}
+        onClick={() => setShowing(true)}
         className="flex w-full items-center gap-2.5 rounded-xl border bg-muted/50 px-3 py-2.5 text-left text-sm text-muted-foreground"
       >
         {blocked > 0 ? (
@@ -88,11 +84,9 @@ export function PendingStrip() {
         <span className="text-pretty">
           {blocked > 0
             ? t("stripBlocked", { count: blocked })
-            : entries.length > 0
-              ? online
-                ? t("stripSyncing", { count: entries.length })
-                : t("stripWaiting", { count: entries.length })
-              : t("stripOffline")}
+            : online
+              ? t("stripSyncing", { count: entries.length })
+              : t("stripWaiting", { count: entries.length })}
         </span>
       </button>
 

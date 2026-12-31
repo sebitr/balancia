@@ -76,6 +76,7 @@ vi.mock("next/navigation", () => ({
     back: vi.fn(),
     refresh: vi.fn(),
   }),
+  unstable_rethrow: () => {},
 }));
 vi.mock("@/components/expenses/use-category-suggestion", () => ({
   useCategorySuggestion: () => null,

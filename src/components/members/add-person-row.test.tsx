@@ -85,7 +85,11 @@ vi.mock("sonner", () => ({
   toast: { success: toastSuccess, error: vi.fn() },
 }));
 
-function renderRow({ canInvite = true, canRemove = true } = {}) {
+function renderRow({
+  canInvite = true,
+  canRemove = true,
+  canEmail = true,
+} = {}) {
   const onClose = vi.fn();
   const user = userEvent.setup();
   renderWithIntl(
@@ -95,6 +99,7 @@ function renderRow({ canInvite = true, canRemove = true } = {}) {
       onAdded={vi.fn()}
       canInvite={canInvite}
       canRemove={canRemove}
+      canEmail={canEmail}
     />,
     { area: "group" },
   );
@@ -201,6 +206,14 @@ describe("AddPersonRow, with people from the reader's groups", () => {
 
     expect(toastSuccess).toHaveBeenCalledWith("Ben added — no access yet");
     expect(toastUndoable).not.toHaveBeenCalled();
+  });
+
+  it("asks a guest for a name alone", async () => {
+    listKnownPeopleAction.mockResolvedValue({ ok: true, data: { people: [] } });
+    renderRow({ canInvite: false, canRemove: false, canEmail: false });
+
+    await waitFor(() => expect(listKnownPeopleAction).toHaveBeenCalled());
+    expect(screen.queryByLabelText(/Email/)).not.toBeInTheDocument();
   });
 
   it("is the plain form for a reader with nobody to offer", async () => {

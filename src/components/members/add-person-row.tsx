@@ -55,6 +55,7 @@ export function AddPersonRow({
   onAdded,
   canInvite,
   canRemove,
+  canEmail = true,
 }: {
   groupId: string;
   onClose: () => void;
@@ -63,6 +64,8 @@ export function AddPersonRow({
   canInvite: boolean;
   /** Undo takes the place away again, which is the owner's to do. */
   canRemove: boolean;
+  /** False for a guest, who is shown no address and so may set none. */
+  canEmail?: boolean;
 }) {
   const t = useTranslations("membersPage");
   const tCommon = useTranslations("common");
@@ -213,7 +216,7 @@ export function AddPersonRow({
           />
         )}
 
-        {!offering && (
+        {canEmail && !offering && (
           <label htmlFor="add-person-email" className="flex flex-col gap-1.5">
             <span className="flex items-baseline gap-1.5 text-xs font-medium">
               {t("email")}

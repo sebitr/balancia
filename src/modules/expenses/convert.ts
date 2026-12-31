@@ -2,6 +2,7 @@ import "server-only";
 import { getDb, type Database } from "@/lib/db/client";
 import { isUniqueViolation } from "@/lib/db/errors";
 import {
+  AuthorizationError,
   requirePermission,
   type GroupAccess,
 } from "@/lib/security/authorization";
@@ -9,12 +10,19 @@ import { telemetry } from "@/lib/telemetry";
 import { classifyRateSource } from "@/modules/currencies/rates";
 import { dispatchNotifications } from "@/modules/notifications/service";
 import {
+  putBackSettlement,
   removeSettlement,
   settlementForClientKey,
   writeSettlement,
 } from "@/modules/settlements/service";
+import { replacementOf } from "./entry-replaced";
 import type { ExpenseInput, SettlementInput } from "./schemas";
-import { expenseForClientKey, removeExpense, writeExpense } from "./service";
+import {
+  expenseForClientKey,
+  putBackExpense,
+  removeExpense,
+  writeExpense,
+} from "./service";
 
 /**
  * Changing an entry's kind across the two tables it can live in.
@@ -42,20 +50,33 @@ import { expenseForClientKey, removeExpense, writeExpense } from "./service";
  * creates do, and the loser's transaction rolls back before it has removed
  * anything, taking its copy of the new row with it.
  *
+ * `expectedVersion` is the version of the entry the form was opened on, the
+ * precondition an ordinary edit carries. A move replaces the entry whole, so
+ * without it a correction somebody saved in the meantime went with the old row
+ * and nobody was told. It is checked by the removal, and an
+ * `EditConflictError` there takes the new row down with it. A replay answers
+ * from its key before any of this, so it is not refused for its own change.
+ *
  * A move that fails for any other reason leaves the entry where it was, under
  * its old kind — which is also what the reader was looking at when they
  * pressed the button.
  *
  * The old row's deletion names the new one as `replacedBy`, so the Activity
  * screen does not offer it back: restoring it beside its replacement would
- * count the same money twice. See `findRestorableDeletions`.
+ * count the same money twice. See `findRestorableDeletions`. What it offers
+ * instead is `undoConversion`, below.
  */
 
 export async function convertExpenseToSettlement(
   access: GroupAccess,
   expenseId: string,
   input: SettlementInput,
-  options: { db?: Database; now?: Date; clientKey?: string } = {},
+  options: {
+    db?: Database;
+    now?: Date;
+    clientKey?: string;
+    expectedVersion?: string;
+  } = {},
 ): Promise<string> {
   // Both halves' permissions, before either half is attempted.
   requirePermission(access, "addSettlement");
@@ -88,6 +109,7 @@ export async function convertExpenseToSettlement(
       });
       const removed = await removeExpense(tx, access, expenseId, {
         replacedBy: written.settlementId,
+        expectedVersion: options.expectedVersion,
       });
       return {
         ...written,
@@ -121,7 +143,12 @@ export async function convertSettlementToExpense(
   access: GroupAccess,
   settlementId: string,
   input: ExpenseInput,
-  options: { db?: Database; now?: Date; clientKey?: string } = {},
+  options: {
+    db?: Database;
+    now?: Date;
+    clientKey?: string;
+    expectedVersion?: string;
+  } = {},
 ): Promise<string> {
   requirePermission(access, "addExpense");
   requirePermission(access, "addSettlement");
@@ -153,6 +180,7 @@ export async function convertSettlementToExpense(
       });
       const removed = await removeSettlement(tx, access, settlementId, {
         replacedBy: written.expenseId,
+        expectedVersion: options.expectedVersion,
       });
       return {
         ...written,
@@ -185,4 +213,55 @@ export async function convertSettlementToExpense(
   });
 
   return moved.expenseId;
+}
+
+/**
+ * Takes a change of kind back: the entry that was replaced returns, and the
+ * one written in its place goes, in one transaction.
+ *
+ * The way back a plain restore cannot be, since that would leave both and
+ * count the money twice. It matters most for an expense, whose receipts and
+ * comments have nowhere to go on a repayment: they stay with the expense, and
+ * this is how they are reached again.
+ *
+ * What has been corrected on the replacement since goes with it, and is not
+ * lost: its own deletion names what took its place, so it can be changed back
+ * to in turn. Refused, with nothing changed, once either is no longer as the
+ * change left it.
+ */
+export async function undoConversion(
+  access: GroupAccess,
+  /** The entry as it was before the change, which is the one to put back. */
+  original: { kind: "expense" | "settlement"; id: string },
+  options: { db?: Database } = {},
+): Promise<void> {
+  requirePermission(access, "addSettlement");
+  requirePermission(access, "editAnyExpense");
+  const db = options.db ?? getDb();
+
+  const notificationIds = await db.transaction(async (tx) => {
+    if (original.kind === "expense") {
+      await putBackExpense(tx, access, original.id);
+    } else {
+      await putBackSettlement(tx, access, original.id);
+    }
+
+    const replacement = await replacementOf(
+      tx,
+      access.groupId,
+      original.kind,
+      original.id,
+    );
+    if (!replacement) {
+      throw new AuthorizationError(
+        "That entry was deleted, not replaced.",
+        "notInGroup",
+      );
+    }
+    return original.kind === "expense"
+      ? removeSettlement(tx, access, replacement, { replacedBy: original.id })
+      : removeExpense(tx, access, replacement, { replacedBy: original.id });
+  });
+
+  await dispatchNotifications(notificationIds);
 }

@@ -219,6 +219,32 @@ test("shows an offline shell that says what will happen to an entry", async ({
 });
 
 /**
+ * The worker answers a page load from its own copy when the server cannot, and
+ * a balance on that copy is only as true as the moment it was drawn.
+ */
+test("a saved copy says so, and gives way to the real screen by itself", async ({
+  page,
+  context,
+}) => {
+  await registerAndSignIn(page);
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+  // Drawn once with the worker in charge, which is what keeps the copy.
+  await page.reload();
+  const copy = page.getByText(/This is a saved copy/);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(copy).toBeHidden();
+
+  await context.setOffline(true);
+  await page.reload();
+  await expect(copy).toBeVisible();
+
+  await context.setOffline(false);
+  await expect(copy).toBeHidden({ timeout: 30_000 });
+});
+
+/**
  * What `docs/offline.md` promises somebody who opens the app with no signal.
  *
  * The heading above is in the prerendered HTML, so it is there whether or not

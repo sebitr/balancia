@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 import {
   actionError,
@@ -19,6 +20,7 @@ import {
 import {
   convertExpenseToSettlement,
   convertSettlementToExpense,
+  undoConversion,
 } from "./convert";
 import {
   createSettlement,
@@ -212,13 +214,15 @@ export async function updateSettlementAction(
 /**
  * Changing an entry's type across the two tables it can live in: one
  * transaction, idempotent under the form's `clientKey`. See `convert.ts`.
- * The key is held to `createExpenseAction`'s rule.
+ * The key is held to `createExpenseAction`'s rule, and `version` is the same
+ * precondition as `updateExpenseAction`'s.
  */
 export async function convertExpenseToSettlementAction(
   groupId: string,
   expenseId: string,
   payload: unknown,
   clientKey?: string,
+  version?: string,
 ): Promise<ActionResult<{ settlementId: string }>> {
   if (clientKey !== undefined && !isIdempotencyKey(clientKey)) {
     const t = await getTranslations("serverErrors");
@@ -237,12 +241,12 @@ export async function convertExpenseToSettlementAction(
       access,
       expenseId,
       parsed.data,
-      { clientKey },
+      { clientKey, expectedVersion: version },
     );
     return { settlementId };
   });
 
-  if (result.ok) {
+  if (result.ok || result.code === "editConflict") {
     revalidateGroup(groupId);
     revalidatePath(`/groups/${groupId}/expenses/${expenseId}`);
   }
@@ -255,6 +259,7 @@ export async function convertSettlementToExpenseAction(
   settlementId: string,
   payload: unknown,
   clientKey?: string,
+  version?: string,
 ): Promise<ActionResult<{ expenseId: string }>> {
   if (clientKey !== undefined && !isIdempotencyKey(clientKey)) {
     const t = await getTranslations("serverErrors");
@@ -271,12 +276,12 @@ export async function convertSettlementToExpenseAction(
       access,
       settlementId,
       parsed.data,
-      { clientKey },
+      { clientKey, expectedVersion: version },
     );
     return { expenseId };
   });
 
-  if (result.ok) {
+  if (result.ok || result.code === "editConflict") {
     revalidateGroup(groupId);
     revalidatePath(`/groups/${groupId}/settlements/${settlementId}`);
   }
@@ -290,6 +295,34 @@ export async function deleteSettlementAction(
   const result = await runAction("settlements.delete", async () => {
     const access = await requireGroupAccess(groupId, { requireActive: true });
     await deleteSettlement(access, settlementId);
+  });
+
+  if (result.ok) revalidateGroup(groupId);
+  return result;
+}
+
+const originalSchema = z.object({
+  kind: z.enum(["expense", "settlement"]),
+  id: z.uuid(),
+});
+
+/**
+ * Takes a change of type back, from its line in Activity; see
+ * `undoConversion`. `original` is the entry as it was before the change.
+ */
+export async function undoConversionAction(
+  groupId: string,
+  original: { kind: "expense" | "settlement"; id: string },
+): Promise<ActionResult> {
+  const parsed = originalSchema.safeParse(original);
+  if (!parsed.success) {
+    const t = await getTranslations("serverErrors");
+    return actionError(t("malformedRequest"));
+  }
+
+  const result = await runAction("expenses.undoConversion", async () => {
+    const access = await requireGroupAccess(groupId, { requireActive: true });
+    await undoConversion(access, parsed.data);
   });
 
   if (result.ok) revalidateGroup(groupId);

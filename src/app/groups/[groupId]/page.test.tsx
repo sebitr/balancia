@@ -127,6 +127,7 @@ const { default: GroupOverviewPage } = await import("./page");
 const NO_PERMISSIONS = {
   manageGroupSettings: false,
   manageInvitations: false,
+  manageGroupLink: false,
   importData: false,
   exportData: false,
   editAnyExpense: false,

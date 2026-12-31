@@ -65,6 +65,8 @@
     "menu": "Design"
   },
   "pwa": {
+    "savedCopy": "Das ist eine gespeicherte Kopie (Stand: {when}). Sie wird aktualisiert, sobald der Server antwortet.",
+    "offline": "Du bist offline. Dieser Bildschirm zeigt den Stand deiner letzten Verbindung.",
     "install": "Balancia installieren",
     "installAction": "Installieren",
     "installDescription": "Füge Balancia zu deinem Startbildschirm hinzu, um schneller darauf zuzugreifen und die App-ähnliche Bedienung zu nutzen.",
@@ -1022,7 +1024,8 @@
     "exportFormat": "Format",
     "exportAction": "Exportieren",
     "importTitle": "Ausgaben importieren",
-    "importHelp": "Aus einer CSV- oder Excel-Datei – einem Splitwise-Export, einem Balancia-Backup oder deiner eigenen Tabelle. Du prüfst jede Zeile, bevor etwas gespeichert wird.",
+    "importHelp": "Aus einem Splitwise-Export als CSV oder JSON oder einer Balancia-Sicherung als JSON. Du siehst, was hinzukommt, bevor etwas gespeichert wird.",
+    "importGroup": "In diese Gruppe",
     "importAction": "Import starten",
     "importedInto": "{count, plural, one {# Ausgabe} other {# Ausgaben}} in {group}",
     "importStatus": {
@@ -1127,7 +1130,11 @@
       "unnamedParticipant": "Entfernte Person wiederherstellen",
       "unnamed": "Gelöschtes wiederherstellen",
       "done": "Wiederhergestellt",
-      "failed": "Konnte nicht wiederhergestellt werden. Versuch es erneut."
+      "failed": "Konnte nicht wiederhergestellt werden. Versuch es erneut.",
+      "changeBack": "Zurückwandeln",
+      "changedBack": "Zurückgewandelt",
+      "toExpense": "Zurückwandeln in die Ausgabe „{description}“",
+      "toSettlement": "Zurückwandeln in die Rückzahlung über {amount}"
     },
     "viaAssistant": "über einen KI-Assistenten",
     "actions": {
@@ -1710,7 +1717,7 @@
       "body": "Lade einen Splitwise-CSV-Export oder ein JSON-Backup hoch. Balancia zeigt dir genau, was angelegt wird, bevor etwas gespeichert wird. Importierst du dieselbe Datei zweimal, entstehen keine Duplikate. Du musst nicht mit einer leeren Gruppe anfangen.",
       "steps": {
         "upload": "Lade deinen vorhandenen Export hoch.",
-        "preview": "Sieh dir die Vorschau an – alle Gruppen, Personen und Ausgaben, die erstellt werden.",
+        "preview": "Sieh dir die Vorschau an – alle Personen, Ausgaben und Rückzahlungen, die angelegt werden.",
         "map": "Ordne die Personen den Konten zu und importiere."
       },
       "link": "So funktioniert der Import",
@@ -1803,7 +1810,7 @@
         },
         "splitwise": {
           "question": "Kann ich meine Daten aus Splitwise importieren?",
-          "answer": "Ja. Balancia kann einen Gruppen-CSV-Export oder ein JSON-Backup von Splitwise importieren. Vor dem Import von Ausgaben, Rückzahlungen, Währungen und Personen wird eine Vorschau angezeigt. Die endgültigen Anteile bleiben als exakte Beträge erhalten, aber die ursprüngliche Bezeichnung der Aufteilungsmethode und historische Wechselkurse werden nicht übernommen."
+          "answer": "Ja. Balancia kann einen Gruppen-CSV-Export von Splitwise importieren, oder ein JSON-Backup, das nur eine Gruppe enthält. Vor dem Import von Ausgaben, Rückzahlungen, Währungen und Personen wird eine Vorschau angezeigt. Die endgültigen Anteile bleiben als exakte Beträge erhalten, aber die ursprüngliche Bezeichnung der Aufteilungsmethode und historische Wechselkurse werden nicht übernommen."
         },
         "openSource": {
           "question": "Ist Balancia Open Source?",
@@ -2267,6 +2274,7 @@
     "linkExpires": "Ablauf des Links",
     "expires": "Läuft ab",
     "expiryNote": "Dieser Link ist {count, plural, one {1 Tag} other {# Tage}} gültig. In den Gruppeneinstellungen kannst du die Gültigkeitsdauer ändern oder den Link widerrufen.",
+    "expiryNoteGuest": "Dieser Link ist {count, plural, one {1 Tag} other {# Tage}} gültig. Du findest ihn unter „Mitglieder“ wieder und kannst dort einen neuen erstellen, wenn er abgelaufen ist.",
     "expiryNoteNever": "Dieser Link ist gültig, bis du ihn in den Gruppeneinstellungen widerrufst.",
     "joinNote": "Jeder mit dem Link kann um Beitritt bitten.",
     "expiryChoice": {
@@ -2336,6 +2344,8 @@
     "options": "Optionen für {group}",
     "remove": "Von diesem Gerät entfernen",
     "removed": "{group} von diesem Gerät entfernt",
+    "continueTo": "{count, plural, one {Weiter zu {group}} other {Weiter zu deinen Gruppen}}",
+    "continueNote": "{count, plural, one {Du bist auf diesem Gerät in {group}. Du brauchst kein Konto, um dorthin zurückzukehren.} other {Du bist auf diesem Gerät in {count} Gruppen. Du brauchst kein Konto, um dorthin zurückzukehren.}}",
     "undoGone": "{group} konnte nicht zurückgeholt werden. Öffne den Link erneut, um zur Gruppe zurückzukehren.",
     "settled": "Beglichen",
     "emptyTitle": "Keine Gruppen auf diesem Gerät",
@@ -2400,6 +2410,8 @@
     "created": "",
     "failed": "Die Gruppe konnte nicht erstellt werden.",
     "sheetTitle": "Neue Gruppe",
+    "importTitle": "Eine Gruppe für deinen Import",
+    "importHelp": "Ein Import kommt in eine Gruppe, also leg zuerst eine an. Die Personen aus der Datei kommen mit ihren Ausgaben dazu, sobald du sie geprüft hast.",
     "close": "Schließen",
     "addDescription": "Beschreibung hinzufügen",
     "descriptionOptional": "Beschreibung (optional)",
@@ -2514,7 +2526,7 @@
     "fileLabel": "Sicherung oder Export",
     "chooseFile": "Datei auswählen",
     "noFileChosen": "Keine Datei ausgewählt",
-    "fileHelp": "Ein Balancia-JSON-Export, eine Splitwise-Gruppen-CSV oder eine Splitwise-JSON-Sicherung bis zu {limit} MB. Die Datei wird auf diesem Server verarbeitet und nirgendwo sonst hingeschickt.",
+    "fileHelp": "Ein Balancia-JSON-Export, eine Splitwise-Gruppen-CSV oder eine Splitwise-JSON-Sicherung einer einzelnen Gruppe, bis zu {limit} MB. Die Datei wird auf diesem Server verarbeitet und nirgendwo sonst hingeschickt.",
     "read": "Datei einlesen",
     "readFailed": "Die Datei konnte nicht eingelesen werden.",
     "commitFailed": "Der Import konnte nicht abgeschlossen werden.",
@@ -2524,6 +2536,7 @@
     "skipped": "<b></b> übersprungen, da bereits vorhanden",
     "failed": "<b></b> konnten nicht importiert werden",
     "peopleAdded": "{count, plural, one {<b></b> neue Person hinzugefügt} other {<b></b> neue Personen hinzugefügt}}",
+    "toGroup": "Zur Gruppe",
     "another": "Weitere Datei importieren",
     "previewTitle": "Vorschau: {fileName}",
     "expenseCount": "{count, plural, one {# Ausgabe} other {# Ausgaben}}",
@@ -2534,10 +2547,53 @@
     "andMore": "… und {count} weitere.",
     "matchTitle": "Personen zuordnen",
     "matchHelp": "Ordne jeden Namen aus dem Export einer Person in dieser Gruppe zu oder füge ihn als neue Person hinzu.",
+    "whoAreYou": "Welcher dieser Namen ist deiner?",
+    "chooseYou": "Namen wählen",
+    "notInFile": "Keiner davon",
+    "whoAreYouHelp": "Damit dein Anteil an diesen Ausgaben wirklich deiner ist. Sonst wärst du zweimal in der Gruppe.",
+    "whoAreYouRequired": "Wähle deinen Namen in der Datei oder „Keiner davon“.",
     "addAsNew": "Als neue Person hinzufügen",
     "importRows": "{count, plural, one {# Zeile importieren} other {# Zeilen importieren}}",
     "differentFile": "Andere Datei auswählen",
-    "tooLarge": "Diese Datei ist größer als {limit} MB – mehr kann ein Import nicht verarbeiten."
+    "tooLarge": "Diese Datei ist größer als {limit} MB – mehr kann ein Import nicht verarbeiten.",
+    "warnings": {
+      "unreadable": "übersprungen, diese Zeile ist nicht lesbar.",
+      "date": "übersprungen, das Datum fehlt oder ist nicht lesbar.",
+      "dateTwoWays": "übersprungen, {value} kann zwei Daten bedeuten. Schreib in der Datei {dayFirst} oder {monthFirst}.",
+      "currency": "übersprungen, die Währung wird nicht unterstützt ({currency}).",
+      "amount": "übersprungen, der Betrag ist nicht lesbar.",
+      "tooLarge": "übersprungen, der Betrag ist zu groß.",
+      "people": "übersprungen, der Anteil einer Person ist nicht lesbar.",
+      "nobody": "übersprungen, es wird niemand genannt.",
+      "negative": "übersprungen, eine Zahlung ist negativ.",
+      "mixedSigns": "übersprungen, einige Anteile laufen dem Gesamtbetrag entgegen.",
+      "unbalanced": "übersprungen, bezahlter und geschuldeter Betrag stimmen nicht überein.",
+      "paymentPeople": "übersprungen, eine Rückzahlung, die keine zwei Personen nennt.",
+      "paymentSelf": "übersprungen, eine Rückzahlung einer Person an sich selbst.",
+      "paymentPairs": "Eine Rückzahlung zwischen mehr als zwei Personen wird für jedes Paar einzeln hinzugefügt.",
+      "equalSplit": "Gleichmäßig aufgeteilt, weil die Datei nicht sagt, wer bezahlt hat.",
+      "numberedNames": "{count, plural, one {# Person heißt} other {# Personen heißen}} wie jemand anderes. Eine Nummer hält sie auseinander.",
+      "longName": "{name}… ist länger als {limit} Zeichen und wird gekürzt, wenn du die Person neu hinzufügst.",
+      "shortened": "Ein Text mit mehr als {limit, number} Zeichen wird gekürzt.",
+      "recurring": "{count, plural, one {# wiederkehrende Ausgabe wird} other {# wiederkehrende Ausgaben werden}} nicht übernommen. Richte sie in der Gruppe neu ein.",
+      "receipts": "{count, plural, one {# Beleg ist} other {# Belege sind}} nicht in der Datei. Die Einträge kommen ohne.",
+      "converted": "{count, plural, one {# umgerechneter Betrag wird} other {# umgerechnete Beträge werden}} weggelassen. Jeder Eintrag kommt in der Währung, in der er erfasst wurde."
+    },
+    "guide": {
+      "summary": "Woher bekomme ich die Datei?",
+      "balancia": "Eine Balancia-Sicherung",
+      "balanciaHow": "Öffne die exportierte Gruppe, geh zu <b>Einstellungen</b> und lade den <b>JSON</b>-Export herunter. Beträge, Kategorien und Anteile kommen genau so zurück, wie sie waren.",
+      "balanciaNot": "Wiederkehrende Ausgaben und Belege sind nicht in der Datei. Die Vorschau sagt es dir, bevor etwas geschrieben wird.",
+      "csv": "Splitwise: eine Gruppe als Tabelle (CSV)",
+      "csvSignIn": "Melde dich auf <link>secure.splitwise.com</link> an. Den Export gibt es nur im Web, nicht in den Apps.",
+      "csvOpen": "Öffne die Gruppe, die du übernehmen möchtest.",
+      "csvExport": "Wähle rechts <b>Export as spreadsheet</b> und dann CSV.",
+      "csvUpload": "Lade die heruntergeladene Datei oben hoch.",
+      "csvOne": "Wiederhole das für jede Gruppe: Eine CSV-Datei enthält eine Splitwise-Gruppe, und jede kommt in eine eigene Balancia-Gruppe.",
+      "json": "Splitwise: dein ganzes Konto als JSON",
+      "jsonHow": "Fordere in den Splitwise-Kontoeinstellungen eine Kopie deiner Daten an. Splitwise schickt dir ein Archiv per E-Mail. Lade die JSON-Datei mit deinen Ausgaben hoch. Darin steht, wer bezahlt hat und wer was schuldet, sodass ungleiche Anteile genau übernommen werden.",
+      "safe": "Es wird nichts importiert, bevor du die Vorschau gesehen hast. Dieselbe Datei erneut hochzuladen erzeugt nie doppelte Einträge."
+    }
   },
   "securityPage": {
     "metaTitle": "",
@@ -2553,6 +2609,7 @@
   },
   "importPage": {
     "title": "Daten importieren",
+    "into": "In {group} importieren",
     "intro": "Stelle eine Balancia-Sicherung wieder her oder übertrage eine Splitwise-Gruppe. Bevor etwas gespeichert wird, siehst du eine Vorschau. Wenn du dieselbe Datei erneut importierst, entstehen keine Duplikate.",
     "previous": "Vorherige Importe",
     "runSummary": "{imported} importiert, {skipped} übersprungen",
@@ -2617,6 +2674,7 @@
     "removeTitle": "{name} entfernen?",
     "removeBody": "Frühere Ausgaben behalten den Namen, damit der Gruppenverlauf vollständig bleibt. Ein persönlicher Link mit diesem Namen funktioniert sofort nicht mehr. Du kannst das gleich rückgängig machen oder die Person später unter „Aktivität“ wiederherstellen.",
     "removeBodyPayouts": "Die Angaben zur Rückzahlung werden gelöscht und lassen sich nicht wiederherstellen.",
+    "seriesStop": "{series} {count, plural, one {wird} other {werden}} erst wieder hinzugefügt, wenn jemand die Aufteilung bearbeitet.",
     "keepThem": "Behalten",
     "remove": "Entfernen",
     "removed": "{name} wurde aus der Gruppe entfernt",
@@ -2909,6 +2967,7 @@
     "next": "Als Nächstes: {date}",
     "pausedNote": "Pausiert – es wird nichts erstellt",
     "noFurther": "Keine weiteren Ausführungen",
+    "stopped": "Gestoppt: {names} {count, plural, one {hat} other {haben}} die Gruppe verlassen. Bearbeite die Aufteilung.",
     "generatedSoFar": "{count, plural, one {Bisher # erstellt} other {Bisher # erstellt}}",
     "weekly": "",
     "monthly": "",
@@ -2920,7 +2979,7 @@
       "amount": "Betrag",
       "next": "Nächste",
       "actions": "Aktionen",
-      "footer": "{running, plural, one {# aktiv} other {# aktiv}}{paused, plural, =0 {} one { · # pausiert} other { · # pausiert}}",
+      "footer": "{running, plural, one {# aktiv} other {# aktiv}}{paused, plural, =0 {} one { · # pausiert} other { · # pausiert}}{stopped, plural, =0 {} other { · # gestoppt}}",
       "footerNote": "Wenn du eine Regel bearbeitest, ändern sich nur die Ausgaben, die ab jetzt hinzugefügt werden. Bereits hinzugefügte Ausgaben bleiben unverändert."
     },
     "due": "Fällig · wird mit dem täglichen Serverjob hinzugefügt",
@@ -3233,6 +3292,7 @@
     "invalidCode": "Der Code ist falsch oder abgelaufen. Fordere einen neuen an.",
     "codeSendFailed": "Der Code konnte nicht gesendet werden. Versuch es gleich noch einmal.",
     "editConflict": "Jemand hat diesen Eintrag geändert, seit du ihn geöffnet hast. Deine Änderungen wurden deshalb nicht gespeichert. Lade ihn neu, um die aktuelle Version zu sehen.",
+    "entryReplaced": "Dieser Eintrag wurde ersetzt, als jemand seine Art geändert hat. Ihn zusätzlich wiederherzustellen würde das Geld doppelt zählen. Um zu ihm zurückzukehren, wähle unter Aktivität „Zurückwandeln“.",
     "participantNotInGroup": "Eine ausgewählte Person gehört nicht mehr zu dieser Gruppe. Lade die Seite neu und wähle eine Person aus der aktuellen Gruppenliste.",
     "ownerNotRemovable": "Der Gruppeninhaber kann nicht aus der Gruppe entfernt werden. Archiviere oder lösche die Gruppe stattdessen.",
     "ownerCannotLeave": "Du bist Gruppeninhaber und kannst die Gruppe deshalb nicht verlassen. Archiviere oder lösche sie stattdessen.",
@@ -3241,6 +3301,7 @@
     "endsBeforeFirst": "Das Enddatum liegt vor dem ersten Datum.",
     "noPermission": "Das kannst du in dieser Gruppe nicht tun. Bitte den Gruppeninhaber um Hilfe.",
     "importMappingInvalid": "Diese Zuordnung passt nicht zu der eingelesenen Datei. Lies die Datei erneut ein.",
+    "importSeveralGroups": "Diese Datei enthält mehrere Splitwise-Gruppen oder eine Gruppe und Ausgaben außerhalb davon. Ein Import landet aber in genau einer Balancia-Gruppe. Öffne in Splitwise die gewünschte Gruppe, exportiere sie als Tabelle und importiere diese Datei hier.",
     "importParticipantUnknown": "Eine zugeordnete Person gehört nicht mehr zu dieser Gruppe. Lies die Datei erneut ein und ordne die Personen noch einmal zu.",
     "groupStorageFull": "Der Speicherplatz für Belege in dieser Gruppe ist voll. Dieser Beleg wurde daher nicht gespeichert.",
     "participantHasBalance": "Bei {name} ist in dieser Gruppe noch ein Betrag offen. Begleicht zuerst die Schulden und entfernt die Person danach.",
@@ -3306,7 +3367,20 @@
     "mergeUndoExpired": "Diese Zusammenführung ist älter als 30 Tage und kann nicht mehr rückgängig gemacht werden.",
     "mergeUndoEdited": "{expense} wurde am {date, date, long} geändert, deshalb lässt sich das nicht mehr so zurücksetzen, wie es war",
     "mergeUndoRepaymentEdited": "Eine Rückzahlung wurde am {date, date, long} geändert, deshalb lässt sich das nicht mehr so zurücksetzen, wie es war",
-    "mergeUndoNotYours": "Nur die Personen, die dieser Zusammenführung zugestimmt haben, können sie rückgängig machen."
+    "mergeUndoNotYours": "Nur die Personen, die dieser Zusammenführung zugestimmt haben, können sie rückgängig machen.",
+    "importNoFile": "Wähle eine Datei zum Importieren.",
+    "importEmpty": "Diese Datei ist leer.",
+    "importTooLarge": "Diese Datei ist größer als {limit} MB. Mehr kann ein Import nicht lesen.",
+    "importTooManyPeople": "Diese Datei nennt {count, number} Personen. Ein Import kann {limit, number} lesen.",
+    "importUnrecognised": "Diese Datei wurde nicht erkannt. Balancia liest den eigenen JSON-Export, die CSV-Datei einer Splitwise-Gruppe oder eine JSON-Sicherung von Splitwise.",
+    "importNotJson": "Diese Datei ist kein gültiges JSON. Vielleicht ist sie unvollständig: Lade sie noch einmal herunter.",
+    "importNotCsv": "Diese Datei konnte nicht als CSV gelesen werden. Wenn eine Tabellenkalkulation sie gespeichert hat, exportiere sie erneut aus Splitwise.",
+    "importNotBalancia": "Diese JSON-Datei ist kein Balancia-Export.",
+    "importNotSplitwise": "Diese JSON-Datei enthält keine Liste von Splitwise-Ausgaben.",
+    "importNewerVersion": "Diese Sicherung stammt aus einer neueren Balancia-Version: Die Datei hat Version {found}, dieser Server liest Version {supported}. Aktualisiere Balancia und importiere sie dann erneut.",
+    "importNothing": "In dieser Datei gibt es nichts zu importieren.",
+    "importColumnsMissing": "Das sieht nicht nach einem Splitwise-Export aus. Es fehlt eine Spalte für {missing}. Die Datei hat diese Spalten: {found}.",
+    "importNoPeople": "Keine Spalte in dieser Datei ist eine Person. Die Datei hat diese Spalten: {found}."
   },
   "serverValidation": {
     "checkForm": "Überprüfe das Formular.",
@@ -3329,6 +3403,7 @@
     "settlementUpdated": "",
     "settlementDeleted": "",
     "recurringGenerated": "{description} wurde automatisch hinzugefügt",
+    "recurringStopped": "{description} wird nicht mehr hinzugefügt, weil {names} die Gruppe verlassen {count, plural, one {hat} other {haben}}. Bearbeite die Aufteilung.",
     "importCompleted": "Import abgeschlossen: {imported} hinzugefügt, {skipped} übersprungen, {failed} nicht importiert",
     "reminderTitle": "{amount} aus {group}",
     "settlementUpdatedIncoming": "{actor} hat eine Rückzahlung an dich geändert",
@@ -4012,7 +4087,8 @@
       "choosePair": "Wähle aus, wer an wen zahlt.",
       "saveFailed": "Das konnte nicht gespeichert werden. Versuch es noch einmal.",
       "restoreFailed": "Der Eintrag konnte nicht wiederhergestellt werden. Versuch es noch einmal.",
-      "undoRecordFailed": "Die Rückzahlung ist weiterhin erfasst. Du kannst sie unter „Einträge“ löschen."
+      "undoRecordFailed": "Die Rückzahlung ist weiterhin erfasst. Du kannst sie unter „Einträge“ löschen.",
+      "noAnswer": "Der Server hat nicht geantwortet. Prüfe deine Verbindung und speichere erneut."
     },
     "sheetTitles": {
       "split": "Zahlung und Aufteilung",
@@ -4069,6 +4145,11 @@
         "justYou": "Nur du",
         "dismiss": "Erkanntes zu Personen ignorieren"
       }
+    },
+    "stays": {
+      "files": "{files, plural, one {# Datei bleibt} other {# Dateien bleiben}} beim ursprünglichen Eintrag. Um {files, plural, one {sie} other {sie}} zurückzuholen, wähle unter Aktivität „Zurückwandeln“.",
+      "comments": "{comments, plural, one {# Kommentar bleibt} other {# Kommentare bleiben}} beim ursprünglichen Eintrag. Um {comments, plural, one {ihn} other {sie}} zurückzuholen, wähle unter Aktivität „Zurückwandeln“.",
+      "both": "{files, plural, one {# Datei} other {# Dateien}} und {comments, plural, one {# Kommentar} other {# Kommentare}} bleiben beim ursprünglichen Eintrag. Um sie zurückzuholen, wähle unter Aktivität „Zurückwandeln“."
     }
   },
   "paymentMethods": {
@@ -4254,7 +4335,7 @@
         },
         "importIn": {
           "question": "Kann eine Splitwise-Gruppe übernommen werden?",
-          "balancia": "Ja. Balancia importiert den CSV-Export einer Gruppe oder das JSON-Backup eines Kontos. Vor dem Speichern wird eine Vorschau angezeigt; bei erneutem Import entstehen keine Duplikate.",
+          "balancia": "Ja. Balancia importiert den CSV-Export einer Gruppe oder ein JSON-Backup, das nur eine Gruppe enthält. Vor dem Speichern wird eine Vorschau angezeigt; bei erneutem Import entstehen keine Duplikate.",
           "other": "Gruppen lassen sich als CSV exportieren – dieses Dateiformat kann Balancia einlesen."
         },
         "exportOut": {
@@ -4286,7 +4367,7 @@
         },
         "migration": {
           "title": "Von Splitwise zu Balancia wechseln",
-          "step1": "Exportiere die Splitwise-Gruppe als CSV-Tabelle oder lade das JSON-Backup des Kontos herunter, falls dein Tarif es enthält.",
+          "step1": "Exportiere die Splitwise-Gruppe als CSV-Tabelle. Bei mehreren Gruppen exportiere jede einzeln: Ein Import landet in genau einer Balancia-Gruppe.",
           "step2": "Öffne in Balancia die Importseite der Gruppe, in die die Daten übernommen werden sollen.",
           "step3": "Lade die Datei hoch und prüfe die Vorschau: die Personen, Ausgaben und Rückzahlungen, die angelegt werden.",
           "step4": "Ordne die importierten Personen den Teilnehmenden der Gruppe zu und bestätige den Import.",
@@ -4305,7 +4386,7 @@
         },
         "importing": {
           "question": "Kann ich meine Splitwise-Gruppen in Balancia importieren?",
-          "answer": "Ja. Balancia liest den CSV-Export einer Splitwise-Gruppe oder ein JSON-Backup des Kontos ein und zeigt eine Vorschau aller Personen, Ausgaben und Rückzahlungen, die angelegt werden. Wird dieselbe Datei zweimal importiert, entstehen keine Duplikate."
+          "answer": "Ja. Balancia liest den CSV-Export einer Splitwise-Gruppe oder ein JSON-Backup mit nur einer Gruppe ein und zeigt eine Vorschau aller Personen, Ausgaben und Rückzahlungen, die angelegt werden. Wird dieselbe Datei zweimal importiert, entstehen keine Duplikate."
         },
         "limits": {
           "question": "Begrenzt Balancia die Anzahl der Ausgaben, die ich hinzufügen kann?",
@@ -4467,7 +4548,6 @@
     }
   },
   "outbox": {
-    "stripOffline": "Du bist offline. Diese Gruppe zeigt den Stand deiner letzten Verbindung.",
     "stripWaiting": "{count, plural, one {# Eintrag wartet auf Synchronisierung} other {# Einträge warten auf Synchronisierung}}",
     "stripSyncing": "{count, plural, one {# Eintrag wird synchronisiert …} other {# Einträge werden synchronisiert …}}",
     "stripBlocked": "{count, plural, one {# Eintrag konnte nicht gespeichert werden} other {# Einträge konnten nicht gespeichert werden}}",
@@ -4527,6 +4607,7 @@
       "coldTitle": "Behalte im Blick, wer wem etwas schuldet",
       "coldSub": "Erstelle ein Konto, um jederzeit zu deinen Gruppen zurückzukehren, deine Ausgaben im Blick zu behalten und auf einen Blick zu sehen, was noch auszugleichen ist.",
       "createAccount": "Konto erstellen",
+      "backToGroup": "Zurück zu {group}",
       "haveAccount": "Anmelden",
       "or": "oder",
       "guest": "Als Gast fortfahren",

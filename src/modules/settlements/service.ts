@@ -39,6 +39,10 @@ import { classifyRateSource } from "@/modules/currencies/rates";
 import { telemetry } from "@/lib/telemetry";
 import type { SettlementInput } from "@/modules/expenses/schemas";
 import {
+  EntryReplacedError,
+  replacementOf,
+} from "@/modules/expenses/entry-replaced";
+import {
   EditConflictError,
   entryVersion,
   nextVersion,
@@ -660,6 +664,63 @@ export async function deleteSettlement(
 }
 
 /**
+ * Puts one back inside a transaction somebody else holds: `removeSettlement`'s
+ * counterpart. It does not ask whether the entry was replaced, so its callers
+ * are the plain restore, which refuses one that was, and `undoConversion`,
+ * which takes the replacement away in the same transaction.
+ */
+export async function putBackSettlement(
+  tx: Database,
+  access: GroupAccess,
+  settlementId: string,
+): Promise<void> {
+  const restored = await tx
+    .update(settlements)
+    .set({ deletedAt: null })
+    .where(
+      and(
+        eq(settlements.id, settlementId),
+        eq(settlements.groupId, access.groupId),
+        isNotNull(settlements.deletedAt),
+      ),
+    )
+    .returning({
+      amount: settlements.amount,
+      currency: settlements.currency,
+      fromParticipantId: settlements.fromParticipantId,
+      toParticipantId: settlements.toParticipantId,
+    });
+
+  const [restoredSettlement] = restored;
+  if (!restoredSettlement) {
+    throw new AuthorizationError(
+      "That settlement is not part of this group.",
+      "notInGroup",
+    );
+  }
+
+  await retireDeletionNotices(tx, {
+    groupId: access.groupId,
+    type: "settlement.deleted",
+    entityId: settlementId,
+  });
+
+  await recordActivity(tx, {
+    groupId: access.groupId,
+    action: "settlement.restored",
+    entityType: "settlement",
+    entityId: settlementId,
+    ...activityActorFrom(access),
+    metadata: {
+      amount: restoredSettlement.amount.toString(),
+      currency: restoredSettlement.currency,
+      from: restoredSettlement.fromParticipantId,
+      to: restoredSettlement.toParticipantId,
+    },
+  });
+}
+
+/**
  * Puts a deleted repayment back — the Undo behind the deletion toast.
  *
  * A settlement carries its whole self in one row, so unlike an expense there
@@ -676,50 +737,10 @@ export async function restoreSettlement(
   const db = options.db ?? getDb();
 
   await db.transaction(async (tx) => {
-    const restored = await tx
-      .update(settlements)
-      .set({ deletedAt: null })
-      .where(
-        and(
-          eq(settlements.id, settlementId),
-          eq(settlements.groupId, access.groupId),
-          isNotNull(settlements.deletedAt),
-        ),
-      )
-      .returning({
-        amount: settlements.amount,
-        currency: settlements.currency,
-        fromParticipantId: settlements.fromParticipantId,
-        toParticipantId: settlements.toParticipantId,
-      });
-
-    const [restoredSettlement] = restored;
-    if (!restoredSettlement) {
-      throw new AuthorizationError(
-        "That settlement is not part of this group.",
-        "notInGroup",
-      );
+    await putBackSettlement(tx, access, settlementId);
+    if (await replacementOf(tx, access.groupId, "settlement", settlementId)) {
+      throw new EntryReplacedError();
     }
-
-    await retireDeletionNotices(tx, {
-      groupId: access.groupId,
-      type: "settlement.deleted",
-      entityId: settlementId,
-    });
-
-    await recordActivity(tx, {
-      groupId: access.groupId,
-      action: "settlement.restored",
-      entityType: "settlement",
-      entityId: settlementId,
-      ...activityActorFrom(access),
-      metadata: {
-        amount: restoredSettlement.amount.toString(),
-        currency: restoredSettlement.currency,
-        from: restoredSettlement.fromParticipantId,
-        to: restoredSettlement.toParticipantId,
-      },
-    });
   });
 }
 

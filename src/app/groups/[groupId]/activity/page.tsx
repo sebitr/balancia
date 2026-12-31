@@ -11,6 +11,7 @@ import { requireGroupAccess } from "@/lib/actions";
 import {
   findOpenableEntries,
   findRestorableDeletions,
+  findReversibleConversions,
   hasAssistantActivity,
   listGroupActivity,
   namesInActivity,
@@ -64,12 +65,14 @@ export default async function GroupActivityPage({
   ]);
   // After the list rather than beside it: which deletions can still be taken
   // back, and whom a repayment names, are questions about exactly these rows.
-  const [restorable, names, openable, mergeUndo] = await Promise.all([
-    findRestorableDeletions(access, entries),
-    namesInActivity(access.groupId, entries),
-    findOpenableEntries(access.groupId, entries),
-    undoableMerges(access.actor, entries),
-  ]);
+  const [restorable, reversible, names, openable, mergeUndo] =
+    await Promise.all([
+      findRestorableDeletions(access, entries),
+      findReversibleConversions(access, entries),
+      namesInActivity(access.groupId, entries),
+      findOpenableEntries(access.groupId, entries),
+      undoableMerges(access.actor, entries),
+    ]);
 
   return (
     // The width every other screen of the group has, so that its header stands
@@ -98,6 +101,7 @@ export default async function GroupActivityPage({
         entries={entries}
         groupId={access.groupId}
         restorable={restorable}
+        reversible={reversible}
         openable={openable}
         timeZone={access.group.timezone}
         people={{ you: access.participantId, names }}

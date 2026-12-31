@@ -632,6 +632,79 @@ export async function findRestorableDeletions(
 }
 
 /**
+ * Which of `entries` record a change of type that can still be taken back.
+ *
+ * The other half of `findRestorableDeletions`, and a set of its own because it
+ * is another act: `undoConversion` puts the old entry back and takes the new
+ * one away. A client that only knows how to restore must never be handed one
+ * of these as if it were a deletion.
+ *
+ * Asked of the folded list. Offered while the entry is still the one the
+ * change wrote and what it replaced is still gone, and on the latest change of
+ * that entry only.
+ */
+export async function findReversibleConversions(
+  access: GroupAccess,
+  entries: readonly ActivityEntry[],
+  options: { db?: Database } = {},
+): Promise<Set<string>> {
+  if (
+    access.group.archivedAt !== null ||
+    !access.permissions.addSettlement ||
+    !access.permissions.editAnyExpense
+  ) {
+    return new Set();
+  }
+
+  const seen = new Set<string>();
+  const candidates = entries.flatMap((entry) => {
+    const { replaces } = entry;
+    // A change from before the deletion named its replacement cannot be taken
+    // back: there is nothing on record that says what to take away.
+    if (!replaces?.metadata?.replacedBy) return [];
+    if (!entry.entityId || !replaces.entityId) return [];
+    if (seen.has(replaces.entityId)) return [];
+    seen.add(replaces.entityId);
+    return [{ id: entry.id, now: entry.entityId, before: replaces.entityId }];
+  });
+  if (candidates.length === 0) return new Set();
+
+  const db = options.db ?? getDb();
+  const ids = candidates.flatMap(({ now, before }) => [now, before]);
+  const [expenseRows, settlementRows] = await Promise.all([
+    db
+      .select({ id: expenses.id, deletedAt: expenses.deletedAt })
+      .from(expenses)
+      .where(
+        and(eq(expenses.groupId, access.groupId), inArray(expenses.id, ids)),
+      ),
+    db
+      .select({ id: settlements.id, deletedAt: settlements.deletedAt })
+      .from(settlements)
+      .where(
+        and(
+          eq(settlements.groupId, access.groupId),
+          inArray(settlements.id, ids),
+        ),
+      ),
+  ]);
+  const isLive = new Map(
+    [...expenseRows, ...settlementRows].map((row) => [
+      row.id,
+      row.deletedAt === null,
+    ]),
+  );
+  return new Set(
+    candidates
+      .filter(
+        ({ now, before }) =>
+          isLive.get(now) === true && isLive.get(before) === false,
+      )
+      .map(({ id }) => id),
+  );
+}
+
+/**
  * Which of the entries the feed mentions can still be opened.
  *
  * A row about an expense or a repayment links to its detail page, and that

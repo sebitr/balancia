@@ -72,7 +72,7 @@ sign-in flow wherever the client has one.
 | `balancia_search_transactions` | The same search across every group you can see at once, newest first, each row naming its group                                                   |
 | `balancia_get_expense`         | One expense in full: who paid, who shares it and how much each owes, and its receipts' ids, file names, types and sizes                           |
 | `balancia_balance_with`        | Where you stand with one person in every group you share with them, group by group and currency by currency                                       |
-| `balancia_list_recurring`      | A group's recurring expenses and income: amount, schedule, next date, and whether each is paused                                                  |
+| `balancia_list_recurring`      | A group's recurring expenses and income: amount, schedule, next date, and whether each is paused, or stopped because somebody left                |
 | `balancia_add_expense`         | Records an expense. Equal split by default; exact amounts, percentages or shares on request; several payers; foreign currencies                   |
 | `balancia_update_expense`      | Changes an expense. Only the fields you name change                                                                                               |
 | `balancia_record_repayment`    | Records that one member paid another to settle a debt                                                                                             |

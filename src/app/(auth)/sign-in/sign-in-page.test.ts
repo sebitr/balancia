@@ -24,6 +24,10 @@ vi.mock("@/lib/security/actor", () => ({
   getCurrentUser: async () => null,
   getDeviceGuestSessions: async () => held.sessions,
 }));
+const WAY_BACK = { href: "/groups", label: "Continue", note: "Here." };
+vi.mock("@/modules/guests/way-back", () => ({
+  guestWayBack: async () => (held.sessions.length > 0 ? WAY_BACK : null),
+}));
 vi.mock("@/lib/env", () => ({
   getEnv: () => ({
     smtpEnabled: false,
@@ -98,6 +102,25 @@ describe("on a device holding guest seats", () => {
   it("says the reader chooses which groups to bring once signed in (board B4)", async () => {
     held.sessions = [{ groupId: "flat" }, { groupId: "ski" }];
     expect(await subtitle()).toBe("bringSubtitle");
+  });
+
+  async function wayBack(next?: string): Promise<unknown> {
+    const page = (await SignInPage({
+      params: Promise.resolve({}),
+      searchParams: Promise.resolve({ next }),
+    } as PageProps<"/sign-in">)) as ReactElement<{ wayBack?: unknown }>;
+    return page.props.wayBack;
+  }
+
+  it("offers the way back to them", async () => {
+    held.sessions = [{ groupId: "flat" }];
+    expect(await wayBack()).toBe(WAY_BACK);
+    expect(await wayBack("/groups/ski")).toBe(WAY_BACK);
+  });
+
+  it("does not, on the way to a page only an account can finish", async () => {
+    held.sessions = [{ groupId: "flat" }];
+    expect(await wayBack("/oauth/authorize?client_id=x")).toBeNull();
   });
 
   it("keeps the usual line on a device that holds none", async () => {

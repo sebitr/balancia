@@ -5,6 +5,7 @@ import { SignInForm } from "@/components/auth/sign-in-form";
 import { getCurrentUser, getDeviceGuestSessions } from "@/lib/security/actor";
 import { getEnv } from "@/lib/env";
 import { signInDestination } from "@/modules/agent-access/sign-in-return";
+import { guestWayBack } from "@/modules/guests/way-back";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("auth.signIn");
@@ -72,6 +73,9 @@ export default async function SignInPage({
   // The guest seats this device holds: after signing in here, the reader
   // chooses which to bring (board B4), and the form says so beforehand.
   const held = await getDeviceGuestSessions();
+  // Not on the way to an agent's consent page or back to the iPhone app: both
+  // need an account, and leaving would strand what they were in the middle of.
+  const wayBack = destination === "/dashboard" ? await guestWayBack() : null;
   const code = typeof error === "string" ? error : undefined;
   const changeOutcome =
     typeof emailChange === "string" ? emailChange : undefined;
@@ -109,6 +113,7 @@ export default async function SignInPage({
       privateGroup={cameFromGroupPage(next)}
       demoMode={env.DEMO_MODE}
       afterSignIn={destination}
+      wayBack={wayBack}
       subtitle={
         held.length > 0
           ? (await getTranslations("auth.signIn"))("bringSubtitle", {

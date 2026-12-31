@@ -140,6 +140,15 @@ describe("the language a public page is addressed in", () => {
     ).not.toContain("x-balancia-locale");
   });
 
+  it("tells the render which page was asked for, whatever a client says", () => {
+    const response = ask("/dashboard", {
+      headers: { "x-balancia-path": "/notifications" },
+    });
+    expect(response.headers.get("x-middleware-request-x-balancia-path")).toBe(
+      "/dashboard",
+    );
+  });
+
   it("overrules a client that sends it on a public page", () => {
     const response = ask("/", { headers: { "x-balancia-locale": "fr" } });
     expect(languageFor(response)).toBe("en");

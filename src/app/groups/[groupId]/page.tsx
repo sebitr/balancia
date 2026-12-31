@@ -118,7 +118,7 @@ async function loadStartHere(
 }> {
   const [roster, link] = await Promise.all([
     listParticipants(access.groupId),
-    access.permissions.manageInvitations
+    access.permissions.manageGroupLink && access.group.archivedAt === null
       ? describeJoinLink(access.groupId, { now })
       : null,
   ]);
@@ -275,6 +275,8 @@ export default async function GroupOverviewPage({
             groupId={groupId}
             groupName={access.group.name}
             canImport={access.permissions.importData}
+            canAddPeople={access.permissions.manageParticipants}
+            isGuest={isGuest}
             people={startHere.people}
             invite={startHere.invite}
             now={now.toISOString()}

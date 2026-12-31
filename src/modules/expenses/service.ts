@@ -54,6 +54,7 @@ import {
   type SplitInput,
 } from "./split";
 import type { ExpenseInput } from "./schemas";
+import { EntryReplacedError, replacementOf } from "./entry-replaced";
 import {
   EditConflictError,
   entryVersion,
@@ -934,6 +935,63 @@ export async function deleteExpense(
 }
 
 /**
+ * Puts one back inside a transaction somebody else holds: `removeExpense`'s
+ * counterpart. It does not ask whether the entry was replaced, so its callers
+ * are the plain restore, which refuses one that was, and `undoConversion`,
+ * which takes the replacement away in the same transaction.
+ */
+export async function putBackExpense(
+  tx: Database,
+  access: GroupAccess,
+  expenseId: string,
+): Promise<void> {
+  const restored = await tx
+    .update(expenses)
+    .set({ deletedAt: null })
+    .where(
+      and(
+        eq(expenses.id, expenseId),
+        eq(expenses.groupId, access.groupId),
+        isNotNull(expenses.deletedAt),
+      ),
+    )
+    .returning({
+      description: expenses.description,
+      amount: expenses.amount,
+      currency: expenses.currency,
+      direction: expenses.direction,
+    });
+
+  const [restoredExpense] = restored;
+  if (!restoredExpense) {
+    throw new AuthorizationError(
+      "That expense is not part of this group.",
+      "notInGroup",
+    );
+  }
+
+  await retireDeletionNotices(tx, {
+    groupId: access.groupId,
+    type: "expense.deleted",
+    entityId: expenseId,
+  });
+
+  await recordActivity(tx, {
+    groupId: access.groupId,
+    action: "expense.restored",
+    entityType: "expense",
+    entityId: expenseId,
+    ...activityActorFrom(access),
+    metadata: {
+      description: restoredExpense.description,
+      amount: restoredExpense.amount.toString(),
+      currency: restoredExpense.currency,
+      direction: restoredExpense.direction,
+    },
+  });
+}
+
+/**
  * Puts a deleted expense back — the Undo behind the deletion toast.
  *
  * Deletion only stamps `deleted_at`; the payers, the shares and the
@@ -958,50 +1016,10 @@ export async function restoreExpense(
   const db = options.db ?? getDb();
 
   await db.transaction(async (tx) => {
-    const restored = await tx
-      .update(expenses)
-      .set({ deletedAt: null })
-      .where(
-        and(
-          eq(expenses.id, expenseId),
-          eq(expenses.groupId, access.groupId),
-          isNotNull(expenses.deletedAt),
-        ),
-      )
-      .returning({
-        description: expenses.description,
-        amount: expenses.amount,
-        currency: expenses.currency,
-        direction: expenses.direction,
-      });
-
-    const [restoredExpense] = restored;
-    if (!restoredExpense) {
-      throw new AuthorizationError(
-        "That expense is not part of this group.",
-        "notInGroup",
-      );
+    await putBackExpense(tx, access, expenseId);
+    if (await replacementOf(tx, access.groupId, "expense", expenseId)) {
+      throw new EntryReplacedError();
     }
-
-    await retireDeletionNotices(tx, {
-      groupId: access.groupId,
-      type: "expense.deleted",
-      entityId: expenseId,
-    });
-
-    await recordActivity(tx, {
-      groupId: access.groupId,
-      action: "expense.restored",
-      entityType: "expense",
-      entityId: expenseId,
-      ...activityActorFrom(access),
-      metadata: {
-        description: restoredExpense.description,
-        amount: restoredExpense.amount.toString(),
-        currency: restoredExpense.currency,
-        direction: restoredExpense.direction,
-      },
-    });
   });
 }
 

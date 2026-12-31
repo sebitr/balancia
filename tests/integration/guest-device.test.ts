@@ -1,3 +1,5 @@
+import { createTranslator } from "use-intl/core";
+import en from "../../messages/en.json";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { eq, inArray } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
@@ -63,6 +65,11 @@ vi.mock("next/headers", () => ({
     new Headers({ "user-agent": "vitest", "accept-language": "en" }),
 }));
 
+vi.mock("next-intl/server", () => ({
+  getTranslations: async (namespace: "guestDevice") =>
+    createTranslator({ locale: "en", messages: en, namespace }),
+}));
+
 const { getCurrentActor, getDeviceGuestSessions } =
   await import("@/lib/security/actor");
 const {
@@ -72,6 +79,7 @@ const {
   putGroupBackOnDevice,
   takeGroupOffDevice,
 } = await import("@/modules/guests/device");
+const { guestWayBack } = await import("@/modules/guests/way-back");
 const { offerGuestSeats } = await import("@/modules/auth/session-handoff");
 const { listBringableSeats } = await import("@/modules/guests/bring");
 const { GET: openInvitation } = await import("@/app/join/[token]/route");
@@ -429,6 +437,29 @@ describe("the list of groups on this device", () => {
     const sent = JSON.stringify(rows);
     for (const userId of [flat.owner.userId, ski.owner.userId, grace.userId]) {
       expect(sent).not.toContain(userId);
+    }
+  });
+});
+
+describe("the way back from the sign-in page and the homepage", () => {
+  it("names the one group, or says there are several, and never an id", async () => {
+    expect(await guestWayBack()).toBeNull();
+
+    const flat = await groupWithLink("Flat");
+    await holdLink(flat.invitation.token);
+    const one = await guestWayBack();
+    expect(one).toMatchObject({ href: "/groups", label: "Continue to Flat" });
+
+    const ski = await groupWithLink("Ski trip");
+    await holdLink(ski.invitation.token);
+    const two = await guestWayBack();
+    expect(two).toMatchObject({
+      href: "/groups",
+      label: "Continue to your groups",
+    });
+    // Both pages carry the page counter.
+    for (const id of [flat.group.groupId, ski.group.groupId]) {
+      expect(JSON.stringify([one, two])).not.toContain(id);
     }
   });
 });

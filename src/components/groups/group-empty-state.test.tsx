@@ -52,6 +52,7 @@ function renderEmpty(
       groupId="g1"
       groupName="Lisbon, March"
       canImport={false}
+      canAddPeople
       people={PEOPLE}
       invite={{ url: URL, expiresAt: IN_A_WEEK }}
       now={NOW}
@@ -157,5 +158,21 @@ describe("GroupEmptyState", () => {
     // the group has one and the reader is allowed to see it.
     expect(screen.queryByText(/balancia.test/)).toBeNull();
     expect(screen.queryByText("1 person")).toBeNull();
+  });
+
+  it("keeps the link in front of a guest who started the group", () => {
+    // They have no settings to find it in again.
+    renderEmpty({ people: [PEOPLE[0]], isGuest: true });
+
+    expect(screen.getByRole("link", { name: "Add people" })).toBeTruthy();
+    expect(screen.getByText(/balancia.test/)).toBeTruthy();
+    expect(screen.queryByText("The group link comes right after.")).toBeNull();
+  });
+
+  it("offers no way to add people to a reader who may add none", () => {
+    renderEmpty({ people: [PEOPLE[0]], invite: null, canAddPeople: false });
+
+    expect(screen.queryByRole("link", { name: "Add people" })).toBeNull();
+    expect(screen.queryByText("The group link comes right after.")).toBeNull();
   });
 });

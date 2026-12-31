@@ -46,6 +46,8 @@ export const notificationTypeEnum = pgEnum("notification_type", [
   "comment.created",
   "comment.mentioned",
   "comment.replied",
+  // A recurring expense that adds nothing, because somebody on it has left.
+  "recurring.stopped",
 ]);
 
 /**

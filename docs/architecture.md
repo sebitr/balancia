@@ -213,7 +213,11 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
   make that restore, which for a person is the owner. Which rows qualify is
   worked out for the whole page in one query (`findRestorableDeletions`); a
   deletion that was half of a change of type records `replacedBy` and is not
-  offered, since restoring it would count the same money twice.
+  offered, since restoring it would count the same money twice. What its line
+  carries instead is **Change back** (`findReversibleConversions`,
+  `undoConversion`): the old entry returns with its receipts and comments, and
+  the one written in its place goes, in one transaction. A repayment can hold
+  neither, so this is also how those are reached again.
 
   The screen reads the log for a person, not row by row. Each event is stamped
   with `clock_timestamp()`, not the transaction's `now()`, so what one

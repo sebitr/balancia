@@ -8,6 +8,7 @@ import { SerwistRegister } from "@/components/pwa/serwist-register";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NotificationRefresh } from "@/components/notifications/notification-refresh";
 import { Screen } from "@/components/motion/screen";
+import { FreshnessNotice } from "@/components/offline/freshness-notice";
 import { DemoBanner } from "@/components/demo/demo-banner";
 import { AppSidebar, type GuestDeviceGroup } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
@@ -267,6 +268,11 @@ export function AppShell({
       >
         {groupHeader}
         <Screen inset={Boolean(bottomNav)} sidebar>
+          {/* On every screen of the shell, Home as much as a group's: any of
+              them may be the worker's copy of itself. */}
+          <div className="mb-4 empty:mb-0">
+            <FreshnessNotice drawnAt={new Date().toISOString()} />
+          </div>
           {children}
         </Screen>
       </main>

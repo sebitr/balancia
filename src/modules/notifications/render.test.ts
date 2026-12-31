@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { IntlMessageFormat } from "intl-messageformat";
 import { reminderDebtOf, renderNotification } from "./render";
 import type {
   ExpensePayload,
@@ -22,7 +23,11 @@ const translateIn =
   (catalogue: typeof en | typeof fr) =>
   (key: string, values?: Record<string, string | number>) => {
     const template = (catalogue.notifications as Record<string, string>)[key];
-    return template.replace(/\{(\w+)\}/g, (_, name) => String(values?.[name]));
+    return String(
+      new IntlMessageFormat(template, catalogue === fr ? "fr" : "en").format(
+        values,
+      ),
+    );
   };
 const translate = translateIn(en);
 
@@ -559,6 +564,44 @@ describe("a recurring expense added on its own", () => {
     );
     expect(renderNotification(rent, translateIn(fr), "fr").sentence).toBe(
       "Ajout automatique : Loyer",
+    );
+  });
+});
+
+describe("a recurring expense that has stopped", () => {
+  const stopped = (names: string[]): NotificationEntry => ({
+    id: "n6",
+    groupId: "g1",
+    type: "recurring.stopped",
+    category: "recurring",
+    entityType: "recurring_expense",
+    entityId: "r1",
+    actorLabel: null,
+    payload: {
+      kind: "recurringStopped",
+      groupName: "Coloc",
+      description: "Loyer",
+      names,
+    },
+    createdAt: new Date("2026-08-14T09:00:00Z"),
+    readAt: null,
+  });
+
+  it("says who left, and opens the screen that can fix it", () => {
+    const line = renderNotification(stopped(["Quentin"]), translate, "en");
+    expect(line.sentence).toBe(
+      "Loyer has stopped, because Quentin has left. Edit who shares it.",
+    );
+    expect(line.amount).toBeNull();
+    expect(line.url).toBe("/groups/g1/recurring");
+  });
+
+  it("agrees with two people, in the reader's language", () => {
+    expect(
+      renderNotification(stopped(["Ada", "Léa"]), translateIn(fr), "fr")
+        .sentence,
+    ).toBe(
+      "Plus d’ajout automatique pour Loyer\u00a0: Ada et Léa ont quitté le groupe. Modifie le partage.",
     );
   });
 });

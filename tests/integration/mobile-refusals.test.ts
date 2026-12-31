@@ -5,6 +5,7 @@ import { expenses, groupMembers, groups, participants } from "@/lib/db/schema";
 import type { GuestActor, UserActor } from "@/lib/security/authorization";
 import { classifyAnswer } from "@/lib/offline/replay";
 import { createApiToken } from "@/modules/api-tokens/service";
+import { convertExpenseToSettlement } from "@/modules/expenses/convert";
 import { createExpense } from "@/modules/expenses/service";
 import { expenseInputSchema } from "@/modules/expenses/schemas";
 import { removeParticipant, setGroupArchived } from "@/modules/groups/service";
@@ -46,6 +47,8 @@ vi.mock("@/lib/security/actor", () => ({
 const expensesRoute = await import("@/app/api/groups/[groupId]/expenses/route");
 const expenseRoute =
   await import("@/app/api/groups/[groupId]/expenses/[expenseId]/route");
+const expenseRestoreRoute =
+  await import("@/app/api/groups/[groupId]/expenses/[expenseId]/restore/route");
 const groupRoute = await import("@/app/api/groups/[groupId]/route");
 const participantRoute =
   await import("@/app/api/groups/[groupId]/participants/[participantId]/route");
@@ -214,6 +217,37 @@ describe("a change to an archived group", () => {
       kind: "blocked",
       reason: "archived",
     });
+  });
+});
+
+describe("a restore of an entry whose type was changed", () => {
+  it("is a 409 that says it was replaced, and counts nothing twice", async () => {
+    const owner = await createTestUser();
+    const group = await createTestGroup(owner);
+    const other = await addTestParticipant(group.groupId, "Blaise");
+    const id = await createExpense(
+      group.access,
+      expenseInputSchema.parse(dinner(group.ownerParticipantId)),
+    );
+    await convertExpenseToSettlement(group.access, id, {
+      fromParticipantId: group.ownerParticipantId,
+      toParticipantId: other,
+      amount: "3000",
+      currency: "EUR",
+      exchangeRate: "",
+      settledOn: isoToday(),
+      paymentMethod: "",
+      notes: "",
+    });
+
+    const response = await expenseRestoreRoute.POST(
+      request("POST", { key: await writeKey(owner) }),
+      context({ groupId: group.groupId, expenseId: id }),
+    );
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).code).toBe("entryReplaced");
+    expect(await expensesIn(group.groupId)).toBe(0);
   });
 });
 

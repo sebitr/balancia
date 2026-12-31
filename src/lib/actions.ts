@@ -12,6 +12,7 @@ import { logger } from "@/lib/logger";
 import { isUnsavableText } from "@/lib/db/errors";
 import { AllocationError } from "@/modules/expenses/allocation";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
+import { EntryReplacedError } from "@/modules/expenses/entry-replaced";
 import { AuthError } from "@/modules/auth/service";
 import { CurrencyConfigurationError } from "@/modules/currencies/conversion";
 import { InvalidAmountError } from "@/modules/currencies/money";
@@ -120,6 +121,7 @@ const SAFE_ERRORS = [
   AuthenticationRequiredError,
   CurrencyConfigurationError,
   EditConflictError,
+  EntryReplacedError,
   ImportError,
   InvalidAmountError,
   JoinError,

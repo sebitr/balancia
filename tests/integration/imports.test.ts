@@ -96,6 +96,27 @@ describe("staging", () => {
     expect(preview.suggestedMapping.Blaise).toBeUndefined();
   });
 
+  it("says who is reading, and which name in the file is probably theirs", async () => {
+    const actor = await createTestUser({ name: "Ada" });
+    const group = await createTestGroup(actor);
+    const bytes = Buffer.from(
+      "Date,Description,Category,Cost,Currency,Ada Lovelace,Blaise\n" +
+        "2026-07-01,Dinner,Food,20.00,EUR,10.00,-10.00\n",
+    );
+
+    const preview = await stageImport(group.access, {
+      name: "trip.csv",
+      bytes,
+    });
+
+    expect(preview.you).toEqual({
+      id: group.ownerParticipantId,
+      likely: "Ada Lovelace",
+    });
+    // Only ever asked about, never decided: a first name is not a person.
+    expect(preview.suggestedMapping).toEqual({});
+  });
+
   it("rejects a file that is not a Splitwise export", async () => {
     const actor = await createTestUser();
     const group = await createTestGroup(actor);
@@ -106,6 +127,34 @@ describe("staging", () => {
         bytes: Buffer.from("hello,world\n1,2\n"),
       }),
     ).rejects.toThrow(ImportError);
+  });
+
+  it("rejects a backup covering several Splitwise groups, in words the reader's language has", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const dinner = (id: number, groupId: number) => ({
+      id,
+      group_id: groupId,
+      cost: "10.00",
+      currency_code: "EUR",
+      date: "2026-03-02T19:00:00Z",
+      users: [
+        { user: { id: 1, first_name: "Ada" }, paid_share: "10.00" },
+        { user: { id: 2, first_name: "Blaise" }, owed_share: "10.00" },
+      ],
+    });
+
+    await expect(
+      stageImport(group.access, {
+        name: "backup.json",
+        bytes: Buffer.from(
+          JSON.stringify({ expenses: [dinner(1, 11), dinner(2, 22)] }),
+        ),
+      }),
+    ).rejects.toMatchObject({
+      name: "ImportError",
+      code: "importSeveralGroups",
+    });
   });
 
   it("rejects an empty file", async () => {
@@ -614,11 +663,12 @@ describe("retry safety", () => {
       preview.importRunId,
       mapAllToNewParticipants(preview.sourceParticipants),
     );
-    await commitImportRun(preview.importRunId, group.groupId);
+    const first = await commitImportRun(preview.importRunId, group.groupId);
 
-    // A worker retrying the same job must not import twice.
+    // Sent again because the answer was lost: nothing is written twice, and
+    // the answer is the one that was lost rather than "0 imported".
     const again = await commitImportRun(preview.importRunId, group.groupId);
-    expect(again.imported).toBe(0);
+    expect(again).toEqual(first);
 
     const db = getDb();
     const allExpenses = await db
@@ -626,6 +676,67 @@ describe("retry safety", () => {
       .from(expenses)
       .where(eq(expenses.groupId, group.groupId));
     expect(allExpenses).toHaveLength(4);
+  });
+
+  it("imports once when the same run is committed twice at the same time", async () => {
+    const { group, preview } = await stageTripFixture();
+    await saveParticipantMapping(
+      group.access,
+      preview.importRunId,
+      mapAllToNewParticipants(preview.sourceParticipants),
+    );
+
+    const [one, two] = await Promise.all([
+      commitImportRun(preview.importRunId, group.groupId),
+      commitImportRun(preview.importRunId, group.groupId),
+    ]);
+
+    expect(one).toMatchObject({ imported: 5, failed: 0 });
+    expect(two).toEqual(one);
+    // The owner, and the three people in the file.
+    expect(await listParticipants(group.groupId)).toHaveLength(4);
+  });
+
+  /** Read twice before either was imported, so both answered "add as new". */
+  it("adds the people of a file once when it was read twice", async () => {
+    const { group, preview } = await stageTripFixture();
+    const again = await stageImport(group.access, {
+      name: "trip-group.csv",
+      bytes: fixture("trip-group.csv"),
+    });
+    const mapping = mapAllToNewParticipants(preview.sourceParticipants);
+    for (const run of [preview, again]) {
+      await saveParticipantMapping(group.access, run.importRunId, mapping);
+    }
+
+    const reports = await Promise.all(
+      [preview, again].map((run) =>
+        commitImportRun(run.importRunId, group.groupId),
+      ),
+    );
+
+    expect(reports.map((one) => one.imported).sort()).toEqual([0, 5]);
+    expect(reports.map((one) => one.skipped).sort()).toEqual([0, 5]);
+    expect(reports.map((one) => one.failed)).toEqual([0, 0]);
+    expect(await listParticipants(group.groupId)).toHaveLength(4);
+  });
+
+  it("still adds a namesake of somebody who was there when it was read", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor, { currencyMode: "separate" });
+    await addTestParticipant(group.groupId, "Ada");
+    const preview = await stageImport(group.access, {
+      name: "trip-group.csv",
+      bytes: fixture("trip-group.csv"),
+    });
+    await saveParticipantMapping(
+      group.access,
+      preview.importRunId,
+      mapAllToNewParticipants(preview.sourceParticipants),
+    );
+
+    const report = await commitImportRun(preview.importRunId, group.groupId);
+    expect(report.participantsCreated).toBe(3);
   });
 
   it("marks duplicate rows in the staging table so the preview can explain them", async () => {

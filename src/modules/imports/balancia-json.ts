@@ -144,10 +144,10 @@ export const balanciaJsonAdapter: ImportAdapter = {
     let payload: unknown;
     try {
       payload = JSON.parse(content);
-    } catch (error) {
+    } catch {
       throw new ImportParseError(
         "That file is not valid JSON.",
-        error instanceof Error ? error.message : undefined,
+        "importNotJson",
       );
     }
 
@@ -155,13 +155,17 @@ export const balanciaJsonAdapter: ImportAdapter = {
     if (typeof marker?.exportVersion !== "number") {
       throw new ImportParseError(
         "This JSON file is not a Balancia export.",
-        'A Balancia export starts with a "balancia" block naming its version.',
+        "importNotBalancia",
       );
     }
     if (marker.exportVersion > SUPPORTED_EXPORT_VERSION) {
       throw new ImportParseError(
         "This backup was written by a newer version of Balancia.",
-        `The file says export version ${marker.exportVersion}; this instance reads version ${SUPPORTED_EXPORT_VERSION}. Update Balancia, then import it again.`,
+        "importNewerVersion",
+        {
+          found: marker.exportVersion,
+          supported: SUPPORTED_EXPORT_VERSION,
+        },
       );
     }
 
@@ -213,6 +217,8 @@ export const balanciaJsonAdapter: ImportAdapter = {
     if (renamedForClash > 0) {
       warnings.push({
         rowNumber: null,
+        code: "numberedNames",
+        params: { count: renamedForClash },
         message:
           "The backup holds people who share a display name; the repeats are numbered so they stay separate",
         detail: `${renamedForClash} numbered`,
@@ -270,6 +276,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (!expense) {
         warnings.push({
           rowNumber,
+          code: "unreadable",
           message: "Skipped an expense that is not an object",
         });
         continue;
@@ -279,6 +286,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (!date) {
         warnings.push({
           rowNumber,
+          code: "date",
           message: "Skipped an expense with a missing or unreadable date",
         });
         continue;
@@ -288,6 +296,8 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (!isSupportedCurrency(currency)) {
         warnings.push({
           rowNumber,
+          code: "currency",
+          params: { currency: currency || "–" },
           message: "Skipped an expense with an unsupported currency",
           detail: currency || "(blank)",
         });
@@ -298,6 +308,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (amount === null || BigInt(amount) <= 0n) {
         warnings.push({
           rowNumber,
+          code: "amount",
           message: "Skipped an expense with an unreadable total",
           detail: String(expense.amount ?? "").slice(0, 60),
         });
@@ -309,6 +320,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (!payers || !shares) {
         warnings.push({
           rowNumber,
+          code: "people",
           message: "Skipped an expense with unreadable payers or shares",
         });
         continue;
@@ -316,6 +328,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (payers.shares.length === 0 || shares.shares.length === 0) {
         warnings.push({
           rowNumber,
+          code: "nobody",
           message: "Skipped an expense that names nobody",
         });
         continue;
@@ -325,6 +338,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (payers.shares.some((payer) => BigInt(payer.amount) < 0n)) {
         warnings.push({
           rowNumber,
+          code: "negative",
           message: "Skipped an expense with a negative payment",
         });
         continue;
@@ -332,6 +346,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (payers.total !== BigInt(amount) || shares.total !== BigInt(amount)) {
         warnings.push({
           rowNumber,
+          code: "unbalanced",
           message:
             "Skipped an expense whose payers and shares do not add up to the total",
           detail: `total=${amount} paid=${payers.total} owed=${shares.total}`,
@@ -376,6 +391,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (!settlement) {
         warnings.push({
           rowNumber,
+          code: "unreadable",
           message: "Skipped a payment that is not an object",
         });
         continue;
@@ -385,6 +401,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (!date) {
         warnings.push({
           rowNumber,
+          code: "date",
           message: "Skipped a payment with a missing or unreadable date",
         });
         continue;
@@ -394,6 +411,8 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (!isSupportedCurrency(currency)) {
         warnings.push({
           rowNumber,
+          code: "currency",
+          params: { currency: currency || "–" },
           message: "Skipped a payment with an unsupported currency",
           detail: currency || "(blank)",
         });
@@ -404,6 +423,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (amount === null || BigInt(amount) <= 0n) {
         warnings.push({
           rowNumber,
+          code: "amount",
           message: "Skipped a payment with an unreadable amount",
           detail: String(settlement.amount ?? "").slice(0, 60),
         });
@@ -421,6 +441,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (!from || !to) {
         warnings.push({
           rowNumber,
+          code: "paymentPeople",
           message: "Skipped a payment that does not name both people",
         });
         continue;
@@ -428,6 +449,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
       if (from === to) {
         warnings.push({
           rowNumber,
+          code: "paymentSelf",
           message: "Skipped a payment from someone to themselves",
         });
         continue;
@@ -457,6 +479,8 @@ export const balanciaJsonAdapter: ImportAdapter = {
     if (recurringCount > 0) {
       warnings.push({
         rowNumber: null,
+        code: "recurring",
+        params: { count: recurringCount },
         message:
           "Recurring expenses are not restored — set them up again on the recurring screen",
         detail: `${recurringCount} in the backup`,
@@ -465,6 +489,8 @@ export const balanciaJsonAdapter: ImportAdapter = {
     if (attachmentsDropped > 0) {
       warnings.push({
         rowNumber: null,
+        code: "receipts",
+        params: { count: attachmentsDropped },
         message:
           "Receipts are not in an export, so the restored expenses have none",
         detail: `${attachmentsDropped} in the original group`,
@@ -473,6 +499,8 @@ export const balanciaJsonAdapter: ImportAdapter = {
     if (convertedDropped > 0) {
       warnings.push({
         rowNumber: null,
+        code: "converted",
+        params: { count: convertedDropped },
         message:
           "Converted amounts are not restored; each row comes back in the currency it was entered in",
         detail: `${convertedDropped} affected`,
@@ -482,7 +510,7 @@ export const balanciaJsonAdapter: ImportAdapter = {
     if (rows.length === 0 && participants.size === 0) {
       throw new ImportParseError(
         "That backup holds nothing to import.",
-        "No expenses, payments or people were found in the file.",
+        "importNothing",
       );
     }
 

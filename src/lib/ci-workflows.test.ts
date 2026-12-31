@@ -1,6 +1,15 @@
 import { spawnSync } from "node:child_process";
-import { readFileSync, readdirSync } from "node:fs";
+import {
+  chmodSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 
@@ -483,5 +492,116 @@ describe("the image CI builds", () => {
   it("is built with a number, as a release is, and says so", () => {
     expect(docker).toMatch(/build-args: \|\n\s+APP_VERSION=v0\.0\.0-ci\n/);
     expect(docker).toContain('"softwareVersion":"0.0.0-ci"');
+  });
+});
+
+/**
+ * The step that puts the installer on the release, run against a stand-in `gh`.
+ *
+ * Every page that says how to install Balancia downloads the installer from
+ * whatever release GitHub calls the latest. v3.1.0 was the latest for a week
+ * without one, and every install in that week answered 404. So a release is
+ * only published once the file is on it.
+ */
+describe("attaching the installer to the release", () => {
+  /** What `gh` was asked to do, for a release that starts out as `release`. */
+  function attach(
+    tag: string,
+    release: "missing" | "draft" | "published",
+    options: { uploadFails?: boolean } = {},
+  ): { calls: string[]; status: number | null } {
+    const job = jobsOf(read("release.yml")).get("installer");
+    const step = stepsOf(job!).find((candidate) =>
+      candidate.title.includes("Attach it to the release"),
+    );
+    const [, block = ""] = step!.body.split(/^ {8}run: \|\n/m);
+    const script = block.replace(/^ {10}/gm, "");
+    expect(script.trim(), "the step has no script to run").not.toBe("");
+
+    const directory = mkdtempSync(path.join(tmpdir(), "balancia-release-"));
+    try {
+      const log = path.join(directory, "calls");
+      const state = path.join(directory, "state");
+      writeFileSync(state, release);
+      writeFileSync(path.join(directory, "bootstrap.sh"), "#!/bin/sh\n");
+      writeFileSync(
+        path.join(directory, "gh"),
+        `#!/bin/sh
+state=$(cat "${state}")
+if [ "$2" = view ]; then
+  [ "$state" = missing ] && { echo "release not found" >&2; exit 1; }
+  case "$*" in *isDraft*) [ "$state" = draft ] && echo true || echo false ;; esac
+  exit 0
+fi
+echo "$*" >> "${log}"
+case "$2" in
+  create)
+    case "$*" in *--draft*) echo draft ;; *) echo published ;; esac > "${state}" ;;
+  upload) ${options.uploadFails ? "exit 1" : ":"} ;;
+esac
+`,
+      );
+      chmodSync(path.join(directory, "gh"), 0o755);
+      // The shell GitHub gives a `run:` block.
+      const result = spawnSync("bash", ["-e", "-c", script], {
+        cwd: directory,
+        env: {
+          ...process.env,
+          PATH: `${directory}:${process.env.PATH}`,
+          TAG: tag,
+          GH_TOKEN: "none",
+        },
+        encoding: "utf8",
+      });
+      return {
+        calls: existsSync(log)
+          ? readFileSync(log, "utf8").trim().split("\n")
+          : [],
+        status: result.status,
+      };
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+
+  it("publishes a new release only once the installer is on it", () => {
+    expect(attach("v9.0.0", "missing")).toEqual({
+      status: 0,
+      calls: [
+        "release create v9.0.0 --draft --verify-tag --generate-notes",
+        "release upload v9.0.0 bootstrap.sh --clobber",
+        "release edit v9.0.0 --draft=false",
+      ],
+    });
+  });
+
+  it("leaves the release unpublished when the upload fails", () => {
+    const { calls, status } = attach("v9.0.0", "missing", {
+      uploadFails: true,
+    });
+    expect(status).not.toBe(0);
+    expect(calls.some((call) => call.includes("--draft=false"))).toBe(false);
+  });
+
+  it("publishes a draft somebody wrote the notes in", () => {
+    expect(attach("v9.0.0", "draft").calls).toEqual([
+      "release upload v9.0.0 bootstrap.sh --clobber",
+      "release edit v9.0.0 --draft=false",
+    ]);
+  });
+
+  it("only adds the file to a release that is already published", () => {
+    // Editing it as well could make an old release the latest again, when the
+    // workflow of an old tag is run a second time.
+    expect(attach("v9.0.0", "published").calls).toEqual([
+      "release upload v9.0.0 bootstrap.sh --clobber",
+    ]);
+  });
+
+  it("marks a pre-release as one, so it is never the latest", () => {
+    expect(attach("v9.0.0-rc.1", "missing").calls[0]).toContain("--prerelease");
+    expect(attach("v9.0.0-rc.1", "draft").calls).toContain(
+      "release edit v9.0.0-rc.1 --draft=false --prerelease",
+    );
   });
 });

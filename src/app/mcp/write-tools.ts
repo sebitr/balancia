@@ -1,10 +1,10 @@
 import "server-only";
 import type { McpServer } from "@modelcontextprotocol/server";
-import { and, desc, eq, gte, isNull } from "drizzle-orm";
+import { and, eq, gte, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { getDb } from "@/lib/db/client";
 import { withTryLock } from "@/lib/db/try-lock";
-import { activityEvents, expenses, settlements } from "@/lib/db/schema";
+import { expenses, settlements } from "@/lib/db/schema";
 import {
   AuthorizationError,
   type GroupAccess,
@@ -19,6 +19,7 @@ import { lookupRate } from "@/modules/currencies/rates";
 import { parseMajorAmount } from "@/modules/currencies/money";
 import { AllocationError } from "@/modules/expenses/allocation";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
+import { EntryReplacedError } from "@/modules/expenses/entry-replaced";
 import {
   currencyCodeSchema,
   expenseInputSchema,
@@ -701,9 +702,17 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
           const access = await resolveGroup(actor, group, {
             requireActive: true,
           });
-          await assertNotReplaced(access.groupId, kind, id);
-          if (kind === "expense") await restoreExpense(access, id);
-          else await restoreSettlement(access, id);
+          try {
+            if (kind === "expense") await restoreExpense(access, id);
+            else await restoreSettlement(access, id);
+          } catch (error) {
+            if (error instanceof EntryReplacedError) {
+              throw new ToolFailure(
+                `${error.message} Look in balancia_list_transactions for the entry that replaced it.`,
+              );
+            }
+            throw error;
+          }
           return { group: groupRef(access), restored: { kind, id } };
         },
         // Putting back what was deleted is the way out of a change, and is
@@ -1068,45 +1077,6 @@ async function recentRepaymentTwin(groupId: string, built: SettlementInput) {
     )
     .limit(1);
   return twin;
-}
-
-/**
- * Refuses to put back an entry that was deleted because it was replaced.
- *
- * Changing an expense into a repayment, or the other way, writes the new entry
- * and deletes the old one, and the deletion records which entry replaced it.
- * The Activity screen knows and does not offer a restore for that line. The
- * services do not check, and a restore from here would leave both alive: the
- * same money counted twice. Guarded in the tool rather than in the services,
- * which the web app and the REST API share, and which are not this change's to
- * alter — the REST `/restore` routes have the gap too.
- */
-async function assertNotReplaced(
-  groupId: string,
-  kind: "expense" | "repayment",
-  id: string,
-): Promise<void> {
-  const [deletion] = await getDb()
-    .select({ metadata: activityEvents.metadata })
-    .from(activityEvents)
-    .where(
-      and(
-        eq(activityEvents.groupId, groupId),
-        eq(
-          activityEvents.action,
-          kind === "expense" ? "expense.deleted" : "settlement.deleted",
-        ),
-        eq(activityEvents.entityId, id),
-      ),
-    )
-    .orderBy(desc(activityEvents.createdAt))
-    .limit(1);
-  const metadata = deletion?.metadata as { replacedBy?: unknown } | null;
-  if (metadata && typeof metadata.replacedBy === "string") {
-    throw new ToolFailure(
-      "That entry was not deleted: somebody changed its type and it was replaced by another entry. Putting it back would count the money twice. Look in balancia_list_transactions for the entry that replaced it.",
-    );
-  }
 }
 
 /** Refuses an expense identical to one written in the last ten minutes. */

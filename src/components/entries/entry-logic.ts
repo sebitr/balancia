@@ -20,8 +20,16 @@ import type { SplitNoteKey, SplitNote } from "./split-notes";
 
 export type EntryType = "expense" | "income" | "settle";
 
-/** Digits before the decimal point. Past this the amount stops being credible. */
-const MAX_INTEGER_DIGITS = 8;
+/**
+ * The most digits an amount may have, its decimals among them.
+ *
+ * Eight before the point used to be the limit, chosen for euros, and dropped
+ * the ninth without a word: a deposit of 150,000,000 dong was saved as
+ * 15,000,000. Fifteen covers a trillion in any currency, stays far inside what
+ * the server takes (`MAX_MINOR_UNITS`), and with its point is the longest
+ * figure the field can still show whole on a narrow phone (`figure-fit.ts`).
+ */
+const MAX_DIGITS = 15;
 
 /**
  * Reduces whatever the keyboard produced to an amount.
@@ -34,34 +42,92 @@ const MAX_INTEGER_DIGITS = 8;
  *
  * It never rejects — an unparseable edit yields the nearest thing that parses,
  * so typing is never silently dropped mid-word and the caller can set state
- * unconditionally.
+ * unconditionally. The one exception is a figure too long to hold. Shortened
+ * it would be a different amount that looks like a right one, so the field
+ * keeps `previous`, what it held before.
  *
  * Precision comes from the currency and not from a constant: yen has no minor
  * unit and keeps no decimal point at all, dinar keeps three. The form would
  * otherwise take ¥1200.50 and only find out it was impossible once the server
  * had refused it.
  */
-export function sanitiseAmount(text: string, currency: string): string {
-  const exponent = currencyExponent(currency);
-  // Only digits and the two marks survive. A currency's sign or code goes, and
-  // so do spaces and a Swiss apostrophe, which only ever group thousands.
-  const marked = text.replace(/[^\d.,]/g, "");
+export function sanitiseAmount(
+  text: string,
+  currency: string,
+  previous = "",
+): string {
+  const marked = marksOnly(text);
   // A comma is what most of Europe gets under its thumb for the decimal.
-  const cleaned = ungrouped(marked) ?? marked.replace(/,/g, ".");
-  const [whole = "", ...rest] = cleaned.split(".");
+  const cleaned =
+    ungrouped(marked) ??
+    (currencyExponent(currency) === 0 ? groupedOnce(marked) : null) ??
+    marked.replace(/,/g, ".");
+  return amountIn(cleaned, currency, previous);
+}
+
+/**
+ * An amount pasted over the whole field: read as one written somewhere else.
+ *
+ * `1,234` cannot be told from a decimal while it is being typed, but nobody
+ * writes a price with three decimals in a currency that has two. So a mark
+ * before exactly three digits groups them. A currency with three decimals
+ * really does write `1.234`, and is left to the ordinary rules.
+ */
+export function readPastedAmount(
+  text: string,
+  currency: string,
+  previous: string,
+): string {
+  const thousands =
+    currencyExponent(currency) < 3 ? groupedOnce(marksOnly(text)) : null;
+  return sanitiseAmount(thousands ?? text, currency, previous);
+}
+
+/**
+ * An amount already written our way, with a point for its decimal, held to a
+ * currency's precision. For a figure the form has read before, where a point
+ * is known to be a decimal: 1.234 dinars picked up again as yen is ¥1, not
+ * ¥1,234.
+ */
+export function amountIn(
+  text: string,
+  currency: string,
+  previous = "",
+): string {
+  const exponent = currencyExponent(currency);
+  const [whole = "", ...rest] = text.split(".");
 
   // Leading zeros carry no meaning: "05" is 5, while "0.5" keeps its zero.
-  const digits = whole.replace(/^0+(?=\d)/, "").slice(0, MAX_INTEGER_DIGITS);
+  const digits = whole.replace(/^0+(?=\d)/, "");
+  if (digits.length > MAX_DIGITS - exponent) return previous;
 
   // A currency without a minor unit has nothing to put after the point, so the
   // point goes too rather than sitting there doing nothing.
-  if (exponent === 0 || !cleaned.includes(".")) return digits;
+  if (exponent === 0 || !text.includes(".")) return digits;
 
   // Everything past the first point is one fraction: "1.2.3" is 1.23. The
   // point is kept even with nothing behind it yet — that is mid-typing, not an
   // error, and eating it would make a decimal impossible to enter.
   const fraction = rest.join("").slice(0, exponent);
   return `${digits === "" ? "0" : digits}.${fraction}`;
+}
+
+/**
+ * Only digits and the two marks survive. A currency's sign or code goes, and
+ * so do spaces and a Swiss apostrophe, which only ever group thousands.
+ */
+function marksOnly(text: string): string {
+  return text.replace(/[^\d.,]/g, "");
+}
+
+/**
+ * Thousands grouped under a single mark, `12,000`, with the mark taken out; or
+ * null. Only for a caller that knows the mark cannot be a decimal.
+ */
+function groupedOnce(marked: string): string | null {
+  return /^[1-9]\d{0,2}[.,]\d{3}$/.test(marked)
+    ? marked.replace(/[.,]/, "")
+    : null;
 }
 
 /**
@@ -96,8 +162,8 @@ const GROUPED_WITH_FRACTION =
  * after "84.6", a comma inside "84.60", a comma after the third decimal of
  * "1.234" dinars. None of those is a grouped amount, and reading the old point
  * as a thousands mark would move the figure under the reader's finger. A single
- * mark — `1.234` — is one convention's decimal and the other's thousand, and
- * stays exactly as ambiguous as it was.
+ * mark — `1.234` — is one convention's decimal and the other's thousand; the
+ * two callers that can tell which ask `groupedOnce`.
  */
 function ungrouped(marked: string): string | null {
   if (GROUPED.test(marked)) return marked.replace(/[.,]/g, "");

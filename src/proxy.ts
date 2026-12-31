@@ -3,6 +3,7 @@ import { isWebAssemblyInferenceEnabled } from "@/lib/env";
 import { LOCALE_HEADER_NAME } from "@/i18n/locales";
 import { umamiDestination } from "@/lib/analytics/umami";
 import { matchPublicPath } from "@/lib/public-pages";
+import { PATH_HEADER_NAME } from "@/lib/request-path";
 import { offlineScriptSources } from "@/lib/pwa/offline-policy";
 import { OFFLINE_URL } from "@/lib/pwa/precache-urls.mjs";
 import { APPLE_CALLBACK_PATH } from "@/modules/auth/apple-paths";
@@ -160,6 +161,8 @@ export function proxy(request: NextRequest): NextResponse {
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-nonce", nonce);
   requestHeaders.set("x-request-id", requestId);
+  // For a layout that has to know which of its pages was asked for.
+  requestHeaders.set(PATH_HEADER_NAME, request.nextUrl.pathname);
 
   // The language of a public page is its address, never the reader's cookie:
   // the same URL has to say the same words to everybody, or the copy a

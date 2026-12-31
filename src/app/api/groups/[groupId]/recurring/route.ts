@@ -7,6 +7,7 @@ import {
 import { RecurrenceError } from "@/modules/recurring/schedule";
 import {
   apiActor,
+  idempotencyKey,
   invalidInput,
   isUuid,
   mobileApiError,
@@ -20,7 +21,8 @@ import { trackRoute } from "@/lib/metrics/http";
  * Recurring templates: the list, and creating one. The template holds the
  * same fields as an expense plus its schedule. Creating one adds, in the same
  * request, the entries whose dates have already come, exactly as the web form
- * does — see `setUpRecurringExpense`; the worker makes every one after that.
+ * does — see `setUpRecurringExpense`; the worker makes every one after that. Takes an
+ * `Idempotency-Key` on the same terms as the expenses route.
  */
 export async function GET(
   request: Request,
@@ -96,7 +98,9 @@ async function handlePost(
     });
     // `{id, added, addedFrom, next}`: the same answer the web form's
     // confirmation is written from.
-    const setUp = await setUpRecurringExpense(access, parsed.data);
+    const setUp = await setUpRecurringExpense(access, parsed.data, {
+      clientKey: idempotencyKey(request),
+    });
     return noStore(setUp, { status: 201 });
   } catch (error) {
     if (error instanceof RecurrenceError) {

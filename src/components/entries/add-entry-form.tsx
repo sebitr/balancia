@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, unstable_rethrow } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useDateFormatter, useNumberLocale } from "@/i18n/format-context";
@@ -120,6 +120,7 @@ import {
   openOnCurrencySearch,
 } from "@/components/money/currency-picker";
 import {
+  amountIn,
   confirmationKey,
   directionOf,
   equalShare,
@@ -127,6 +128,7 @@ import {
   noteAfterTypeSwitch,
   primaryActionKey,
   resetsForType,
+  readPastedAmount,
   sanitiseAmount,
   summariseSplit,
   type EntryType,
@@ -318,6 +320,11 @@ export interface EditingEntry {
   readonly splitValues: Readonly<Record<string, string>>;
   /** The stored label, which may predate the picker's list. */
   readonly paymentMethod: string;
+  /**
+   * What an expense holds that a repayment has nowhere to put. It stays with
+   * the expense if this becomes one, and the form says so first.
+   */
+  readonly keeps?: { readonly files: number; readonly comments: number };
   /**
    * The version of the entry these fields were read from, as `getExpense` and
    * `getSettlement` hand it out.
@@ -1038,7 +1045,7 @@ export function AddEntryForm({
   }, [refusal, errorId]);
 
   /*
-   * The key a repayment, or an entry changing kind, is written under.
+   * The key a repayment, a series, or an entry changing kind is written under.
    *
    * An expense mints a key per press because the queue carries it from there:
    * an answer that never came back is replayed by the outbox under the key the
@@ -1987,12 +1994,18 @@ export function AddEntryForm({
          * three go in the queue under the key the attempt already used, so the
          * third writes nothing when it replays.
          *
-         * Only what can be queued is caught. An editing or settling form has
-         * no offline path, and swallowing its failure would tell somebody
-         * their change was saved when it was not.
+         * An edit, a repayment or a recurring rule has no offline path, so the
+         * form stays open and says that no answer came. Pressing Save again is
+         * safe: a new row carries its key, an edit its version, and a rule
+         * changed twice to the same thing is changed once.
          */
-        if (!clientKey) throw cause;
-        await queueEntry(clientKey);
+        if (clientKey) {
+          await queueEntry(clientKey);
+          return;
+        }
+        // A redirect is Next's to carry out, not a failure to report.
+        unstable_rethrow(cause);
+        refuse(t("errors.noAnswer"));
         return;
       }
       const { result, movedTo, series, updated, recordedSettlementId } =
@@ -2175,6 +2188,7 @@ export function AddEntryForm({
       editing.id,
       input,
       heldClientKey(),
+      loadedVersion,
     );
     return {
       result,
@@ -2207,7 +2221,11 @@ export function AddEntryForm({
   });
 
   const submitRecurring = async (): Promise<Outcome> => {
-    const result = await createRecurringAction(groupId, recurringPayload());
+    const result = await createRecurringAction(
+      groupId,
+      recurringPayload(),
+      heldClientKey(),
+    );
     return { result, series: result.data };
   };
 
@@ -2299,6 +2317,7 @@ export function AddEntryForm({
       editing.id,
       input,
       heldClientKey(),
+      loadedVersion,
     );
     return {
       result,
@@ -2654,7 +2673,7 @@ export function AddEntryForm({
     onPayerAmountChange: (id: string, value: string) =>
       setPayerAmounts((current) => ({
         ...current,
-        [id]: sanitiseAmount(value, currency),
+        [id]: sanitiseAmount(value, currency, current[id]),
       })),
     payerNote,
     onJustOnePaid: () => {
@@ -2750,7 +2769,7 @@ export function AddEntryForm({
       // will refuse.
       onSelect={(code) => {
         changeCurrency(code);
-        setAmountText((current) => sanitiseAmount(current, code));
+        setAmountText((current) => amountIn(current, code));
         setSheet(null);
       }}
       onBack={() => setSheet(null)}
@@ -2819,7 +2838,11 @@ export function AddEntryForm({
       onRateChange={setRate}
       date={date}
       positive={isIncome}
-      onAmountChange={(next) => setAmountText(sanitiseAmount(next, currency))}
+      onAmountChange={(next, pasted) =>
+        setAmountText((current) =>
+          (pasted ? readPastedAmount : sanitiseAmount)(next, currency, current),
+        )
+      }
       onOpenCurrency={() => setSheet("currency")}
       // On a desk the list opens from the chip itself, in a popover, rather
       // than in a sheet over the dialog. Searched as soon as it opens: a
@@ -3239,6 +3262,25 @@ export function AddEntryForm({
     />
   );
 
+  const { files: keptFiles, comments: keptComments } = editing?.keeps ?? {
+    files: 0,
+    comments: 0,
+  };
+  const staysBehindNote = converting &&
+    isSettle &&
+    keptFiles + keptComments > 0 && (
+      <p className="rounded-xl bg-muted px-4 py-3 text-sm text-pretty">
+        {t(
+          keptComments === 0
+            ? "stays.files"
+            : keptFiles === 0
+              ? "stays.comments"
+              : "stays.both",
+          { files: keptFiles, comments: keptComments },
+        )}
+      </p>
+    );
+
   /*
    * What the payment does to the ledger. On a desk it gets the board's own
    * box, with the currency the two end up square in named — the dialog has
@@ -3459,9 +3501,7 @@ export function AddEntryForm({
                  * leaves the amount alone rather than clearing what is there.
                  */
                 if (heard.amountText !== "") {
-                  setAmountText(
-                    sanitiseAmount(heard.amountText, heard.currency),
-                  );
+                  setAmountText(amountIn(heard.amountText, heard.currency));
                 }
                 if (heard.currency !== "") changeCurrency(heard.currency);
                 /*
@@ -3520,6 +3560,7 @@ export function AddEntryForm({
             entityId={editing.id}
           />
         )}
+        {staysBehindNote}
         {settlePicker}
         {scanBanner}
 

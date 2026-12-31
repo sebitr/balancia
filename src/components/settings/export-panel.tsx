@@ -2,14 +2,13 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { ChevronDown, Download } from "lucide-react";
+import { Download } from "lucide-react";
 import { toast } from "sonner";
 import { Chip } from "@/components/ui/chip";
-
-export interface ExportableGroup {
-  readonly id: string;
-  readonly name: string;
-}
+import {
+  GroupSelect,
+  type GroupChoice,
+} from "@/components/settings/group-select";
 
 type Format = "csv" | "xlsx";
 
@@ -28,7 +27,7 @@ type Format = "csv" | "xlsx";
  * only says the request left — there is nothing here that could know when it
  * arrived.
  */
-export function ExportPanel({ groups }: { groups: ExportableGroup[] }) {
+export function ExportPanel({ groups }: { groups: readonly GroupChoice[] }) {
   const t = useTranslations("userSettings");
   const tGroup = useTranslations("settingsPage");
   const [groupId, setGroupId] = useState(groups[0]?.id ?? "");
@@ -40,34 +39,13 @@ export function ExportPanel({ groups }: { groups: ExportableGroup[] }) {
 
   return (
     <div className="space-y-3.5">
-      <div className="space-y-1.5">
-        <label htmlFor="export-group" className="block text-xs font-semibold">
-          {t("exportGroup")}
-        </label>
-        {/* A native select: the list is short, it is one of a set of controls
-            rather than a screen of its own, and the platform's own picker is
-            better on a phone than anything drawn here. `text-base` is not
-            decoration — Safari zooms the page in on any select below 16px and
-            never zooms back out. */}
-        <div className="relative">
-          <select
-            id="export-group"
-            value={groupId}
-            onChange={(event) => setGroupId(event.target.value)}
-            className="h-10 w-full appearance-none rounded-xl border border-input bg-transparent px-3 pr-9 text-base transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none md:text-sm dark:bg-input/30"
-          >
-            {groups.map((group) => (
-              <option key={group.id} value={group.id}>
-                {group.name}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground"
-          />
-        </div>
-      </div>
+      <GroupSelect
+        id="export-group"
+        label={t("exportGroup")}
+        groups={groups}
+        value={groupId}
+        onChange={setGroupId}
+      />
 
       <fieldset className="space-y-1.5">
         <legend className="text-xs font-semibold">{t("exportFormat")}</legend>
