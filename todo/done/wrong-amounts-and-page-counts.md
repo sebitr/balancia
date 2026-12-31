@@ -1,6 +1,6 @@
 # Wrong amounts, doubled or lost expenses, and page counts nobody agreed to
 
-Branch: `claude/sleepy-lamport-eu3l2e`
+Merged: 2026-12-30 in #716
 
 - Changing the currency of an entry kept the last currency's exchange rate.
 - An expense saved within a second of the last keystroke came back as a draft.
