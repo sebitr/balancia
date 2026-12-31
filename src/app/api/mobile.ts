@@ -23,6 +23,7 @@ import { isUnsavableText } from "@/lib/db/errors";
 import { AllocationError } from "@/modules/expenses/allocation";
 import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
+import { EntryReplacedError } from "@/modules/expenses/entry-replaced";
 import { AuthError } from "@/modules/auth/service";
 import { MergeError } from "@/modules/groups/merge";
 import { JoinError } from "@/modules/join/service";
@@ -285,6 +286,10 @@ export function mobileApiError(
   // client can branch on without reading the sentence: the answer is to fetch
   // the entry again, show it, and let the person decide. See `ifMatchVersion`.
   if (error instanceof EditConflictError) {
+    return noStore({ error: error.message, code: error.code }, { status: 409 });
+  }
+  // A restore of something that was replaced: both would count.
+  if (error instanceof EntryReplacedError) {
     return noStore({ error: error.message, code: error.code }, { status: 409 });
   }
   // Two places that cannot be merged, or a merge no longer waiting or no

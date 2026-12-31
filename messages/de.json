@@ -3238,6 +3238,7 @@
     "invalidCode": "Der Code ist falsch oder abgelaufen. Fordere einen neuen an.",
     "codeSendFailed": "Der Code konnte nicht gesendet werden. Versuch es gleich noch einmal.",
     "editConflict": "Jemand hat diesen Eintrag geändert, seit du ihn geöffnet hast. Deine Änderungen wurden deshalb nicht gespeichert. Lade ihn neu, um die aktuelle Version zu sehen.",
+    "entryReplaced": "Dieser Eintrag wurde ersetzt, als jemand seine Art geändert hat. Ihn zusätzlich wiederherzustellen würde das Geld doppelt zählen.",
     "participantNotInGroup": "Eine ausgewählte Person gehört nicht mehr zu dieser Gruppe. Lade die Seite neu und wähle eine Person aus der aktuellen Gruppenliste.",
     "ownerNotRemovable": "Der Gruppeninhaber kann nicht aus der Gruppe entfernt werden. Archiviere oder lösche die Gruppe stattdessen.",
     "ownerCannotLeave": "Du bist Gruppeninhaber und kannst die Gruppe deshalb nicht verlassen. Archiviere oder lösche sie stattdessen.",

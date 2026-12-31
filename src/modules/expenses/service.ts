@@ -54,6 +54,7 @@ import {
   type SplitInput,
 } from "./split";
 import type { ExpenseInput } from "./schemas";
+import { EntryReplacedError, replacementOf } from "./entry-replaced";
 import {
   EditConflictError,
   entryVersion,
@@ -981,6 +982,10 @@ export async function restoreExpense(
         "That expense is not part of this group.",
         "notInGroup",
       );
+    }
+
+    if (await replacementOf(tx, access.groupId, "expense", expenseId)) {
+      throw new EntryReplacedError();
     }
 
     await retireDeletionNotices(tx, {

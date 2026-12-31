@@ -21,6 +21,7 @@ import {
   updateExpense,
 } from "@/modules/expenses/service";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
+import { EntryReplacedError } from "@/modules/expenses/entry-replaced";
 import {
   convertExpenseToSettlement,
   convertSettlementToExpense,
@@ -1571,6 +1572,37 @@ describe("changing an entry's kind", () => {
     expect(await findRestorableDeletions(group.access, folded)).toEqual(
       new Set(),
     );
+  });
+
+  /*
+   * A screen that offers no button is not a rule: the restore is also an API
+   * route and an assistant's tool, and a phone holding yesterday's list calls
+   * it without having seen this one.
+   */
+  it("refuses to put back an expense beside the repayment that replaced it", async () => {
+    const { group, lunch, repayment } = await lunchOwedByBlaise();
+    const expenseId = await createExpense(group.access, lunch);
+    await convertExpenseToSettlement(group.access, expenseId, repayment);
+
+    await expect(
+      restoreExpense(group.access, expenseId),
+    ).rejects.toBeInstanceOf(EntryReplacedError);
+
+    expect(await liveExpenses(group.groupId)).toHaveLength(0);
+    expect(await liveSettlements(group.groupId)).toHaveLength(1);
+  });
+
+  it("refuses to put back a repayment beside the expense that replaced it", async () => {
+    const { group, lunch, repayment } = await lunchOwedByBlaise();
+    const settlementId = await createSettlement(group.access, repayment);
+    await convertSettlementToExpense(group.access, settlementId, lunch);
+
+    await expect(
+      restoreSettlement(group.access, settlementId),
+    ).rejects.toBeInstanceOf(EntryReplacedError);
+
+    expect(await liveExpenses(group.groupId)).toHaveLength(1);
+    expect(await liveSettlements(group.groupId)).toHaveLength(0);
   });
 
   it("still offers an ordinary deletion back from Activity", async () => {

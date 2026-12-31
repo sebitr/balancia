@@ -3625,6 +3625,7 @@
     "notYourComment": "Only the person who wrote a comment can change it. The group's owner can delete it.",
     "tooManyComments": "This entry has as many comments as it can hold.",
     "editConflict": "Somebody else changed this entry since you opened it, so your changes were not saved. Reload it to see their version.",
+    "entryReplaced": "That entry was replaced when somebody changed its type. Putting it back as well would count the money twice.",
     "notYourAccount": "Only they can change the name and email on their own account.",
     "authRequired": "Sign in to continue.",
     "participantNotInGroup": "Somebody you picked is not in this group any more. Reload the page and pick from the people who are.",

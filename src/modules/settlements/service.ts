@@ -39,6 +39,10 @@ import { classifyRateSource } from "@/modules/currencies/rates";
 import { telemetry } from "@/lib/telemetry";
 import type { SettlementInput } from "@/modules/expenses/schemas";
 import {
+  EntryReplacedError,
+  replacementOf,
+} from "@/modules/expenses/entry-replaced";
+import {
   EditConflictError,
   entryVersion,
   nextVersion,
@@ -699,6 +703,10 @@ export async function restoreSettlement(
         "That settlement is not part of this group.",
         "notInGroup",
       );
+    }
+
+    if (await replacementOf(tx, access.groupId, "settlement", settlementId)) {
+      throw new EntryReplacedError();
     }
 
     await retireDeletionNotices(tx, {

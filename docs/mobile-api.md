@@ -533,6 +533,11 @@ Every restore refuses a row that is not deleted, so a client may replay one
 safely: a second call answers 404 rather than writing a second event about
 something that never left.
 
+An entry whose type was changed was replaced, not deleted: its deletion carries
+`replacedBy`. Restoring it would count the same money twice, so that is refused
+with **409** and `code: "entryReplaced"`. A client can leave its Undo out for
+such a line.
+
 ### Comments
 
 What the group writes to each other about one expense or income
