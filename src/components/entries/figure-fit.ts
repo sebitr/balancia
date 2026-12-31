@@ -34,13 +34,12 @@ export const FIGURE_MAX_PX = 44;
  * inline size set here outranks the `max(1rem, 1em)` the same rule puts under
  * every control below `md`, so that base rule cannot be what catches this one.
  *
- * The field cannot hold an amount that needs less. `sanitiseAmount` caps the
- * whole part at eight digits and the fraction at the currency's own exponent —
- * three at most, in dinars — so twelve characters is the longest anybody can
- * type. On a 320px phone, the narrowest the app draws for, that worst case
- * comes out at 22px with every character of it on screen — and it is the only
- * thing in the app that comes anywhere near the floor. `12801.75`, the
- * settlement that started this, is drawn at 42px on a 375px phone.
+ * The field cannot hold an amount that needs less. `sanitiseAmount` stops at
+ * fifteen digits, the currency's own decimals among them, so sixteen
+ * characters is the longest anybody can type, and on a 320px phone, the
+ * narrowest the app draws for, that worst case still shows every one of them.
+ * `12801.75`, the settlement that started this, is drawn at 42px on a 375px
+ * phone.
  */
 export const FIGURE_MIN_PX = 16;
 

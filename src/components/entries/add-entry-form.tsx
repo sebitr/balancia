@@ -120,6 +120,7 @@ import {
   openOnCurrencySearch,
 } from "@/components/money/currency-picker";
 import {
+  amountIn,
   confirmationKey,
   directionOf,
   equalShare,
@@ -127,6 +128,7 @@ import {
   noteAfterTypeSwitch,
   primaryActionKey,
   resetsForType,
+  readPastedAmount,
   sanitiseAmount,
   summariseSplit,
   type EntryType,
@@ -2656,7 +2658,7 @@ export function AddEntryForm({
     onPayerAmountChange: (id: string, value: string) =>
       setPayerAmounts((current) => ({
         ...current,
-        [id]: sanitiseAmount(value, currency),
+        [id]: sanitiseAmount(value, currency, current[id]),
       })),
     payerNote,
     onJustOnePaid: () => {
@@ -2752,7 +2754,7 @@ export function AddEntryForm({
       // will refuse.
       onSelect={(code) => {
         changeCurrency(code);
-        setAmountText((current) => sanitiseAmount(current, code));
+        setAmountText((current) => amountIn(current, code));
         setSheet(null);
       }}
       onBack={() => setSheet(null)}
@@ -2821,7 +2823,11 @@ export function AddEntryForm({
       onRateChange={setRate}
       date={date}
       positive={isIncome}
-      onAmountChange={(next) => setAmountText(sanitiseAmount(next, currency))}
+      onAmountChange={(next, pasted) =>
+        setAmountText((current) =>
+          (pasted ? readPastedAmount : sanitiseAmount)(next, currency, current),
+        )
+      }
       onOpenCurrency={() => setSheet("currency")}
       // On a desk the list opens from the chip itself, in a popover, rather
       // than in a sheet over the dialog. Searched as soon as it opens: a
@@ -3461,9 +3467,7 @@ export function AddEntryForm({
                  * leaves the amount alone rather than clearing what is there.
                  */
                 if (heard.amountText !== "") {
-                  setAmountText(
-                    sanitiseAmount(heard.amountText, heard.currency),
-                  );
+                  setAmountText(amountIn(heard.amountText, heard.currency));
                 }
                 if (heard.currency !== "") changeCurrency(heard.currency);
                 /*

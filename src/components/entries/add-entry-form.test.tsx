@@ -2688,6 +2688,21 @@ describe("the amount field", () => {
    * as the decimal, which saved this as 1.23 — a figure plausible enough that
    * nothing on screen said it was a thousand times short.
    */
+  /** Three digits after the comma are not cents: this was saved as 1.23. */
+  it("reads a figure pasted whole as thousands, and one pasted in part as typed", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const amount = screen.getByRole("textbox", { name: "Amount" });
+    await user.click(amount);
+    await user.paste("1,234");
+    expect(amount).toHaveValue("1234");
+
+    await user.clear(amount);
+    await user.type(amount, "1.");
+    await user.paste("234");
+    expect(amount).toHaveValue("1.23");
+  });
+
   it("keeps the thousands in a pasted amount", async () => {
     const user = userEvent.setup();
     renderForm();

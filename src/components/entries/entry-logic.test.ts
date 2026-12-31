@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { ClassificationResult } from "@/modules/categorization";
 import {
+  amountIn,
   categoryShortlist,
   confirmationKey,
   directionOf,
@@ -8,6 +9,7 @@ import {
   hasAmount,
   noteAfterTypeSwitch,
   primaryActionKey,
+  readPastedAmount,
   resetsForType,
   sanitiseAmount,
   summariseSplit,
@@ -21,14 +23,17 @@ import {
  * holds for the complete amount would still lose characters while typing.
  */
 const type = (keys: string, currency = "CHF"): string =>
-  [...keys].reduce((text, key) => sanitiseAmount(text + key, currency), "");
+  [...keys].reduce(
+    (text, key) => sanitiseAmount(text + key, currency, text),
+    "",
+  );
 
 /** Every value the field holds on the way there, one per key. */
 const keystrokes = (keys: string, currency = "CHF"): string[] => {
   const held: string[] = [];
   let text = "";
   for (const key of keys) {
-    text = sanitiseAmount(text + key, currency);
+    text = sanitiseAmount(text + key, currency, text);
     held.push(text);
   }
   return held;
@@ -80,12 +85,31 @@ describe("sanitiseAmount", () => {
     expect(type("1.2345", "BHD")).toBe("1.234");
   });
 
-  it("caps the whole part", () => {
-    expect(type("1234567890")).toBe("12345678");
+  /**
+   * Eight digits was ample in euros. In dong it is a few thousand of them, and
+   * the ninth vanished without a word: 150,000,000 was saved as 15,000,000.
+   */
+  it("takes a figure in a currency of large numbers whole", () => {
+    expect(type("150000000", "VND")).toBe("150000000");
+    expect(type("1250000000.50", "IDR")).toBe("1250000000.50");
+    expect(sanitiseAmount("₫ 150.000.000", "VND")).toBe("150000000");
   });
 
-  it("still allows decimals once the whole part is full", () => {
-    expect(type("12345678.90")).toBe("12345678.90");
+  it("changes nothing about an amount already there when a key is pressed", () => {
+    expect(sanitiseAmount("125000000", "VND", "12500000")).toBe("125000000");
+  });
+
+  /** Fifteen digits in all, so the longest figure still fits a narrow phone. */
+  it("stops at fifteen digits, the currency's own decimals among them", () => {
+    expect(type("1234567890123456", "JPY")).toBe("123456789012345");
+    expect(type("12345678901234.56", "CHF")).toBe("1234567890123.56");
+    expect(type("1234567890123.567", "BHD")).toBe("123456789012.567");
+  });
+
+  /** Shortened, it would be another amount, and one that looks right. */
+  it("keeps what was there rather than shortening a figure too long to hold", () => {
+    expect(sanitiseAmount("9120000000000000", "CHF", "20.00")).toBe("20.00");
+    expect(sanitiseAmount("9120000000000000", "CHF")).toBe("");
   });
 
   it("replaces a lone leading zero rather than growing it", () => {
@@ -144,6 +168,29 @@ describe("sanitiseAmount with thousands grouped", () => {
     expect(sanitiseAmount("1,234.5678", "BHD")).toBe("1234.567");
   });
 
+  /** Yen has no decimals, so a mark before three digits can only group. */
+  it("reads a single mark as thousands where there are no decimals", () => {
+    expect(sanitiseAmount("¥12,000", "JPY")).toBe("12000");
+    expect(sanitiseAmount("12.000", "CLP")).toBe("12000");
+    // Not three digits, or nothing before them to group: a decimal after all.
+    expect(sanitiseAmount("12.5", "JPY")).toBe("12");
+    expect(sanitiseAmount("0.500", "JPY")).toBe("0");
+    expect(sanitiseAmount("1200.500", "JPY")).toBe("1200");
+  });
+
+  /**
+   * Three digits after the mark cannot be cents. Typed, the first two of them
+   * already are; pasted whole, the figure is somebody else's, thousands and all.
+   */
+  it("reads a single mark before three digits as thousands when it was pasted", () => {
+    expect(readPastedAmount("1,234", "USD", "")).toBe("1234");
+    expect(readPastedAmount("€ 1.234", "EUR", "")).toBe("1234");
+    expect(readPastedAmount("12,50", "EUR", "")).toBe("12.50");
+    expect(readPastedAmount("0.125", "EUR", "")).toBe("0.12");
+    // A dinar has three decimals, and there it stays ambiguous.
+    expect(readPastedAmount("1.234", "BHD", "")).toBe("1.234");
+  });
+
   /** One convention's decimal is the other's thousand. */
   it("leaves a single mark exactly as ambiguous as before", () => {
     expect(sanitiseAmount("1.234", "CHF")).toBe("1.23");
@@ -184,6 +231,19 @@ describe("sanitiseAmount with thousands grouped", () => {
     expect(sanitiseAmount("84.6,0", "CHF")).toBe("84.60");
     expect(sanitiseAmount("1.234,", "BHD")).toBe("1.234");
     expect(type("1.2,3")).toBe("1.23");
+  });
+});
+
+/** An amount the form already holds, whose point is known to be a decimal. */
+describe("amountIn", () => {
+  it("cuts the decimals the new currency does not have", () => {
+    expect(amountIn("84.60", "JPY")).toBe("84");
+    expect(amountIn("84.60", "BHD")).toBe("84.60");
+  });
+
+  it("never takes the point of three decimals for a thousands mark", () => {
+    expect(amountIn("1.234", "JPY")).toBe("1");
+    expect(amountIn("1.234", "EUR")).toBe("1.23");
   });
 });
 
