@@ -2578,6 +2578,7 @@
     "linkExpires": "Expiration du lien",
     "expires": "Expire",
     "expiryNote": "Ce lien reste valable {count, plural, one {1 jour} other {# jours}}. Tu peux modifier sa durée ou le révoquer dans les paramètres.",
+    "expiryNoteGuest": "Ce lien reste valable {count, plural, one {1 jour} other {# jours}}. Tu le retrouveras dans Personnes, où tu pourras en créer un nouveau quand il aura expiré.",
     "expiryNoteNever": "Ce lien reste valable tant que tu ne l’as pas révoqué dans les paramètres.",
     "joinNote": "Toute personne ayant le lien peut demander à rejoindre le groupe.",
     "expiryChoice": {

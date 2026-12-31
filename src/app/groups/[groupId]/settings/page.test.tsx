@@ -90,6 +90,7 @@ const PERMISSIONS = {
   owner: {
     manageGroupSettings: true,
     manageInvitations: true,
+    manageGroupLink: true,
     importData: true,
     exportData: true,
     viewEarlierVersions: true,

@@ -155,6 +155,18 @@ describe("GroupReady", () => {
     ).toBeInTheDocument();
   });
 
+  it("sends a guest to People for it, having no settings to send them to", () => {
+    renderReady({ canManage: false });
+
+    expect(screen.queryByText("In 7 days")).toBeNull();
+    expect(
+      screen.getByText(
+        /This link is valid for 7 days\. You'll find it again under People/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/group settings/)).toBeNull();
+  });
+
   it("says the other thing when the link never lapses", () => {
     renderReady({ invite: { url: URL, expiresAt: null } });
 

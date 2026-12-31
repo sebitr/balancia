@@ -93,6 +93,7 @@ export function openings(
   can: {
     isSelf: boolean;
     manage: boolean;
+    email: boolean;
     invite: boolean;
     remove: boolean;
     leave: boolean;
@@ -103,7 +104,7 @@ export function openings(
     /** Their display name in this group. */
     name: hasAccount ? can.isSelf : can.manage,
     /** The email a person without an account can be reached at. */
-    email: !hasAccount && can.manage,
+    email: !hasAccount && can.manage && can.email,
     /** The whole access block — personal links, and who has one. */
     access: can.invite,
     /** Taking them out of the group. The owner never appears here. */
@@ -518,7 +519,7 @@ export function PersonPanel({
           <RowCard>
             <Row>
               <label htmlFor={nameId} className="shrink-0 text-sm font-medium">
-                {may.email ? t("name") : t("nameHere")}
+                {person.access === "account" ? t("nameHere") : t("name")}
               </label>
               <input
                 id={nameId}

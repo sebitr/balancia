@@ -2578,6 +2578,7 @@
     "linkExpires": "Link expiration",
     "expires": "Expires",
     "expiryNote": "This link is valid for {count, plural, one {1 day} other {# days}}. You can change its duration or revoke it in the group settings.",
+    "expiryNoteGuest": "This link is valid for {count, plural, one {1 day} other {# days}}. You'll find it again under People, and can make a new one there when it expires.",
     "expiryNoteNever": "This link stays valid until you revoke it in the group settings.",
     "joinNote": "Anyone with the link can ask to join.",
     "expiryChoice": {

@@ -18,7 +18,7 @@ import {
 /**
  * Who may touch the group's front door, over the mobile API.
  *
- * The web has always read this link behind `manageInvitations`, which is the
+ * The web has always read this link behind `manageGroupLink`, which is the
  * owner's alone — all three of its pages fetch it only when that flag is set,
  * so a member has never been shown one. The mobile route checked that the
  * caller was in the group and nothing more, which meant a guest — somebody

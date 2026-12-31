@@ -2267,6 +2267,7 @@
     "linkExpires": "Ablauf des Links",
     "expires": "Läuft ab",
     "expiryNote": "Dieser Link ist {count, plural, one {1 Tag} other {# Tage}} gültig. In den Gruppeneinstellungen kannst du die Gültigkeitsdauer ändern oder den Link widerrufen.",
+    "expiryNoteGuest": "Dieser Link ist {count, plural, one {1 Tag} other {# Tage}} gültig. Du findest ihn unter „Mitglieder“ wieder und kannst dort einen neuen erstellen, wenn er abgelaufen ist.",
     "expiryNoteNever": "Dieser Link ist gültig, bis du ihn in den Gruppeneinstellungen widerrufst.",
     "joinNote": "Jeder mit dem Link kann um Beitritt bitten.",
     "expiryChoice": {

@@ -883,7 +883,8 @@ export async function addParticipant(
       .values({
         groupId: access.groupId,
         displayName: input.displayName,
-        email: input.email || null,
+        // Not a guest's to give: they are never shown one, on this row or any.
+        email: access.actor.kind === "guest" ? null : input.email || null,
       })
       .returning({ id: participants.id });
 
@@ -957,7 +958,11 @@ export async function updateParticipant(
       .update(participants)
       .set({
         displayName: input.displayName,
-        ...(hasAccount ? {} : { email: input.email || null }),
+        // Nor a guest's to change: the address on the row is hidden from them,
+        // so what they send is empty and would wipe it.
+        ...(hasAccount || access.actor.kind === "guest"
+          ? {}
+          : { email: input.email || null }),
         updatedAt: new Date(),
       })
       // Scoped by group: a participant ID from another group updates nothing.

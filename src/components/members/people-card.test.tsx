@@ -861,6 +861,21 @@ describe("PeopleCard", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("asks a guest who may add people for names, never for an address", async () => {
+    // They started the group; an address on a row is one they are not shown.
+    const user = userEvent.setup();
+    render([OWNER, person({ email: "" })], {
+      viewerId: "guest",
+      canInvite: false,
+      canRemove: false,
+      canEmail: false,
+    });
+
+    await user.click(screen.getByRole("button", { name: /Cyril/ }));
+    expect(screen.getByLabelText("Name")).toBeVisible();
+    expect(screen.queryByLabelText(/Email/)).not.toBeInTheDocument();
+  });
+
   it("leaves a row unopenable when there is nothing behind it", () => {
     // A guest: no account of their own, and nobody else's row to manage.
     render([OWNER, person()], {

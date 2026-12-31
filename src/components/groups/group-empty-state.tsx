@@ -46,6 +46,8 @@ export function GroupEmptyState({
   groupId,
   groupName,
   canImport,
+  canAddPeople,
+  isGuest = false,
   people,
   invite,
   now,
@@ -53,6 +55,14 @@ export function GroupEmptyState({
   groupId: string;
   groupName: string;
   canImport: boolean;
+  /** Whether "Add people" leads anywhere for this reader. */
+  canAddPeople: boolean;
+  /**
+   * A guest who started the group keeps its link in front of them even while
+   * alone. An owner has it in settings; for a guest this screen and People are
+   * the only places it is.
+   */
+  isGuest?: boolean;
   /** Everyone sharing this group's costs, the reader first. */
   people: readonly StartHerePerson[];
   /**
@@ -67,9 +77,6 @@ export function GroupEmptyState({
   now: string;
 }) {
   const t = useTranslations("group");
-  // The link row's own words belong to the link, not to this screen: it is
-  // the same object settings and the People tab show, and it is named once.
-  const tInvite = useTranslations("inviteLink");
 
   // Alone is not a smaller version of the same card: there is nobody to send
   // a link to yet, so offering one is offering a step that cannot be taken.
@@ -133,23 +140,31 @@ export function GroupEmptyState({
                 </span>
               </span>
             </div>
-            <Button
-              render={
-                <Link
-                  href={`/groups/${groupId}/members`}
-                  transitionTypes={PUSH}
-                />
-              }
-              variant="outline"
-              size="lg"
-              className="h-[46px] rounded-lg border-primary/45 font-semibold text-primary-ink hover:text-primary-ink"
-            >
-              <UserPlus aria-hidden="true" className="size-4" />
-              {t("addPeople")}
-            </Button>
-            <p className="text-2xs text-muted-foreground">
-              {t("inviteLinkNext")}
-            </p>
+            {canAddPeople && (
+              <Button
+                render={
+                  <Link
+                    href={`/groups/${groupId}/members`}
+                    transitionTypes={PUSH}
+                  />
+                }
+                variant="outline"
+                size="lg"
+                className="h-[46px] rounded-lg border-primary/45 font-semibold text-primary-ink hover:text-primary-ink"
+              >
+                <UserPlus aria-hidden="true" className="size-4" />
+                {t("addPeople")}
+              </Button>
+            )}
+            {isGuest && invite ? (
+              <GroupLink groupName={groupName} invite={invite} now={now} />
+            ) : (
+              canAddPeople && (
+                <p className="text-2xs text-muted-foreground">
+                  {t("inviteLinkNext")}
+                </p>
+              )
+            )}
           </div>
         ) : (
           /* No border: the rows divide themselves, and a card outline around
@@ -199,33 +214,55 @@ export function GroupEmptyState({
             {invite && (
               <>
                 <div className="h-px bg-border" />
-                <div className="flex flex-col gap-2.5 px-4 pt-3.5 pb-4">
-                  <div className="flex items-center gap-2">
-                    <Link2
-                      aria-hidden="true"
-                      className="size-[17px] shrink-0 text-muted-foreground"
-                    />
-                    <span className="flex-1 text-sm font-semibold">
-                      {tInvite("heading")}
-                    </span>
-                    <span className="text-2xs font-medium text-muted-foreground">
-                      <RemainingLabel
-                        expiresAt={invite.expiresAt}
-                        now={Date.parse(now)}
-                        withVerb
-                      />
-                    </span>
-                  </div>
-                  <GuestLinkRow url={invite.url} groupName={groupName} />
-                  <p className="text-xs leading-[1.4] text-pretty text-muted-foreground">
-                    {t("inviteLinkNote")}
-                  </p>
+                <div className="px-4 pt-3.5 pb-4">
+                  <GroupLink groupName={groupName} invite={invite} now={now} />
                 </div>
               </>
             )}
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+/** The group's link, what is left of its life, and the way to send it. */
+function GroupLink({
+  groupName,
+  invite,
+  now,
+}: {
+  groupName: string;
+  invite: { url: string; expiresAt: string | null };
+  now: string;
+}) {
+  const t = useTranslations("group");
+  // The link row's own words belong to the link, not to this screen: it is
+  // the same object settings and the People tab show, and it is named once.
+  const tInvite = useTranslations("inviteLink");
+
+  return (
+    <div className="flex flex-col gap-2.5">
+      <div className="flex items-center gap-2">
+        <Link2
+          aria-hidden="true"
+          className="size-[17px] shrink-0 text-muted-foreground"
+        />
+        <span className="flex-1 text-sm font-semibold">
+          {tInvite("heading")}
+        </span>
+        <span className="text-2xs font-medium text-muted-foreground">
+          <RemainingLabel
+            expiresAt={invite.expiresAt}
+            now={Date.parse(now)}
+            withVerb
+          />
+        </span>
+      </div>
+      <GuestLinkRow url={invite.url} groupName={groupName} />
+      <p className="text-xs leading-[1.4] text-pretty text-muted-foreground">
+        {t("inviteLinkNote")}
+      </p>
     </div>
   );
 }

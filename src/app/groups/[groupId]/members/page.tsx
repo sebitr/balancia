@@ -60,7 +60,7 @@ export default async function MembersPage({
   // rest of the group pays nothing for a card they are not shown. Nobody can
   // in an archived group: it is closed to newcomers, and its link is refused.
   const invites =
-    access.permissions.manageInvitations && access.group.archivedAt === null;
+    access.permissions.manageGroupLink && access.group.archivedAt === null;
   const [participants, balances, joinLink, recipients, payouts] =
     await Promise.all([
       listParticipants(access.groupId),
@@ -167,6 +167,7 @@ export default async function MembersPage({
           canInvite={access.permissions.manageInvitations}
           canRemove={access.permissions.removeParticipants}
           canLeave={access.permissions.leaveGroup}
+          canEmail={showsEmail}
           ledger={ledger}
           recipients={recipients}
           senderName={senderName}

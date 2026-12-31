@@ -87,6 +87,7 @@ const ACCESS = {
   role: "owner",
   permissions: {
     manageInvitations: true,
+    manageGroupLink: true,
     manageParticipants: true,
     removeParticipants: true,
     leaveGroup: false,
@@ -275,7 +276,11 @@ describe("the People screen at the desk", () => {
   it("offers no group link to a reader who cannot hand it out", async () => {
     requireGroupAccess.mockResolvedValue({
       ...ACCESS,
-      permissions: { ...ACCESS.permissions, manageInvitations: false },
+      permissions: {
+        ...ACCESS.permissions,
+        manageInvitations: false,
+        manageGroupLink: false,
+      },
     } as GroupAccess);
     await open();
 

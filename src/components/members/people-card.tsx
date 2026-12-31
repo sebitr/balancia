@@ -113,6 +113,7 @@ export function PeopleCard({
   canManage,
   canInvite,
   canRemove,
+  canEmail = true,
   canLeave,
   ledger = null,
   recipients = [],
@@ -130,6 +131,8 @@ export function PeopleCard({
   viewerId: string | null;
   canManage: boolean;
   canInvite: boolean;
+  /** False for a guest, who is shown no address and so may set none. */
+  canEmail?: boolean;
   canRemove: boolean;
   /** Whether the reader may take themselves out — a member, not the owner. */
   canLeave: boolean;
@@ -227,6 +230,7 @@ export function PeopleCard({
       may: openings(person, {
         isSelf,
         manage: canManage,
+        email: canEmail,
         invite: canInvite,
         remove: canRemove,
         leave: canLeave,
@@ -409,6 +413,7 @@ export function PeopleCard({
               onAdded={openWithLink}
               canInvite={canInvite}
               canRemove={canRemove}
+              canEmail={canEmail}
             />
           </div>
         )}
