@@ -65,6 +65,8 @@
     "menu": "Design"
   },
   "pwa": {
+    "savedCopy": "Das ist eine gespeicherte Kopie (Stand: {when}). Sie wird aktualisiert, sobald der Server antwortet.",
+    "offline": "Du bist offline. Dieser Bildschirm zeigt den Stand deiner letzten Verbindung.",
     "install": "Balancia installieren",
     "installAction": "Installieren",
     "installDescription": "Füge Balancia zu deinem Startbildschirm hinzu, um schneller darauf zuzugreifen und die App-ähnliche Bedienung zu nutzen.",
@@ -4471,7 +4473,6 @@
     }
   },
   "outbox": {
-    "stripOffline": "Du bist offline. Diese Gruppe zeigt den Stand deiner letzten Verbindung.",
     "stripWaiting": "{count, plural, one {# Eintrag wartet auf Synchronisierung} other {# Einträge warten auf Synchronisierung}}",
     "stripSyncing": "{count, plural, one {# Eintrag wird synchronisiert …} other {# Einträge werden synchronisiert …}}",
     "stripBlocked": "{count, plural, one {# Eintrag konnte nicht gespeichert werden} other {# Einträge konnten nicht gespeichert werden}}",

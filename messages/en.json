@@ -84,6 +84,8 @@
     "menu": "Theme"
   },
   "pwa": {
+    "savedCopy": "This is a saved copy from {when}. It updates as soon as the server answers.",
+    "offline": "You are offline. This screen shows what it looked like when you last had a connection.",
     "install": "Install Balancia",
     "installAction": "Install",
     "installDescription": "Add Balancia to your Home Screen for faster access and an app-like experience.",
@@ -2206,7 +2208,6 @@
     "noGroups": "No group is available offline on this device yet. Open a group's add screen once while connected, and it will be here next time."
   },
   "outbox": {
-    "stripOffline": "You are offline. This group is showing what it looked like when you last had a connection.",
     "stripWaiting": "{count, plural, one {# entry waiting to sync} other {# entries waiting to sync}}",
     "stripSyncing": "{count, plural, one {Syncing # entry…} other {Syncing # entries…}}",
     "stripBlocked": "{count, plural, one {# entry could not be saved} other {# entries could not be saved}}",

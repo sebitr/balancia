@@ -54,6 +54,14 @@ deliberately not shown in the group's own list or folded into its balances,
 because they are not in the group yet — a total that included them would be a
 number nobody else can see.
 
+**Knowing how old a screen is.** When the server cannot be reached, or takes
+over five seconds, the app shows the last copy of the page this device kept
+rather than nothing. That copy says so, on every screen: "This is a saved copy
+from 14:05", with the day as well when it was not today. The app then asks the
+server again, more and more slowly, up to once a minute, and replaces the copy
+as soon as it answers. A screen that was open when the network went says that
+instead.
+
 ## What does not, and why
 
 **Editing an entry that already exists.** This is the one real conflict in the
@@ -67,9 +75,10 @@ running total across everybody's entries. A device can keep a copy of that
 total, but not a true one — and a settlement offered against this morning's
 figure is a wrong number rather than an old one.
 
-**Reading balances and history.** For the same reason. The offline screen says
-plainly that they are unavailable rather than showing a stale figure with no
-mark on it.
+**Reading balances and history that are current.** For the same reason. A page
+this device has a copy of shows it, marked with its time; for any other, the
+offline screen says plainly that they are unavailable. Neither shows a stale
+figure with no mark on it.
 
 **Receipt scanning.** The server-side reader is a network call. The on-device
 one would work, but its models are tens of megabytes fetched on first use, and

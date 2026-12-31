@@ -5,6 +5,7 @@ import { applicationServerKey } from "@/lib/push/application-server-key";
 import { PAGES_CACHE } from "@/lib/offline/forget";
 import { saveSharedPayload } from "@/lib/offline/shared";
 import { isLivePath, LIVE_ENTRIES_PATTERN } from "@/lib/live/live-path";
+import { answerSavedCopyQuestion, savedCopyPlugin } from "@/lib/pwa/saved-copy";
 import { isSignedOutPage } from "@/lib/pwa/signed-out-pages";
 
 /**
@@ -16,7 +17,8 @@ import { isSignedOutPage } from "@/lib/pwa/signed-out-pages";
  *  - Icons and the manifest are safe to cache and rarely change.
  *  - Authenticated financial views are NetworkFirst: always try the server, so
  *    a balance is never shown from a stale cache when the network is up. The
- *    cached copy exists only so a brief drop-out does not blank the screen.
+ *    cached copy exists only so a brief drop-out does not blank the screen,
+ *    and the page it draws says when it is from (`FreshnessNotice`).
  *    Because those copies are somebody's balances, signing out deletes the
  *    cache that holds them — from the page, not from here; see `forget.ts`.
  *  - Pages whose answer depends on who is signed in — the homepage, the
@@ -189,6 +191,8 @@ const serwist = new Serwist({
       handler: new NetworkFirst({
         cacheName: PAGES_CACHE,
         networkTimeoutSeconds: 5,
+        // So the page can say it is a copy; see `saved-copy.ts`.
+        plugins: [savedCopyPlugin],
       }),
     },
   ],
@@ -203,6 +207,10 @@ const serwist = new Serwist({
 });
 
 serwist.addEventListeners();
+
+self.addEventListener("message", (event) => {
+  answerSavedCopyQuestion(event);
+});
 
 /*
  * What an open form says about itself does not come through here at all.

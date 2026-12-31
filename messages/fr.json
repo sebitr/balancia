@@ -84,6 +84,8 @@
     "menu": "Thème"
   },
   "pwa": {
+    "savedCopy": "C’est une copie enregistrée ({when}). Elle se met à jour dès que le serveur répond.",
+    "offline": "Tu es hors ligne. Cet écran affiche son état lors de ta dernière connexion.",
     "install": "Installer Balancia",
     "installAction": "Installer",
     "installDescription": "Ajoute Balancia à ton écran d’accueil pour y accéder plus vite, comme une vraie application.",
@@ -2206,7 +2208,6 @@
     "noGroups": "Aucun groupe n’est encore disponible hors ligne sur cet appareil. Ouvre une fois l’écran d’ajout d’un groupe avec une connexion, et il sera là la prochaine fois."
   },
   "outbox": {
-    "stripOffline": "Tu es hors ligne. Ce groupe affiche son état lors de ta dernière connexion.",
     "stripWaiting": "{count, plural, one {# transaction en attente de synchronisation} other {# transactions en attente de synchronisation}}",
     "stripSyncing": "{count, plural, one {Synchronisation de # transaction…} other {Synchronisation de # transactions…}}",
     "stripBlocked": "{count, plural, one {# transaction n’a pas pu être enregistrée} other {# transactions n’ont pas pu être enregistrées}}",
