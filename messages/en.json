@@ -2695,6 +2695,8 @@
     "submitIn": "Create group in {currency}",
     "failed": "The group could not be created.",
     "sheetTitle": "New group",
+    "importTitle": "A group for your import",
+    "importHelp": "An import goes into a group, so start with one. The people in the file are added with their expenses, once you have checked them.",
     "close": "Close",
     "addDescription": "Add a description",
     "descriptionOptional": "Description (optional)",

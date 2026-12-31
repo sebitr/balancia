@@ -70,6 +70,7 @@ export function CreateGroupSheet({
   defaultName,
   defaultTimezone,
   preferredCurrency,
+  forImport = false,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -82,6 +83,11 @@ export function CreateGroupSheet({
    * a missing one is where the device is, and only the device can say that.
    */
   preferredCurrency: string | null;
+  /**
+   * Whether this group is being made to import into. It says so, asks nobody
+   * for the people the file already names, and goes on to the import.
+   */
+  forImport?: boolean;
 }) {
   const router = useRouter();
   const t = useTranslations("groupForm");
@@ -173,6 +179,12 @@ export function CreateGroupSheet({
         toast.error(result.error ?? t("failed"));
         return;
       }
+      // No link to hand over yet: who it is for is in the file.
+      if (forImport) {
+        onOpenChange(false);
+        router.push(`/groups/${result.data.groupId}/import`);
+        return;
+      }
       /*
        * The group exists now, so the sheet stops being a form and becomes the
        * handover: the same surface, one view further along. It is not closed
@@ -235,7 +247,7 @@ export function CreateGroupSheet({
           >
             <header className="flex shrink-0 items-center gap-3 px-5 pt-2.5 pb-3.5">
               <SheetTitle className="flex-1 text-xl font-semibold tracking-[-0.02em]">
-                {t("sheetTitle")}
+                {forImport ? t("importTitle") : t("sheetTitle")}
               </SheetTitle>
               <button
                 type="button"
@@ -248,6 +260,12 @@ export function CreateGroupSheet({
             </header>
 
             <div className="flex min-h-0 flex-1 flex-col gap-[22px] overflow-y-auto px-5 pb-3">
+              {forImport && (
+                <p className="text-sm text-pretty text-muted-foreground">
+                  {t("importHelp")}
+                </p>
+              )}
+
               <IdentityRow
                 nameId={nameId}
                 name={name}
@@ -275,20 +293,22 @@ export function CreateGroupSheet({
                 onOpenCurrency={() => setView("currency")}
               />
 
-              <Participants
-                members={members}
-                draft={draft}
-                draftRef={draftRef}
-                onDraft={setDraft}
-                onAdd={addMember}
-                offered={offered}
-                onPick={pickMember}
-                onRemove={(index) =>
-                  setMembers((current) =>
-                    current.filter((_, position) => position !== index),
-                  )
-                }
-              />
+              {!forImport && (
+                <Participants
+                  members={members}
+                  draft={draft}
+                  draftRef={draftRef}
+                  onDraft={setDraft}
+                  onAdd={addMember}
+                  offered={offered}
+                  onPick={pickMember}
+                  onRemove={(index) =>
+                    setMembers((current) =>
+                      current.filter((_, position) => position !== index),
+                    )
+                  }
+                />
+              )}
             </div>
 
             {/* What the server needs that no visible control submits. */}

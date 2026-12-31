@@ -49,7 +49,12 @@ vi.mock("@/components/groups/use-detected-timezone", () => ({
 function renderSheet({
   preferredCurrency = null,
   zone = "Europe/Zurich",
-}: { preferredCurrency?: string | null; zone?: string | null } = {}) {
+  forImport = false,
+}: {
+  preferredCurrency?: string | null;
+  zone?: string | null;
+  forImport?: boolean;
+} = {}) {
   device.zone = zone;
   createGroupAction.mockReset();
   push.mockReset();
@@ -72,6 +77,7 @@ function renderSheet({
       defaultName="Seb"
       defaultTimezone="UTC"
       preferredCurrency={preferredCurrency}
+      forImport={forImport}
     />
   );
   const view = renderWithIntl(sheet());
@@ -604,5 +610,33 @@ describe("CreateGroupSheet", () => {
     await user.click(createButton());
 
     expect(submitted().get("description")).toBe("Four days");
+  });
+});
+
+/**
+ * Reached from "Import" on an account with no groups. An import goes into a
+ * group, so one is made first — which has to be said, or the button reads as
+ * having done something else.
+ */
+describe("CreateGroupSheet, for an import", () => {
+  it("says what the group is for, and leaves the people to the file", () => {
+    renderSheet({ forImport: true });
+    expect(
+      screen.getByRole("dialog", { name: "A group for your import" }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/The people in the file are added with their expenses/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("Participants")).not.toBeInTheDocument();
+  });
+
+  it("goes on to the import once the group exists", async () => {
+    const { user, onOpenChange } = renderSheet({ forImport: true });
+    await user.type(screen.getByPlaceholderText("Group name"), "Flat");
+    await user.click(createButton());
+
+    expect(submitted().get("ownerDisplayName")).toBe("Seb");
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    expect(push).toHaveBeenCalledExactlyOnceWith("/groups/g1/import");
   });
 });

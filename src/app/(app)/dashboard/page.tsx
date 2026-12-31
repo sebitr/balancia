@@ -474,9 +474,10 @@ function FirstRun({
           </span>
         </span>
         {/* Importing needs somewhere to import *into*, and there are no groups
-            yet — so this starts where it has to, at creating one. */}
+            yet — so this starts where it has to, at creating one, on a sheet
+            that says so and goes on to the import. */}
         <Link
-          href="?new"
+          href="?new&import"
           replace
           scroll={false}
           className="shrink-0 rounded-md py-2 text-xs font-medium text-primary-ink transition-colors hover:underline focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"

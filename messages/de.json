@@ -2405,6 +2405,8 @@
     "created": "",
     "failed": "Die Gruppe konnte nicht erstellt werden.",
     "sheetTitle": "Neue Gruppe",
+    "importTitle": "Eine Gruppe für deinen Import",
+    "importHelp": "Ein Import kommt in eine Gruppe, also leg zuerst eine an. Die Personen aus der Datei kommen mit ihren Ausgaben dazu, sobald du sie geprüft hast.",
     "close": "Schließen",
     "addDescription": "Beschreibung hinzufügen",
     "descriptionOptional": "Beschreibung (optional)",
