@@ -9,6 +9,7 @@ import {
   runAction,
   type ActionResult,
 } from "@/lib/actions";
+import { isIdempotencyKey } from "@/lib/idempotency";
 import {
   deleteRecurringExpense,
   recurringInputSchema,
@@ -28,11 +29,19 @@ import {
  * Revalidates the group's screens the way adding an expense does, because it
  * may just have added one: the balances, the transactions and the settle-up
  * suggestions all move with it.
+ *
+ * `clientKey` is the form's, held to `createExpenseAction`'s rule: the same
+ * save sent twice is one series.
  */
 export async function createRecurringAction(
   groupId: string,
   payload: unknown,
+  clientKey?: string,
 ): Promise<ActionResult<RecurringSetUp>> {
+  if (clientKey !== undefined && !isIdempotencyKey(clientKey)) {
+    const t = await getTranslations("serverErrors");
+    return actionError(t("malformedRequest"));
+  }
   const parsed = recurringInputSchema.safeParse(payload);
   if (!parsed.success) {
     return actionError(parsed.error.issues[0]?.message ?? "Check the form.");
@@ -40,7 +49,7 @@ export async function createRecurringAction(
 
   const result = await runAction("recurring.create", async () => {
     const access = await requireGroupAccess(groupId, { requireActive: true });
-    return setUpRecurringExpense(access, parsed.data);
+    return setUpRecurringExpense(access, parsed.data, { clientKey });
   });
 
   if (result.ok) {

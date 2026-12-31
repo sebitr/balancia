@@ -334,7 +334,7 @@ export const entryClientKeys = pgTable(
       .references(() => groups.id, { onDelete: "cascade" }),
     clientKey: text("client_key").notNull(),
     /**
-     * `expense` or `settlement` — which table `entityId` is in. The unique
+     * `expense`, `settlement` or `recurring_expense` — which table `entityId` is in. The unique
      * index below ignores it, so a key is spent on whichever kind it wrote
      * first; the lookups read it, so a key is never answered with the other
      * kind's id.

@@ -2383,8 +2383,29 @@ describe("recurrence", () => {
         description: "Cleaning",
         frequency: "monthly",
       }),
+      expect.stringMatching(/^[0-9a-f-]{36}$/),
     );
     expect(createExpense).not.toHaveBeenCalled();
+  });
+
+  /** An answer lost on the way back must not become a second rent. */
+  it("sends a recurring expense again under the same key", async () => {
+    createRecurring.mockRejectedValueOnce(new Error("Failed to fetch"));
+    const user = userEvent.setup();
+    renderForm();
+    await enterAmount(user, "84.60");
+    await user.type(screen.getByLabelText("Description"), "Cleaning");
+    await user.click(screen.getByRole("switch", { name: "Repeats" }));
+
+    const save = screen.getByRole("button", { name: "Save recurring expense" });
+    await user.click(save);
+    await waitFor(() => expect(createRecurring).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(save).toBeEnabled());
+    await user.click(save);
+    await waitFor(() => expect(createRecurring).toHaveBeenCalledTimes(2));
+
+    const [first, second] = createRecurring.mock.calls;
+    expect(second?.[2]).toBe(first?.[2]);
   });
 
   /**

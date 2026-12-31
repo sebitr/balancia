@@ -1,7 +1,8 @@
-import { asc, eq } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { asc, eq, sql } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getDb } from "@/lib/db/client";
+import { getDb, type Database } from "@/lib/db/client";
 import {
   exchangeRateQuotes,
   expenses,
@@ -12,6 +13,7 @@ import {
 import { resetEnvCache } from "@/lib/env";
 import {
   AuthorizationError,
+  type GroupAccess,
   type UserActor,
 } from "@/lib/security/authorization";
 import { createApiToken } from "@/modules/api-tokens/service";
@@ -27,6 +29,8 @@ import {
   listRecurringExpenses,
   restoreRecurringExpense,
   setRecurringPaused,
+  setUpRecurringExpense,
+  updateRecurringExpense,
   type RecurringInput,
 } from "@/modules/recurring/service";
 import {
@@ -399,12 +403,7 @@ describe("restoring a removed template", () => {
     expect(listed.map((template) => template.id)).toEqual([templateId]);
   });
 
-  /**
-   * Removal clears `next_run_at`, and the restore deliberately leaves it
-   * clear: a null marker is how the worker is told to work the date out for
-   * itself. What must not happen is a template that comes back and then never
-   * fires again.
-   */
+  /** What must not happen is one that comes back and then never fires again. */
   it("generates again once it is back, without repeating what it already made", async () => {
     const { group, templateId } = await setupTemplate();
     const first = await generateDueOccurrences({ groupId: group.groupId });
@@ -417,9 +416,6 @@ describe("restoring a removed template", () => {
     await restoreRecurringExpense(group.access, templateId);
     const after = await generateDueOccurrences({ groupId: group.groupId });
 
-    // Looked at again, and with nothing new to make: the occurrences it
-    // already recorded still say which dates are spoken for.
-    expect(after.templatesProcessed).toBe(1);
     expect(after.expensesCreated).toBe(0);
 
     const db = getDb();
@@ -428,6 +424,15 @@ describe("restoring a removed template", () => {
       .from(expenses)
       .where(eq(expenses.recurringExpenseId, templateId));
     expect(generated).toHaveLength(first.expensesCreated);
+
+    const nextMonth = await generateDueOccurrences({
+      groupId: group.groupId,
+      now: DateTime.utc()
+        .plus({ months: 1 })
+        .set({ day: 1, hour: 10 })
+        .toJSDate(),
+    });
+    expect(nextMonth.expensesCreated).toBe(1);
   });
 
   it("records the removal and the restore against the template", async () => {
@@ -1042,6 +1047,72 @@ describe("a template that stood still", () => {
     ]);
   });
 
+  /**
+   * The Undo eight seconds after a removal used to forget the pause: the
+   * worker went back to the last entry and wrote April, May and June at once.
+   */
+  it("still skips a pause when it is removed and put straight back", async () => {
+    const { group, templateId } = await monthlyRent();
+    const { groupId } = group;
+    await generateDueOccurrences({ groupId, now: at("2026-03-01", 10) });
+    await setRecurringPaused(group.access, templateId, true, {
+      now: at("2026-03-02", 12),
+    });
+    await setRecurringPaused(group.access, templateId, false, {
+      now: at("2026-06-20", 12),
+    });
+
+    await deleteRecurringExpense(group.access, templateId, {
+      now: at("2026-06-20", 13),
+    });
+    await restoreRecurringExpense(group.access, templateId, {
+      now: at("2026-06-20", 13),
+    });
+
+    const after = await generateDueOccurrences({
+      groupId,
+      now: at("2026-06-20", 14),
+    });
+    expect(after.expensesCreated).toBe(0);
+    expect(await nextRunOf(groupId)).toEqual(at("2026-07-01", 9));
+  });
+
+  it("skips what fell due while it was removed", async () => {
+    const { group, templateId } = await monthlyRent();
+    const { groupId } = group;
+    await generateDueOccurrences({ groupId, now: at("2026-02-01", 10) });
+
+    await deleteRecurringExpense(group.access, templateId, {
+      now: at("2026-02-10", 12),
+    });
+    await restoreRecurringExpense(group.access, templateId, {
+      now: at("2026-06-20", 12),
+    });
+
+    await generateDueOccurrences({ groupId, now: at("2026-06-20", 13) });
+    expect(await nextRunOf(groupId)).toEqual(at("2026-07-01", 9));
+    expect(await datesGeneratedBy(templateId)).toEqual([
+      "2026-01-01",
+      "2026-02-01",
+    ]);
+  });
+
+  it("loses nothing to an Undo pressed as an entry falls due", async () => {
+    const { group, templateId } = await monthlyRent();
+    const { groupId } = group;
+    await generateDueOccurrences({ groupId, now: at("2026-02-01", 10) });
+
+    await deleteRecurringExpense(group.access, templateId, {
+      now: DateTime.fromISO("2026-03-01T08:59:55", { zone: ZONE }).toJSDate(),
+    });
+    await restoreRecurringExpense(group.access, templateId, {
+      now: DateTime.fromISO("2026-03-01T09:00:03", { zone: ZONE }).toJSDate(),
+    });
+
+    await generateDueOccurrences({ groupId, now: at("2026-03-01", 10) });
+    expect(await datesGeneratedBy(templateId)).toContain("2026-03-01");
+  });
+
   it("still gives a counted series all of its occurrences", async () => {
     const { group, templateId } = await monthlyRent({ count: 4 });
     const { groupId } = group;
@@ -1085,6 +1156,136 @@ describe("a template that stood still", () => {
       "2026-03-01",
       "2026-04-01",
     ]);
+  });
+});
+
+/**
+ * The worker reads every due template and then works through them, so a change
+ * can be saved between its reading one and its writing the entry. Each case
+ * holds the change open until the run is waiting for it, then lets it commit.
+ */
+describe("a template changed while the worker is on it", () => {
+  async function dailyLunch() {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const self = group.ownerParticipantId;
+    const input = rentInput(self, [self], {
+      frequency: "daily",
+      dayOfMonth: undefined,
+      startDate: "2026-03-01",
+    });
+    const templateId = await createRecurringExpense(group.access, input);
+    await generateDueOccurrences({
+      groupId: group.groupId,
+      now: new Date("2026-03-01T10:00:00Z"),
+    });
+    return { group, input, templateId };
+  }
+
+  /** Runs the worker into `change`, which commits only once it is waiting. */
+  async function runInto(
+    groupId: string,
+    now: Date,
+    change: (tx: Database) => Promise<unknown>,
+  ) {
+    let run: ReturnType<typeof generateDueOccurrences> | undefined;
+    await getDb().transaction(async (tx) => {
+      await change(tx);
+      run = generateDueOccurrences({ groupId, now });
+      await vi.waitFor(async () => {
+        const [row] = (
+          await getDb().execute<{ waiting: number }>(
+            sql`select count(*)::int as waiting from pg_stat_activity
+                where datname = current_database() and wait_event_type = 'Lock'`,
+          )
+        ).rows;
+        expect(row?.waiting).toBeGreaterThan(0);
+      });
+    });
+    return run!;
+  }
+
+  it("follows the new schedule, and adds nothing at the old amount", async () => {
+    const { group, input, templateId } = await dailyLunch();
+    const now = new Date("2026-03-02T10:00:00Z");
+
+    await runInto(group.groupId, now, (tx) =>
+      updateRecurringExpense(
+        group.access,
+        templateId,
+        {
+          ...input,
+          amount: "90000",
+          payers: [{ ...input.payers[0]!, amount: "90000" }],
+        },
+        { db: tx, now },
+      ),
+    );
+    await generateDueOccurrences({ groupId: group.groupId, now });
+
+    const made = await getDb()
+      .select({ on: expenses.expenseDate, amount: expenses.amount })
+      .from(expenses)
+      .where(eq(expenses.recurringExpenseId, templateId))
+      .orderBy(asc(expenses.expenseDate));
+    expect(made).toEqual([
+      { on: "2026-03-01", amount: 120000n },
+      { on: "2026-03-02", amount: 90000n },
+    ]);
+  });
+
+  it("adds nothing for one that has just been paused, or removed", async () => {
+    for (const change of [
+      (tx: Database, access: GroupAccess, id: string) =>
+        setRecurringPaused(access, id, true, { db: tx }),
+      (tx: Database, access: GroupAccess, id: string) =>
+        deleteRecurringExpense(access, id, { db: tx }),
+    ]) {
+      const { group, templateId } = await dailyLunch();
+      await runInto(group.groupId, new Date("2026-03-02T10:00:00Z"), (tx) =>
+        change(tx, group.access, templateId),
+      );
+      expect(await datesGeneratedBy(templateId)).toEqual(["2026-03-01"]);
+    }
+  });
+});
+
+/** The answer was lost, so the form sends the same thing again. */
+describe("a series saved twice under one key", () => {
+  it("is one series, and the second answer is the first one's", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const self = group.ownerParticipantId;
+    const input = rentInput(self, [self], { startDate: isoToday(-40) });
+    const clientKey = randomUUID();
+
+    const [one, two] = await Promise.all([
+      setUpRecurringExpense(group.access, input, { clientKey }),
+      setUpRecurringExpense(group.access, input, { clientKey }),
+    ]);
+    const three = await setUpRecurringExpense(group.access, input, {
+      clientKey,
+    });
+
+    expect(two.id).toBe(one.id);
+    expect(three).toEqual({ ...one, added: three.added });
+    expect(await listRecurringExpenses(group.groupId)).toHaveLength(1);
+  });
+
+  it("is two series when each was meant", async () => {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const self = group.ownerParticipantId;
+    const input = rentInput(self, [self], { startDate: isoToday(3) });
+
+    await setUpRecurringExpense(group.access, input, {
+      clientKey: randomUUID(),
+    });
+    await setUpRecurringExpense(group.access, input, {
+      clientKey: randomUUID(),
+    });
+
+    expect(await listRecurringExpenses(group.groupId)).toHaveLength(2);
   });
 });
 

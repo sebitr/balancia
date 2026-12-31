@@ -1040,7 +1040,7 @@ export function AddEntryForm({
   }, [refusal, errorId]);
 
   /*
-   * The key a repayment, or an entry changing kind, is written under.
+   * The key a repayment, a series, or an entry changing kind is written under.
    *
    * An expense mints a key per press because the queue carries it from there:
    * an answer that never came back is replayed by the outbox under the key the
@@ -2210,7 +2210,11 @@ export function AddEntryForm({
   });
 
   const submitRecurring = async (): Promise<Outcome> => {
-    const result = await createRecurringAction(groupId, recurringPayload());
+    const result = await createRecurringAction(
+      groupId,
+      recurringPayload(),
+      heldClientKey(),
+    );
     return { result, series: result.data };
   };
 
