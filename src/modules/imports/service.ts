@@ -603,293 +603,336 @@ export async function commitImportRun(
 ): Promise<ImportReport> {
   const db = options.db ?? getDb();
 
-  const [run] = await db
-    .select({
-      id: importRuns.id,
-      groupId: importRuns.groupId,
-      status: importRuns.status,
-      participantMapping: importRuns.participantMapping,
-      fileName: importRuns.fileName,
-      sourceFormat: importRuns.sourceFormat,
-      createdByUserId: importRuns.createdByUserId,
-    })
-    .from(importRuns)
-    .where(and(eq(importRuns.id, importRunId), eq(importRuns.groupId, groupId)))
-    .limit(1);
+  const { report, notificationIds, sourceFormat } = await db.transaction(
+    async (tx) => {
+      /*
+       * One import into a group at a time, and everything below is read once it
+       * is this one's turn. Two at once — a double press, a lost answer sent
+       * again, the same file open in two tabs — each used to add every person in
+       * the file, and to report the rows the other had written as failures.
+       *
+       * NO KEY UPDATE rather than UPDATE: writing an entry takes KEY SHARE on
+       * its group, so nobody else's expense waits for a long import.
+       */
+      const [group] = await tx
+        .select({ id: groups.id, name: groups.name })
+        .from(groups)
+        .where(eq(groups.id, groupId))
+        .for("no key update");
 
-  if (!run) {
-    throw new AuthorizationError(
-      "That import is not part of this group.",
-      "notInGroup",
-    );
-  }
-  if (run.status === "completed") {
-    // Re-running a finished import is a no-op, not an error: the worker may
-    // retry a job whose transaction already committed.
-    return {
-      importRunId,
-      imported: 0,
-      skipped: 0,
-      failed: 0,
-      participantsCreated: 0,
-    };
-  }
+      const [run] = await tx
+        .select({
+          id: importRuns.id,
+          status: importRuns.status,
+          participantMapping: importRuns.participantMapping,
+          fileName: importRuns.fileName,
+          sourceFormat: importRuns.sourceFormat,
+          summary: importRuns.summary,
+          rowsImported: importRuns.rowsImported,
+          rowsSkipped: importRuns.rowsSkipped,
+          rowsFailed: importRuns.rowsFailed,
+          createdByUserId: importRuns.createdByUserId,
+          createdAt: importRuns.createdAt,
+        })
+        .from(importRuns)
+        .where(
+          and(eq(importRuns.id, importRunId), eq(importRuns.groupId, groupId)),
+        )
+        .limit(1);
 
-  const mapping = (run.participantMapping ?? {}) as Record<string, string>;
-
-  const { report, notificationIds } = await db.transaction(async (tx) => {
-    const [group] = await tx
-      .select({ id: groups.id, name: groups.name })
-      .from(groups)
-      .where(eq(groups.id, groupId))
-      .limit(1);
-    if (!group) {
-      throw new ImportError("The import run disappeared mid-commit.");
-    }
-
-    const rows = await tx
-      .select({
-        id: importRows.id,
-        rowNumber: importRows.rowNumber,
-        kind: importRows.kind,
-        status: importRows.status,
-        staged: importRows.staged,
-        fingerprint: importRows.fingerprint,
-      })
-      .from(importRows)
-      .where(
-        and(
-          eq(importRows.importRunId, importRunId),
-          eq(importRows.groupId, groupId),
-        ),
-      )
-      .orderBy(asc(importRows.rowNumber));
-
-    // Resolve the source-name → participant-id map, creating participants the
-    // user asked for. Held FOR SHARE until the import commits, as every write
-    // naming somebody is, so nobody it maps onto can be removed underneath it
-    // with a balance it is about to change. See `removeParticipant`.
-    const existing = await tx
-      .select({ id: participants.id, displayName: participants.displayName })
-      .from(participants)
-      .where(
-        and(eq(participants.groupId, groupId), isNull(participants.removedAt)),
-      )
-      .for("share");
-    const resolved = new Map<string, string>();
-    const byLowerName = new Map(
-      existing.map((p) => [p.displayName.trim().toLowerCase(), p.id]),
-    );
-    let participantsCreated = 0;
-
-    for (const [sourceName, target] of Object.entries(mapping)) {
-      if (target === CREATE_PARTICIPANT) {
-        // The source name stays whole as the key the rows are matched by; the
-        // person gets no more of it than the form would let them type.
-        const [created] = await tx
-          .insert(participants)
-          .values({
-            groupId,
-            displayName: fitText(sourceName, IMPORT_TEXT_LIMITS.displayName),
-          })
-          .returning({ id: participants.id });
-        resolved.set(sourceName.trim().toLowerCase(), created.id);
-        participantsCreated += 1;
-      } else {
-        // Only accept IDs that really belong to this group. Saving the mapping
-        // already held it to that, so the reader who gets here — somebody was
-        // removed since — is told what the saving step would tell them.
-        const belongs = existing.some((p) => p.id === target);
-        if (!belongs) {
-          throw new AuthorizationError(
-            "The import maps someone onto a participant from another group.",
-            "importParticipantUnknown",
-          );
-        }
-        resolved.set(sourceName.trim().toLowerCase(), target);
-      }
-    }
-
-    const resolveName = (sourceName: string): string | null =>
-      resolved.get(sourceName.trim().toLowerCase()) ??
-      byLowerName.get(sourceName.trim().toLowerCase()) ??
-      null;
-
-    // Fingerprints already committed for this group (from a previous attempt).
-    const committed = new Set(
-      (
-        await tx
-          .select({ fingerprint: importedFingerprints.fingerprint })
-          .from(importedFingerprints)
-          .where(eq(importedFingerprints.groupId, groupId))
-      ).map((row) => row.fingerprint),
-    );
-
-    // Each row's former fingerprint, looked up by the fingerprint the row was
-    // staged under so that the two carry the same copy number. The run is
-    // counted again from what was staged, in the file's order: the fitted
-    // rows rather than the file's, but fitting only shortens text, and a
-    // payment — the one kind of row with a former reading — hashes none. A
-    // run staged before copies were counted holds every copy under the
-    // first's fingerprint, and so gets the first's former fingerprint for
-    // each, which is what its preview checked.
-    const formerOf = new Map(
-      fingerprintRows(
-        groupId,
-        rows.map((row) => row.staged as StagedRow),
-      ).map((entry) => [entry.fingerprint, entry.former]),
-    );
-
-    // What this group has already taught the classifier, read once for the
-    // whole run: an import of a year's history is one query, not one a row.
-    const mappings = await loadGroupMappings(groupId, { db: tx });
-
-    let imported = 0;
-    let skipped = 0;
-    let failed = 0;
-
-    for (const row of rows) {
-      if (row.status === "imported") {
-        skipped += 1;
-        continue;
-      }
-      const staged = row.staged as StagedRow;
-      // The former fingerprint is checked here as well as in the preview,
-      // because this is the check that keeps a row out — the preview's answer
-      // is stale if another import of the file committed in between.
-      const former = formerOf.get(row.fingerprint) ?? null;
-      if (
-        committed.has(row.fingerprint) ||
-        (former !== null && committed.has(former))
-      ) {
-        await tx
-          .update(importRows)
-          .set({
-            status: "skipped_duplicate",
-            message: "Already imported into this group",
-          })
-          .where(eq(importRows.id, row.id));
-        skipped += 1;
-        continue;
-      }
-
-      try {
-        // One savepoint per row. A statement PostgreSQL refuses aborts the
-        // transaction it runs in, and every statement after it is refused in
-        // turn — including the one below that marks the row as failed. Inside
-        // a savepoint the refusal rolls back to the start of this row only,
-        // and the outer transaction carries on with the next one.
-        await tx.transaction(async (rowTx) => {
-          const entity =
-            staged.kind === "expense"
-              ? await insertImportedExpense(
-                  rowTx,
-                  groupId,
-                  staged,
-                  resolveName,
-                  mappings,
-                )
-              : await insertImportedSettlement(
-                  rowTx,
-                  groupId,
-                  staged,
-                  resolveName,
-                );
-
-          await rowTx.insert(importedFingerprints).values({
-            groupId,
-            fingerprint: row.fingerprint,
-            entityType: entity.type,
-            entityId: entity.id,
-            importRunId,
-          });
-
-          await rowTx
-            .update(importRows)
-            .set({
-              status: "imported",
-              createdEntityType: entity.type,
-              createdEntityId: entity.id,
-              message: null,
-            })
-            .where(eq(importRows.id, row.id));
-        });
-        committed.add(row.fingerprint);
-        imported += 1;
-      } catch (error) {
-        // Outside the savepoint, which has already been rolled back: the
-        // failure is recorded on the outer transaction, so it survives.
-        const message =
-          error instanceof ImportError ? error.message : ROW_NOT_WRITTEN;
-        await tx
-          .update(importRows)
-          .set({ status: "error", message: message.slice(0, 500) })
-          .where(eq(importRows.id, row.id));
-        failed += 1;
-        logger.warn(
-          { importRunId, rowNumber: row.rowNumber, err: error },
-          "Import row failed",
+      if (!group || !run) {
+        throw new AuthorizationError(
+          "That import is not part of this group.",
+          "notInGroup",
         );
       }
-    }
+      const summary = (run.summary ?? {}) as Record<string, unknown>;
+      if (run.status === "completed") {
+        // Committed again because the answer to the first was lost. That answer
+        // is what is owed, not a report of nothing done.
+        return {
+          report: {
+            importRunId,
+            imported: run.rowsImported,
+            skipped: run.rowsSkipped,
+            failed: run.rowsFailed,
+            participantsCreated: Number(summary.participantsCreated ?? 0),
+          },
+          notificationIds: [],
+          sourceFormat: null,
+        };
+      }
 
-    await tx
-      .update(importRuns)
-      .set({
-        status: "completed",
-        rowsImported: imported,
-        rowsSkipped: skipped,
-        rowsFailed: failed,
-        completedAt: new Date(),
-      })
-      .where(eq(importRuns.id, importRunId));
+      const mapping = (run.participantMapping ?? {}) as Record<string, string>;
 
-    await recordActivity(tx, {
-      groupId,
-      action: "import.completed",
-      entityType: "import_run",
-      entityId: importRunId,
-      actorType: run.createdByUserId ? "user" : "system",
-      actorUserId: run.createdByUserId,
-      actorLabel: "Import",
-      metadata: {
-        fileName: run.fileName,
-        sourceFormat: run.sourceFormat,
-        imported,
-        skipped,
-        failed,
-        participantsCreated,
-      },
-    });
+      const rows = await tx
+        .select({
+          id: importRows.id,
+          rowNumber: importRows.rowNumber,
+          kind: importRows.kind,
+          status: importRows.status,
+          staged: importRows.staged,
+          fingerprint: importRows.fingerprint,
+        })
+        .from(importRows)
+        .where(
+          and(
+            eq(importRows.importRunId, importRunId),
+            eq(importRows.groupId, groupId),
+          ),
+        )
+        .orderBy(asc(importRows.rowNumber));
 
-    // Only the person who started it is waiting on the answer: the import
-    // runs in the worker minutes after they left the page. Everyone else
-    // learns about it through the expenses it created.
-    const notificationIds = run.createdByUserId
-      ? await recordImportNotification(tx, {
+      // Resolve the source-name → participant-id map, creating participants the
+      // user asked for. Held FOR SHARE until the import commits, as every write
+      // naming somebody is, so nobody it maps onto can be removed underneath it
+      // with a balance it is about to change. See `removeParticipant`.
+      const existing = await tx
+        .select({
+          id: participants.id,
+          displayName: participants.displayName,
+          createdAt: participants.createdAt,
+        })
+        .from(participants)
+        .where(
+          and(
+            eq(participants.groupId, groupId),
+            isNull(participants.removedAt),
+          ),
+        )
+        .for("share");
+      const resolved = new Map<string, string>();
+      const byLowerName = new Map(
+        existing.map((p) => [p.displayName.trim().toLowerCase(), p.id]),
+      );
+      // Who has been added since this file was read. "Add as new" was answered
+      // without them on the list, so a namesake among them is that person: the
+      // same file, read twice, was imported in the meantime.
+      const addedSince = new Map(
+        existing
+          .filter((p) => p.createdAt > run.createdAt)
+          .map((p) => [p.displayName.trim().toLowerCase(), p.id]),
+      );
+      let participantsCreated = 0;
+
+      for (const [sourceName, target] of Object.entries(mapping)) {
+        if (target === CREATE_PARTICIPANT) {
+          // The source name stays whole as the key the rows are matched by; the
+          // person gets no more of it than the form would let them type.
+          const displayName = fitText(
+            sourceName,
+            IMPORT_TEXT_LIMITS.displayName,
+          );
+          const already = addedSince.get(displayName.trim().toLowerCase());
+          if (already) {
+            resolved.set(sourceName.trim().toLowerCase(), already);
+            continue;
+          }
+          const [created] = await tx
+            .insert(participants)
+            .values({ groupId, displayName })
+            .returning({ id: participants.id });
+          resolved.set(sourceName.trim().toLowerCase(), created.id);
+          participantsCreated += 1;
+        } else {
+          // Only accept IDs that really belong to this group. Saving the mapping
+          // already held it to that, so the reader who gets here — somebody was
+          // removed since — is told what the saving step would tell them.
+          const belongs = existing.some((p) => p.id === target);
+          if (!belongs) {
+            throw new AuthorizationError(
+              "The import maps someone onto a participant from another group.",
+              "importParticipantUnknown",
+            );
+          }
+          resolved.set(sourceName.trim().toLowerCase(), target);
+        }
+      }
+
+      const resolveName = (sourceName: string): string | null =>
+        resolved.get(sourceName.trim().toLowerCase()) ??
+        byLowerName.get(sourceName.trim().toLowerCase()) ??
+        null;
+
+      // Fingerprints already committed for this group (from a previous attempt).
+      const committed = new Set(
+        (
+          await tx
+            .select({ fingerprint: importedFingerprints.fingerprint })
+            .from(importedFingerprints)
+            .where(eq(importedFingerprints.groupId, groupId))
+        ).map((row) => row.fingerprint),
+      );
+
+      // Each row's former fingerprint, looked up by the fingerprint the row was
+      // staged under so that the two carry the same copy number. The run is
+      // counted again from what was staged, in the file's order: the fitted
+      // rows rather than the file's, but fitting only shortens text, and a
+      // payment — the one kind of row with a former reading — hashes none. A
+      // run staged before copies were counted holds every copy under the
+      // first's fingerprint, and so gets the first's former fingerprint for
+      // each, which is what its preview checked.
+      const formerOf = new Map(
+        fingerprintRows(
           groupId,
-          groupName: group.name,
-          importRunId,
-          userId: run.createdByUserId,
+          rows.map((row) => row.staged as StagedRow),
+        ).map((entry) => [entry.fingerprint, entry.former]),
+      );
+
+      // What this group has already taught the classifier, read once for the
+      // whole run: an import of a year's history is one query, not one a row.
+      const mappings = await loadGroupMappings(groupId, { db: tx });
+
+      let imported = 0;
+      let skipped = 0;
+      let failed = 0;
+
+      for (const row of rows) {
+        if (row.status === "imported") {
+          skipped += 1;
+          continue;
+        }
+        const staged = row.staged as StagedRow;
+        // The former fingerprint is checked here as well as in the preview,
+        // because this is the check that keeps a row out — the preview's answer
+        // is stale if another import of the file committed in between.
+        const former = formerOf.get(row.fingerprint) ?? null;
+        if (
+          committed.has(row.fingerprint) ||
+          (former !== null && committed.has(former))
+        ) {
+          await tx
+            .update(importRows)
+            .set({
+              status: "skipped_duplicate",
+              message: "Already imported into this group",
+            })
+            .where(eq(importRows.id, row.id));
+          skipped += 1;
+          continue;
+        }
+
+        try {
+          // One savepoint per row. A statement PostgreSQL refuses aborts the
+          // transaction it runs in, and every statement after it is refused in
+          // turn — including the one below that marks the row as failed. Inside
+          // a savepoint the refusal rolls back to the start of this row only,
+          // and the outer transaction carries on with the next one.
+          await tx.transaction(async (rowTx) => {
+            const entity =
+              staged.kind === "expense"
+                ? await insertImportedExpense(
+                    rowTx,
+                    groupId,
+                    staged,
+                    resolveName,
+                    mappings,
+                  )
+                : await insertImportedSettlement(
+                    rowTx,
+                    groupId,
+                    staged,
+                    resolveName,
+                  );
+
+            await rowTx.insert(importedFingerprints).values({
+              groupId,
+              fingerprint: row.fingerprint,
+              entityType: entity.type,
+              entityId: entity.id,
+              importRunId,
+            });
+
+            await rowTx
+              .update(importRows)
+              .set({
+                status: "imported",
+                createdEntityType: entity.type,
+                createdEntityId: entity.id,
+                message: null,
+              })
+              .where(eq(importRows.id, row.id));
+          });
+          committed.add(row.fingerprint);
+          imported += 1;
+        } catch (error) {
+          // Outside the savepoint, which has already been rolled back: the
+          // failure is recorded on the outer transaction, so it survives.
+          const message =
+            error instanceof ImportError ? error.message : ROW_NOT_WRITTEN;
+          await tx
+            .update(importRows)
+            .set({ status: "error", message: message.slice(0, 500) })
+            .where(eq(importRows.id, row.id));
+          failed += 1;
+          logger.warn(
+            { importRunId, rowNumber: row.rowNumber, err: error },
+            "Import row failed",
+          );
+        }
+      }
+
+      await tx
+        .update(importRuns)
+        .set({
+          status: "completed",
+          rowsImported: imported,
+          rowsSkipped: skipped,
+          rowsFailed: failed,
+          summary: { ...summary, participantsCreated },
+          completedAt: new Date(),
+        })
+        .where(eq(importRuns.id, importRunId));
+
+      await recordActivity(tx, {
+        groupId,
+        action: "import.completed",
+        entityType: "import_run",
+        entityId: importRunId,
+        actorType: run.createdByUserId ? "user" : "system",
+        actorUserId: run.createdByUserId,
+        actorLabel: "Import",
+        metadata: {
+          fileName: run.fileName,
+          sourceFormat: run.sourceFormat,
           imported,
           skipped,
           failed,
-        })
-      : [];
+          participantsCreated,
+        },
+      });
 
-    return {
-      report: { importRunId, imported, skipped, failed, participantsCreated },
-      notificationIds,
-    };
-  });
+      // Only the person who started it is waiting on the answer: the import
+      // runs in the worker minutes after they left the page. Everyone else
+      // learns about it through the expenses it created.
+      const notificationIds = run.createdByUserId
+        ? await recordImportNotification(tx, {
+            groupId,
+            groupName: group.name,
+            importRunId,
+            userId: run.createdByUserId,
+            imported,
+            skipped,
+            failed,
+          })
+        : [];
+
+      return {
+        report: { importRunId, imported, skipped, failed, participantsCreated },
+        notificationIds,
+        sourceFormat: run.sourceFormat,
+      };
+    },
+  );
 
   await dispatchNotifications(notificationIds);
 
   // Whether the run finished with everything in or with rows left behind. Not
   // how many, not what they were, and nothing at all from the Splitwise file.
   // Paired with the started event, so a Balancia restore is absent from both
-  // rather than closing a run that was never opened.
-  if (run.sourceFormat !== "balancia_json") {
+  // rather than closing a run that was never opened, and a run committed twice
+  // is counted the first time.
+  if (sourceFormat !== null && sourceFormat !== "balancia_json") {
     await telemetry.splitwiseImportCompleted({
       outcome: report.failed === 0 ? "success" : "failure",
     });
