@@ -296,6 +296,12 @@ describe("the personal invitation", () => {
       expect(filledButtons()).toEqual([
         screen.getByRole("button", { name: filled }),
       ]);
+      // And the group they are already in is not behind either of them.
+      expect(
+        screen.getByRole("link", {
+          name: `Back to ${group.summary.groupName}`,
+        }),
+      ).toHaveAttribute("href", `/groups/${group.groupId}`);
     },
   );
 

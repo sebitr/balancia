@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useRef, useState } from "react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Camera, Check, ChevronRight, Loader2, Lock } from "lucide-react";
@@ -242,6 +243,20 @@ export function WelcomeScreen({
             >
               {t("haveAccount")}
             </Button>
+            {/* They opened this from inside the group, or by typing the
+                address; either way the group is still theirs to go back to. */}
+            {group && (
+              <Button
+                render={<Link href={`/groups/${group.groupId}`} />}
+                size="lg"
+                variant="ghost"
+                className={cn(SECONDARY, "min-w-0")}
+              >
+                <span className="truncate">
+                  {t("backToGroup", { group: group.summary.groupName })}
+                </span>
+              </Button>
+            )}
           </>
         )}
       </div>

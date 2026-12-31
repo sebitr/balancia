@@ -69,6 +69,10 @@ seat in that group, opens the group. In any other browser the link asks who
 you are, because it is the same link for everybody; a guest moving to another
 device needs their own personal link, from the group's owner.
 
+A guest who opens the installed app is taken to their group, or to the list of
+groups when the browser holds several. The homepage and the sign-in page offer
+the same way back.
+
 Making an account, or signing in, on a device that holds guest seats shows
 "Bring your groups into your account": every group on the device, with the
 name you have there, where you stand in each currency and how many expenses

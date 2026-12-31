@@ -37,6 +37,7 @@ import {
 } from "@/components/marketing/metadata";
 import { getCurrentUser } from "@/lib/security/actor";
 import { appVersion } from "@/lib/telemetry/environment";
+import { guestWayBack } from "@/modules/guests/way-back";
 
 /** The two places that already offer the way in; the phone's bar sits between. */
 const HERO_CTA = "hero-cta";
@@ -93,12 +94,14 @@ export default async function LandingPage() {
   // click further on — so spend that click for them. The real instance keeps
   // its homepage, which is the only place this page was ever aimed at.
   if (env.DEMO_MODE) redirect("/sign-in");
-  const [t, analytics, requestLocale, preferredLocale] = await Promise.all([
-    getTranslations("marketing"),
-    publicPageAnalytics(),
-    getLocale(),
-    resolvePreferredLocale(),
-  ]);
+  const [t, analytics, requestLocale, preferredLocale, wayBack] =
+    await Promise.all([
+      getTranslations("marketing"),
+      publicPageAnalytics(),
+      getLocale(),
+      resolvePreferredLocale(),
+      guestWayBack(),
+    ]);
   const locale = isAppLocale(requestLocale) ? requestLocale : DEFAULT_LOCALE;
 
   // `/` is English, and it is also where somebody who typed the name arrives
@@ -280,11 +283,23 @@ export default async function LandingPage() {
 
   const heroActions = (
     <>
+      {/* A guest who typed the address wants their group, not the pitch. */}
+      {wayBack && (
+        <div className="mt-8 flex">
+          <Link
+            href={wayBack.href}
+            className={`${PRIMARY_BUTTON} h-[52px] max-w-full min-w-0 text-base`}
+          >
+            <span className="truncate">{wayBack.label}</span>
+            <ArrowIcon />
+          </Link>
+        </div>
+      )}
       <div className="mt-8 flex flex-wrap gap-3">
         <Link
           id={HERO_CTA}
           href={signupHref}
-          className={`${PRIMARY_BUTTON} h-[52px] text-base`}
+          className={`${wayBack ? DARK_OUTLINE_BUTTON : PRIMARY_BUTTON} h-[52px] text-base`}
           {...track({ name: signupEvent, at: "hero" })}
         >
           {signupLabel}

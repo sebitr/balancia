@@ -154,6 +154,8 @@ export function SignInForm({
    */
   afterSignIn = "/dashboard",
   subtitle = null,
+  /** The way back to a guest's own group, on a device that holds a seat. */
+  wayBack = null,
 }: {
   mailEnabled: boolean;
   appleEnabled?: boolean;
@@ -167,6 +169,11 @@ export function SignInForm({
    * on a device that holds guest seats, to say what follows (board B4).
    */
   subtitle?: string | null;
+  wayBack?: {
+    readonly href: string;
+    readonly label: string;
+    readonly note: string;
+  } | null;
 }) {
   const router = useRouter();
   const t = useTranslations("auth.signIn");
@@ -466,6 +473,20 @@ export function SignInForm({
           Plain text in the reading colour rather than an alert — nothing went
           wrong, and the form below is still the way in for a member. */}
       {privateGroup && <p className="text-sm">{t("privateGroup")}</p>}
+
+      {/* Before the form: for a guest it is the answer, and everything under
+          it asks for an account they may not have. */}
+      {wayBack && (
+        <div className="space-y-3 rounded-lg border p-4">
+          <p className="text-sm text-muted-foreground">{wayBack.note}</p>
+          <Button
+            render={<Link href={wayBack.href} />}
+            className="w-full min-w-0"
+          >
+            <span className="truncate">{wayBack.label}</span>
+          </Button>
+        </div>
+      )}
 
       {demoMode && (
         <div className="space-y-3 rounded-lg border border-dashed p-4">
