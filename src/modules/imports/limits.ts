@@ -146,6 +146,11 @@ export function fitToImportLimits(parsed: ParsedImport): {
     if (participant.sourceName.length > IMPORT_TEXT_LIMITS.displayName) {
       warnings.push({
         rowNumber: null,
+        code: "longName",
+        params: {
+          limit: IMPORT_TEXT_LIMITS.displayName,
+          name: participant.sourceName.slice(0, 60),
+        },
         message: `A name longer than ${IMPORT_TEXT_LIMITS.displayName} characters is shortened if the person is added as new`,
         detail: participant.sourceName.slice(0, 60),
       });
@@ -157,6 +162,7 @@ export function fitToImportLimits(parsed: ParsedImport): {
     if (tooLarge !== undefined) {
       warnings.push({
         rowNumber,
+        code: "tooLarge",
         message: "Skipped a row with an amount too large to record",
         detail: tooLarge.slice(0, 60),
       });
@@ -173,6 +179,8 @@ export function fitToImportLimits(parsed: ParsedImport): {
       }
       warnings.push({
         rowNumber,
+        code: "shortened",
+        params: { limit },
         message: `Shortened ${what} longer than ${limit.toLocaleString("en")} characters`,
       });
       return fitText(value, limit);

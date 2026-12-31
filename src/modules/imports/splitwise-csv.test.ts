@@ -476,6 +476,12 @@ describe("Splitwise CSV adapter — resilience", () => {
       expect(result.warnings).toEqual([
         {
           rowNumber: 2,
+          code: "dateTwoWays",
+          params: {
+            value: "03/07/2026",
+            dayFirst: "2026-07-03",
+            monthFirst: "2026-03-07",
+          },
           message: "Skipped a row whose date can be read two ways",
           detail: "03/07/2026, write it as 2026-07-03 or 2026-03-07",
         },

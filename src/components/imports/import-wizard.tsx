@@ -204,8 +204,7 @@ export function ImportWizard({ groupId }: { groupId: string }) {
                         {warning.rowNumber
                           ? t("warningRow", { row: warning.rowNumber })
                           : ""}
-                        {warning.message}
-                        {warning.detail && ` (${warning.detail})`}
+                        {t(`warnings.${warning.code}`, warning.params)}
                       </li>
                     ))}
                     {preview.warnings.length > 8 && (
@@ -362,6 +361,11 @@ export function ImportWizard({ groupId }: { groupId: string }) {
  * somebody restoring their own data is looking for.
  */
 function ExportInstructions() {
+  const t = useTranslations("importWizard.guide");
+  const b = (chunks: React.ReactNode) => (
+    <strong className="font-medium text-foreground">{chunks}</strong>
+  );
+
   return (
     <details className="group rounded-lg border">
       {/* Safari keeps its own disclosure triangle unless it is hidden explicitly. */}
@@ -370,75 +374,48 @@ function ExportInstructions() {
           aria-hidden="true"
           className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
         />
-        Where do I get the file?
+        {t("summary")}
       </summary>
 
       <div className="space-y-4 border-t px-4 py-3 text-sm">
         <section className="space-y-2">
-          <h3 className="font-medium">A Balancia backup</h3>
+          <h3 className="font-medium">{t("balancia")}</h3>
           <p className="text-muted-foreground">
-            Open the group you exported, go to{" "}
-            <strong className="font-medium text-foreground">Settings</strong>{" "}
-            and download the{" "}
-            <strong className="font-medium text-foreground">JSON</strong>{" "}
-            export. Upload that file above. Amounts, categories and who owed
-            what come back exactly as they were.
+            {t.rich("balanciaHow", { b })}
           </p>
-          <p className="text-xs text-muted-foreground">
-            Recurring expenses and receipts are not in the file, so they are not
-            restored — the preview says so before you commit.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("balanciaNot")}</p>
         </section>
 
         <section className="space-y-2">
-          <h3 className="font-medium">
-            Splitwise: one group, as a spreadsheet (CSV)
-          </h3>
+          <h3 className="font-medium">{t("csv")}</h3>
           <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
             <li>
-              Sign in at{" "}
-              <a
-                href="https://secure.splitwise.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-medium text-foreground underline underline-offset-4"
-              >
-                secure.splitwise.com
-              </a>{" "}
-              — the export is only offered on the web, not in the mobile apps.
+              {t.rich("csvSignIn", {
+                link: (chunks) => (
+                  <a
+                    href="https://secure.splitwise.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="font-medium text-foreground underline underline-offset-4"
+                  >
+                    {chunks}
+                  </a>
+                ),
+              })}
             </li>
-            <li>Open the group you want to bring across.</li>
-            <li>
-              In the panel on the right, choose{" "}
-              <strong className="font-medium text-foreground">
-                Export as spreadsheet
-              </strong>{" "}
-              and pick CSV.
-            </li>
-            <li>Upload the downloaded file above.</li>
+            <li>{t("csvOpen")}</li>
+            <li>{t.rich("csvExport", { b })}</li>
+            <li>{t("csvUpload")}</li>
           </ol>
-          <p className="text-xs text-muted-foreground">
-            Repeat per group: a CSV covers one Splitwise group, and each one
-            should be imported into its own Balancia group.
-          </p>
+          <p className="text-xs text-muted-foreground">{t("csvOne")}</p>
         </section>
 
         <section className="space-y-2">
-          <h3 className="font-medium">
-            Splitwise: your whole account, as JSON
-          </h3>
-          <p className="text-muted-foreground">
-            In Splitwise&rsquo;s account settings, request a copy of your data.
-            Splitwise emails you an archive; upload the JSON file holding your
-            expenses. It records who paid and who owed on every expense, so
-            multiple payers and uneven splits come across exactly.
-          </p>
+          <h3 className="font-medium">{t("json")}</h3>
+          <p className="text-muted-foreground">{t("jsonHow")}</p>
         </section>
 
-        <p className="text-xs text-muted-foreground">
-          Whichever it is, nothing is imported until you have seen the preview,
-          and re-uploading the same file never creates duplicates.
-        </p>
+        <p className="text-xs text-muted-foreground">{t("safe")}</p>
       </div>
     </details>
   );

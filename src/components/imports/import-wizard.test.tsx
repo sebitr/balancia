@@ -3,6 +3,7 @@ import { fireEvent, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { renderWithIntl } from "../../../tests/helpers/intl";
 import { MAX_IMPORT_BYTES } from "@/modules/imports/limits";
+import type { ImportPreview } from "@/modules/imports/service";
 import { ImportWizard } from "./import-wizard";
 
 /**
@@ -37,6 +38,25 @@ const TOO_LARGE =
 
 function exportOf(bytes: number): File {
   return new File(["x".repeat(bytes)], "splitwise.csv", { type: "text/csv" });
+}
+
+function previewOf(over: Partial<ImportPreview> = {}): ImportPreview {
+  return {
+    importRunId: "run-1",
+    format: "splitwise_csv",
+    fileName: "splitwise.csv",
+    rowsTotal: 2,
+    duplicateCount: 0,
+    expenseCount: 2,
+    settlementCount: 0,
+    currencies: ["EUR"],
+    sourceParticipants: ["Ada Lovelace", "Blaise"],
+    warnings: [],
+    detected: {},
+    groupParticipants: [{ id: "p-ada", displayName: "Ada" }],
+    suggestedMapping: {},
+    ...over,
+  };
 }
 
 async function choose(file: File) {
@@ -89,5 +109,40 @@ describe("ImportWizard upload", () => {
       await screen.findByText("That file could not be read."),
     ).toBeInTheDocument();
     expect(stageImportAction).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("ImportWizard in another language", () => {
+  it("explains where the file comes from in the reader's own", () => {
+    renderWithIntl(<ImportWizard groupId="group-1" />, { locale: "fr" });
+    expect(screen.getByText("Une sauvegarde Balancia")).toBeInTheDocument();
+    expect(screen.queryByText(/Export the group/)).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("link", { name: "secure.splitwise.com" }),
+    ).toHaveAttribute("href", "https://secure.splitwise.com");
+  });
+
+  it("says what was left out in the reader's own", async () => {
+    stageImportAction.mockResolvedValue({
+      ok: true,
+      data: previewOf({
+        warnings: [
+          {
+            rowNumber: 3,
+            code: "currency",
+            params: { currency: "XYZ" },
+            message: "Skipped a row with an unsupported currency",
+            detail: "XYZ",
+          },
+        ],
+      }),
+    });
+    renderWithIntl(<ImportWizard groupId="group-1" />, { locale: "fr" });
+    fireEvent.submit(document.querySelector("form")!);
+
+    expect(
+      await screen.findByText(/sa devise n’est pas prise en charge \(XYZ\)/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Skipped/)).not.toBeInTheDocument();
   });
 });

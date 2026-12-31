@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { getTranslations } from "next-intl/server";
 import { z } from "zod";
 import {
   actionError,
@@ -32,7 +33,8 @@ export async function stageImportAction(
 ): Promise<ActionResult<ImportPreview>> {
   const file = formData.get("file");
   if (!(file instanceof File)) {
-    return actionError("Choose a file to import.");
+    const t = await getTranslations("serverErrors");
+    return actionError(t("importNoFile"));
   }
 
   const bytes = Buffer.from(await file.arrayBuffer());

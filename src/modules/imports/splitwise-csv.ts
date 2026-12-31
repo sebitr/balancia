@@ -264,8 +264,9 @@ function readDate(
   order: DateOrder | null,
 ): { date: string } | { warning: Omit<ImportWarning, "rowNumber"> } {
   const trimmed = value.trim();
-  const unrecognised = {
+  const unrecognised: { warning: Omit<ImportWarning, "rowNumber"> } = {
     warning: {
+      code: "date",
       message: "Skipped a row with an unrecognised date",
       detail: value.slice(0, 60),
     },
@@ -278,6 +279,8 @@ function readDate(
       if (order) return { date: readings[order]! };
       return {
         warning: {
+          code: "dateTwoWays",
+          params: { value: trimmed, dayFirst, monthFirst },
           message: "Skipped a row whose date can be read two ways",
           detail: `${trimmed}, write it as ${dayFirst} or ${monthFirst}`,
         },
@@ -407,15 +410,15 @@ export const splitwiseCsvAdapter: ImportAdapter = {
         trim: true,
         delimiter: detectDelimiter(content),
       }) as string[][];
-    } catch (error) {
+    } catch {
       throw new ImportParseError(
         "That file could not be read as CSV.",
-        error instanceof Error ? error.message : undefined,
+        "importNotCsv",
       );
     }
 
     if (records.length === 0) {
-      throw new ImportParseError("The file is empty.");
+      throw new ImportParseError("The file is empty.", "importEmpty");
     }
 
     const headers = records[0].map((header) => header.trim());
@@ -432,7 +435,11 @@ export const splitwiseCsvAdapter: ImportAdapter = {
     if (missing.length > 0) {
       throw new ImportParseError(
         `This does not look like a Splitwise export: missing the ${missing.join(", ")} column(s).`,
-        `Found columns: ${headers.join(", ")}`,
+        "importColumnsMissing",
+        {
+          missing: missing.join(", "),
+          found: headers.join(", ").slice(0, 300),
+        },
       );
     }
 
@@ -457,7 +464,8 @@ export const splitwiseCsvAdapter: ImportAdapter = {
     if (personColumns.length === 0) {
       throw new ImportParseError(
         "No participant columns were found in the export.",
-        `Found columns: ${headers.join(", ")}`,
+        "importNoPeople",
+        { found: headers.join(", ").slice(0, 300) },
       );
     }
 
@@ -498,6 +506,8 @@ export const splitwiseCsvAdapter: ImportAdapter = {
       if (currency === "" || !isSupportedCurrency(currency)) {
         warnings.push({
           rowNumber,
+          code: "currency",
+          params: { currency: currency || "–" },
           message: `Skipped a row with an unsupported currency`,
           detail: currency || "(blank)",
         });
@@ -509,6 +519,7 @@ export const splitwiseCsvAdapter: ImportAdapter = {
       if (!cost) {
         warnings.push({
           rowNumber,
+          code: "amount",
           message: "Skipped a row with an unreadable amount",
           detail: costCell.slice(0, 60),
         });
@@ -531,6 +542,7 @@ export const splitwiseCsvAdapter: ImportAdapter = {
       if (unreadable) {
         warnings.push({
           rowNumber,
+          code: "people",
           message: "Skipped a row with an unreadable participant amount",
         });
         continue;
@@ -573,6 +585,7 @@ export const splitwiseCsvAdapter: ImportAdapter = {
         if (transfers === null || transfers.length === 0) {
           warnings.push({
             rowNumber,
+            code: transfers === null ? "unbalanced" : "paymentPeople",
             message:
               transfers === null
                 ? "Skipped a payment row where what was paid and what was received differ"
@@ -584,6 +597,7 @@ export const splitwiseCsvAdapter: ImportAdapter = {
           const exponent = currencyExponent(currency);
           warnings.push({
             rowNumber,
+            code: "paymentPairs",
             message:
               "Recorded a payment between more than two people as one payment for each pair",
             detail: transfers
@@ -722,6 +736,7 @@ function readExpense(input: {
         shares: settled,
       },
       warning: {
+        code: "equalSplit",
         message:
           "Imported with an equal split: the export shows nobody owing anything on this row, so it records no payer",
         detail: description.slice(0, 60),

@@ -82,9 +82,10 @@ const ADAPTERS: readonly ImportAdapter[] = [
 export class ImportError extends Error {
   constructor(
     message: string,
-    readonly detail?: string,
     /** A key under `serverErrors`, where the refusal has been translated. */
     readonly code?: string,
+    /** What that sentence names. */
+    readonly params?: Readonly<Record<string, string | number>>,
   ) {
     super(message);
     this.name = "ImportError";
@@ -273,7 +274,7 @@ function pickAdapter(content: string, fileName: string): ImportAdapter {
   if (!adapter) {
     throw new ImportError(
       "That file was not recognised.",
-      "Balancia accepts its own JSON export, a Splitwise group CSV export (.csv), or a Splitwise JSON backup (.json).",
+      "importUnrecognised",
     );
   }
   return adapter;
@@ -292,11 +293,13 @@ export async function stageImport(
   const db = options.db ?? getDb();
 
   if (file.bytes.byteLength === 0) {
-    throw new ImportError("That file is empty.");
+    throw new ImportError("That file is empty.", "importEmpty");
   }
   if (file.bytes.byteLength > MAX_IMPORT_BYTES) {
     throw new ImportError(
       `That file is larger than ${MAX_IMPORT_BYTES / 1_000_000} MB, the most one import can read.`,
+      "importTooLarge",
+      { limit: MAX_IMPORT_BYTES / 1_000_000 },
     );
   }
 
@@ -308,7 +311,7 @@ export async function stageImport(
     parsed = adapter.parse(content);
   } catch (error) {
     if (error instanceof ImportParseError) {
-      throw new ImportError(error.message, error.detail, error.code);
+      throw new ImportError(error.message, error.code, error.params);
     }
     throw error;
   }
@@ -318,6 +321,8 @@ export async function stageImport(
   if (parsed.participants.length > MAX_MAPPED_NAMES) {
     throw new ImportError(
       `That file names ${parsed.participants.length} people, and one import can read ${MAX_MAPPED_NAMES}.`,
+      "importTooManyPeople",
+      { count: parsed.participants.length, limit: MAX_MAPPED_NAMES },
     );
   }
 
@@ -473,7 +478,6 @@ export async function stageImport(
 export function mappingMismatch(): ImportError {
   return new ImportError(
     "That matching does not fit the file that was read. Read the file again.",
-    undefined,
     "importMappingInvalid",
   );
 }
@@ -548,7 +552,6 @@ export async function saveParticipantMapping(
     if (found.length !== targets.length) {
       throw new ImportError(
         "Somebody you matched is not in this group any more. Read the file again and match the people afresh.",
-        undefined,
         "importParticipantUnknown",
       );
     }
