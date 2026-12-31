@@ -41,8 +41,10 @@ test("imports a Splitwise CSV with a preview step", async ({ page }) => {
   await expect(page.getByText("1 repayment", { exact: true })).toBeVisible();
   await expect(page.getByText("EUR").first()).toBeVisible();
   for (const name of ["Ada", "Blaise", "Grace"]) {
-    await expect(page.getByText(name, { exact: true })).toBeVisible();
+    await expect(page.getByLabel(name, { exact: true })).toBeVisible();
   }
+  // The reader is "Ada Lovelace" here and "Ada" in the file.
+  await expect(page.getByLabel("Which of these is you?")).toHaveValue("Ada");
 
   // Nothing has been written yet — the preview is a preview.
   const expensesBefore = await page.request.get(`/groups/${groupId}/expenses`);
@@ -62,6 +64,11 @@ test("imports a Splitwise CSV with a preview step", async ({ page }) => {
   await expect(
     page.getByRole("link", { name: /Museum tickets/ }),
   ).toBeVisible();
+
+  // Blaise and Grace were added; Ada is the reader, and is not there twice.
+  await page.goto(`/groups/${groupId}/members`);
+  await expect(page.getByText("Blaise", { exact: true }).first()).toBeVisible();
+  await expect(page.getByText("Ada", { exact: true })).toHaveCount(0);
 });
 
 test("re-importing the same file adds nothing", async ({ page }) => {
