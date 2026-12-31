@@ -1,6 +1,6 @@
 # Guests who get stuck, wrong entries from recurring expenses and imports, and lost edits
 
-Branch: `claude/sleepy-lamport-eu3l2e`
+Merged: 2026-12-31 in #718
 
 - A group started without an account had nobody who could add people to it or
   see its link again.
