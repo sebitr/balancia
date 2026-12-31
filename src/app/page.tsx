@@ -295,7 +295,7 @@ export default async function LandingPage() {
           </Link>
         </div>
       )}
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className={`${wayBack ? "mt-3" : "mt-8"} flex flex-wrap gap-3`}>
         <Link
           id={HERO_CTA}
           href={signupHref}
