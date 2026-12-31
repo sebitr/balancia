@@ -8,6 +8,7 @@ import { SerwistRegister } from "@/components/pwa/serwist-register";
 import { NotificationBell } from "@/components/notifications/notification-bell";
 import { NotificationRefresh } from "@/components/notifications/notification-refresh";
 import { Screen } from "@/components/motion/screen";
+import { FreshnessNotice } from "@/components/offline/freshness-notice";
 import { DemoBanner } from "@/components/demo/demo-banner";
 import { AppSidebar, type GuestDeviceGroup } from "./app-sidebar";
 import { CommandPalette } from "./command-palette";
@@ -253,8 +254,9 @@ export function AppShell({
         id="app-content"
         data-slot="app-screen"
         className={cn(
-          // Positioned, so the menu can slide it beside its own edge as it
-          // folds; see `tide/tide-motion.ts`.
+          // The menu slides this beside its own edge as it folds, so anything
+          // `fixed` in here says so with `data-pinned`; see
+          // `tide/tide-motion.ts`.
           //
           // A column from `lg` up, where a group's header stands above the
           // screen: the screen then takes what the header leaves rather than
@@ -266,6 +268,11 @@ export function AppShell({
       >
         {groupHeader}
         <Screen inset={Boolean(bottomNav)} sidebar>
+          {/* On every screen of the shell, Home as much as a group's: any of
+              them may be the worker's copy of itself. */}
+          <div className="mb-4 empty:mb-0">
+            <FreshnessNotice drawnAt={new Date().toISOString()} />
+          </div>
           {children}
         </Screen>
       </main>

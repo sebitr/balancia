@@ -165,7 +165,7 @@ for a password they never had — so their reminder carries the group's invite
 link instead, which opens on "Which one of these is you?" with their name on
 the list. Three conditions, all of them needed:
 
-- **The sender may already see the link.** That is `manageInvitations`, which
+- **The sender may already see the link.** That is `manageGroupLink`, which
   only the owner holds — the permission every screen showing the link reads it
   behind. A member's or a guest's reminders keep the group's page, and so does
   anything asked through an API key, which may never reach the join link.

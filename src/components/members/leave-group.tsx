@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { LogOut } from "lucide-react";
 import { BusyLabel } from "@/components/ui/busy-label";
 import { toast } from "sonner";
@@ -49,6 +49,7 @@ export function LeaveGroup({
   isOwner,
   archived,
   outstanding,
+  recurring = [],
   asRow = false,
 }: {
   groupId: string;
@@ -56,6 +57,8 @@ export function LeaveGroup({
   isOwner: boolean;
   archived: boolean;
   outstanding: Outstanding | null;
+  /** The recurring expenses that stop once the reader is out. */
+  recurring?: readonly string[];
   /**
    * Drawn as a row of the group's settings. Held back there, it is a row that
    * says why and opens nothing, rather than a greyed one.
@@ -64,6 +67,7 @@ export function LeaveGroup({
 }) {
   const router = useRouter();
   const t = useTranslations("membersPage");
+  const format = useFormatter();
   const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const reasonId = useId();
@@ -110,7 +114,14 @@ export function LeaveGroup({
         <AlertDialogTitle>
           {t("leaveTitle", { group: groupName })}
         </AlertDialogTitle>
-        <AlertDialogDescription>{t("leaveBody")}</AlertDialogDescription>
+        <AlertDialogDescription>
+          {t("leaveBody")}
+          {recurring.length > 0 &&
+            ` ${t("seriesStop", {
+              series: format.list([...recurring]),
+              count: recurring.length,
+            })}`}
+        </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>
         <AlertDialogCancel disabled={pending}>

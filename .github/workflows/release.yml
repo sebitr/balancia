@@ -30,8 +30,10 @@ name: Publish image
 # ruleset asks for those checks by name on pull requests only, where ci.yml
 # still runs them on its own.
 #
-# A version tag additionally attaches scripts/bootstrap.sh to its GitHub
-# release, with the tag stamped into it. That asset is the whole installation
+# A version tag additionally creates its GitHub release, with
+# scripts/bootstrap.sh attached and the tag stamped into it. Push the tag and
+# let this file make the release: one published by hand is the latest before
+# its installer exists. See "Cutting a release" in docs/development.md. That asset is the whole installation
 # — it fetches its own Compose files and runs its helpers out of the image
 # published above, both pinned to the tag it was stamped with. See the
 # `installer` job at the bottom.
@@ -414,6 +416,15 @@ jobs:
           # the image tag above.
           prerelease=''
           case "$TAG" in *-*) prerelease='--prerelease' ;; esac
+          # Published last. Everything that says how to install Balancia
+          # downloads this file from the latest release, so a release without
+          # it breaks every install until the file arrives — or for good, when
+          # the run fails. A draft is nobody's latest.
           gh release view "$TAG" > /dev/null 2>&1 ||
-            gh release create "$TAG" --generate-notes $prerelease
+            gh release create "$TAG" --draft --verify-tag --generate-notes $prerelease
           gh release upload "$TAG" bootstrap.sh --clobber
+          # A release that is already published is left as it is: running an
+          # old tag's workflow again must not make it the latest.
+          if [ "$(gh release view "$TAG" --json isDraft --jq .isDraft)" = true ]; then
+            gh release edit "$TAG" --draft=false $prerelease
+          fi

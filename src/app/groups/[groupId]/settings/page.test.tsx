@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { createTranslator } from "use-intl/core";
 import en from "../../../../../messages/en.json";
 import { createDateFormatter } from "@/i18n/format";
@@ -77,6 +78,9 @@ vi.mock("@/modules/groups/service", () => ({
 vi.mock("@/modules/notifications/service", () => ({
   listMutedGroups: async () => [],
 }));
+vi.mock("@/modules/recurring/service", () => ({
+  runningSeriesByPerson: async () => new Map([["p-ada", ["Rent"]]]),
+}));
 vi.mock("@/modules/snapshots/service", () => ({
   summarizeEarlierVersions: summarize,
 }));
@@ -90,6 +94,7 @@ const PERMISSIONS = {
   owner: {
     manageGroupSettings: true,
     manageInvitations: true,
+    manageGroupLink: true,
     importData: true,
     exportData: true,
     viewEarlierVersions: true,
@@ -215,6 +220,18 @@ describe("a group's settings", () => {
 
     expect(screen.getByText(/€45\.00/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Leave group/ })).toBeNull();
+  });
+
+  it("tell a member who leaves which recurring expenses will stop", async () => {
+    requireGroupAccess.mockResolvedValue(access("member"));
+    await renderSettings();
+
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: /Leave group/ }));
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent(
+      "Rent will stop being added until somebody edits who shares it.",
+    );
   });
 
   it("put the way back first once archived, and offer nothing it refuses", async () => {

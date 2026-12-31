@@ -125,10 +125,22 @@ long as its version is not older than the one that made the file.
 
 Balancia reads two Splitwise formats:
 
-| Format               | Where it comes from                                      |
-| -------------------- | -------------------------------------------------------- |
-| **Group CSV export** | Splitwise → open a group → _Export as spreadsheet_       |
-| **JSON backup**      | A Splitwise API/backup export containing an expense list |
+| Format               | Where it comes from                                     |
+| -------------------- | ------------------------------------------------------- |
+| **Group CSV export** | Splitwise → open a group → _Export as spreadsheet_      |
+| **JSON backup**      | A Splitwise API/backup export that holds a single group |
+
+An account's JSON backup covers every group the account was ever in, and an
+import goes into one Balancia group. So a file whose expenses come from more
+than one Splitwise group is refused, and expenses outside any group count as a
+group of their own. Export each group as a spreadsheet instead and import each
+into a Balancia group of its own.
+
+Versions up to and including 3.2.1 did not look: they merged every group in the
+backup into the one it was imported into, with one set of balances across all
+of them. If that
+happened to you, import the spreadsheets into new groups and then delete the
+merged one, after moving over anything entered in it since.
 
 ### The workflow
 
@@ -140,6 +152,9 @@ the interesting decisions — who is who, what will be skipped — need a human.
    one base currency. This cannot be changed later without reinterpreting every
    amount.
 2. Open the group's settings → **Export or import** → **Import data**, or `/groups/<id>/import`.
+   Your own settings → **Data** asks for the group first and leads to the same
+   screen, and so does **Import** on a dashboard with no group yet, which makes
+   one on the way.
 3. **Upload the file.** It is parsed on your own server. Nothing is sent
    anywhere. One file can be up to 1 MB — see _How large a file_ below.
 4. **Read the preview.** It reports how many expenses and repayments were found,
@@ -147,6 +162,8 @@ the interesting decisions — who is who, what will be skipped — need a human.
    be skipped along with the reason.
 5. **Map the people.** Each name from the export becomes either an existing
    participant or a new one. Exact name matches are pre-selected; check them.
+   If none of the names is spelled as yours is in the group, you are asked which
+   one is you, so that you do not end up in the group twice.
 6. **Import.** Everything commits in one transaction, and each row inside it
    in a savepoint of its own: a row that fails — whether the importer or the
    database refuses it — is rolled back alone and recorded as failed, and the
@@ -157,6 +174,9 @@ The people you match are checked against the file before anything is written:
 every name must be one the file named, and every person one who is still in
 the group. A preview left open while somebody was removed from the group is
 refused with a message saying to read the file again.
+
+Two imports into one group take turns. The same file committed from two tabs
+at once adds its rows and its people once.
 
 ### Re-running an import is safe
 

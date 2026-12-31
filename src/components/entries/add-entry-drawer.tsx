@@ -7,7 +7,13 @@ import { DESK_QUERY } from "@/components/ui/use-desk-width";
 import { listQuery, withQuery } from "@/components/expenses/list-query";
 import { AddEntryForm, type AddEntryFormProps } from "./add-entry-form";
 import { draftFields, type EntryDraftFields } from "./draft-fields";
-import { RESUME_PARAM, repeatsOf, sheetOf, typeOf } from "./drawer-fragment";
+import {
+  personReturnOf,
+  RESUME_PARAM,
+  repeatsOf,
+  sheetOf,
+  typeOf,
+} from "./drawer-fragment";
 import { ENTRY_DESK, ENTRY_SHEET_CLASS, openOnAmount } from "./entry-sheet";
 import { settleIntentOf, settlePrefill } from "./settle-intent";
 import { useFragmentParams } from "./use-fragment-params";
@@ -102,7 +108,8 @@ export function AddEntryDrawer({
    * over. `group` is for the standalone route, arrived at by a link or a
    * refresh, where there is no such thing behind to go back to; `recurring`
    * is the same for a recurring expense being changed, whose list is the
-   * screen it was opened from.
+   * screen it was opened from. A link from a person's page says so in its
+   * fragment, and then `group` leads back to the person; see `PERSON_PARAM`.
    *
    * Saving used to push `/groups/<id>` instead of popping, on the grounds that
    * "back to group" should mean the group. It left `/expenses/new` sitting in
@@ -125,6 +132,7 @@ export function AddEntryDrawer({
    * the route above cannot see a fragment at all.
    */
   const params = useFragmentParams();
+  const person = params === null ? null : personReturnOf(params);
   const [exit, setExit] = useState<Exit | null>(null);
   /*
    * How many times the reader has asked for the entry again, as the form's key.
@@ -161,6 +169,11 @@ export function AddEntryDrawer({
         router.back();
       } else if (dismissTo === "recurring") {
         router.push(`/groups/${form.groupId}/recurring`);
+      } else if (person) {
+        // Replaced, where the group is pushed: the person is the screen just
+        // before this one, and a pushed second copy of it would leave the form
+        // between the two for the next Back to reopen.
+        router.replace(person);
       } else {
         router.push(`/groups/${form.groupId}`);
       }
@@ -191,7 +204,7 @@ export function AddEntryDrawer({
 
     const timer = setTimeout(leave, EXIT_MS);
     return () => clearTimeout(timer);
-  }, [exit, dismissTo, form.groupId, router]);
+  }, [exit, dismissTo, person, form.groupId, router]);
 
   /*
    * The group's half-written entry, read before the form mounts.

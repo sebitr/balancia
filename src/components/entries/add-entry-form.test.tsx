@@ -141,6 +141,17 @@ vi.mock("@/modules/recurring/actions", () => ({
   updateRecurringAction: updateRecurring,
 }));
 vi.mock("@/lib/offline/outbox", () => ({ enqueueEntry: enqueue }));
+// jsdom has no IndexedDB, so the real ones would answer without doing
+// anything. What matters here is when they are asked, and in what order.
+const { saveDraft, discardDraft } = vi.hoisted(() => ({
+  saveDraft: vi.fn(async () => {}),
+  discardDraft: vi.fn(async () => {}),
+}));
+vi.mock("@/lib/offline/drafts", async (original) => ({
+  ...(await original<typeof import("@/lib/offline/drafts")>()),
+  saveDraft,
+  discardDraft,
+}));
 vi.mock("@/components/expenses/upload-receipt", () => ({
   uploadReceipt: upload,
 }));
@@ -151,6 +162,7 @@ vi.mock("@/components/expenses/upload-receipt", () => ({
 // that.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace, back, refresh: vi.fn() }),
+  unstable_rethrow: () => {},
 }));
 // The confirmation is a toast now, and a toast needs a `<Toaster />` mounted
 // somewhere above it to render. What matters here is that it was raised, and
@@ -217,6 +229,8 @@ function renderForm(
     stay,
     leaveRow,
     markSaved,
+    saveDraft,
+    discardDraft,
   ]) {
     action.mockClear();
   }
@@ -2370,8 +2384,33 @@ describe("recurrence", () => {
         description: "Cleaning",
         frequency: "monthly",
       }),
+      expect.stringMatching(/^[0-9a-f-]{36}$/),
     );
     expect(createExpense).not.toHaveBeenCalled();
+  });
+
+  /** An answer lost on the way back must not become a second rent. */
+  it("sends a recurring expense again under the same key", async () => {
+    createRecurring.mockRejectedValueOnce(new Error("Failed to fetch"));
+    const user = userEvent.setup();
+    renderForm();
+    await enterAmount(user, "84.60");
+    await user.type(screen.getByLabelText("Description"), "Cleaning");
+    await user.click(screen.getByRole("switch", { name: "Repeats" }));
+
+    const save = screen.getByRole("button", { name: "Save recurring expense" });
+    await user.click(save);
+    expect(
+      await screen.findByText(
+        "No answer from the server. Check your connection and save again.",
+      ),
+    ).toBeVisible();
+    expect(createRecurring).toHaveBeenCalledTimes(1);
+    await user.click(save);
+    await waitFor(() => expect(createRecurring).toHaveBeenCalledTimes(2));
+
+    const [first, second] = createRecurring.mock.calls;
+    expect(second?.[2]).toBe(first?.[2]);
   });
 
   /**
@@ -2675,6 +2714,21 @@ describe("the amount field", () => {
    * as the decimal, which saved this as 1.23 — a figure plausible enough that
    * nothing on screen said it was a thousand times short.
    */
+  /** Three digits after the comma are not cents: this was saved as 1.23. */
+  it("reads a figure pasted whole as thousands, and one pasted in part as typed", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    const amount = screen.getByRole("textbox", { name: "Amount" });
+    await user.click(amount);
+    await user.paste("1,234");
+    expect(amount).toHaveValue("1234");
+
+    await user.clear(amount);
+    await user.type(amount, "1.");
+    await user.paste("234");
+    expect(amount).toHaveValue("1.23");
+  });
+
   it("keeps the thousands in a pasted amount", async () => {
     const user = userEvent.setup();
     renderForm();
@@ -2991,6 +3045,217 @@ describe("the currency picker", () => {
  * differences are what saving does and the two things an entry that already
  * happened cannot become.
  */
+/**
+ * A rate is a fact about one pair of currencies. Kept across a change of
+ * currency it was relabelled rather than emptied: the dollar rate sat under
+ * "1 JPY in CHF", and a 10,000 yen dinner was saved at 9,200 francs.
+ */
+describe("the exchange rate, when the currency changes", () => {
+  const rateField = () =>
+    screen.getByRole("textbox", { name: /Exchange rate/ });
+  const choose = async (
+    user: ReturnType<typeof userEvent.setup>,
+    from: string,
+    to: string,
+  ) => {
+    await user.click(screen.getByRole("button", { name: from }));
+    await user.click(
+      sheet("Currency").getByRole("button", { name: new RegExp(`^${to}`) }),
+    );
+  };
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("does not carry one currency's rate to the next", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await enterAmount(user, "10000");
+    await choose(user, "CHF", "USD");
+    await user.type(rateField(), "0.92");
+
+    await choose(user, "USD", "JPY");
+
+    expect(rateField()).toHaveAccessibleName(/1 JPY/);
+    expect(rateField()).toHaveValue("");
+  });
+
+  it("keeps the rate when the same currency is chosen again", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await choose(user, "CHF", "USD");
+    await user.type(rateField(), "0.92");
+
+    await choose(user, "USD", "USD");
+
+    expect(rateField()).toHaveValue("0.92");
+  });
+
+  /** An entry's own rate is never replaced — while it is still its own. */
+  it("takes a suggestion for the new currency on an entry being corrected", async () => {
+    const user = userEvent.setup();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) =>
+        Response.json({
+          rate: url.includes("from=JPY") ? "0.0056" : "0.81",
+          quotedOn: "2026-08-12",
+          provider: "ECB",
+        }),
+      ),
+    );
+    renderForm({
+      editing: {
+        kind: "expense",
+        id: "e1",
+        type: "expense",
+        amountText: "10000.00",
+        currency: "USD",
+        exchangeRate: "0.92",
+        date: "2026-08-12",
+        description: "Dinner",
+        category: "",
+        subcategory: "",
+        notes: "",
+        payerId: "herve",
+        settleTo: null,
+        includedIds: ["seb", "herve"],
+        splitMethod: "equal",
+        splitValues: {},
+        paymentMethod: "",
+      },
+    });
+    await screen.findByText(/0\.81/);
+    expect(rateField()).toHaveValue("0.92");
+
+    await choose(user, "USD", "JPY");
+
+    await waitFor(() => expect(rateField()).toHaveValue("0.0056"));
+  });
+
+  /**
+   * The tab puts the group's currency back and the debt then puts its own, in
+   * one turn. A change measured against what was on screen would see none.
+   */
+  it("still opens a repayment in the debt's currency when it is the expense's too", async () => {
+    const user = userEvent.setup();
+    renderForm({ outstanding: [{ ...OUTSTANDING[0]!, currency: "USD" }] });
+    await choose(user, "CHF", "USD");
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+
+    expect(screen.getByRole("button", { name: "USD" })).toBeInTheDocument();
+    expect(rateField()).toHaveValue("");
+  });
+
+  it("does not carry it to a debt in another currency either", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      outstanding: [
+        { ...OUTSTANDING[0]!, currency: "EUR", amountFormatted: "€128.40" },
+        {
+          fromParticipantId: "cyril",
+          fromName: "Cyril",
+          toParticipantId: "seb",
+          toName: "Seb",
+          amountMinor: "9000",
+          currency: "USD",
+          amountFormatted: "$90.00",
+        },
+      ],
+    });
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    await user.type(rateField(), "0.94");
+
+    await user.click(screen.getByRole("button", { name: /Cyril/ }));
+
+    expect(rateField()).toHaveAccessibleName(/1 USD/);
+    expect(rateField()).toHaveValue("");
+  });
+});
+
+/**
+ * The draft is written a second after the last keystroke, and a saved form is
+ * still on screen while it closes. A save inside that second put the draft
+ * back after it had been thrown away, and the group offered a finished expense
+ * as an unfinished one — which, added again, is the same dinner twice.
+ */
+describe("the draft of an entry that has been saved", () => {
+  // jsdom animates nothing, so a sheet that closes is gone in the same turn. A
+  // browser keeps it, and the form in it, until the slide has finished; this
+  // holds the slide open so the form is there when its second is up.
+  beforeEach(() => {
+    Element.prototype.getAnimations = () => [
+      { finished: new Promise(() => {}), pending: true } as Animation,
+    ];
+  });
+  afterEach(() => {
+    // @ts-expect-error -- jsdom has none to put back.
+    delete Element.prototype.getAnimations;
+  });
+
+  const PAST_THE_DEBOUNCE = 1_300;
+  const wait = () =>
+    act(() => new Promise((done) => setTimeout(done, PAST_THE_DEBOUNCE)));
+  const fill = () => {
+    fireEvent.change(screen.getByRole("textbox", { name: "Amount" }), {
+      target: { value: "48" },
+    });
+    fireEvent.change(screen.getByLabelText("Description"), {
+      target: { value: "Airport taxi" },
+    });
+  };
+  /** Whether the last thing asked of the store was to throw the draft away. */
+  const leftNoDraft = () => {
+    const last = (spy: { mock: { invocationCallOrder: number[] } }) =>
+      spy.mock.invocationCallOrder.at(-1) ?? 0;
+    return last(discardDraft) > last(saveDraft);
+  };
+
+  it("does not come back once the server has the entry", async () => {
+    renderForm({}, "/groups/g1/expenses/new");
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() => expect(createExpense).toHaveBeenCalled());
+
+    await wait();
+
+    expect(discardDraft).toHaveBeenCalledWith("g1");
+    expect(leftNoDraft()).toBe(true);
+  });
+
+  it("does not come back once the device has the entry", async () => {
+    renderForm({}, "/groups/g1/expenses/new");
+    setOnline(false);
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() => expect(enqueue).toHaveBeenCalled());
+
+    await wait();
+
+    expect(discardDraft).toHaveBeenCalledWith("g1");
+    expect(leftNoDraft()).toBe(true);
+  });
+
+  it("is still kept when the save was refused", async () => {
+    renderForm({}, "/groups/g1/expenses/new");
+    createExpense.mockResolvedValue({ ok: false, error: "No." });
+    fill();
+    fireEvent.click(screen.getByRole("button", { name: "Add expense" }));
+    await waitFor(() => expect(createExpense).toHaveBeenCalled());
+
+    await wait();
+
+    expect(saveDraft).toHaveBeenCalledWith(
+      expect.objectContaining({
+        summary: { amount: "48", description: "Airport taxi" },
+      }),
+    );
+    expect(leftNoDraft()).toBe(false);
+  });
+});
+
 describe("editing an entry", () => {
   const EXPENSE = {
     kind: "expense" as const,
@@ -3067,6 +3332,58 @@ describe("editing an entry", () => {
     expect(screen.getByRole("button", { name: /^Paid by/ })).toHaveTextContent(
       "2 of 3",
     );
+  });
+
+  /**
+   * A repayment has nowhere to put a file or a comment, so they stay behind on
+   * the expense. They did so without a word.
+   */
+  it("says what stays behind before an expense becomes a repayment", async () => {
+    const user = userEvent.setup();
+    renderForm({ editing: { ...EXPENSE, keeps: { files: 1, comments: 2 } } });
+    expect(screen.queryByText(/stay with/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    expect(
+      screen.getByText(
+        "1 file and 2 comments stay with the original entry. To get them back, choose Change back in Activity.",
+      ),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("tab", { name: "Expense" }));
+    expect(screen.queryByText(/stay with/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ files: 0, comments: 1 }, /^1 comment stays with/],
+    [{ files: 3, comments: 0 }, /^3 files stay with/],
+    [{ files: 0, comments: 0 }, null],
+  ])("counts only what there is: %o", async (keeps, words) => {
+    const user = userEvent.setup();
+    renderForm({ editing: { ...EXPENSE, keeps } });
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    if (words) expect(screen.getByText(words)).toBeVisible();
+    else expect(screen.queryByText(/stays? with/)).not.toBeInTheDocument();
+  });
+
+  /** The button came back and nothing said whether the edit was kept. */
+  it.each([
+    ["an expense", EXPENSE, updateExpense],
+    ["a repayment", SETTLEMENT, updateSettlement],
+  ])("says so when no answer comes back for %s", async (_, editing, action) => {
+    action.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    renderForm({ editing, onSaved });
+    await save(user);
+
+    expect(
+      await screen.findByText(
+        "No answer from the server. Check your connection and save again.",
+      ),
+    ).toBeVisible();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
   it("saves an untouched entry as the update it is", async () => {
@@ -3548,6 +3865,47 @@ describe("an edit somebody else saved first", () => {
 
     expect(updateSettlement).toHaveBeenCalledTimes(1);
     expect(updateSettlement.mock.calls[0][3]).toBe(OPENED.version);
+  });
+
+  /*
+   * A change of type replaces the entry, so it is an edit like the other two:
+   * without the version it wrote over whatever somebody had just corrected.
+   */
+  it("sends the version with a change of type, and offers the reload", async () => {
+    const user = userEvent.setup();
+    renderForm({ editing: OPENED });
+    toSettlement.mockResolvedValueOnce(REFUSED);
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    await user.click(screen.getByRole("radio", { name: "To: Hervé" }));
+    await save(user);
+
+    expect(toSettlement.mock.calls[0][4]).toBe(OPENED.version);
+    expect(await screen.findByText(REFUSED.error)).toBeVisible();
+    expect(screen.getByRole("button", { name: "Reload" })).toBeVisible();
+  });
+
+  it("sends it with the change back as well", async () => {
+    const user = userEvent.setup();
+    renderForm({
+      editing: {
+        ...OPENED,
+        kind: "settlement",
+        id: "s1",
+        type: "settle",
+        description: "Migros",
+        settleTo: "herve",
+        includedIds: [],
+      },
+    });
+
+    await user.click(screen.getByRole("tab", { name: "Expense" }));
+    if (!description().getAttribute("value")) {
+      await user.type(description(), "Migros");
+    }
+    await save(user);
+
+    expect(toExpense.mock.calls[0][4]).toBe(OPENED.version);
   });
 });
 

@@ -3,8 +3,8 @@ import { pageBridge } from "@/lib/analytics/bridge";
 import { publicPageAnalytics } from "@/lib/analytics/umami";
 
 /**
- * The page counter, for the public pages only, and only once an administrator
- * has switched telemetry on.
+ * The page counter, for the public pages of the project's own site only, and
+ * only while telemetry is on there. Every other instance renders nothing.
  *
  * Mounted by the public pages' shell, by `src/app/(auth)/layout.tsx` and by
  * `src/app/register/layout.tsx` — the homepage, the comparison pages, and the

@@ -102,6 +102,8 @@ DATABASE_URL=postgres://balancia:password@localhost:5432/balancia
 Under Compose the entrypoint assembles this from `POSTGRES_PASSWORD`,
 percent-encoding the password. Set it explicitly only to point the app at a
 database outside the Compose project; an explicit value always wins.
+`scripts/backup.sh` cannot reach such a database and refuses to run: see
+[If your database is outside the stack](backup-and-restore.md#if-your-database-is-outside-the-stack).
 
 Required, with one exception: an instance running as a demo (`DEMO_MODE=true`)
 keeps everything in memory and connects to no database, so it needs none. Every
@@ -130,12 +132,12 @@ as is anything with fewer than eight distinct characters, which was typed
 rather than generated.
 
 So is every secret this repository commits — the development stack's, CI's,
-the end-to-end suite's and the image build's placeholder — whenever `APP_URL`
-is not a loopback address. Those are published in the source and each is long
+the end-to-end suite's, the restore drill's and the image build's placeholder —
+whenever `APP_URL` is not a loopback address. Those are published in the source and each is long
 enough to pass the length rule, so an instance running one on a public address
-has a secret anyone can look up. On localhost they are allowed, because CI and
-the Docker build run production code under them there. `bootstrap.sh` looks
-for all of these on every run and offers to generate a replacement.
+has a secret anyone can look up. On localhost they are allowed, because CI, the
+Docker build and the drill run production code under them there. `bootstrap.sh`
+looks for all of these on every run and offers to generate a replacement.
 
 Changing it signs nobody out and breaks no link: session and invitation tokens
 are random values stored as hashes, and none of them is derived from this. The
@@ -274,14 +276,14 @@ the `local` driver.
 Default `10485760` (10 MiB). Maximum size of a single receipt. At most
 `26214400` (25 MiB).
 
-The ceiling is fixed when the image is built, not when it starts. Every
-request passes through Balancia's own proxy layer (`src/proxy.ts`) before it
-reaches a route, and Next.js keeps no more of a request body there than the
-build allows — the rest is cut off without an error, and the upload fails as a
-malformed form. Balancia builds with room for 25 MiB, and refuses to start with
-a value above that, so the setting cannot promise what the server cannot
-receive. The constant is `UPLOAD_CEILING_BYTES` in `src/lib/upload-limit.ts`,
-for anyone building their own image who needs more.
+The ceiling is fixed when the image is built, not when it starts. An upload is
+held in memory several times over on its way to storage, so Balancia refuses to
+start with a value above 25 MiB. The constant is `UPLOAD_CEILING_BYTES` in
+`src/lib/upload-limit.ts`, for anyone building their own image who needs more.
+
+Only the routes that take a file read a body of this size, and only once they
+know the sender may send one. Of any other request the server keeps at most
+2 MiB, whatever this is set to.
 
 The limit is enforced on the bytes that actually arrive, not on the size the
 request declares, so an upload sent without a `Content-Length` is refused with

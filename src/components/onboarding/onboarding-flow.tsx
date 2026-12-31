@@ -909,8 +909,8 @@ export function OnboardingFlow({
             invite={startedGroup.invite}
             onSkip={leave}
             heading="h1"
-            // A guest may share the link, not move its expiry: that becomes
-            // theirs with the group, once they claim it.
+            // A guest may share the link and find it again under People; its
+            // expiry is in the settings, which come with the account.
             canManage={false}
           />
         )}

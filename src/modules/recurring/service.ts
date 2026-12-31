@@ -4,6 +4,7 @@ import {
   asc,
   count,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -13,11 +14,14 @@ import {
 } from "drizzle-orm";
 import { z } from "zod";
 import { getDb, type Database } from "@/lib/db/client";
+import { isUniqueViolation } from "@/lib/db/errors";
 import {
+  entryClientKeys,
   expensePayers,
   expenseShares,
   expenses,
   groups,
+  notifications,
   participants,
   recurringExpenses,
   recurringOccurrences,
@@ -30,7 +34,10 @@ import {
 } from "@/lib/security/authorization";
 import { activityActorFrom, recordActivity } from "@/modules/activity/service";
 import { dispatchNotifications } from "@/modules/notifications/service";
-import { recordRecurringNotification } from "@/modules/notifications/events";
+import {
+  recordRecurringNotification,
+  recordRecurringStoppedNotification,
+} from "@/modules/notifications/events";
 import { telemetry } from "@/lib/telemetry";
 import { classifyError } from "@/lib/telemetry/crash";
 import { reportCrash } from "@/lib/telemetry/crash-reporter";
@@ -44,6 +51,11 @@ import {
   isValidSubcategoryFor,
 } from "@/modules/categorization";
 import { AllocationError } from "@/modules/expenses/allocation";
+import {
+  entryVersion,
+  nextVersion,
+  versionIs,
+} from "@/modules/expenses/edit-conflict";
 import {
   ENTRY_DIRECTIONS,
   type EntryDirection,
@@ -207,6 +219,11 @@ export interface RecurringSummary {
   readonly pausedAt: Date | null;
   readonly timezone: string;
   readonly generatedCount: number;
+  /**
+   * Who is in it and has left the group. While there is anybody, its dates are
+   * skipped: an entry cannot name somebody who is no longer here.
+   */
+  readonly stoppedBy: readonly string[];
 }
 
 /**
@@ -263,10 +280,15 @@ function ruleFrom(template: {
 export async function createRecurringExpense(
   access: GroupAccess,
   input: RecurringInput,
-  options: { db?: Database } = {},
+  options: { db?: Database; clientKey?: string } = {},
 ): Promise<string> {
   requirePermission(access, "manageRecurring");
   const db = options.db ?? getDb();
+  const { clientKey } = options;
+  if (clientKey) {
+    const already = await seriesForClientKey(db, access.groupId, clientKey);
+    if (already) return already;
+  }
   const timezone = access.group.timezone;
 
   const rule: RecurrenceRule = {
@@ -307,7 +329,7 @@ export async function createRecurringExpense(
     on: input.startDate,
   });
 
-  const templateId = await db.transaction(async (tx) => {
+  const write = async (tx: Database): Promise<string> => {
     /*
      * The template is held now to the rules every occurrence will be held to
      * later: the same check that everybody named is in the group, and the same
@@ -356,6 +378,15 @@ export async function createRecurringExpense(
       })
       .returning({ id: recurringExpenses.id });
 
+    if (clientKey) {
+      await tx.insert(entryClientKeys).values({
+        groupId: access.groupId,
+        clientKey,
+        entityType: "recurring_expense",
+        entityId: template.id,
+      });
+    }
+
     await recordActivity(tx, {
       groupId: access.groupId,
       action: "recurring.created",
@@ -371,13 +402,53 @@ export async function createRecurringExpense(
     });
 
     return template.id;
-  });
+  };
+
+  let templateId: string;
+  try {
+    templateId = await db.transaction(write);
+  } catch (error) {
+    // Two sends of one save at once: the other won the key, and this one's
+    // series went back with its transaction.
+    if (clientKey && isUniqueViolation(error)) {
+      const already = await seriesForClientKey(db, access.groupId, clientKey);
+      if (already) return already;
+    }
+    throw error;
+  }
 
   // How often it repeats — weekly, monthly, yearly. Not what it is for, not
   // what it costs, and not when it starts.
   await telemetry.recurringExpenseCreated({ frequency: input.frequency });
 
   return templateId;
+}
+
+/**
+ * The series a client key has already written, or null.
+ *
+ * The entry form sends the same key when it sends the same save again, as it
+ * does for an expense (`expenseForClientKey`). Without one, a save whose
+ * answer was lost and was pressed again made two series, and the rent arrived
+ * twice a month until somebody noticed.
+ */
+async function seriesForClientKey(
+  db: Database,
+  groupId: string,
+  clientKey: string,
+): Promise<string | null> {
+  const [existing] = await db
+    .select({ entityId: entryClientKeys.entityId })
+    .from(entryClientKeys)
+    .where(
+      and(
+        eq(entryClientKeys.groupId, groupId),
+        eq(entryClientKeys.clientKey, clientKey),
+        eq(entryClientKeys.entityType, "recurring_expense"),
+      ),
+    )
+    .limit(1);
+  return existing?.entityId ?? null;
 }
 
 /**
@@ -447,11 +518,14 @@ export interface RecurringSetUp {
 export async function setUpRecurringExpense(
   access: GroupAccess,
   input: RecurringInput,
-  options: { db?: Database; now?: Date } = {},
+  options: { db?: Database; now?: Date; clientKey?: string } = {},
 ): Promise<RecurringSetUp> {
   const db = options.db ?? getDb();
   const now = options.now ?? new Date();
-  const id = await createRecurringExpense(access, input, { db });
+  const id = await createRecurringExpense(access, input, {
+    db,
+    clientKey: options.clientKey,
+  });
 
   const [template] = await db
     .select(generationColumns)
@@ -754,7 +828,7 @@ export async function updateRecurringExpense(
         endDate: rule.endDate,
         occurrenceCount: rule.count,
         nextRunAt: next ? occurrenceInstant(next, timezone) : null,
-        updatedAt: now,
+        updatedAt: nextVersion(recurringExpenses.updatedAt),
       })
       .where(eq(recurringExpenses.id, template.id));
 
@@ -887,6 +961,7 @@ export async function setRecurringPaused(
           isNull(recurringExpenses.deletedAt),
         ),
       )
+      .for("update")
       .limit(1);
 
     if (!template) {
@@ -904,7 +979,7 @@ export async function setRecurringPaused(
       .update(recurringExpenses)
       .set({
         pausedAt: paused ? now : null,
-        updatedAt: now,
+        updatedAt: nextVersion(recurringExpenses.updatedAt),
         ...(resuming
           ? { nextRunAt: await resumedRunAt(tx, template, now) }
           : {}),
@@ -926,15 +1001,18 @@ export async function setRecurringPaused(
 export async function deleteRecurringExpense(
   access: GroupAccess,
   templateId: string,
-  options: { db?: Database } = {},
+  options: { db?: Database; now?: Date } = {},
 ): Promise<void> {
   requirePermission(access, "manageRecurring");
   const db = options.db ?? getDb();
+  const now = options.now ?? new Date();
 
   await db.transaction(async (tx) => {
     const deleted = await tx
       .update(recurringExpenses)
-      .set({ deletedAt: new Date(), nextRunAt: null })
+      // The marker stays, for an Undo to pick up from. The worker reads no
+      // template that is deleted, whatever its marker says.
+      .set({ deletedAt: now })
       .where(
         and(
           eq(recurringExpenses.id, templateId),
@@ -963,14 +1041,23 @@ export async function deleteRecurringExpense(
 }
 
 /**
+ * How soon after a removal putting a template back is an Undo: as if it had
+ * never been removed, whatever fell due meanwhile included. The toast is gone
+ * in seconds; the rest is for somebody who goes to Activity to find it.
+ */
+const UNDO_WINDOW_MS = 10 * 60 * 1000;
+
+/**
  * Puts a deleted template back — the Undo behind the removal toast.
  *
- * `next_run_at` is deliberately left null. Deletion cleared it, and the
- * scheduler already treats a null marker as "work out when this is next due"
- * — it re-derives the date from the template's last recorded occurrence, under
- * the same catch-up cap every other template runs under. Restoring therefore
- * hands the schedule back to the worker rather than guessing at a date here,
- * and a template deleted and restored inside a minute never notices the gap.
+ * What fell due while it was away is skipped, like the dates a paused template
+ * stood still for, and it picks up at its first occurrence still to come (see
+ * `resumedRunAt`). It used to come back with no marker, which sent the worker
+ * back to the last entry: every month of an earlier pause, and every month
+ * since the removal, arrived at once.
+ *
+ * An Undo pressed straight away keeps the marker it had instead, so a removal
+ * at 08:59 taken back at 09:01 does not cost the group that day's entry.
  *
  * Expenses the template already generated were never touched by the deletion;
  * they belong to the group, not to the template that produced them.
@@ -978,15 +1065,22 @@ export async function deleteRecurringExpense(
 export async function restoreRecurringExpense(
   access: GroupAccess,
   templateId: string,
-  options: { db?: Database } = {},
+  options: { db?: Database; now?: Date } = {},
 ): Promise<void> {
   requirePermission(access, "manageRecurring");
   const db = options.db ?? getDb();
+  const now = options.now ?? new Date();
 
   await db.transaction(async (tx) => {
-    const restored = await tx
-      .update(recurringExpenses)
-      .set({ deletedAt: null, updatedAt: new Date() })
+    const [template] = await tx
+      .select({
+        id: recurringExpenses.id,
+        description: recurringExpenses.description,
+        deletedAt: recurringExpenses.deletedAt,
+        nextRunAt: recurringExpenses.nextRunAt,
+        ...scheduleColumns,
+      })
+      .from(recurringExpenses)
       .where(
         and(
           eq(recurringExpenses.id, templateId),
@@ -994,14 +1088,29 @@ export async function restoreRecurringExpense(
           isNotNull(recurringExpenses.deletedAt),
         ),
       )
-      .returning({ description: recurringExpenses.description });
+      .for("update")
+      .limit(1);
 
-    if (restored.length === 0) {
+    if (!template?.deletedAt) {
       throw new AuthorizationError(
         "That template is not part of this group.",
         "notInGroup",
       );
     }
+
+    // One removed before markers were kept has none, and is moved on too.
+    const undone =
+      template.nextRunAt !== null &&
+      now.getTime() - template.deletedAt.getTime() < UNDO_WINDOW_MS;
+
+    await tx
+      .update(recurringExpenses)
+      .set({
+        deletedAt: null,
+        updatedAt: nextVersion(recurringExpenses.updatedAt),
+        ...(undone ? {} : { nextRunAt: await resumedRunAt(tx, template, now) }),
+      })
+      .where(eq(recurringExpenses.id, template.id));
 
     await recordActivity(tx, {
       groupId: access.groupId,
@@ -1009,7 +1118,7 @@ export async function restoreRecurringExpense(
       entityType: "recurring_expense",
       entityId: templateId,
       ...activityActorFrom(access),
-      metadata: { description: restored[0].description },
+      metadata: { description: template.description },
     });
   });
 }
@@ -1079,6 +1188,8 @@ export async function listRecurringExpenses(
       lastRunAt: recurringExpenses.lastRunAt,
       pausedAt: recurringExpenses.pausedAt,
       timezone: recurringExpenses.timezone,
+      payers: recurringExpenses.payers,
+      splitInput: recurringExpenses.splitInput,
     })
     .from(recurringExpenses)
     .where(
@@ -1088,6 +1199,7 @@ export async function listRecurringExpenses(
       ),
     )
     .orderBy(asc(recurringExpenses.createdAt));
+  const gone = await peopleWhoLeft(db, groupId, rows.flatMap(peopleOn));
 
   /*
    * Counted in a query of its own rather than as a subquery in the select
@@ -1116,11 +1228,83 @@ export async function listRecurringExpenses(
   );
 
   // `week_of_month` is `text`, so it is narrowed here rather than trusted.
-  return rows.map((row) => ({
+  return rows.map(({ payers, splitInput, ...row }) => ({
     ...row,
     weekOfMonth: weekOfMonthFrom(row.weekOfMonth),
     generatedCount: generatedByTemplate.get(row.id) ?? 0,
+    stoppedBy: peopleOn({ payers, splitInput }).flatMap(
+      (id) => gone.get(id) ?? [],
+    ),
   }));
+}
+
+/** Everybody a template names, once each: who pays it and who shares it. */
+function peopleOn(template: { payers: unknown; splitInput: unknown }) {
+  const named = [
+    ...(template.payers as { participantId: string }[]),
+    ...(template.splitInput as { participantId: string }[]),
+  ];
+  return [...new Set(named.map((one) => one.participantId))];
+}
+
+/** The names of those of `ids` who have left the group, by id. */
+async function peopleWhoLeft(
+  db: Database,
+  groupId: string,
+  ids: readonly string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({ id: participants.id, name: participants.displayName })
+    .from(participants)
+    .where(
+      and(
+        eq(participants.groupId, groupId),
+        isNotNull(participants.removedAt),
+        inArray(participants.id, [...new Set(ids)]),
+      ),
+    );
+  return new Map(rows.map((row) => [row.id, row.name]));
+}
+
+/**
+ * What each person's leaving would stop: the descriptions of the series with a
+ * date still to come that name them, but for any that have stopped already.
+ * For the confirmation to say beforehand.
+ */
+export async function runningSeriesByPerson(
+  groupId: string,
+  options: { db?: Database } = {},
+): Promise<Map<string, string[]>> {
+  const db = options.db ?? getDb();
+  const rows = await db
+    .select({
+      description: recurringExpenses.description,
+      payers: recurringExpenses.payers,
+      splitInput: recurringExpenses.splitInput,
+    })
+    .from(recurringExpenses)
+    .where(
+      and(
+        eq(recurringExpenses.groupId, groupId),
+        isNull(recurringExpenses.deletedAt),
+        isNull(recurringExpenses.pausedAt),
+        isNotNull(recurringExpenses.nextRunAt),
+      ),
+    )
+    .orderBy(asc(recurringExpenses.createdAt));
+
+  const gone = await peopleWhoLeft(db, groupId, rows.flatMap(peopleOn));
+
+  const byPerson = new Map<string, string[]>();
+  for (const row of rows) {
+    const named = peopleOn(row);
+    if (named.some((id) => gone.has(id))) continue;
+    for (const id of named) {
+      byPerson.set(id, [...(byPerson.get(id) ?? []), row.description]);
+    }
+  }
+  return byPerson;
 }
 
 /**
@@ -1194,6 +1378,7 @@ export async function getRecurrenceCadence(
 /** What a run reads for each template, its group's money settings beside it. */
 const generationColumns = {
   id: recurringExpenses.id,
+  version: entryVersion(recurringExpenses.updatedAt),
   groupId: recurringExpenses.groupId,
   direction: recurringExpenses.direction,
   description: recurringExpenses.description,
@@ -1370,8 +1555,7 @@ async function generateTemplate(
    * template stood still — are walked past rather than generated. So is a
    * date skipped because somebody on it has left the group: it stays skipped,
    * rather than being tried again on every run after it. A null marker bounds
-   * nothing, and the series picks up after its last occurrence, as a restored
-   * template does.
+   * nothing, and the series picks up after its last occurrence.
    */
   const floor = template.nextRunAt
     ? todayIn(template.timezone, template.nextRunAt)
@@ -1388,13 +1572,20 @@ async function generateTemplate(
   let created = 0;
   let skipped = 0;
   for (const occurrenceDate of due) {
-    const notificationIds = await generateSingleOccurrence(
-      db,
-      template,
-      occurrenceDate,
-      now,
-      options.excludeUserId ?? null,
-    );
+    let notificationIds: string[] | null;
+    try {
+      notificationIds = await generateSingleOccurrence(
+        db,
+        template,
+        occurrenceDate,
+        now,
+        options.excludeUserId ?? null,
+      );
+    } catch (error) {
+      // Its marker is whatever the change left, and the next run reads it.
+      if (error instanceof TemplateMoved) return { created, skipped };
+      throw error;
+    }
     if (notificationIds) {
       created += 1;
       // Outside the occurrence transaction, which has already committed.
@@ -1436,7 +1627,14 @@ async function generateTemplate(
         : null,
       lastRunAt: due.length > 0 ? now : undefined,
     })
-    .where(eq(recurringExpenses.id, template.id));
+    // Worked out from the rule as this run read it. Changed since, the date
+    // would be the old rule's, and the days before it would never be made.
+    .where(
+      and(
+        eq(recurringExpenses.id, template.id),
+        versionIs(recurringExpenses.updatedAt, template.version),
+      ),
+    );
 
   return { created, skipped };
 }
@@ -1444,6 +1642,8 @@ async function generateTemplate(
 /** The row shape a run selects for each template — see `generationColumns`. */
 interface TemplateRow {
   id: string;
+  /** What it was read as; see `TemplateMoved`. */
+  version: string;
   groupId: string;
   direction: EntryDirection;
   description: string;
@@ -1622,6 +1822,21 @@ async function generateSingleOccurrence(
         throw new SkipOccurrence();
       }
 
+      // After the people, the order a merge of two places takes them in. FOR
+      // SHARE: a change waits for this entry, and one that came first is seen.
+      const [current] = await tx
+        .select({ id: recurringExpenses.id })
+        .from(recurringExpenses)
+        .where(
+          and(
+            eq(recurringExpenses.id, template.id),
+            versionIs(recurringExpenses.updatedAt, template.version),
+            isNull(recurringExpenses.deletedAt),
+          ),
+        )
+        .for("share");
+      if (!current) throw new TemplateMoved();
+
       const prepared = prepareExpense(
         {
           group: {
@@ -1724,12 +1939,54 @@ async function generateSingleOccurrence(
         excludeUserId,
       });
     })
-    .catch((error: unknown) => {
+    .catch(async (error: unknown) => {
       if (error instanceof SkipOccurrence) {
+        await tellItStopped(db, template);
         return null;
       }
       throw error;
     });
+}
+
+/**
+ * Says that a series adds nothing any more, the first time a date is skipped.
+ *
+ * Once for as long as it stands as it is: an edit that leaves somebody absent
+ * on it is told about again, the same skip next month is not.
+ */
+async function tellItStopped(db: Database, template: TemplateRow) {
+  const ids = await db.transaction(async (tx) => {
+    // Locked, so two runs at once cannot both find nobody told.
+    const [current] = await tx
+      .select({ updatedAt: recurringExpenses.updatedAt })
+      .from(recurringExpenses)
+      .where(eq(recurringExpenses.id, template.id))
+      .for("no key update");
+    if (!current) return [];
+    const [told] = await tx
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.type, "recurring.stopped"),
+          eq(notifications.entityId, template.id),
+          gte(notifications.createdAt, current.updatedAt),
+        ),
+      )
+      .limit(1);
+    if (told) return [];
+
+    const gone = await peopleWhoLeft(tx, template.groupId, peopleOn(template));
+    return recordRecurringStoppedNotification(tx, {
+      groupId: template.groupId,
+      groupName: template.groupName,
+      recurringExpenseId: template.id,
+      description: template.description,
+      names: [...gone.values()],
+      createdByParticipantId: template.createdByParticipantId,
+    });
+  });
+  await dispatchNotifications(ids);
 }
 
 /** Rolls the occurrence transaction back without failing the whole run. */
@@ -1737,5 +1994,17 @@ class SkipOccurrence extends Error {
   constructor() {
     super("skip-occurrence");
     this.name = "SkipOccurrence";
+  }
+}
+
+/**
+ * The template was edited, paused, merged or removed after this run read it,
+ * so the entry it was about to write is not the one the group asked for. Rolls
+ * the occurrence back and ends the run for this template.
+ */
+class TemplateMoved extends Error {
+  constructor() {
+    super("template-moved");
+    this.name = "TemplateMoved";
   }
 }

@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Upload } from "lucide-react";
 import { SettingsScreen } from "@/components/settings/settings-screen";
 import { SettingsCard } from "@/components/settings/settings-card";
 import { ExportPanel } from "@/components/settings/export-panel";
+import { ImportPanel } from "@/components/settings/import-panel";
 import { DeletedGroupsCard } from "@/components/snapshots/deleted-groups-card";
 import { getDateFormatter } from "@/i18n/preferences";
 import { getCurrentUser } from "@/lib/security/actor";
@@ -59,17 +58,9 @@ export default async function DataSettingsPage() {
       </SettingsCard>
 
       <SettingsCard title={t("importTitle")} description={t("importHelp")}>
-        {writable.length > 0 ? (
-          <Link
-            href={`/groups/${writable[0].id}/import`}
-            className="tap-target flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-input px-4 text-sm font-semibold transition-colors hover:bg-wash-2 focus-visible:ring-3 focus-visible:ring-ring focus-visible:outline-none lg:w-fit"
-          >
-            <Upload aria-hidden="true" className="size-4" />
-            {t("importAction")}
-          </Link>
-        ) : (
-          <p className="text-xs text-muted-foreground">{t("noGroups")}</p>
-        )}
+        <ImportPanel
+          groups={writable.map((group) => ({ id: group.id, name: group.name }))}
+        />
 
         {runs.length > 0 && (
           <ul className="mt-3.5 -mb-1 space-y-2.5 border-t border-border pt-3.5">

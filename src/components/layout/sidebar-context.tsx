@@ -4,6 +4,7 @@ import {
   createContext,
   useCallback,
   useContext,
+  useLayoutEffect,
   useMemo,
   useState,
   type ReactElement,
@@ -38,22 +39,28 @@ import {
 interface SidebarState {
   readonly collapsed: boolean;
   readonly setCollapsed: (collapsed: boolean) => void;
-  /**
-   * Whether the settled groups are unfolded. Here rather than in the list,
-   * because the menu draws its list more than once and the copies have to
-   * agree; see `tide/tide.tsx`.
-   */
-  readonly settledOpen: boolean;
-  readonly setSettledOpen: (open: boolean) => void;
 }
 
 const SidebarContext = createContext<SidebarState | null>(null);
 
+/**
+ * Whether the settled groups are unfolded. Here rather than in the list,
+ * because the menu draws its list more than once and the copies have to
+ * agree; see `tide/tide.tsx`. Apart from the rest, so that folding the menu
+ * does not render every group in it again, three times over: the rows look the
+ * same to React either way, and it is the stylesheet that folds them.
+ */
+type SettledState = readonly [open: boolean, setOpen: (open: boolean) => void];
+
+const SettledContext = createContext<SettledState>([false, () => {}]);
+
+export function useSettledOpen(): SettledState {
+  return useContext(SettledContext);
+}
+
 const EXPANDED: SidebarState = {
   collapsed: false,
   setCollapsed: () => {},
-  settledOpen: false,
-  setSettledOpen: () => {},
 };
 
 /**
@@ -78,6 +85,32 @@ function rememberCollapsed(collapsed: boolean) {
   document.cookie = collapsed
     ? `${SIDEBAR_COOKIE_NAME}=${SIDEBAR_COLLAPSED}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; samesite=lax${secure}`
     : `${SIDEBAR_COOKIE_NAME}=; path=/; max-age=0; samesite=lax${secure}`;
+}
+
+/**
+ * Says on the root that a dialog has locked the page (`data-page-locked`), for
+ * the frame to hold the scrollbar's room itself; see `globals.css`.
+ *
+ * Read off the body once whoever locks it has finished: Base UI first tries
+ * `overflow-y` alone to see what the browser makes of it, and must not find
+ * its answer changed by this. An observer is told after that, and before
+ * anything is painted.
+ */
+function markPageLock() {
+  const root = document.documentElement;
+  const { style } = document.body;
+  const mark = () =>
+    root.toggleAttribute(
+      "data-page-locked",
+      style.overflowX === "hidden" && style.overflowY === "hidden",
+    );
+  mark();
+  const lock = new MutationObserver(mark);
+  lock.observe(document.body, { attributeFilter: ["style"] });
+  return () => {
+    lock.disconnect();
+    root.removeAttribute("data-page-locked");
+  };
 }
 
 export function SidebarFrame({
@@ -111,9 +144,15 @@ export function SidebarFrame({
 
   const [settledOpen, setSettledOpen] = useState(false);
 
+  useLayoutEffect(markPageLock, []);
+
   const value = useMemo(
-    () => ({ collapsed, setCollapsed, settledOpen, setSettledOpen }),
-    [collapsed, setCollapsed, settledOpen],
+    () => ({ collapsed, setCollapsed }),
+    [collapsed, setCollapsed],
+  );
+  const settled = useMemo<SettledState>(
+    () => [settledOpen, setSettledOpen],
+    [settledOpen],
   );
 
   return (
@@ -127,7 +166,7 @@ export function SidebarFrame({
           data-sidebar={collapsed ? "collapsed" : "expanded"}
           className={className}
         >
-          {children}
+          <SettledContext value={settled}>{children}</SettledContext>
         </div>
       </TooltipProvider>
     </SidebarContext>

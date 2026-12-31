@@ -111,13 +111,21 @@ export async function decryptWith(
   return decrypter.decrypt(ciphertext);
 }
 
-/** A fresh recovery key and the recipient that goes with it. Browser use. */
+/**
+ * A fresh recovery key and the recipient that goes with it. Browser use.
+ *
+ * X25519 by name. `generateIdentity` makes a post-quantum key from
+ * age-encryption 0.4 on, and an `age` command from before 1.3 cannot open what
+ * is written to one, which is the way out that `restore.test.ts` holds us to.
+ * The library marks this one deprecated; moving on is a decision about who can
+ * still open a backup, not something a version bump settles.
+ */
 export async function createRecoveryKey(): Promise<{
   readonly identity: string;
   readonly recipient: string;
 }> {
-  const { generateIdentity, identityToRecipient } = await age();
-  const identity = await generateIdentity();
+  const { generateX25519Identity, identityToRecipient } = await age();
+  const identity = await generateX25519Identity();
   return { identity, recipient: await identityToRecipient(identity) };
 }
 

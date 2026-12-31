@@ -11,6 +11,8 @@ import { CreateGroupSheet } from "@/components/groups/create-group-sheet";
  * `/groups/new` bookmark and the buttons on this page all arrive the same way,
  * and none of them has to become a screen of its own.
  *
+ * `?new&import` is the same sheet for a group to import into.
+ *
  * Closing rewrites the URL through the History API rather than the router:
  * the page underneath has not changed, and re-running a dashboard's worth of
  * queries to drop a search parameter would be a visible pause for nothing.
@@ -28,6 +30,9 @@ export function CreateGroupLauncher({
   const pathname = usePathname();
   const requested = params.has("new");
   const [open, setOpen] = useState(requested);
+  // Kept rather than read off the address, which is cleared as the sheet
+  // closes: its title would change under the reader on the way out.
+  const [forImport, setForImport] = useState(params.has("import"));
 
   /*
    * A second arrival at `?new` — the button pressed again after a dismissal —
@@ -39,16 +44,20 @@ export function CreateGroupLauncher({
   const [seen, setSeen] = useState(requested);
   if (requested !== seen) {
     setSeen(requested);
-    if (requested) setOpen(true);
+    if (requested) {
+      setOpen(true);
+      setForImport(params.has("import"));
+    }
   }
 
   const openChanged = (next: boolean) => {
     setOpen(next);
     if (next || !requested) return;
-    // Only `new` is ours to remove — anything else on the URL belongs to the
-    // page underneath.
+    // Only these two are ours to remove — anything else on the URL belongs to
+    // the page underneath.
     const rest = new URLSearchParams(params);
     rest.delete("new");
+    rest.delete("import");
     const query = rest.toString();
     window.history.replaceState(
       null,
@@ -64,6 +73,7 @@ export function CreateGroupLauncher({
       defaultName={defaultName}
       defaultTimezone={defaultTimezone}
       preferredCurrency={preferredCurrency}
+      forImport={forImport}
     />
   );
 }

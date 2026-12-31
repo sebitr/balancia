@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { splitwiseJsonAdapter } from "./splitwise-json";
-import type { StagedExpense, StagedSettlement } from "./types";
+import {
+  ImportParseError,
+  type StagedExpense,
+  type StagedSettlement,
+} from "./types";
 
 /**
  * The Splitwise JSON adapter, on the rows a real backup can hold that the
@@ -133,5 +137,60 @@ describe("Splitwise JSON adapter", () => {
     const row = result.rows[0].row as StagedExpense;
     expect(row.direction).toBeUndefined();
     expect(row.amount).toBe("1000");
+  });
+});
+
+/**
+ * An account's backup covers every group the account was ever in, and an
+ * import goes into one. Read without looking at the group, a flat and a
+ * holiday became one set of balances and strangers were told to pay each other.
+ */
+describe("a backup covering more than one Splitwise group", () => {
+  const dinner = (group: Record<string, unknown>) => ({
+    cost: "10.00",
+    users: [
+      { user: ada, paid_share: "10.00", owed_share: "5.00" },
+      { user: blaise, paid_share: "0.00", owed_share: "5.00" },
+    ],
+    ...group,
+  });
+
+  it("is refused, with a reason that can be translated", () => {
+    let refusal: unknown;
+    try {
+      parse(dinner({ group_id: 11 }), dinner({ group_id: 22 }));
+    } catch (error) {
+      refusal = error;
+    }
+    expect(refusal).toBeInstanceOf(ImportParseError);
+    expect(refusal).toMatchObject({ code: "importSeveralGroups" });
+  });
+
+  it.each([
+    ["null", null],
+    ["zero", 0],
+    ["missing", undefined],
+  ])(
+    "counts expenses outside any group as a group of their own (%s)",
+    (_label, outside) => {
+      expect(() =>
+        parse(dinner({ group_id: 11 }), dinner({ group_id: outside })),
+      ).toThrow(ImportParseError);
+    },
+  );
+
+  it("reads a file about one group, however that is spelled", () => {
+    const same = parse(dinner({ group_id: 11 }), dinner({ group_id: "11" }));
+    expect(same.rows).toHaveLength(2);
+    // No group on any of them: friends without one, or a file that left it out.
+    expect(parse(dinner({}), dinner({ group_id: null })).rows).toHaveLength(2);
+  });
+
+  it("does not count a group whose expenses were all deleted", () => {
+    const result = parse(
+      dinner({ group_id: 11 }),
+      dinner({ group_id: 22, deleted_at: "2026-03-05T10:00:00Z" }),
+    );
+    expect(result.rows).toHaveLength(1);
   });
 });

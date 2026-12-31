@@ -1,20 +1,18 @@
 /**
- * The largest file Balancia can receive, and reading one without trusting the
- * request to say how large it is.
+ * The largest file Balancia can receive, what is held of any other request, and
+ * reading a body without trusting the request to say how large it is.
  *
- * `src/proxy.ts` runs in front of every route, and because it does, Next keeps
- * a copy of each request body so the proxy and the handler can both read it.
- * That copy stops at `experimental.proxyClientMaxBodySize` — ten megabytes
- * unless told otherwise — and it stops *silently*: the handler gets the first
- * ten megabytes, the stream ends as though that were all of it, and a
- * multipart parser fails on the truncated envelope with an error nobody can
- * act on. So the size that setting names is the real ceiling on an upload,
- * whatever `UPLOAD_MAX_BYTES` says, and it is fixed when the image is built.
+ * `src/proxy.ts` runs in front of nearly every route, and because it does, Next
+ * keeps a copy of each request body so the proxy and the handler can both read
+ * it. That copy is made before anything is known about who is asking, for any
+ * address, so it is kept small: `PROXY_BODY_LIMIT_BYTES`. It also stops
+ * *silently*. The handler gets the first part, the stream ends as though that
+ * were all of it, and a parser fails on the cut with an error nobody can act
+ * on.
  *
- * Both sides read it from here: `next.config.ts` sets the proxy's limit from
- * it, and `env.ts` refuses an `UPLOAD_MAX_BYTES` above it at boot, so an
- * operator who raises the setting past what the build can carry is told so
- * rather than finding out from a receipt that will not attach.
+ * So a route that takes more than that is left out of the proxy's matcher and
+ * wrapped in `uploadRoute` instead, and reads its body here, once it knows the
+ * sender may send one.
  *
  * No imports, on purpose: `next.config.ts` loads this file before anything
  * else in the application exists.
@@ -26,9 +24,9 @@
  * A phone photo is a few megabytes before the browser re-encodes it and one or
  * two after; a scanned multi-page PDF can reach the teens. Twenty-five clears
  * both with room over. It is not higher because an upload is held in memory
- * several times over on its way to storage — the proxy's copy, the parsed
- * form, the buffer the type is sniffed from — and a small container notices a
- * few of those arriving at once.
+ * several times over on its way to storage — the chunks as they arrive, the
+ * parsed form, the buffer the type is sniffed from — and a small container
+ * notices a few of those arriving at once.
  */
 export const UPLOAD_CEILING_BYTES = 25 * 1024 * 1024;
 
@@ -41,17 +39,19 @@ export const UPLOAD_CEILING_BYTES = 25 * 1024 * 1024;
 export const MULTIPART_ENVELOPE_BYTES = 4096;
 
 /**
- * What the proxy is allowed to buffer, which has to be *more* than any upload
- * route will read.
+ * What the proxy is allowed to buffer of any one request: 2 MiB.
  *
- * The margin is what makes a truncated body detectable. Node hands the body
- * over in chunks, and the proxy drops the whole chunk that crosses its limit,
- * so a cut-off body arrives short of the limit by up to a chunk. With a full
- * mebibyte between this and the most a route accepts, even the shortest
- * truncated body is still longer than that — and `readUploadForm` refuses it as
- * too large instead of parsing half a file.
+ * Anybody can make the server hold this much by sending it, so it is as low as
+ * the routes behind the proxy allow. The largest things they take are a
+ * megabyte: a Server Action, an import among them, and a profile photo.
+ *
+ * The other megabyte is what makes a truncated body detectable. Node hands the
+ * body over in chunks, and the proxy drops the whole chunk that crosses its
+ * limit, so a cut-off body arrives short of the limit by up to a chunk. Even
+ * the shortest is still longer than any of those routes accepts, and is
+ * refused as too large instead of parsed as half a file.
  */
-export const PROXY_BODY_LIMIT_BYTES = UPLOAD_CEILING_BYTES + 1024 * 1024;
+export const PROXY_BODY_LIMIT_BYTES = 2 * 1024 * 1024;
 
 /**
  * Reads a `multipart/form-data` upload whose file may be at most
@@ -103,9 +103,7 @@ export async function readUploadForm(
  *
  * The same two checks as `readUploadForm`, for the same reasons: a declared
  * `Content-Length` refused for free, and the body counted as it arrives so a
- * chunked request cannot slip past. A body the proxy cut short ends below the
- * proxy's limit and so, past `UPLOAD_CEILING_BYTES`, still reads as too long
- * here rather than as a document that happens to end early.
+ * chunked request cannot slip past.
  */
 export async function readBodyText(
   request: Request,

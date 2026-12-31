@@ -294,6 +294,81 @@ test("the page flows into the menu around the group being read", async ({
 });
 
 /**
+ * The page slides on a layer of its own while the menu folds, and what is
+ * `fixed` in it hangs from that layer instead of the window. On a page scrolled
+ * down that is out of sight, for as long as it moves, unless it is held.
+ */
+test("what is pinned to the window stays there while the menu folds", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 420 });
+  await registerAndSignIn(page);
+  const groupId = await createGroup(page, { name: "Pinned" });
+  await addParticipant(page, groupId, "Ada");
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await page.getByLabel("Description").fill("Dinner");
+  await page.getByLabel("Amount").fill("80.00");
+  await page.getByRole("button", { name: "Add expense" }).click();
+  await expect(page).not.toHaveURL(/new$/);
+  await page.goto(`/groups/${groupId}`);
+  await expect(page.locator("[data-slot=position-strip]")).toBeAttached();
+  await page.evaluate(() => window.scrollTo(0, 250));
+
+  const seen = await page.evaluate(async () => {
+    const main = document.querySelector<HTMLElement>("[data-slot=app-screen]")!;
+    const fixed = [...main.querySelectorAll<HTMLElement>("*")].filter(
+      (element) => {
+        const { position, display } = getComputedStyle(element);
+        return position === "fixed" && display !== "none";
+      },
+    );
+    /** Where each stands in the window; and beside the menu, on the page. */
+    const places = () =>
+      fixed.map((element) => {
+        const { top, left } = element.getBoundingClientRect();
+        const { translate } = getComputedStyle(element);
+        const drawn = Number.parseFloat(translate.split(" ")[1] ?? "0");
+        return {
+          top: Math.round(top - drawn),
+          beside: Math.round(left - main.getBoundingClientRect().left),
+        };
+      });
+    const before = places();
+    const during: ReturnType<typeof places>[] = [];
+    let slid = 0;
+    // As a mouse, since nothing the keyboard does is animated.
+    window.dispatchEvent(new PointerEvent("pointerdown"));
+    document.querySelector<HTMLElement>("[data-tide-toggle]")!.click();
+    for (let frame = 0; frame < 200; frame += 1) {
+      await new Promise(requestAnimationFrame);
+      if (!main.style.translate) break;
+      slid += 1;
+      during.push(places());
+    }
+    return {
+      unmarked: fixed.filter((element) => !("pinned" in element.dataset))
+        .length,
+      count: fixed.length,
+      scrolled: window.scrollY,
+      slid,
+      before,
+      moved: during.filter(
+        (each) => JSON.stringify(each) !== JSON.stringify(before),
+      ),
+      after: places(),
+    };
+  });
+
+  // Or nothing slid, or was pinned, or scrolled, and the rest proves nothing.
+  expect(seen.slid).toBeGreaterThan(2);
+  expect(seen.count).toBeGreaterThan(1);
+  expect(seen.scrolled).toBeGreaterThan(0);
+  expect(seen.unmarked).toBe(0);
+  expect(seen.moved).toEqual([]);
+  expect(seen.after).toEqual(seen.before);
+});
+
+/**
  * In a browser, because that is what was wrong: the link around the logo is
  * grown over it to a finger's size, so a pointer never came over the logo.
  */

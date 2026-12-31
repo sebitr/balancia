@@ -52,6 +52,9 @@ vi.mock("@/modules/balances/service", () => ({ loadGroupBalances }));
 vi.mock("@/lib/security/join-link", () => ({ describeJoinLink }));
 // Nothing to listen to; the button has a suite of its own.
 vi.mock("@/modules/live/mark", () => ({ readGroupMark: async () => null }));
+vi.mock("@/modules/recurring/service", () => ({
+  runningSeriesByPerson: async () => new Map(),
+}));
 vi.mock("@/modules/reminders/service", () => ({ listRemindRecipients }));
 vi.mock("@/modules/payouts/seat", () => ({
   seatsWithPayoutsFor: async () => new Set<string>(),
@@ -87,6 +90,7 @@ const ACCESS = {
   role: "owner",
   permissions: {
     manageInvitations: true,
+    manageGroupLink: true,
     manageParticipants: true,
     removeParticipants: true,
     leaveGroup: false,
@@ -275,7 +279,11 @@ describe("the People screen at the desk", () => {
   it("offers no group link to a reader who cannot hand it out", async () => {
     requireGroupAccess.mockResolvedValue({
       ...ACCESS,
-      permissions: { ...ACCESS.permissions, manageInvitations: false },
+      permissions: {
+        ...ACCESS.permissions,
+        manageInvitations: false,
+        manageGroupLink: false,
+      },
     } as GroupAccess);
     await open();
 

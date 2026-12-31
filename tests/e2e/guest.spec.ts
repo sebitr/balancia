@@ -100,7 +100,7 @@ test("invite a guest and participate through the secure link", async ({
   await guestContext.close();
 });
 
-test("a guest cannot reach another group or the dashboard", async ({
+test("a guest reaches no other group, and gets back to their own", async ({
   browser,
 }) => {
   const ownerContext = await browser.newContext();
@@ -123,9 +123,21 @@ test("a guest cannot reach another group or the dashboard", async ({
   const response = await guestPage.goto(`/groups/${privateGroup}`);
   expect(response?.status()).toBe(404);
 
-  // And the dashboard belongs to accounts, not guests.
+  // The dashboard belongs to accounts, and it is also what the installed app
+  // opens on: a guest is taken to the group they do have.
   await guestPage.goto("/dashboard");
+  await expect(guestPage).toHaveURL(`/groups/${invitedGroup}`);
+
+  // Any other page for accounts asks for one, with the way back on it.
+  await guestPage.goto("/notifications");
   await expect(guestPage).toHaveURL(/\/sign-in/);
+  await guestPage.getByRole("link", { name: "Continue to Invited" }).click();
+  await expect(guestPage).toHaveURL(`/groups/${invitedGroup}`);
+
+  // So does the homepage.
+  await guestPage.goto("/");
+  await guestPage.getByRole("link", { name: "Continue to Invited" }).click();
+  await expect(guestPage).toHaveURL(`/groups/${invitedGroup}`);
 
   await ownerContext.close();
   await guestContext.close();

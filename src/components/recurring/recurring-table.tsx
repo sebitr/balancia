@@ -32,6 +32,11 @@ export interface RecurringRowView {
    */
   readonly overdue: boolean;
   readonly paused: boolean;
+  /**
+   * Why it adds nothing though nobody paused it: "Stopped: Quentin has left.
+   * Edit who shares it." Null for a rule that is running, paused or over.
+   */
+  readonly stopped?: string | null;
   readonly generatedCount: number;
 }
 
@@ -91,16 +96,19 @@ export function RecurringTable({
   const tt = useTranslations("recurringPage.table");
 
   const paused = rows.filter((row) => row.paused).length;
+  const stopped = rows.filter((row) => row.stopped).length;
 
   /** What the phone's row says under the schedule, in the same words. */
   const nextOf = (row: RecurringRowView): string =>
     row.paused
       ? t("pausedNote")
-      : row.next !== null
-        ? row.overdue
-          ? t("due")
-          : t("next", { date: row.next })
-        : t("noFurther");
+      : row.stopped
+        ? row.stopped
+        : row.next !== null
+          ? row.overdue
+            ? t("due")
+            : t("next", { date: row.next })
+          : t("noFurther");
 
   const generatedOf = (row: RecurringRowView): string | null =>
     row.generatedCount > 0
@@ -163,7 +171,13 @@ export function RecurringTable({
                   </span>
                   {/* The folded second line: the two columns this table
                       leaves out under 56rem, in the order they stand. */}
-                  <span className="mt-0.5 block truncate text-xs text-muted-foreground @min-[56rem]:hidden">
+                  <span
+                    className={cn(
+                      "mt-0.5 block text-xs text-muted-foreground @min-[56rem]:hidden",
+                      // A date can be cut short; what to do about it cannot.
+                      !row.stopped && "truncate",
+                    )}
+                  >
                     {[row.schedule, nextOf(row), generated]
                       .filter(Boolean)
                       .join(" · ")}
@@ -197,7 +211,8 @@ export function RecurringTable({
                   <span className="flex min-w-0 flex-col gap-0.5">
                     <span
                       className={cn(
-                        "truncate",
+                        !row.stopped && "truncate",
+                        row.stopped && "text-xs text-pretty",
                         row.paused && "text-xs text-muted-foreground",
                       )}
                     >
@@ -234,7 +249,13 @@ export function RecurringTable({
       </table>
 
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1 border-t bg-muted/30 px-4 py-2.5 text-xs text-muted-foreground">
-        <p>{tt("footer", { running: rows.length - paused, paused })}</p>
+        <p>
+          {tt("footer", {
+            running: rows.length - paused - stopped,
+            paused,
+            stopped,
+          })}
+        </p>
         <p className="text-pretty">{tt("footerNote")}</p>
       </div>
     </div>

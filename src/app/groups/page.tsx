@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { Wordmark } from "@/components/brand/wordmark";
 import { DeviceGroups } from "@/components/guests/device-groups";
+import { FreshnessNotice } from "@/components/offline/freshness-notice";
 import { Badge } from "@/components/ui/badge";
 import { AreaMessages } from "@/i18n/area-messages";
 import { getEnv } from "@/lib/env";
@@ -47,6 +48,9 @@ export default async function DeviceGroupsPage() {
         {groups.length > 0 && <Badge variant="outline">{t("badge")}</Badge>}
       </header>
       <main className="flex-1 pt-5">
+        <div className="mb-4 empty:mb-0">
+          <FreshnessNotice drawnAt={new Date().toISOString()} />
+        </div>
         <AreaMessages area="guestDevice">
           <DeviceGroups
             groups={groups}

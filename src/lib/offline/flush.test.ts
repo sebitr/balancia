@@ -70,10 +70,13 @@ function entry(overrides: Partial<QueuedEntry> = {}): QueuedEntry {
   };
 }
 
+/** The route's own answers: a write names the entry it made. */
 function answers(...statuses: number[]) {
   const fetchMock = vi.fn();
   for (const status of statuses) {
-    fetchMock.mockResolvedValueOnce({ status } as Response);
+    fetchMock.mockResolvedValueOnce(
+      Response.json(status < 300 ? { expenseId: "e1" } : {}, { status }),
+    );
   }
   vi.stubGlobal("fetch", fetchMock);
   return fetchMock;
@@ -137,6 +140,36 @@ describe("flushOutbox", () => {
 
     expect(removeQueued).toHaveBeenCalledOnce();
     expect(summary.written).toBe(1);
+  });
+
+  it.each([
+    ["a sign-in or maintenance page", new Response("<html>", { status: 200 })],
+    ["JSON that is not this route's", Response.json({ ok: true })],
+    ["an empty body", new Response(null, { status: 201 })],
+  ])("keeps an entry when a 200 is %s", async (_what, response) => {
+    // A login proxy, a maintenance page, a Wi-Fi portal on a plain-HTTP home
+    // server: all of them answer 200, and none of them has the expense. This
+    // is the only copy there is.
+    listQueued.mockResolvedValue([entry()]);
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response));
+
+    const summary = await flushOutbox({ actor: ADA, now: 10_000 });
+
+    expect(removeQueued).not.toHaveBeenCalled();
+    expect(recordAttempt).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ status: "queued" }),
+    );
+    expect(summary).toEqual({ written: 0, retrying: 1, blocked: 0 });
+  });
+
+  it("does not follow a redirect to somebody else's page", async () => {
+    listQueued.mockResolvedValue([entry()]);
+    const fetchMock = answers(201);
+
+    await flushOutbox({ actor: ADA, now: 10_000 });
+
+    expect(fetchMock.mock.calls[0]![1]).toMatchObject({ redirect: "error" });
   });
 
   it("keeps an entry when the request never came back", async () => {

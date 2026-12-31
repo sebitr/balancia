@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   fragmentParams,
+  personReturnOf,
   RESUME_PARAM,
   SHEET_PARAM,
   sheetOf,
@@ -87,5 +88,29 @@ describe("typeOf", () => {
     expect(typeOf(fragmentParams(`#${TYPE_PARAM}=income`))).toBeUndefined();
     expect(typeOf(fragmentParams(`#${TYPE_PARAM}=`))).toBeUndefined();
     expect(typeOf(fragmentParams(""))).toBeUndefined();
+  });
+});
+
+describe("personReturnOf", () => {
+  const of = (query: string) => personReturnOf(new URLSearchParams(query));
+
+  it("names the page of the person a repayment was started from", () => {
+    expect(of("type=settle&person=3f0c1d52-9a5e-4c55-8f0f-6b1d2c3e4f50")).toBe(
+      "/people/3f0c1d52-9a5e-4c55-8f0f-6b1d2c3e4f50",
+    );
+  });
+
+  it("is nothing for a link that says nothing", () => {
+    expect(of("type=settle")).toBeNull();
+    expect(of("person=")).toBeNull();
+  });
+
+  /** A link is something anybody can write: it picks a person, not a site. */
+  it("never goes to an address somebody wrote into the link", () => {
+    expect(of("person=//example.com")).toBeNull();
+    expect(of("person=../groups/new")).toBeNull();
+    expect(
+      of("person=3f0c1d52-9a5e-4c55-8f0f-6b1d2c3e4f50/../../logout"),
+    ).toBeNull();
   });
 });

@@ -271,6 +271,15 @@ addresses never reaches:
   link still opens the group anywhere.
 - Guests can do everything financial and nothing administrative: no managing
   people, links, settings, ownership or deletion, and no import.
+- **One seat has two exceptions, and only while nobody owns the group.** A
+  group started without an account keeps its creator's seat for its future
+  owner. Until an owner exists, that seat may add and rename people without an
+  account, and read, replace or revoke the group's own link. It may not remove
+  anybody, issue or see a personal link, or reach the settings, and it neither
+  sees nor sets an email address. No other guest gains anything, and both end
+  the moment the group has an owner. So whoever holds that seat's session can
+  let people into the group, as they could take ownership of it by making an
+  account.
 - A guest is sent **no email address and no account id** for anybody in the
   group — not the owner's sign-in address, not one typed for a person without
   an account — on the web or over the API. They learn whether each person has

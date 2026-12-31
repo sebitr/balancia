@@ -84,6 +84,26 @@ beforeEach(() => {
  * says it, above everything it asks for.
  */
 describe("arriving from a group's page", () => {
+  it("offers a guest their group before asking for an account", () => {
+    renderWithIntl(
+      <SignInForm
+        mailEnabled={false}
+        wayBack={{
+          href: "/groups",
+          label: "Continue to Lisbon",
+          note: "You're in Lisbon on this device.",
+        }}
+      />,
+    );
+    const back = screen.getByRole("link", { name: "Continue to Lisbon" });
+    expect(back).toHaveAttribute("href", "/groups");
+    expect(
+      back.compareDocumentPosition(screen.getByLabelText("Email address")) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByText("You're in Lisbon on this device.")).toBeVisible();
+  });
+
   it("says the group is private and what to ask for", () => {
     renderWithIntl(<SignInForm mailEnabled={false} privateGroup />);
 

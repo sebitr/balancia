@@ -674,6 +674,19 @@ describe("PeopleCard", () => {
     ).toBeVisible();
   });
 
+  /** The next rent used to simply not arrive, with nobody told why. */
+  it("names the recurring expenses a removal stops", async () => {
+    const user = userEvent.setup();
+    render([person({ recurring: ["Rent", "Internet"] })]);
+
+    await user.click(screen.getByRole("button", { name: /Cyril/ }));
+    await user.click(screen.getByRole("button", { name: /Remove from group/ }));
+
+    expect(screen.getByRole("dialog")).toHaveTextContent(
+      "Rent and Internet will stop being added until somebody edits who shares them.",
+    );
+  });
+
   it("removes only after the sheet confirms it, and offers an undo", async () => {
     const user = userEvent.setup();
     render([person()]);
@@ -859,6 +872,21 @@ describe("PeopleCard", () => {
     expect(
       screen.queryByRole("button", { name: /Remove from group/ }),
     ).not.toBeInTheDocument();
+  });
+
+  it("asks a guest who may add people for names, never for an address", async () => {
+    // They started the group; an address on a row is one they are not shown.
+    const user = userEvent.setup();
+    render([OWNER, person({ email: "" })], {
+      viewerId: "guest",
+      canInvite: false,
+      canRemove: false,
+      canEmail: false,
+    });
+
+    await user.click(screen.getByRole("button", { name: /Cyril/ }));
+    expect(screen.getByLabelText("Name")).toBeVisible();
+    expect(screen.queryByLabelText(/Email/)).not.toBeInTheDocument();
   });
 
   it("leaves a row unopenable when there is nothing behind it", () => {

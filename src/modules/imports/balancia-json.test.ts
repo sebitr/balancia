@@ -44,6 +44,44 @@ function edited(mutate: (data: EditableBackup) => void): string {
 const sumOf = (entries: readonly { amount: string }[]): bigint =>
   entries.reduce((total, entry) => total + BigInt(entry.amount), 0n);
 
+describe("people who share a display name", () => {
+  const named = (names: string[]) =>
+    balanciaJsonAdapter
+      .parse(
+        edited((data) => {
+          data.participants = names.map((displayName) => ({ displayName }));
+          data.expenses = [];
+          data.settlements = [];
+          data.recurringExpenses = [];
+        }),
+      )
+      .participants.map((participant) => participant.sourceName);
+
+  it("numbers around a number somebody already has", () => {
+    expect(
+      named(["Alex", "Alex (2)", "alex", "Alex", "Alex (2)", "Sam", "Alex"]),
+    ).toEqual([
+      "Alex",
+      "Alex (2)",
+      "alex (3)",
+      "Alex (4)",
+      "Alex (2) (2)",
+      "Sam",
+      "Alex (5)",
+    ]);
+  });
+
+  it("takes time in proportion to the file, however many repeat", () => {
+    // Every repeat used to try every number already given out, which over a
+    // file of the permitted size stopped the server for minutes.
+    const startedAt = performance.now();
+    const names = named(Array.from({ length: 20_000 }, () => "Al"));
+
+    expect(new Set(names).size).toBe(20_000);
+    expect(performance.now() - startedAt).toBeLessThan(5_000);
+  }, 60_000);
+});
+
 describe("Balancia backup adapter", () => {
   const parsed = balanciaJsonAdapter.parse(backup);
   const expenses = parsed.rows

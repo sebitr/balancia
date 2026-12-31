@@ -72,7 +72,7 @@ sign-in flow wherever the client has one.
 | `balancia_search_transactions` | The same search across every group you can see at once, newest first, each row naming its group                                                   |
 | `balancia_get_expense`         | One expense in full: who paid, who shares it and how much each owes, and its receipts' ids, file names, types and sizes                           |
 | `balancia_balance_with`        | Where you stand with one person in every group you share with them, group by group and currency by currency                                       |
-| `balancia_list_recurring`      | A group's recurring expenses and income: amount, schedule, next date, and whether each is paused                                                  |
+| `balancia_list_recurring`      | A group's recurring expenses and income: amount, schedule, next date, and whether each is paused, or stopped because somebody left                |
 | `balancia_add_expense`         | Records an expense. Equal split by default; exact amounts, percentages or shares on request; several payers; foreign currencies                   |
 | `balancia_update_expense`      | Changes an expense. Only the fields you name change                                                                                               |
 | `balancia_record_repayment`    | Records that one member paid another to settle a debt                                                                                             |
@@ -179,8 +179,8 @@ yet: ask the assistant, which has every group's id.
 Everything an assistant does is done _as you_, in the groups you are in, with
 the permissions you have there. A member who may not edit other people's
 expenses cannot make an assistant do it. The activity log records it under your name, and says it was done through an AI
-assistant: the line reads "Ada added Dinner · via an AI assistant", and so does
-the push other members get. It does not name the assistant: a connected
+assistant: the line in Activity carries an **AI assistant** mark, and the push
+other members get reads "Ada added Dinner · via an AI assistant". It does not name the assistant: a connected
 application names itself, and that name is its own claim. A change made over
 the REST API with an API key is not marked this way, because that road is your
 own script rather than an assistant; the push keeps the qualifier inline.
@@ -575,7 +575,8 @@ What the sign-in guarantees, and where each is enforced:
   ([`people-across-groups.md`](design/people-across-groups.md) §2), uses the words
   only to find which seat is meant, by the same ambiguity-averse rule as
   everywhere else, and never returns the account id. Its figures are listed per
-  group and per currency and never totalled (§3 rule 5).
+  group and per currency and never totalled: §3 rule 5 wants a total shown with
+  the groups it is made of, and an answer read aloud would lose them.
 - **A cross-group search pages one list out of several.** Each group's page comes
   from the same reader and the same filter rules as `balancia_list_transactions`;
   the pages are merged on the key that orders a single group (date, then when the
@@ -648,8 +649,7 @@ What the sign-in guarantees, and where each is enforced:
   are never sent back to an assistant: `balancia_get_expense` lists receipts by
   id, name, type and size only. `balancia_remove_receipt` is not undoable, and
   says so in the question. Both write the group's history the way the web app
-  does — "edited ‘Hornbach’: the receipts", with "via an AI assistant" after it —
-  in the transaction that moves the file, and never the file's name.
+  does — "updated the receipts" over Hornbach, with the AI assistant mark — in the transaction that moves the file, and never the file's name.
 - **Restoring is not asked about.** `balancia_restore_entry` only puts back what
   was there, tells the other members like any change, and is the way out of a
   mistake; asking before it would slow down exactly the person who has just

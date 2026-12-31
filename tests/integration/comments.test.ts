@@ -21,6 +21,7 @@ import {
 } from "@/lib/security/authorization";
 import {
   addComment,
+  countComments,
   deleteComment,
   editComment,
   listComments,
@@ -288,6 +289,16 @@ describe("changing", () => {
     await deleteComment(f.grace, mine);
     await deleteComment(f.ada, other);
     expect(await listComments(f.ada, f.expenseId)).toEqual([]);
+  });
+
+  it("is counted while it stands, and only from its own group", async () => {
+    const id = await say(f.grace, f.expenseId, "One");
+    await say(f.ada, f.expenseId, "Two");
+    expect(await countComments(f.ada.groupId, f.expenseId)).toBe(2);
+    await deleteComment(f.grace, id);
+    expect(await countComments(f.ada.groupId, f.expenseId)).toBe(1);
+    const other = await flat();
+    expect(await countComments(other.ada.groupId, f.expenseId)).toBe(0);
   });
 
   it("comes back with Undo, reactions and all", async () => {

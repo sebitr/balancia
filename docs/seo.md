@@ -184,7 +184,7 @@ behind authentication at the proxy, or answer `X-Robots-Tag: noindex` there.
 
 ## 5. Measuring it
 
-Counting is off unless an administrator has switched telemetry on, and
+Only the project's own site is counted, and only while telemetry is on there;
 [telemetry.md §17](telemetry.md#17-page-counts-on-the-public-pages) is the
 contract for what is sent. [analytics.md](analytics.md) is what to do with
 it: the one number the public pages exist to move, the funnel behind it, how

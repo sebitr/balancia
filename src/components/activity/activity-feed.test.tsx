@@ -60,7 +60,14 @@ const {
   restoreSettlementAction,
   restoreRecurringAction,
   restoreParticipantAction,
+  undoConversionAction,
 } = vi.hoisted(() => ({
+  undoConversionAction: vi.fn<
+    (
+      groupId: string,
+      original: { kind: string; id: string },
+    ) => Promise<{ ok: boolean; error?: string }>
+  >(async () => ({ ok: true })),
   restoreExpenseAction: vi.fn<ById>(async () => ({ ok: true })),
   restoreSettlementAction: vi.fn<ById>(async () => ({ ok: true })),
   restoreRecurringAction: vi.fn<ById>(async () => ({ ok: true })),
@@ -70,6 +77,7 @@ const {
 vi.mock("@/modules/expenses/actions", () => ({
   restoreExpenseAction,
   restoreSettlementAction,
+  undoConversionAction,
 }));
 vi.mock("@/modules/recurring/actions", () => ({ restoreRecurringAction }));
 vi.mock("@/modules/groups/actions", () => ({ restoreParticipantAction }));
@@ -191,9 +199,8 @@ describe("the activity feed's clock", () => {
       GROUP,
     );
 
-    const time = screen.getByText(/16:05/);
+    const time = screen.getByText("16:05");
     // The row carries the time alone; the day is the heading's to say.
-    expect(time).toHaveTextContent(/^16:05$/);
     // The machine-readable instant is still the instant.
     expect(time).toHaveAttribute("datetime", "2026-08-13T14:05:00.000Z");
     expect(screen.queryByText(/14:05/)).not.toBeInTheDocument();
@@ -211,7 +218,7 @@ describe("the activity feed's clock", () => {
       GROUP,
     );
 
-    expect(screen.getByText(/11:45/)).toHaveTextContent(/^11:45$/);
+    expect(screen.getByText("11:45")).toBeVisible();
     // And it is the 14th there, in the heading above it.
     expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(/14/);
   });
@@ -252,9 +259,15 @@ describe("a repayment in the feed", () => {
     );
 
     expect(screen.getByText("Sam")).toBeVisible();
+    expect(screen.getByText("recorded their repayment")).toBeVisible();
+    expect(screen.getByText("Sam → you")).toBeVisible();
+    expect(screen.getByText("€30.00")).toBeVisible();
+    // Read out, it is one sentence with a word where the arrow is.
     expect(
-      screen.getByText("recorded their repayment of €30.00 to you"),
-    ).toBeVisible();
+      screen.getByText(
+        "Sam recorded their repayment, Sam to you, €30.00, 10:00",
+      ),
+    ).toHaveClass("sr-only");
   });
 });
 
@@ -376,11 +389,85 @@ describe("who each line names", () => {
     );
 
     expect(
-      screen.getByText("turned “Dinner” into your repayment of €30.00 to Ada"),
+      screen.getByText("turned an expense into a repayment"),
     ).toBeVisible();
+    expect(screen.getByText("You → Ada")).toBeVisible();
+    expect(screen.getByText("was Dinner")).toBeVisible();
     expect(screen.queryByText(/deleted/)).toBeNull();
-    // Nothing to put back: the entry was replaced, not lost.
+    // Not offered here: the server did not say it can be taken back.
     expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+});
+
+describe("changing a type back from the activity feed", () => {
+  const CHANGED = event({
+    id: "n1",
+    action: "settlement.created",
+    entityType: "settlement",
+    entityId: "s1",
+    metadata: { amount: "3000", currency: "EUR" },
+    replaces: {
+      action: "expense.deleted",
+      entityType: "expense",
+      entityId: "e1",
+      metadata: { description: "Dinner", replacedBy: "s1" },
+    },
+  });
+  const changed = (reversible: readonly string[], entry = CHANGED) =>
+    ActivityFeed({
+      entries: [entry],
+      groupId: "g1",
+      restorable: new Set(),
+      reversible: new Set(reversible),
+      timeZone: "UTC",
+    });
+
+  it("puts the expense back in the repayment's place", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderWithIntl(await changed(["n1"]), GROUP);
+
+    const button = screen.getByRole("button", {
+      name: "Change back to the expense “Dinner”",
+    });
+    expect(button).toHaveTextContent(/^Change back$/);
+    await user.click(button);
+
+    expect(undoConversionAction).toHaveBeenCalledExactlyOnceWith("g1", {
+      kind: "expense",
+      id: "e1",
+    });
+    expect(restoreExpenseAction).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByText("Changed back")).toHaveFocus());
+
+    rerender(await changed([]));
+    expect(screen.getByText("Changed back")).toHaveFocus();
+  });
+
+  it("names a repayment by its amount", async () => {
+    renderWithIntl(
+      await changed(
+        ["n1"],
+        event({
+          id: "n1",
+          action: "expense.created",
+          entityType: "expense",
+          entityId: "e1",
+          metadata: { description: "Taxi" },
+          replaces: {
+            action: "settlement.deleted",
+            entityType: "settlement",
+            entityId: "s1",
+            metadata: { amount: "2000", currency: "EUR", replacedBy: "e1" },
+          },
+        }),
+      ),
+      GROUP,
+    );
+    expect(
+      screen.getByRole("button", {
+        name: "Change back to the repayment of €20.00",
+      }),
+    ).toBeVisible();
   });
 });
 
@@ -802,20 +889,18 @@ describe("the lines about links", () => {
   it("names whom a personal link was for, and the group link by its own name", async () => {
     await lines([SENT, REVOKED, OPENED, JOINED], "p-seb");
 
-    expect(screen.getByText("sent Alex a personal link")).toBeVisible();
-    expect(
-      screen.getByText("revoked the personal link for Alex"),
-    ).toBeVisible();
+    expect(screen.getByText("created a personal link for Alex")).toBeVisible();
+    expect(screen.getByText("revoked Alex’s personal link")).toBeVisible();
     expect(screen.getByText("opened their personal link")).toBeVisible();
     // Nobody sent anybody anything: Alex came in through the group's link.
-    expect(screen.getByText("joined with the group link")).toBeVisible();
+    expect(screen.getByText("joined through the group link")).toBeVisible();
     expect(screen.queryByText(/guest link|invite link/i)).toBeNull();
   });
 
   it("says you to the person the link was for", async () => {
     await lines([SENT, REVOKED], "p-alex");
 
-    expect(screen.getByText("sent you a personal link")).toBeVisible();
+    expect(screen.getByText("created a personal link for you")).toBeVisible();
     expect(screen.getByText("revoked your personal link")).toBeVisible();
     expect(screen.queryByText(/Alex/)).toBeNull();
   });
@@ -823,8 +908,8 @@ describe("the lines about links", () => {
   it("does not say you twice when the reader opened their own link", async () => {
     await lines([OPENED, JOINED], "p-alex");
 
-    expect(screen.getByText("opened their personal link")).toBeVisible();
-    expect(screen.getByText("joined with the group link")).toBeVisible();
+    expect(screen.getByText("opened your personal link")).toBeVisible();
+    expect(screen.getByText("joined through the group link")).toBeVisible();
   });
 
   it("still says what happened on a line written before it recorded whom", async () => {
@@ -835,7 +920,7 @@ describe("the lines about links", () => {
     await lines([OLD_REVOKED, OLD_SENT], "p-seb");
     expect(screen.getByText("revoked a personal link")).toBeVisible();
     // The name was always there; only the "you" needs the id.
-    expect(screen.getByText("sent Alex a personal link")).toBeVisible();
+    expect(screen.getByText("created a personal link for Alex")).toBeVisible();
   });
 
   it("says you on an old revocation too, which always kept the id", async () => {
@@ -964,7 +1049,8 @@ describe("the feed's days, links and reader", () => {
 
     expect(screen.getByText("You")).toBeVisible();
     expect(screen.queryByText("Ada")).toBeNull();
-    expect(screen.getByText("added an expense: Lunch")).toBeVisible();
+    expect(screen.getByText("added an expense")).toBeVisible();
+    expect(screen.getByText("Lunch")).toBeVisible();
   });
 });
 
@@ -1013,8 +1099,9 @@ describe("a merge in the feed", () => {
   it("reads as Chloe reads it, with no Undo (F6)", async () => {
     await draw("p-chloe");
     expect(
-      screen.getByText("merged Benji into their place, confirmed by Ada"),
+      screen.getByText("merged Benji into their place"),
     ).toBeInTheDocument();
+    expect(screen.getByText("confirmed by Ada")).toBeInTheDocument();
     expect(
       screen.queryByRole("button", { name: "Undo" }),
     ).not.toBeInTheDocument();
@@ -1028,9 +1115,7 @@ describe("a merge in the feed", () => {
         ["m1", { mergeId: "merge-1", until: "2027-04-01T21:05:00.000Z" }],
       ]),
     );
-    expect(
-      screen.getByText("merged Benji into their place, confirmed by you"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("confirmed by you")).toBeInTheDocument();
     expect(
       screen.getByText("Undo possible until 01/04/2027"),
     ).toBeInTheDocument();
@@ -1064,7 +1149,7 @@ describe("a merge in the feed", () => {
   });
 });
 
-describe("a line of the feed on a wide screen", () => {
+describe("a line of the feed", () => {
   const row = () => screen.getByRole("listitem");
 
   async function one(
@@ -1090,10 +1175,57 @@ describe("a line of the feed on a wide screen", () => {
     expect(face?.closest('[aria-hidden="true"]')).not.toBeNull();
   });
 
-  it("gives Balancia no face", async () => {
+  it("draws Balancia's mark, and no face, for what it did itself", async () => {
     await one({ ...LUNCH_ADDED, actorType: "system" });
 
     expect(row().querySelector('[data-slot="avatar"]')).toBeNull();
+    expect(row().querySelector(".brand-mark-dot")).not.toBeNull();
+  });
+
+  it("has the icon of what was done, on the face", async () => {
+    await one(LUNCH_ADDED);
+
+    const badge = row().querySelector("[data-glyph]");
+    expect(badge).toHaveAttribute("data-glyph", "add");
+    expect(badge?.closest('[aria-hidden="true"]')).not.toBeNull();
+  });
+
+  it("strikes the name of what was deleted", async () => {
+    await one(DINNER_DELETED);
+
+    expect(screen.getByText("Dinner")).toHaveClass("line-through");
+  });
+
+  it("marks what an assistant did, and hides the mark from a screen reader", async () => {
+    await one({ ...LUNCH_ADDED, viaAssistant: true });
+
+    expect(
+      screen.getByText("AI assistant").closest('[aria-hidden="true"]'),
+    ).not.toBeNull();
+    expect(
+      screen.getByText(
+        "Ada added an expense, Lunch, via an AI assistant, 10:00",
+      ),
+    ).toHaveClass("sr-only");
+  });
+
+  it("keeps the face of a member who is called Balancia", async () => {
+    await one({
+      ...LUNCH_ADDED,
+      actorParticipantId: null,
+      actorLabel: "Balancia",
+    });
+
+    expect(row().querySelector("svg.lucide")).not.toBeNull();
+    expect(row().querySelector("[data-initials]")).not.toBeNull();
+  });
+
+  it("names the link over the row by the whole line", async () => {
+    await one(LUNCH_ADDED, { openable: new Set(["e3"]) });
+
+    expect(screen.getByRole("link")).toHaveAccessibleName(
+      "Ada added an expense, Lunch, 10:00",
+    );
   });
 
   it("carries its time inside the row", async () => {
@@ -1113,6 +1245,118 @@ describe("a line of the feed on a wide screen", () => {
     const link = screen.getByRole("link");
     const button = screen.getByRole("button", { name: "Undo" });
     expect(link).not.toContainElement(button);
-    expect(button.parentElement).toBe(link.parentElement);
+    expect(row()).toContainElement(link);
+    expect(row()).toContainElement(button);
+  });
+});
+
+/** Small edits in a row, which `runs.ts` folds: here, how the line opens. */
+describe("a run of edits in the feed", () => {
+  const edit = (id: string, title: string, changed: string[], minute: number) =>
+    event({
+      id,
+      action: "expense.updated",
+      entityType: "expense",
+      entityId: `e-${id}`,
+      metadata: { description: title, changed },
+      createdAt: new Date(Date.UTC(2026, 8, 1, 10, minute)),
+    });
+
+  const draw = async (entries: ActivityEntry[], openable: string[] = []) =>
+    renderWithIntl(
+      await ActivityFeed({
+        entries,
+        groupId: "g1",
+        restorable: new Set(),
+        openable: new Set(openable),
+        timeZone: "UTC",
+      }),
+      GROUP,
+    );
+
+  it("is one line that opens to its edits, linked only where one still opens", async () => {
+    const user = userEvent.setup();
+    await draw(
+      [
+        edit("r1", "Lunch", ["category"], 5),
+        edit("r2", "Taxi", ["category"], 3),
+      ],
+      ["e-r1"],
+    );
+
+    const line = screen.getByRole("button", {
+      name: "Ada changed the category of 2 expenses, Lunch, Taxi, 10:05",
+    });
+    expect(line).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link")).toBeNull();
+
+    await user.click(line);
+    expect(line).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Lunch, 10:05" })).toHaveAttribute(
+      "href",
+      "/groups/g1/expenses/e-r1",
+    );
+    // Taxi was deleted since.
+    expect(screen.getAllByRole("link")).toHaveLength(1);
+    expect(screen.getByText("Taxi, 10:03")).toBeInTheDocument();
+  });
+
+  it("says what each one changed when they differ", async () => {
+    const user = userEvent.setup();
+    await draw([
+      edit("r1", "Lunch", ["category"], 5),
+      edit("r2", "Taxi", ["notes"], 3),
+    ]);
+
+    await user.click(screen.getByRole("button"));
+    expect(screen.getByText("Lunch, the category, 10:05")).toBeInTheDocument();
+    expect(screen.getByText("Taxi, the notes, 10:03")).toBeInTheDocument();
+  });
+
+  it("says what was changed on one expense gone back to", async () => {
+    const again = edit("r2", "Taxi", ["receipts"], 3);
+    const last = { ...edit("r1", "Taxi", ["receipts"], 5) };
+    await draw([{ ...last, entityId: again.entityId }, again]);
+
+    expect(screen.getByRole("button")).toHaveAccessibleName(
+      /updated the receipts, Taxi, 10:05$/,
+    );
+  });
+
+  it("keeps what a renamed one was called", async () => {
+    const user = userEvent.setup();
+    const renamed = edit("r1", "Boat trip", ["description"], 5);
+    await draw([
+      {
+        ...renamed,
+        metadata: { ...renamed.metadata, before: { description: "Boat" } },
+      },
+      edit("r2", "Taxi", ["description"], 3),
+    ]);
+
+    await user.click(screen.getByRole("button"));
+    expect(screen.getByText("was Boat")).toBeInTheDocument();
+    expect(screen.getByText("Boat trip, was Boat, 10:05")).toBeInTheDocument();
+  });
+
+  it("does not cross midnight on the group's clock", async () => {
+    const late = edit("r2", "Taxi", ["category"], 0);
+    renderWithIntl(
+      await ActivityFeed({
+        entries: [
+          {
+            ...edit("r1", "Lunch", ["category"], 0),
+            createdAt: new Date("2026-09-01T22:02:00Z"),
+          },
+          { ...late, createdAt: new Date("2026-09-01T21:58:00Z") },
+        ],
+        groupId: "g1",
+        restorable: new Set(),
+        timeZone: "Europe/Paris",
+      }),
+      GROUP,
+    );
+    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.getAllByRole("heading", { level: 2 })).toHaveLength(2);
   });
 });

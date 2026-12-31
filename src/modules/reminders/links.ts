@@ -22,10 +22,11 @@ import type { RemindLink } from "./types";
  *
  * Exactly the people who can read the link already, and nobody else: a
  * reminder must never be a second way to get hold of it. That is
- * `manageInvitations`, the permission every screen showing the link reads it
+ * `manageGroupLink`, the permission every screen showing the link reads it
  * behind — the People tab, the group's settings, the empty overview — and the
- * one `GET /api/groups/:id/join-link` demands. Only an owner holds it
- * (`authorization.ts`); a member or a guest keeps the group's address.
+ * one `GET /api/groups/:id/join-link` demands. Only an owner holds it,
+ * and the guest who started a group nobody owns yet (`authorization.ts`); a
+ * member or any other guest keeps the group's address.
  *
  * An API key is turned away even when its owner holds it. The join-link route
  * is a `door` route no key may reach (`api-tokens/scope.ts`), while the
@@ -35,7 +36,7 @@ import type { RemindLink } from "./types";
 export function maySendInviteLink(
   access: Pick<GroupAccess, "permissions" | "actor">,
 ): boolean {
-  if (!access.permissions.manageInvitations) return false;
+  if (!access.permissions.manageGroupLink) return false;
   return !(access.actor.kind === "user" && access.actor.viaApiToken);
 }
 

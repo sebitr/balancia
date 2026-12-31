@@ -65,6 +65,8 @@
     "menu": "Design"
   },
   "pwa": {
+    "savedCopy": "Das ist eine gespeicherte Kopie (Stand: {when}). Sie wird aktualisiert, sobald der Server antwortet.",
+    "offline": "Du bist offline. Dieser Bildschirm zeigt den Stand deiner letzten Verbindung.",
     "install": "Balancia installieren",
     "installAction": "Installieren",
     "installDescription": "Füge Balancia zu deinem Startbildschirm hinzu, um schneller darauf zuzugreifen und die App-ähnliche Bedienung zu nutzen.",
@@ -590,6 +592,56 @@
     "recentTitle": "Aktuelles aus deinen Gruppen",
     "recentAll": "Alle Benachrichtigungen"
   },
+  "people": {
+    "list": {
+      "switchLabel": "Deinen Saldo anzeigen nach",
+      "groups": "Gruppen",
+      "people": "Personen",
+      "searchLabel": "Personen suchen",
+      "searchPlaceholder": "{count, plural, one {# Person durchsuchen} other {# Personen durchsuchen}}",
+      "noMatch": "Niemand heißt „{query}“",
+      "square": "Mit diesen Personen ist nichts offen",
+      "squareMany": "{count, plural, one {Mit # Person ist nichts offen} other {Mit # Personen ist nichts offen}}",
+      "inGroups": "in {groups}",
+      "guestInGroups": "Gast, in {groups}",
+      "andOthers": "{count, plural, one {{group} und # weiteren Gruppe} other {{group} und # weiteren Gruppen}}",
+      "owedOverall": "insgesamt dir geschuldet",
+      "oweOverall": "schuldest du insgesamt",
+      "oweIn": "schuldest du in {groups}",
+      "eachWay": "{amount} auf beiden Seiten"
+    },
+    "page": {
+      "back": "Zurück zu deinen Gruppen",
+      "withYou": "{count, plural, =0 {In keiner offenen Gruppe mit dir} one {In # Gruppe mit dir} other {In # Gruppen mit dir}}",
+      "guestWithYou": "{count, plural, =0 {Gast, in keiner offenen Gruppe mit dir} one {Gast, in # Gruppe mit dir} other {Gast, in # Gruppen mit dir}}",
+      "nothing": "Zwischen euch ist nichts offen",
+      "nothingBody": "In euren gemeinsamen Gruppen steht zwischen euch keine Rückzahlung aus.",
+      "owedOverall": "Insgesamt bekommst du Geld zurück",
+      "oweOverall": "Insgesamt schuldest du Geld",
+      "youOwe": "Du schuldest",
+      "owedToYou": "Dir geschuldet",
+      "sameAmount": "Ihr schuldet euch gegenseitig gleich viel",
+      "bothWays": "Dafür braucht es {count, plural, =2 {zwei Rückzahlungen} other {# Rückzahlungen}}. {name} zahlt dir {owed} in {owedIn} zurück, und du zahlst {name} {owe} in {oweIn} zurück.",
+      "bothWaysEven": "{count, plural, =2 {Beide Rückzahlungen sind} other {Alle # Rückzahlungen sind}} noch offen: {name} zahlt dir in {owedIn} zurück, und du zahlst {name} in {oweIn} zurück.",
+      "howTitle": "So wird das berechnet",
+      "howPlan": "Jede Gruppe berechnet, wie alle mit möglichst wenigen Rückzahlungen quitt werden. Diese Seite zählt die zwischen dir und {name} zusammen.",
+      "howMoves": "Der Betrag kann sich deshalb ändern, sobald jemand eine Ausgabe hinzufügt, auch wenn du und {name} nichts getan habt. Vielleicht zahlt dir dann jemand anderes das Geld zurück.",
+      "howCurrencies": "Verschiedene Währungen werden nie zusammengezählt.",
+      "gotIt": "Verstanden",
+      "settleInEach": "In jeder Gruppe begleichen",
+      "byGroup": "Nach Gruppe",
+      "archived": "Archiviert",
+      "leftOpen": "{name} ist nicht mehr in dieser Gruppe. Du kannst trotzdem eine Rückzahlung erfassen.",
+      "calledHere": "Heißt hier „{name}“.",
+      "seeEntries": "Einträge ansehen",
+      "seeEntriesIn": "Einträge ansehen, {group}"
+    },
+    "member": {
+      "title": "In allen deinen Gruppen",
+      "alsoIn": "Auch in {groups}",
+      "nothing": "Nichts offen"
+    }
+  },
   "group": {
     "live": {
       "show": "{count, plural, one {# Änderung. Anzeigen} other {# Änderungen. Anzeigen}}",
@@ -972,7 +1024,8 @@
     "exportFormat": "Format",
     "exportAction": "Exportieren",
     "importTitle": "Ausgaben importieren",
-    "importHelp": "Aus einer CSV- oder Excel-Datei – einem Splitwise-Export, einem Balancia-Backup oder deiner eigenen Tabelle. Du prüfst jede Zeile, bevor etwas gespeichert wird.",
+    "importHelp": "Aus einem Splitwise-Export als CSV oder JSON oder einer Balancia-Sicherung als JSON. Du siehst, was hinzukommt, bevor etwas gespeichert wird.",
+    "importGroup": "In diese Gruppe",
     "importAction": "Import starten",
     "importedInto": "{count, plural, one {# Ausgabe} other {# Ausgaben}} in {group}",
     "importStatus": {
@@ -1065,7 +1118,25 @@
       "assistantEmpty": "Kein KI-Assistent hat in dieser Gruppe etwas geändert."
     },
     "someone": "Jemand",
-    "withDescription": "{action}: {description}",
+    "you": "Du",
+    "today": "Heute",
+    "yesterday": "Gestern",
+    "restore": {
+      "action": "Wiederherstellen",
+      "expense": "Ausgabe „{description}“ wiederherstellen",
+      "settlement": "Rückzahlung über {amount} wiederherstellen",
+      "recurring": "Wiederkehrende Ausgabe „{description}“ wiederherstellen",
+      "participant": "{name} wieder zur Gruppe hinzufügen",
+      "unnamedParticipant": "Entfernte Person wiederherstellen",
+      "unnamed": "Gelöschtes wiederherstellen",
+      "done": "Wiederhergestellt",
+      "failed": "Konnte nicht wiederhergestellt werden. Versuch es erneut.",
+      "changeBack": "Zurückwandeln",
+      "changedBack": "Zurückgewandelt",
+      "toExpense": "Zurückwandeln in die Ausgabe „{description}“",
+      "toSettlement": "Zurückwandeln in die Rückzahlung über {amount}"
+    },
+    "viaAssistant": "über einen KI-Assistenten",
     "actions": {
       "expense": {
         "created": "hat eine Ausgabe hinzugefügt",
@@ -1091,10 +1162,10 @@
         "restored": "hat jemanden wieder zur Gruppe hinzugefügt",
         "merged": "hat zwei Plätze zusammengeführt",
         "merge_undone": "hat eine Zusammenführung rückgängig gemacht",
-        "payouts_updated": "hat geändert, wie die Rückzahlung erfolgen soll"
+        "payouts_updated": "hat die eigenen Angaben zur Rückzahlung aktualisiert"
       },
       "guest_link": {
-        "created": "hat jemandem einen persönlichen Link geschickt",
+        "created": "hat einen persönlichen Link erstellt",
         "revoked": "hat einen persönlichen Link widerrufen",
         "redeemed": "hat den persönlichen Link geöffnet"
       },
@@ -1103,16 +1174,16 @@
         "updated": "hat eine wiederkehrende Ausgabe geändert",
         "deleted": "hat eine wiederkehrende Ausgabe entfernt",
         "restored": "hat eine wiederkehrende Ausgabe wiederhergestellt",
-        "generated": "hat automatisch eine Ausgabe hinzugefügt",
         "paused": "hat eine wiederkehrende Ausgabe pausiert",
-        "resumed": "hat eine wiederkehrende Ausgabe fortgesetzt"
+        "resumed": "hat eine wiederkehrende Ausgabe fortgesetzt",
+        "generated": "hat automatisch eine Ausgabe hinzugefügt"
       },
       "import": {
-        "completed": "hat einen Import abgeschlossen"
+        "completed": "hat eine Datei importiert"
       },
       "group": {
         "created": "hat die Gruppe erstellt",
-        "updated": "hat die Gruppe aktualisiert",
+        "updated": "hat die Gruppeneinstellungen aktualisiert",
         "archived": "hat die Gruppe archiviert",
         "unarchived": "hat die Gruppe aus dem Archiv geholt",
         "copied": "hat eine Kopie der Gruppe erstellt"
@@ -1128,20 +1199,6 @@
         "generated": "hat automatisch eine Einnahme hinzugefügt"
       }
     },
-    "left": "hat die Gruppe verlassen",
-    "joinedWithGroupLink": "ist über den Gruppenlink beigetreten",
-    "claimedPersonalLink": "hat den persönlichen Link in ein Konto umgewandelt",
-    "restore": {
-      "action": "Wiederherstellen",
-      "expense": "Ausgabe „{description}“ wiederherstellen",
-      "settlement": "Rückzahlung über {amount} wiederherstellen",
-      "recurring": "Wiederkehrende Ausgabe „{description}“ wiederherstellen",
-      "participant": "{name} wieder zur Gruppe hinzufügen",
-      "unnamedParticipant": "Entfernte Person wiederherstellen",
-      "unnamed": "Gelöschtes wiederherstellen",
-      "done": "Wiederhergestellt",
-      "failed": "Konnte nicht wiederhergestellt werden. Versuch es erneut."
-    },
     "actionsNamed": {
       "participant": {
         "created": "hat {name} zur Gruppe hinzugefügt",
@@ -1149,103 +1206,117 @@
         "removed": "hat {name} aus der Gruppe entfernt",
         "restored": "hat {name} wieder zur Gruppe hinzugefügt",
         "merged": "hat {name} mit dem eigenen Platz zusammengeführt",
-        "merge_undone": "hat {name} wieder einen eigenen Platz gegeben"
+        "merge_undone": "hat die Zusammenführung mit {name} rückgängig gemacht"
       },
       "guest_link": {
-        "created": "hat {name} einen persönlichen Link geschickt",
+        "created": "hat einen persönlichen Link für {name} erstellt",
         "revoked": "hat den persönlichen Link von {name} widerrufen"
       },
       "reminder": {
         "sent": "hat {name} eine Erinnerung gesendet"
       }
     },
+    "left": "hat die Gruppe verlassen",
+    "joinedWithGroupLink": "ist über den Gruppenlink beigetreten",
+    "claimedPersonalLink": "hat den persönlichen Link durch ein Konto ersetzt",
+    "tookPlaceWithAccount": "hat das eigene Konto mit der Gruppe verknüpft",
+    "participantRenamed": "hat {before} in {name} umbenannt",
+    "renamedSelf": "hat den eigenen Namen geändert",
+    "updatedOwnDetails": "hat die eigenen Angaben aktualisiert",
+    "yourRepayment": {
+      "created": "hat deine Rückzahlung erfasst",
+      "updated": "hat deine Rückzahlung bearbeitet",
+      "deleted": "hat deine Rückzahlung gelöscht",
+      "restored": "hat deine Rückzahlung wiederhergestellt"
+    },
+    "converted": {
+      "expenseToRepayment": "hat eine Ausgabe in eine Rückzahlung umgewandelt",
+      "incomeToRepayment": "hat eine Einnahme in eine Rückzahlung umgewandelt",
+      "repaymentToExpense": "hat eine Rückzahlung in eine Ausgabe umgewandelt",
+      "repaymentToIncome": "hat eine Rückzahlung in eine Einnahme umgewandelt"
+    },
+    "expenseEdited": {
+      "description": "hat eine Ausgabe umbenannt",
+      "incomeDescription": "hat eine Einnahme umbenannt",
+      "amount": "hat den Betrag geändert",
+      "toIncome": "hat eine Ausgabe in eine Einnahme umgewandelt",
+      "toExpense": "hat eine Einnahme in eine Ausgabe umgewandelt",
+      "date": "hat das Datum geändert",
+      "category": "hat die Kategorie geändert",
+      "payers": "hat geändert, wer bezahlt hat",
+      "receivers": "hat geändert, wer das Geld erhalten hat",
+      "split": "hat die Aufteilung geändert",
+      "notes": "hat die Notizen geändert",
+      "receipts": "hat die Belege aktualisiert",
+      "fields": "hat {fields} geändert"
+    },
+    "groupRestored": "hat diese Gruppe aus einer früheren Version erstellt",
+    "groupEdited": {
+      "name": "hat die Gruppe umbenannt",
+      "description": "hat die Beschreibung der Gruppe geändert",
+      "timezone": "hat die Zeitzone der Gruppe geändert",
+      "icon": "hat das Symbol der Gruppe geändert"
+    },
+    "imported": "{count, plural, =0 {hat nichts importiert} one {hat # Eintrag importiert} other {hat # Einträge importiert}}",
+    "folded": {
+      "description": "hat {entries} umbenannt",
+      "date": "hat das Datum für {entries} geändert",
+      "category": "hat die Kategorie für {entries} geändert",
+      "notes": "hat die Notizen für {entries} geändert",
+      "receipts": "hat die Belege für {entries} aktualisiert",
+      "edited": "hat {entries} bearbeitet",
+      "sameExpense": "hat eine Ausgabe {count}-mal bearbeitet",
+      "sameIncome": "hat eine Einnahme {count}-mal bearbeitet"
+    },
+    "theirRepayment": {
+      "created": "hat die eigene Rückzahlung erfasst",
+      "updated": "hat die eigene Rückzahlung bearbeitet",
+      "deleted": "hat die eigene Rückzahlung gelöscht",
+      "restored": "hat die eigene Rückzahlung wiederhergestellt"
+    },
     "actionsYou": {
       "guest_link": {
-        "created": "hat dir einen persönlichen Link geschickt",
+        "created": "hat einen persönlichen Link für dich erstellt",
         "revoked": "hat deinen persönlichen Link widerrufen"
       },
       "reminder": {
-        "sent": "hat dich erinnert"
+        "sent": "hat dir eine Erinnerung gesendet"
       }
     },
-    "repaymentRecorded": {
-      "between": "hat die Rückzahlung von {from} über {amount} an {to} erfasst",
-      "toYou": "hat die Rückzahlung von {from} über {amount} an dich erfasst",
-      "yours": "hat deine Rückzahlung über {amount} an {to} erfasst",
-      "theirs": "hat die Rückzahlung über {amount} an {to} erfasst",
-      "theirsToYou": "hat die Rückzahlung an dich über {amount} erfasst"
-    },
-    "withAmount": "{action}: {description} ({amount})",
-    "viaAssistant": "über einen KI-Assistenten",
-    "repaymentWas": "{line} (vorher: {before})",
-    "participantRenamed": "hat {before} in {name} umbenannt",
-    "groupCreated": "hat die Gruppe „{name}“ erstellt",
-    "groupRestored": "hat diese Gruppe aus „{name}“ mit dem Stand vom {date} erstellt",
-    "groupCopied": "hat eine Kopie dieser Gruppe mit dem Stand vom {date} erstellt",
-    "groupChanged": {
-      "renamed": "hat den Gruppennamen von „{before}“ in „{name}“ geändert",
-      "timezone": "hat die Zeitzone der Gruppe auf {timezone} gesetzt",
-      "fields": "hat die Gruppe aktualisiert: {fields}"
-    },
-    "groupFields": {
-      "name": "den Namen",
-      "description": "die Beschreibung",
-      "timezone": "die Zeitzone",
-      "icon": "das Symbol"
-    },
-    "expenseChanged": {
-      "amount": "hat den Betrag von „{description}“ von {before} auf {after} geändert",
-      "renamed": "hat „{before}“ in „{description}“ umbenannt",
-      "fields": "hat „{description}“ bearbeitet: {fields}"
-    },
     "expenseFields": {
-      "description": "die Beschreibung",
-      "amount": "den Betrag",
-      "direction": "die Art",
-      "date": "das Datum",
-      "category": "die Kategorie",
-      "payers": "wer bezahlt hat",
-      "split": "die Aufteilung",
-      "notes": "die Notizen",
-      "receipts": "die Belege"
+      "description": "Beschreibung",
+      "amount": "Betrag",
+      "direction": "Art",
+      "date": "Datum",
+      "category": "Kategorie",
+      "payers": "Zahler",
+      "receivers": "Empfänger",
+      "split": "Aufteilung",
+      "notes": "Notizen",
+      "receipts": "Belege"
     },
-    "importCompleted": "{imported, plural, =0 {Nichts aus „{file}“ importiert} one {# Eintrag aus „{file}“ importiert} other {# Einträge aus „{file}“ importiert}}{failed, plural, =0 {} one {, # konnte nicht importiert werden} other {, # konnten nicht importiert werden}}",
-    "repaymentEdited": {
-      "between": "hat die Rückzahlung von {from} über {amount} an {to} bearbeitet",
-      "toYou": "hat die Rückzahlung von {from} über {amount} an dich bearbeitet",
-      "yours": "hat deine Rückzahlung über {amount} an {to} bearbeitet",
-      "theirs": "hat die Rückzahlung über {amount} an {to} bearbeitet",
-      "theirsToYou": "hat die Rückzahlung über {amount} an dich bearbeitet"
+    "moreFields": "{count} weitere Angaben",
+    "groupFields": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "timezone": "Zeitzone",
+      "icon": "Symbol"
     },
-    "repaymentDeleted": {
-      "between": "hat die Rückzahlung von {from} über {amount} an {to} gelöscht",
-      "toYou": "hat die Rückzahlung von {from} über {amount} an dich gelöscht",
-      "yours": "hat deine Rückzahlung über {amount} an {to} gelöscht",
-      "theirs": "hat die Rückzahlung über {amount} an {to} gelöscht",
-      "theirsToYou": "hat die Rückzahlung über {amount} an dich gelöscht"
+    "importFailed": "{count, plural, =0 {} one {# konnte nicht importiert werden} other {# konnten nicht importiert werden}}",
+    "was": "vorher: {before}",
+    "asOf": "Stand vom {date}",
+    "confirmedBy": "bestätigt von {owner}",
+    "confirmedByYou": "von dir bestätigt",
+    "payer": "Du",
+    "payee": "dich",
+    "paidTo": "{from} an {to}",
+    "foldedCount": {
+      "expenses": "{count} Ausgaben",
+      "income": "{count} Einnahmen",
+      "entries": "{count} Einträge"
     },
-    "repaymentRestored": {
-      "between": "hat die Rückzahlung von {from} über {amount} an {to} wiederhergestellt",
-      "toYou": "hat die Rückzahlung von {from} über {amount} an dich wiederhergestellt",
-      "yours": "hat deine Rückzahlung über {amount} an {to} wiederhergestellt",
-      "theirs": "hat die Rückzahlung über {amount} an {to} wiederhergestellt",
-      "theirsToYou": "hat die Rückzahlung über {amount} an dich wiederhergestellt"
-    },
-    "convertedToRepayment": {
-      "between": "hat „{description}“ in die Rückzahlung von {from} über {amount} an {to} umgewandelt",
-      "toYou": "hat „{description}“ in die Rückzahlung von {from} über {amount} an dich umgewandelt",
-      "yours": "hat „{description}“ in deine Rückzahlung über {amount} an {to} umgewandelt",
-      "theirs": "hat „{description}“ in die Rückzahlung über {amount} an {to} umgewandelt",
-      "theirsToYou": "hat „{description}“ in die Rückzahlung über {amount} an dich umgewandelt",
-      "plain": "hat „{description}“ in eine Rückzahlung umgewandelt"
-    },
-    "convertedToExpense": {
-      "full": "hat eine Rückzahlung über {before} in die Ausgabe „{description}“ ({amount}) umgewandelt",
-      "plain": "hat eine Rückzahlung in die Ausgabe „{description}“ umgewandelt"
-    },
-    "today": "Heute",
-    "yesterday": "Gestern",
-    "you": "Du",
+    "foldedTitles": "{title} und {count} weitere",
+    "untitled": "Ohne Titel",
     "self": {
       "actions": {
         "expense": {
@@ -1270,10 +1341,12 @@
           "updated": "hast die Angaben einer Person aktualisiert",
           "removed": "hast jemanden aus der Gruppe entfernt",
           "restored": "hast jemanden wieder zur Gruppe hinzugefügt",
-          "payouts_updated": "hast geändert, wie du Geld zurückerhältst"
+          "merged": "hast zwei Plätze zusammengeführt",
+          "merge_undone": "hast eine Zusammenführung rückgängig gemacht",
+          "payouts_updated": "hast deine Angaben zur Rückzahlung aktualisiert"
         },
         "guest_link": {
-          "created": "hast jemandem einen persönlichen Link geschickt",
+          "created": "hast einen persönlichen Link erstellt",
           "revoked": "hast einen persönlichen Link widerrufen",
           "redeemed": "hast deinen persönlichen Link geöffnet"
         },
@@ -1282,19 +1355,19 @@
           "updated": "hast eine wiederkehrende Ausgabe geändert",
           "deleted": "hast eine wiederkehrende Ausgabe entfernt",
           "restored": "hast eine wiederkehrende Ausgabe wiederhergestellt",
-          "generated": "hast automatisch eine Ausgabe hinzugefügt",
           "paused": "hast eine wiederkehrende Ausgabe pausiert",
-          "resumed": "hast eine wiederkehrende Ausgabe fortgesetzt"
+          "resumed": "hast eine wiederkehrende Ausgabe fortgesetzt",
+          "generated": "hast automatisch eine Ausgabe hinzugefügt"
         },
         "import": {
-          "completed": "hast einen Import abgeschlossen"
+          "completed": "hast eine Datei importiert"
         },
         "group": {
           "created": "hast die Gruppe erstellt",
-          "updated": "hast die Gruppe aktualisiert",
+          "updated": "hast die Gruppeneinstellungen aktualisiert",
           "archived": "hast die Gruppe archiviert",
           "unarchived": "hast die Gruppe aus dem Archiv geholt",
-          "copied": "hat eine Kopie der Gruppe erstellt"
+          "copied": "hast eine Kopie der Gruppe erstellt"
         },
         "reminder": {
           "sent": "hast eine Erinnerung gesendet"
@@ -1312,70 +1385,70 @@
           "created": "hast {name} zur Gruppe hinzugefügt",
           "updated": "hast die Angaben von {name} aktualisiert",
           "removed": "hast {name} aus der Gruppe entfernt",
-          "restored": "hast {name} wieder zur Gruppe hinzugefügt"
+          "restored": "hast {name} wieder zur Gruppe hinzugefügt",
+          "merged": "hast {name} mit deinem Platz zusammengeführt",
+          "merge_undone": "hast die Zusammenführung mit {name} rückgängig gemacht"
         },
         "guest_link": {
-          "created": "hast {name} einen persönlichen Link geschickt",
+          "created": "hast einen persönlichen Link für {name} erstellt",
           "revoked": "hast den persönlichen Link von {name} widerrufen"
         },
         "reminder": {
           "sent": "hast {name} eine Erinnerung gesendet"
         }
       },
-      "repaymentRecorded": {
-        "between": "hast die Rückzahlung von {from} über {amount} an {to} erfasst",
-        "toYou": "hast die Rückzahlung von {from} über {amount} an dich erfasst",
-        "yours": "hast deine Rückzahlung über {amount} an {to} erfasst"
-      },
-      "repaymentEdited": {
-        "between": "hast die Rückzahlung von {from} über {amount} an {to} bearbeitet",
-        "toYou": "hast die Rückzahlung von {from} über {amount} an dich bearbeitet",
-        "yours": "hast deine Rückzahlung über {amount} an {to} bearbeitet"
-      },
-      "repaymentDeleted": {
-        "between": "hast die Rückzahlung von {from} über {amount} an {to} gelöscht",
-        "toYou": "hast die Rückzahlung von {from} über {amount} an dich gelöscht",
-        "yours": "hast deine Rückzahlung über {amount} an {to} gelöscht"
-      },
-      "repaymentRestored": {
-        "between": "hast die Rückzahlung von {from} über {amount} an {to} wiederhergestellt",
-        "toYou": "hast die Rückzahlung von {from} über {amount} an dich wiederhergestellt",
-        "yours": "hast deine Rückzahlung über {amount} an {to} wiederhergestellt"
-      },
-      "participantRenamed": "hast {before} in {name} umbenannt",
-      "groupCreated": "hast die Gruppe „{name}“ erstellt",
-      "groupRestored": "hast diese Gruppe aus „{name}“ mit dem Stand vom {date} erstellt",
-      "groupCopied": "hat eine Kopie dieser Gruppe mit dem Stand vom {date} erstellt",
-      "groupChanged": {
-        "renamed": "hast den Gruppennamen von „{before}“ in „{name}“ geändert",
-        "timezone": "hast die Zeitzone der Gruppe auf {timezone} gesetzt",
-        "fields": "hast die Gruppe aktualisiert: {fields}"
-      },
-      "expenseChanged": {
-        "amount": "hast den Betrag von „{description}“ von {before} auf {after} geändert",
-        "renamed": "hast „{before}“ in „{description}“ umbenannt",
-        "fields": "hast „{description}“ bearbeitet: {fields}"
-      },
       "left": "hast die Gruppe verlassen",
       "joinedWithGroupLink": "bist über den Gruppenlink beigetreten",
-      "claimedPersonalLink": "hast deinen persönlichen Link in ein Konto umgewandelt",
-      "importCompleted": "{imported, plural, =0 {hast nichts aus „{file}“ importiert} one {hast # Eintrag aus „{file}“ importiert} other {hast # Einträge aus „{file}“ importiert}}{failed, plural, =0 {} one {, # konnte nicht importiert werden} other {, # konnten nicht importiert werden}}",
-      "convertedToRepayment": {
-        "between": "hast „{description}“ in die Rückzahlung von {from} über {amount} an {to} umgewandelt",
-        "toYou": "hast „{description}“ in die Rückzahlung von {from} über {amount} an dich umgewandelt",
-        "yours": "hast „{description}“ in deine Rückzahlung über {amount} an {to} umgewandelt",
-        "plain": "hast „{description}“ in eine Rückzahlung umgewandelt"
+      "claimedPersonalLink": "hast deinen persönlichen Link durch ein Konto ersetzt",
+      "tookPlaceWithAccount": "hast dein Konto mit der Gruppe verknüpft",
+      "participantRenamed": "hast {before} in {name} umbenannt",
+      "renamedSelf": "hast deinen Namen geändert",
+      "updatedOwnDetails": "hast deine Angaben aktualisiert",
+      "yourRepayment": {
+        "created": "hast deine Rückzahlung erfasst",
+        "updated": "hast deine Rückzahlung bearbeitet",
+        "deleted": "hast deine Rückzahlung gelöscht",
+        "restored": "hast deine Rückzahlung wiederhergestellt"
       },
-      "convertedToExpense": {
-        "full": "hast eine Rückzahlung über {before} in die Ausgabe „{description}“ ({amount}) umgewandelt",
-        "plain": "hast eine Rückzahlung in die Ausgabe „{description}“ umgewandelt"
+      "converted": {
+        "expenseToRepayment": "hast eine Ausgabe in eine Rückzahlung umgewandelt",
+        "incomeToRepayment": "hast eine Einnahme in eine Rückzahlung umgewandelt",
+        "repaymentToExpense": "hast eine Rückzahlung in eine Ausgabe umgewandelt",
+        "repaymentToIncome": "hast eine Rückzahlung in eine Einnahme umgewandelt"
       },
-      "tookPlaceWithAccount": "hast deinen Platz mit deinem Konto übernommen"
-    },
-    "tookPlaceWithAccount": "hat den Platz mit dem eigenen Konto übernommen",
-    "mergeConfirmed": {
-      "byOwner": "hat {from} mit dem eigenen Platz zusammengeführt, bestätigt von {owner}",
-      "byYou": "hat {from} mit dem eigenen Platz zusammengeführt, bestätigt von dir"
+      "expenseEdited": {
+        "description": "hast eine Ausgabe umbenannt",
+        "incomeDescription": "hast eine Einnahme umbenannt",
+        "amount": "hast den Betrag geändert",
+        "toIncome": "hast eine Ausgabe in eine Einnahme umgewandelt",
+        "toExpense": "hast eine Einnahme in eine Ausgabe umgewandelt",
+        "date": "hast das Datum geändert",
+        "category": "hast die Kategorie geändert",
+        "payers": "hast geändert, wer bezahlt hat",
+        "receivers": "hast geändert, wer das Geld erhalten hat",
+        "split": "hast die Aufteilung geändert",
+        "notes": "hast die Notizen geändert",
+        "receipts": "hast die Belege aktualisiert",
+        "fields": "hast {fields} geändert"
+      },
+      "groupRestored": "hast diese Gruppe aus einer früheren Version erstellt",
+      "groupEdited": {
+        "name": "hast die Gruppe umbenannt",
+        "description": "hast die Beschreibung der Gruppe geändert",
+        "timezone": "hast die Zeitzone der Gruppe geändert",
+        "icon": "hast das Symbol der Gruppe geändert"
+      },
+      "imported": "{count, plural, =0 {hast nichts importiert} one {hast # Eintrag importiert} other {hast # Einträge importiert}}",
+      "folded": {
+        "description": "hast {entries} umbenannt",
+        "date": "hast das Datum für {entries} geändert",
+        "category": "hast die Kategorie für {entries} geändert",
+        "notes": "hast die Notizen für {entries} geändert",
+        "receipts": "hast die Belege für {entries} aktualisiert",
+        "edited": "hast {entries} bearbeitet",
+        "sameExpense": "hast eine Ausgabe {count}-mal bearbeitet",
+        "sameIncome": "hast eine Einnahme {count}-mal bearbeitet"
+      }
     }
   },
   "recurring": {
@@ -1644,7 +1717,7 @@
       "body": "Lade einen Splitwise-CSV-Export oder ein JSON-Backup hoch. Balancia zeigt dir genau, was angelegt wird, bevor etwas gespeichert wird. Importierst du dieselbe Datei zweimal, entstehen keine Duplikate. Du musst nicht mit einer leeren Gruppe anfangen.",
       "steps": {
         "upload": "Lade deinen vorhandenen Export hoch.",
-        "preview": "Sieh dir die Vorschau an – alle Gruppen, Personen und Ausgaben, die erstellt werden.",
+        "preview": "Sieh dir die Vorschau an – alle Personen, Ausgaben und Rückzahlungen, die angelegt werden.",
         "map": "Ordne die Personen den Konten zu und importiere."
       },
       "link": "So funktioniert der Import",
@@ -1737,7 +1810,7 @@
         },
         "splitwise": {
           "question": "Kann ich meine Daten aus Splitwise importieren?",
-          "answer": "Ja. Balancia kann einen Gruppen-CSV-Export oder ein JSON-Backup von Splitwise importieren. Vor dem Import von Ausgaben, Rückzahlungen, Währungen und Personen wird eine Vorschau angezeigt. Die endgültigen Anteile bleiben als exakte Beträge erhalten, aber die ursprüngliche Bezeichnung der Aufteilungsmethode und historische Wechselkurse werden nicht übernommen."
+          "answer": "Ja. Balancia kann einen Gruppen-CSV-Export von Splitwise importieren, oder ein JSON-Backup, das nur eine Gruppe enthält. Vor dem Import von Ausgaben, Rückzahlungen, Währungen und Personen wird eine Vorschau angezeigt. Die endgültigen Anteile bleiben als exakte Beträge erhalten, aber die ursprüngliche Bezeichnung der Aufteilungsmethode und historische Wechselkurse werden nicht übernommen."
         },
         "openSource": {
           "question": "Ist Balancia Open Source?",
@@ -2201,6 +2274,7 @@
     "linkExpires": "Ablauf des Links",
     "expires": "Läuft ab",
     "expiryNote": "Dieser Link ist {count, plural, one {1 Tag} other {# Tage}} gültig. In den Gruppeneinstellungen kannst du die Gültigkeitsdauer ändern oder den Link widerrufen.",
+    "expiryNoteGuest": "Dieser Link ist {count, plural, one {1 Tag} other {# Tage}} gültig. Du findest ihn unter „Mitglieder“ wieder und kannst dort einen neuen erstellen, wenn er abgelaufen ist.",
     "expiryNoteNever": "Dieser Link ist gültig, bis du ihn in den Gruppeneinstellungen widerrufst.",
     "joinNote": "Jeder mit dem Link kann um Beitritt bitten.",
     "expiryChoice": {
@@ -2270,6 +2344,8 @@
     "options": "Optionen für {group}",
     "remove": "Von diesem Gerät entfernen",
     "removed": "{group} von diesem Gerät entfernt",
+    "continueTo": "{count, plural, one {Weiter zu {group}} other {Weiter zu deinen Gruppen}}",
+    "continueNote": "{count, plural, one {Du bist auf diesem Gerät in {group}. Du brauchst kein Konto, um dorthin zurückzukehren.} other {Du bist auf diesem Gerät in {count} Gruppen. Du brauchst kein Konto, um dorthin zurückzukehren.}}",
     "undoGone": "{group} konnte nicht zurückgeholt werden. Öffne den Link erneut, um zur Gruppe zurückzukehren.",
     "settled": "Beglichen",
     "emptyTitle": "Keine Gruppen auf diesem Gerät",
@@ -2334,6 +2410,8 @@
     "created": "",
     "failed": "Die Gruppe konnte nicht erstellt werden.",
     "sheetTitle": "Neue Gruppe",
+    "importTitle": "Eine Gruppe für deinen Import",
+    "importHelp": "Ein Import kommt in eine Gruppe, also leg zuerst eine an. Die Personen aus der Datei kommen mit ihren Ausgaben dazu, sobald du sie geprüft hast.",
     "close": "Schließen",
     "addDescription": "Beschreibung hinzufügen",
     "descriptionOptional": "Beschreibung (optional)",
@@ -2448,7 +2526,7 @@
     "fileLabel": "Sicherung oder Export",
     "chooseFile": "Datei auswählen",
     "noFileChosen": "Keine Datei ausgewählt",
-    "fileHelp": "Ein Balancia-JSON-Export, eine Splitwise-Gruppen-CSV oder eine Splitwise-JSON-Sicherung bis zu {limit} MB. Die Datei wird auf diesem Server verarbeitet und nirgendwo sonst hingeschickt.",
+    "fileHelp": "Ein Balancia-JSON-Export, eine Splitwise-Gruppen-CSV oder eine Splitwise-JSON-Sicherung einer einzelnen Gruppe, bis zu {limit} MB. Die Datei wird auf diesem Server verarbeitet und nirgendwo sonst hingeschickt.",
     "read": "Datei einlesen",
     "readFailed": "Die Datei konnte nicht eingelesen werden.",
     "commitFailed": "Der Import konnte nicht abgeschlossen werden.",
@@ -2458,6 +2536,7 @@
     "skipped": "<b></b> übersprungen, da bereits vorhanden",
     "failed": "<b></b> konnten nicht importiert werden",
     "peopleAdded": "{count, plural, one {<b></b> neue Person hinzugefügt} other {<b></b> neue Personen hinzugefügt}}",
+    "toGroup": "Zur Gruppe",
     "another": "Weitere Datei importieren",
     "previewTitle": "Vorschau: {fileName}",
     "expenseCount": "{count, plural, one {# Ausgabe} other {# Ausgaben}}",
@@ -2468,10 +2547,53 @@
     "andMore": "… und {count} weitere.",
     "matchTitle": "Personen zuordnen",
     "matchHelp": "Ordne jeden Namen aus dem Export einer Person in dieser Gruppe zu oder füge ihn als neue Person hinzu.",
+    "whoAreYou": "Welcher dieser Namen ist deiner?",
+    "chooseYou": "Namen wählen",
+    "notInFile": "Keiner davon",
+    "whoAreYouHelp": "Damit dein Anteil an diesen Ausgaben wirklich deiner ist. Sonst wärst du zweimal in der Gruppe.",
+    "whoAreYouRequired": "Wähle deinen Namen in der Datei oder „Keiner davon“.",
     "addAsNew": "Als neue Person hinzufügen",
     "importRows": "{count, plural, one {# Zeile importieren} other {# Zeilen importieren}}",
     "differentFile": "Andere Datei auswählen",
-    "tooLarge": "Diese Datei ist größer als {limit} MB – mehr kann ein Import nicht verarbeiten."
+    "tooLarge": "Diese Datei ist größer als {limit} MB – mehr kann ein Import nicht verarbeiten.",
+    "warnings": {
+      "unreadable": "übersprungen, diese Zeile ist nicht lesbar.",
+      "date": "übersprungen, das Datum fehlt oder ist nicht lesbar.",
+      "dateTwoWays": "übersprungen, {value} kann zwei Daten bedeuten. Schreib in der Datei {dayFirst} oder {monthFirst}.",
+      "currency": "übersprungen, die Währung wird nicht unterstützt ({currency}).",
+      "amount": "übersprungen, der Betrag ist nicht lesbar.",
+      "tooLarge": "übersprungen, der Betrag ist zu groß.",
+      "people": "übersprungen, der Anteil einer Person ist nicht lesbar.",
+      "nobody": "übersprungen, es wird niemand genannt.",
+      "negative": "übersprungen, eine Zahlung ist negativ.",
+      "mixedSigns": "übersprungen, einige Anteile laufen dem Gesamtbetrag entgegen.",
+      "unbalanced": "übersprungen, bezahlter und geschuldeter Betrag stimmen nicht überein.",
+      "paymentPeople": "übersprungen, eine Rückzahlung, die keine zwei Personen nennt.",
+      "paymentSelf": "übersprungen, eine Rückzahlung einer Person an sich selbst.",
+      "paymentPairs": "Eine Rückzahlung zwischen mehr als zwei Personen wird für jedes Paar einzeln hinzugefügt.",
+      "equalSplit": "Gleichmäßig aufgeteilt, weil die Datei nicht sagt, wer bezahlt hat.",
+      "numberedNames": "{count, plural, one {# Person heißt} other {# Personen heißen}} wie jemand anderes. Eine Nummer hält sie auseinander.",
+      "longName": "{name}… ist länger als {limit} Zeichen und wird gekürzt, wenn du die Person neu hinzufügst.",
+      "shortened": "Ein Text mit mehr als {limit, number} Zeichen wird gekürzt.",
+      "recurring": "{count, plural, one {# wiederkehrende Ausgabe wird} other {# wiederkehrende Ausgaben werden}} nicht übernommen. Richte sie in der Gruppe neu ein.",
+      "receipts": "{count, plural, one {# Beleg ist} other {# Belege sind}} nicht in der Datei. Die Einträge kommen ohne.",
+      "converted": "{count, plural, one {# umgerechneter Betrag wird} other {# umgerechnete Beträge werden}} weggelassen. Jeder Eintrag kommt in der Währung, in der er erfasst wurde."
+    },
+    "guide": {
+      "summary": "Woher bekomme ich die Datei?",
+      "balancia": "Eine Balancia-Sicherung",
+      "balanciaHow": "Öffne die exportierte Gruppe, geh zu <b>Einstellungen</b> und lade den <b>JSON</b>-Export herunter. Beträge, Kategorien und Anteile kommen genau so zurück, wie sie waren.",
+      "balanciaNot": "Wiederkehrende Ausgaben und Belege sind nicht in der Datei. Die Vorschau sagt es dir, bevor etwas geschrieben wird.",
+      "csv": "Splitwise: eine Gruppe als Tabelle (CSV)",
+      "csvSignIn": "Melde dich auf <link>secure.splitwise.com</link> an. Den Export gibt es nur im Web, nicht in den Apps.",
+      "csvOpen": "Öffne die Gruppe, die du übernehmen möchtest.",
+      "csvExport": "Wähle rechts <b>Export as spreadsheet</b> und dann CSV.",
+      "csvUpload": "Lade die heruntergeladene Datei oben hoch.",
+      "csvOne": "Wiederhole das für jede Gruppe: Eine CSV-Datei enthält eine Splitwise-Gruppe, und jede kommt in eine eigene Balancia-Gruppe.",
+      "json": "Splitwise: dein ganzes Konto als JSON",
+      "jsonHow": "Fordere in den Splitwise-Kontoeinstellungen eine Kopie deiner Daten an. Splitwise schickt dir ein Archiv per E-Mail. Lade die JSON-Datei mit deinen Ausgaben hoch. Darin steht, wer bezahlt hat und wer was schuldet, sodass ungleiche Anteile genau übernommen werden.",
+      "safe": "Es wird nichts importiert, bevor du die Vorschau gesehen hast. Dieselbe Datei erneut hochzuladen erzeugt nie doppelte Einträge."
+    }
   },
   "securityPage": {
     "metaTitle": "",
@@ -2487,6 +2609,7 @@
   },
   "importPage": {
     "title": "Daten importieren",
+    "into": "In {group} importieren",
     "intro": "Stelle eine Balancia-Sicherung wieder her oder übertrage eine Splitwise-Gruppe. Bevor etwas gespeichert wird, siehst du eine Vorschau. Wenn du dieselbe Datei erneut importierst, entstehen keine Duplikate.",
     "previous": "Vorherige Importe",
     "runSummary": "{imported} importiert, {skipped} übersprungen",
@@ -2551,6 +2674,7 @@
     "removeTitle": "{name} entfernen?",
     "removeBody": "Frühere Ausgaben behalten den Namen, damit der Gruppenverlauf vollständig bleibt. Ein persönlicher Link mit diesem Namen funktioniert sofort nicht mehr. Du kannst das gleich rückgängig machen oder die Person später unter „Aktivität“ wiederherstellen.",
     "removeBodyPayouts": "Die Angaben zur Rückzahlung werden gelöscht und lassen sich nicht wiederherstellen.",
+    "seriesStop": "{series} {count, plural, one {wird} other {werden}} erst wieder hinzugefügt, wenn jemand die Aufteilung bearbeitet.",
     "keepThem": "Behalten",
     "remove": "Entfernen",
     "removed": "{name} wurde aus der Gruppe entfernt",
@@ -2843,6 +2967,7 @@
     "next": "Als Nächstes: {date}",
     "pausedNote": "Pausiert – es wird nichts erstellt",
     "noFurther": "Keine weiteren Ausführungen",
+    "stopped": "Gestoppt: {names} {count, plural, one {hat} other {haben}} die Gruppe verlassen. Bearbeite die Aufteilung.",
     "generatedSoFar": "{count, plural, one {Bisher # erstellt} other {Bisher # erstellt}}",
     "weekly": "",
     "monthly": "",
@@ -2854,7 +2979,7 @@
       "amount": "Betrag",
       "next": "Nächste",
       "actions": "Aktionen",
-      "footer": "{running, plural, one {# aktiv} other {# aktiv}}{paused, plural, =0 {} one { · # pausiert} other { · # pausiert}}",
+      "footer": "{running, plural, one {# aktiv} other {# aktiv}}{paused, plural, =0 {} one { · # pausiert} other { · # pausiert}}{stopped, plural, =0 {} other { · # gestoppt}}",
       "footerNote": "Wenn du eine Regel bearbeitest, ändern sich nur die Ausgaben, die ab jetzt hinzugefügt werden. Bereits hinzugefügte Ausgaben bleiben unverändert."
     },
     "due": "Fällig · wird mit dem täglichen Serverjob hinzugefügt",
@@ -3167,6 +3292,7 @@
     "invalidCode": "Der Code ist falsch oder abgelaufen. Fordere einen neuen an.",
     "codeSendFailed": "Der Code konnte nicht gesendet werden. Versuch es gleich noch einmal.",
     "editConflict": "Jemand hat diesen Eintrag geändert, seit du ihn geöffnet hast. Deine Änderungen wurden deshalb nicht gespeichert. Lade ihn neu, um die aktuelle Version zu sehen.",
+    "entryReplaced": "Dieser Eintrag wurde ersetzt, als jemand seine Art geändert hat. Ihn zusätzlich wiederherzustellen würde das Geld doppelt zählen. Um zu ihm zurückzukehren, wähle unter Aktivität „Zurückwandeln“.",
     "participantNotInGroup": "Eine ausgewählte Person gehört nicht mehr zu dieser Gruppe. Lade die Seite neu und wähle eine Person aus der aktuellen Gruppenliste.",
     "ownerNotRemovable": "Der Gruppeninhaber kann nicht aus der Gruppe entfernt werden. Archiviere oder lösche die Gruppe stattdessen.",
     "ownerCannotLeave": "Du bist Gruppeninhaber und kannst die Gruppe deshalb nicht verlassen. Archiviere oder lösche sie stattdessen.",
@@ -3175,6 +3301,7 @@
     "endsBeforeFirst": "Das Enddatum liegt vor dem ersten Datum.",
     "noPermission": "Das kannst du in dieser Gruppe nicht tun. Bitte den Gruppeninhaber um Hilfe.",
     "importMappingInvalid": "Diese Zuordnung passt nicht zu der eingelesenen Datei. Lies die Datei erneut ein.",
+    "importSeveralGroups": "Diese Datei enthält mehrere Splitwise-Gruppen oder eine Gruppe und Ausgaben außerhalb davon. Ein Import landet aber in genau einer Balancia-Gruppe. Öffne in Splitwise die gewünschte Gruppe, exportiere sie als Tabelle und importiere diese Datei hier.",
     "importParticipantUnknown": "Eine zugeordnete Person gehört nicht mehr zu dieser Gruppe. Lies die Datei erneut ein und ordne die Personen noch einmal zu.",
     "groupStorageFull": "Der Speicherplatz für Belege in dieser Gruppe ist voll. Dieser Beleg wurde daher nicht gespeichert.",
     "participantHasBalance": "Bei {name} ist in dieser Gruppe noch ein Betrag offen. Begleicht zuerst die Schulden und entfernt die Person danach.",
@@ -3240,7 +3367,20 @@
     "mergeUndoExpired": "Diese Zusammenführung ist älter als 30 Tage und kann nicht mehr rückgängig gemacht werden.",
     "mergeUndoEdited": "{expense} wurde am {date, date, long} geändert, deshalb lässt sich das nicht mehr so zurücksetzen, wie es war",
     "mergeUndoRepaymentEdited": "Eine Rückzahlung wurde am {date, date, long} geändert, deshalb lässt sich das nicht mehr so zurücksetzen, wie es war",
-    "mergeUndoNotYours": "Nur die Personen, die dieser Zusammenführung zugestimmt haben, können sie rückgängig machen."
+    "mergeUndoNotYours": "Nur die Personen, die dieser Zusammenführung zugestimmt haben, können sie rückgängig machen.",
+    "importNoFile": "Wähle eine Datei zum Importieren.",
+    "importEmpty": "Diese Datei ist leer.",
+    "importTooLarge": "Diese Datei ist größer als {limit} MB. Mehr kann ein Import nicht lesen.",
+    "importTooManyPeople": "Diese Datei nennt {count, number} Personen. Ein Import kann {limit, number} lesen.",
+    "importUnrecognised": "Diese Datei wurde nicht erkannt. Balancia liest den eigenen JSON-Export, die CSV-Datei einer Splitwise-Gruppe oder eine JSON-Sicherung von Splitwise.",
+    "importNotJson": "Diese Datei ist kein gültiges JSON. Vielleicht ist sie unvollständig: Lade sie noch einmal herunter.",
+    "importNotCsv": "Diese Datei konnte nicht als CSV gelesen werden. Wenn eine Tabellenkalkulation sie gespeichert hat, exportiere sie erneut aus Splitwise.",
+    "importNotBalancia": "Diese JSON-Datei ist kein Balancia-Export.",
+    "importNotSplitwise": "Diese JSON-Datei enthält keine Liste von Splitwise-Ausgaben.",
+    "importNewerVersion": "Diese Sicherung stammt aus einer neueren Balancia-Version: Die Datei hat Version {found}, dieser Server liest Version {supported}. Aktualisiere Balancia und importiere sie dann erneut.",
+    "importNothing": "In dieser Datei gibt es nichts zu importieren.",
+    "importColumnsMissing": "Das sieht nicht nach einem Splitwise-Export aus. Es fehlt eine Spalte für {missing}. Die Datei hat diese Spalten: {found}.",
+    "importNoPeople": "Keine Spalte in dieser Datei ist eine Person. Die Datei hat diese Spalten: {found}."
   },
   "serverValidation": {
     "checkForm": "Überprüfe das Formular.",
@@ -3263,6 +3403,7 @@
     "settlementUpdated": "",
     "settlementDeleted": "",
     "recurringGenerated": "{description} wurde automatisch hinzugefügt",
+    "recurringStopped": "{description} wird nicht mehr hinzugefügt, weil {names} die Gruppe verlassen {count, plural, one {hat} other {haben}}. Bearbeite die Aufteilung.",
     "importCompleted": "Import abgeschlossen: {imported} hinzugefügt, {skipped} übersprungen, {failed} nicht importiert",
     "reminderTitle": "{amount} aus {group}",
     "settlementUpdatedIncoming": "{actor} hat eine Rückzahlung an dich geändert",
@@ -3946,7 +4087,8 @@
       "choosePair": "Wähle aus, wer an wen zahlt.",
       "saveFailed": "Das konnte nicht gespeichert werden. Versuch es noch einmal.",
       "restoreFailed": "Der Eintrag konnte nicht wiederhergestellt werden. Versuch es noch einmal.",
-      "undoRecordFailed": "Die Rückzahlung ist weiterhin erfasst. Du kannst sie unter „Einträge“ löschen."
+      "undoRecordFailed": "Die Rückzahlung ist weiterhin erfasst. Du kannst sie unter „Einträge“ löschen.",
+      "noAnswer": "Der Server hat nicht geantwortet. Prüfe deine Verbindung und speichere erneut."
     },
     "sheetTitles": {
       "split": "Zahlung und Aufteilung",
@@ -4003,6 +4145,11 @@
         "justYou": "Nur du",
         "dismiss": "Erkanntes zu Personen ignorieren"
       }
+    },
+    "stays": {
+      "files": "{files, plural, one {# Datei bleibt} other {# Dateien bleiben}} beim ursprünglichen Eintrag. Um {files, plural, one {sie} other {sie}} zurückzuholen, wähle unter Aktivität „Zurückwandeln“.",
+      "comments": "{comments, plural, one {# Kommentar bleibt} other {# Kommentare bleiben}} beim ursprünglichen Eintrag. Um {comments, plural, one {ihn} other {sie}} zurückzuholen, wähle unter Aktivität „Zurückwandeln“.",
+      "both": "{files, plural, one {# Datei} other {# Dateien}} und {comments, plural, one {# Kommentar} other {# Kommentare}} bleiben beim ursprünglichen Eintrag. Um sie zurückzuholen, wähle unter Aktivität „Zurückwandeln“."
     }
   },
   "paymentMethods": {
@@ -4188,7 +4335,7 @@
         },
         "importIn": {
           "question": "Kann eine Splitwise-Gruppe übernommen werden?",
-          "balancia": "Ja. Balancia importiert den CSV-Export einer Gruppe oder das JSON-Backup eines Kontos. Vor dem Speichern wird eine Vorschau angezeigt; bei erneutem Import entstehen keine Duplikate.",
+          "balancia": "Ja. Balancia importiert den CSV-Export einer Gruppe oder ein JSON-Backup, das nur eine Gruppe enthält. Vor dem Speichern wird eine Vorschau angezeigt; bei erneutem Import entstehen keine Duplikate.",
           "other": "Gruppen lassen sich als CSV exportieren – dieses Dateiformat kann Balancia einlesen."
         },
         "exportOut": {
@@ -4220,7 +4367,7 @@
         },
         "migration": {
           "title": "Von Splitwise zu Balancia wechseln",
-          "step1": "Exportiere die Splitwise-Gruppe als CSV-Tabelle oder lade das JSON-Backup des Kontos herunter, falls dein Tarif es enthält.",
+          "step1": "Exportiere die Splitwise-Gruppe als CSV-Tabelle. Bei mehreren Gruppen exportiere jede einzeln: Ein Import landet in genau einer Balancia-Gruppe.",
           "step2": "Öffne in Balancia die Importseite der Gruppe, in die die Daten übernommen werden sollen.",
           "step3": "Lade die Datei hoch und prüfe die Vorschau: die Personen, Ausgaben und Rückzahlungen, die angelegt werden.",
           "step4": "Ordne die importierten Personen den Teilnehmenden der Gruppe zu und bestätige den Import.",
@@ -4239,7 +4386,7 @@
         },
         "importing": {
           "question": "Kann ich meine Splitwise-Gruppen in Balancia importieren?",
-          "answer": "Ja. Balancia liest den CSV-Export einer Splitwise-Gruppe oder ein JSON-Backup des Kontos ein und zeigt eine Vorschau aller Personen, Ausgaben und Rückzahlungen, die angelegt werden. Wird dieselbe Datei zweimal importiert, entstehen keine Duplikate."
+          "answer": "Ja. Balancia liest den CSV-Export einer Splitwise-Gruppe oder ein JSON-Backup mit nur einer Gruppe ein und zeigt eine Vorschau aller Personen, Ausgaben und Rückzahlungen, die angelegt werden. Wird dieselbe Datei zweimal importiert, entstehen keine Duplikate."
         },
         "limits": {
           "question": "Begrenzt Balancia die Anzahl der Ausgaben, die ich hinzufügen kann?",
@@ -4401,7 +4548,6 @@
     }
   },
   "outbox": {
-    "stripOffline": "Du bist offline. Diese Gruppe zeigt den Stand deiner letzten Verbindung.",
     "stripWaiting": "{count, plural, one {# Eintrag wartet auf Synchronisierung} other {# Einträge warten auf Synchronisierung}}",
     "stripSyncing": "{count, plural, one {# Eintrag wird synchronisiert …} other {# Einträge werden synchronisiert …}}",
     "stripBlocked": "{count, plural, one {# Eintrag konnte nicht gespeichert werden} other {# Einträge konnten nicht gespeichert werden}}",
@@ -4461,6 +4607,7 @@
       "coldTitle": "Behalte im Blick, wer wem etwas schuldet",
       "coldSub": "Erstelle ein Konto, um jederzeit zu deinen Gruppen zurückzukehren, deine Ausgaben im Blick zu behalten und auf einen Blick zu sehen, was noch auszugleichen ist.",
       "createAccount": "Konto erstellen",
+      "backToGroup": "Zurück zu {group}",
       "haveAccount": "Anmelden",
       "or": "oder",
       "guest": "Als Gast fortfahren",

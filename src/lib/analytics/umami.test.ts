@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ENV_VARIABLE_NAMES } from "@/lib/env";
 
 const getEffectiveTelemetry = vi.hoisted(() => vi.fn());
@@ -32,6 +32,43 @@ const telemetry = (over: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   vi.clearAllMocks();
+  // The project's own site, which is the only place any of this applies.
+  vi.stubEnv("APP_URL", "https://balancia.app");
+});
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
+
+/**
+ * An administrator who switches telemetry on is told it is one report a week
+ * and that this instance's address is never in it. Page counts are neither: a
+ * page view is sent by each visitor's browser, and names the host it was on.
+ */
+describe("an instance that is not the project's own site", () => {
+  it.each([
+    "https://expenses.example.org",
+    "http://localhost:3000",
+    "http://balancia.app",
+    "https://demo.balancia.app",
+    "https://balancia.app.example.org",
+    "https://balancia.app:8443",
+    "not an address",
+    "",
+  ])("has nowhere to send page counts (%s)", async (address) => {
+    vi.stubEnv("APP_URL", address);
+    getEffectiveTelemetry.mockResolvedValue(telemetry({ transmitting: true }));
+
+    expect(umamiDestination()).toBeNull();
+    expect(await publicPageAnalytics()).toBeNull();
+    // Nor asks its database about it on a stranger's page view.
+    expect(getEffectiveTelemetry).not.toHaveBeenCalled();
+  });
+
+  it("is told apart whatever path or trailing slash the address carries", () => {
+    vi.stubEnv("APP_URL", "https://balancia.app/");
+    expect(umamiDestination()).not.toBeNull();
+  });
 });
 
 describe("the tracker's address", () => {

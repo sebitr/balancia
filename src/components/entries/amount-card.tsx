@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactElement, ReactNode } from "react";
+import { useRef, type ReactElement, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronDown } from "lucide-react";
 import { ExchangeRateField } from "@/components/money/exchange-rate-field";
@@ -67,8 +67,11 @@ export function AmountCard({
   /** Income is green. */
   positive?: boolean;
   editable?: boolean;
-  /** Raw field text; the caller runs it through `sanitiseAmount`. */
-  onAmountChange: (next: string) => void;
+  /**
+   * Raw field text; the caller runs it through `sanitiseAmount`, or through
+   * `readPastedAmount` when all of it has just been pasted.
+   */
+  onAmountChange: (next: string, pasted: boolean) => void;
   onOpenCurrency: () => void;
   /**
    * How the currency chip is put on the card: as it is, opening the currency
@@ -82,6 +85,8 @@ export function AmountCard({
 
   const { size, chipSize, fieldRef, mirrorRef, chipRef } =
     useFittedFigure(amountText);
+  // What the clipboard last held, until the change it causes has been read.
+  const clipboard = useRef<string | null>(null);
   const empty = amountText === "" || Number.parseFloat(amountText) === 0;
   const flag = currencyEntry(currency, locale)?.flag;
   const parsed = parseAmountToMinor(amountText || "0", currency);
@@ -132,7 +137,18 @@ export function AmountCard({
           ref={fieldRef}
           style={{ fontSize: size }}
           value={amountText}
-          onChange={(event) => onAmountChange(event.target.value)}
+          onPaste={(event) => {
+            clipboard.current = event.clipboardData.getData("text");
+          }}
+          onChange={(event) => {
+            // The whole field or nothing: "234" pasted behind "1." is the rest
+            // of an amount being typed, not a figure copied from somewhere.
+            const pasted =
+              clipboard.current !== null &&
+              clipboard.current.trim() === event.target.value.trim();
+            clipboard.current = null;
+            onAmountChange(event.target.value, pasted);
+          }}
           // Nothing to submit — the entry is saved from its own button — so
           // the keyboard's Done key just puts the keyboard away.
           onKeyDown={(event) => {
@@ -154,9 +170,9 @@ export function AmountCard({
             width is measured against.
 
             The box around it is nothing at all — no size, and clipped — so a
-            twelve-character amount cannot reach past the card and put a
-            horizontal scrollbar on the sheet. The span inside keeps its
-            natural width all the same, which is the width being read. */}
+            long amount cannot reach past the card and put a horizontal
+            scrollbar on the sheet. The span inside keeps its natural width all
+            the same, which is the width being read. */}
         <span
           aria-hidden="true"
           className="invisible absolute top-0 left-0 size-0 overflow-hidden"
@@ -207,6 +223,10 @@ export function AmountCard({
       {needsRate && baseCurrency && (
         <div className="space-y-2 rounded-lg border border-border bg-muted p-3.5">
           <ExchangeRateField
+            // A new currency is a new question. What was typed for the last one
+            // must not count as the reader's own answer to it, or a suggestion
+            // would not fill the field.
+            key={`${currency}|${baseCurrency}`}
             id="entry-rate"
             from={currency}
             to={baseCurrency}

@@ -80,8 +80,43 @@ export interface StagedSettlement {
 
 export type StagedRow = StagedExpense | StagedSettlement;
 
+/**
+ * What a preview can say about a file, each a key under
+ * `importWizard.warnings`. The three sources share them: a reader is told what
+ * is wrong with a line, not which reader of ours found it.
+ */
+export const IMPORT_WARNING_CODES = [
+  "unreadable",
+  "date",
+  "dateTwoWays",
+  "currency",
+  "amount",
+  "tooLarge",
+  "people",
+  "nobody",
+  "negative",
+  "mixedSigns",
+  "unbalanced",
+  "paymentPeople",
+  "paymentSelf",
+  "paymentPairs",
+  "equalSplit",
+  "numberedNames",
+  "longName",
+  "shortened",
+  "recurring",
+  "receipts",
+  "converted",
+] as const;
+
+export type ImportWarningCode = (typeof IMPORT_WARNING_CODES)[number];
+
 export interface ImportWarning {
   readonly rowNumber: number | null;
+  readonly code: ImportWarningCode;
+  /** What the sentence for `code` names. */
+  readonly params?: Readonly<Record<string, string | number>>;
+  /** The same in English, for the stored run and the log. */
   readonly message: string;
   /** Non-blocking detail, e.g. the raw line that could not be parsed. */
   readonly detail?: string;
@@ -100,7 +135,10 @@ export interface ParsedImport {
 export class ImportParseError extends Error {
   constructor(
     message: string,
-    readonly detail?: string,
+    /** A key under `serverErrors`, where the refusal has been translated. */
+    readonly code: string,
+    /** What that sentence names, such as the columns the file does have. */
+    readonly params?: Readonly<Record<string, string | number>>,
   ) {
     super(message);
     this.name = "ImportParseError";

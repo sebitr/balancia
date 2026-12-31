@@ -3,8 +3,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import { expenses, groupMembers, groups, participants } from "@/lib/db/schema";
 import type { GuestActor, UserActor } from "@/lib/security/authorization";
-import { classifyStatus } from "@/lib/offline/replay";
+import { classifyAnswer } from "@/lib/offline/replay";
 import { createApiToken } from "@/modules/api-tokens/service";
+import { convertExpenseToSettlement } from "@/modules/expenses/convert";
 import { createExpense } from "@/modules/expenses/service";
 import { expenseInputSchema } from "@/modules/expenses/schemas";
 import { removeParticipant, setGroupArchived } from "@/modules/groups/service";
@@ -46,6 +47,8 @@ vi.mock("@/lib/security/actor", () => ({
 const expensesRoute = await import("@/app/api/groups/[groupId]/expenses/route");
 const expenseRoute =
   await import("@/app/api/groups/[groupId]/expenses/[expenseId]/route");
+const expenseRestoreRoute =
+  await import("@/app/api/groups/[groupId]/expenses/[expenseId]/restore/route");
 const groupRoute = await import("@/app/api/groups/[groupId]/route");
 const participantRoute =
   await import("@/app/api/groups/[groupId]/participants/[participantId]/route");
@@ -130,6 +133,31 @@ async function expensesIn(groupId: string): Promise<number> {
   return rows.length;
 }
 
+/**
+ * The queue drops an entry on this answer and on no other, so the route's own
+ * words are held to it here: a success it stopped recognising would be sent
+ * again for ever.
+ */
+describe("an entry the server has taken", () => {
+  it("is read as written by the offline queue", async () => {
+    const owner = await createTestUser();
+    const group = await createTestGroup(owner);
+
+    const response = await expensesRoute.POST(
+      request("POST", {
+        key: await writeKey(owner),
+        body: dinner(group.ownerParticipantId),
+      }),
+      context({ groupId: group.groupId }),
+    );
+
+    expect(classifyAnswer(response.status, await response.json())).toEqual({
+      kind: "written",
+    });
+    expect(await expensesIn(group.groupId)).toBe(1);
+  });
+});
+
 describe("an entry naming somebody who has been removed", () => {
   it("is a 422 that says so, and the offline queue reads it as a refusal", async () => {
     const owner = await createTestUser();
@@ -155,7 +183,7 @@ describe("an entry naming somebody who has been removed", () => {
     // What the web's queue does with that answer: holds the entry back with
     // "Somebody on it may have been removed from the group", rather than
     // telling its author the group is no longer theirs.
-    expect(classifyStatus(response.status, body.code)).toEqual({
+    expect(classifyAnswer(response.status, body)).toEqual({
       kind: "blocked",
       reason: "refused",
     });
@@ -185,10 +213,41 @@ describe("a change to an archived group", () => {
     expect(await expensesIn(group.groupId)).toBe(0);
     // Held back as archived — a group its reader can still open — and not
     // retried, which would stall every entry queued behind it.
-    expect(classifyStatus(response.status, body.code)).toEqual({
+    expect(classifyAnswer(response.status, body)).toEqual({
       kind: "blocked",
       reason: "archived",
     });
+  });
+});
+
+describe("a restore of an entry whose type was changed", () => {
+  it("is a 409 that says it was replaced, and counts nothing twice", async () => {
+    const owner = await createTestUser();
+    const group = await createTestGroup(owner);
+    const other = await addTestParticipant(group.groupId, "Blaise");
+    const id = await createExpense(
+      group.access,
+      expenseInputSchema.parse(dinner(group.ownerParticipantId)),
+    );
+    await convertExpenseToSettlement(group.access, id, {
+      fromParticipantId: group.ownerParticipantId,
+      toParticipantId: other,
+      amount: "3000",
+      currency: "EUR",
+      exchangeRate: "",
+      settledOn: isoToday(),
+      paymentMethod: "",
+      notes: "",
+    });
+
+    const response = await expenseRestoreRoute.POST(
+      request("POST", { key: await writeKey(owner) }),
+      context({ groupId: group.groupId, expenseId: id }),
+    );
+
+    expect(response.status).toBe(409);
+    expect((await response.json()).code).toBe("entryReplaced");
+    expect(await expensesIn(group.groupId)).toBe(0);
   });
 });
 

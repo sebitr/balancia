@@ -30,6 +30,8 @@ const NOT_FOR_NATIVE = [
   // inbox only, for now. See docs/mobile-api.md.
   "merge.requested",
   "merge.confirm_requested",
+  // Not in the list the builds in use were shipped with.
+  "recurring.stopped",
 ] as const satisfies readonly NotificationType[];
 
 /**

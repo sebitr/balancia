@@ -173,13 +173,14 @@ export interface JoinLinkResult {
 
 /**
  * The link is the group's front door, so minting, moving and revoking it are
- * all the owner's — `manageInvitations`, the same permission that gates the
- * card these three are called from. A member who can see the link can still
+ * all the owner's — `manageGroupLink`, the same permission that gates the
+ * card these three are called from, and which the guest who started a group
+ * holds until somebody owns it. A member who can see the link can still
  * share it; what they cannot do is change who else the group is open to.
  */
 async function requireLinkAdmin(groupId: string, requireActive = false) {
   const access = await requireGroupAccess(groupId, { requireActive });
-  requirePermission(access, "manageInvitations");
+  requirePermission(access, "manageGroupLink");
   return access;
 }
 

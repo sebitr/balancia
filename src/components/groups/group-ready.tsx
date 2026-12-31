@@ -49,8 +49,9 @@ export function GroupReady({
   onSkip: () => void;
   /**
    * Whether the reader may move the link's expiry. False for a guest who
-   * started the group without an account: the link is theirs to share, and
-   * its settings become theirs the moment they claim the group.
+   * started the group without an account: the link is theirs to share and to
+   * replace, from People, and the group's settings become theirs the moment
+   * they claim it.
    */
   canManage?: boolean;
   /**
@@ -113,7 +114,7 @@ export function GroupReady({
             />
           )}
           <p className="text-xs text-pretty text-muted-foreground">
-            {expiryNote(t, expiry.expiresAt, expiry.at)}
+            {expiryNote(t, expiry.expiresAt, expiry.at, canManage)}
           </p>
         </Card>
       )}
@@ -210,10 +211,12 @@ function expiryNote(
   expiresAt: string | null,
   /** Epoch milliseconds. See `ExpiryRow` for why this travels with the date. */
   now: number,
+  /** Whether there are settings to send the reader to. */
+  hasSettings: boolean,
 ): string {
   if (expiresAt === null) return t("expiryNoteNever");
   const remaining = remainingFor(new Date(expiresAt), new Date(now));
-  return t("expiryNote", {
+  return t(hasSettings ? "expiryNote" : "expiryNoteGuest", {
     count:
       remaining.kind === "hours"
         ? Math.ceil(remaining.count / 24)

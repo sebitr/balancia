@@ -64,6 +64,15 @@ browser keeps up to ten; opening an eleventh takes the one opened longest ago
 off the device, and its link still opens it. Removing a group from the device
 leaves the seat and its link as they were.
 
+Opening a group's shared link again, in a browser that already holds a guest
+seat in that group, opens the group. In any other browser the link asks who
+you are, because it is the same link for everybody; a guest moving to another
+device needs their own personal link, from the group's owner.
+
+A guest who opens the installed app is taken to their group, or to the list of
+groups when the browser holds several. The homepage and the sign-in page offer
+the same way back.
+
 Making an account, or signing in, on a device that holds guest seats shows
 "Bring your groups into your account": every group on the device, with the
 name you have there, where you stand in each currency and how many expenses
@@ -86,6 +95,21 @@ to take a guest's place in their group; you see the group, who asked and the
 name, and the group's balance only after you press **Accept**. Nothing links a
 place to your account by itself: not a matching name, not a matching address,
 not the owner.
+
+## Can I see what one person and I owe each other in all our groups?
+
+Yes, with an account. On Home, press **People** under your total. Each person
+you share a group with has one row, and opening it shows the total between you
+in each currency, then the groups it comes from. Different currencies are never
+added together.
+
+You still record a repayment in one group at a time, since it is an entry in
+that group. If Grace owes you in one group and you owe Grace in another, that is
+two repayments, and the page says so rather than calling it settled.
+
+People are matched by their account, or because somebody picked the same guest
+from another group, and never by name. A guest whose name was typed again in
+each group is a row for each.
 
 ## I have two places in one group. Can they become one?
 
@@ -157,9 +181,10 @@ users can enter a rate manually.
 
 ## Can I import an existing Splitwise group?
 
-Yes. Upload a Splitwise CSV export or JSON backup, inspect the preview, map
-people to accounts and confirm the import. The same file can be processed again
-without duplicating previously imported records.
+Yes. Upload a Splitwise group's CSV export, or a JSON backup that holds one
+group, inspect the preview, map people to accounts and confirm the import. The
+same file can be processed again without duplicating previously imported
+records. A backup covering several groups is refused: export each one instead.
 
 See the [migration guide](data-migration.md) for supported fields and known
 limits.

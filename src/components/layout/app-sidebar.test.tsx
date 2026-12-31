@@ -203,6 +203,16 @@ describe("AppSidebar", () => {
     ).toHaveAttribute("aria-haspopup", "dialog");
   });
 
+  /** A person's page is one of Home's lists opened, with no row of its own. */
+  it("keeps Home lit on a person's page, without calling it the page", () => {
+    cleanup();
+    renderSidebar({ pathname: "/people/3f0c1d52-9a5e-4c55-8f0f-6b1d2c3e4f50" });
+    expect(screen.getByRole("link", { name: "Home" })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+  });
+
   it("opens the command palette the shell mounts beside it", async () => {
     cleanup();
     nav.pathname = "/dashboard";
@@ -278,6 +288,44 @@ describe("AppSidebar", () => {
       "lg:top-[var(--demo-banner-h,0px)]",
       "lg:h-[calc(100dvh-var(--demo-banner-h,0px))]",
     );
+  });
+
+  /*
+   * The button's picture changes as the menu folds, and that is a change to
+   * the document like the ones the menu measures itself again for.
+   */
+  it("measures itself once to fold, and again when a place changes", async () => {
+    const side = renderSidebar({ group: { id: "g1", name: "Lisbon, March" } });
+    const measured = vi.spyOn(
+      side.querySelector(".tide-list")!,
+      "getBoundingClientRect",
+    );
+    await userEvent.click(
+      within(side).getByRole("button", { name: "Collapse the sidebar" }),
+    );
+    expect(measured).toHaveBeenCalledTimes(1);
+
+    side.querySelector("[data-tide-row]")!.setAttribute("aria-current", "page");
+    await waitFor(() => expect(measured.mock.calls.length).toBeGreaterThan(1));
+  });
+
+  /*
+   * What the stylesheet used to read off the body's `style` for itself, at the
+   * cost of asking again for every inline style written anywhere.
+   */
+  it("says on the root when a dialog has locked the page", async () => {
+    renderSidebar();
+    const root = document.documentElement;
+    const { style } = document.body;
+    // Base UI's own trial, a moment before it locks.
+    style.overflowY = "hidden";
+    await Promise.resolve();
+    expect(root).not.toHaveAttribute("data-page-locked");
+    style.overflowX = "hidden";
+    await waitFor(() => expect(root).toHaveAttribute("data-page-locked"));
+    style.overflowX = "";
+    style.overflowY = "";
+    await waitFor(() => expect(root).not.toHaveAttribute("data-page-locked"));
   });
 
   it("folds to its icons and back, keeping every name, in silence", async () => {

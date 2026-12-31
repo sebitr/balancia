@@ -68,6 +68,7 @@ const EVENT_ICONS: Record<NotificationType, LucideIcon> = {
   "settlement.updated": Pencil,
   "settlement.deleted": Trash2,
   "recurring.generated": Repeat,
+  "recurring.stopped": Repeat,
   "import.completed": Download,
   "reminder.received": Bell,
   "invitation.received": UserPlus,

@@ -112,6 +112,13 @@ export interface GroupPermissions {
    */
   readonly leaveGroup: boolean;
   readonly manageInvitations: boolean;
+  /**
+   * Reading the group's own link, and making a new one. Apart from
+   * `manageInvitations`, which also covers the personal links and the requests
+   * to an account, because one guest holds this and not those: see
+   * `CREATOR_GUEST_PERMISSIONS`.
+   */
+  readonly manageGroupLink: boolean;
   readonly manageGroupSettings: boolean;
   readonly importData: boolean;
   readonly exportData: boolean;
@@ -239,6 +246,7 @@ const GUEST_PERMISSIONS: GroupPermissions = {
   removeParticipants: false,
   leaveGroup: false,
   manageInvitations: false,
+  manageGroupLink: false,
   manageGroupSettings: false,
   importData: false,
   exportData: false,
@@ -246,6 +254,22 @@ const GUEST_PERMISSIONS: GroupPermissions = {
   transferOwnership: false,
   viewEarlierVersions: false,
   copyEarlierVersion: false,
+};
+
+/**
+ * The guest who started the group, for as long as nobody owns it.
+ *
+ * A group started without an account has no owner until its creator makes one,
+ * and so nobody could let anybody in: the link was shown once, on the screen
+ * after "Create group", and "Add people" led to a page that offered nothing.
+ * These are the two things such a group cannot begin without, on the one seat
+ * that becomes the owner's when it is claimed (`claimGuestSession`). Personal
+ * links, removing people and the settings still wait for the account.
+ */
+const CREATOR_GUEST_PERMISSIONS: GroupPermissions = {
+  ...GUEST_PERMISSIONS,
+  manageParticipants: true,
+  manageGroupLink: true,
 };
 
 /**
@@ -269,6 +293,7 @@ const MEMBER_PERMISSIONS: GroupPermissions = {
   removeParticipants: false,
   leaveGroup: true,
   manageInvitations: false,
+  manageGroupLink: false,
   manageGroupSettings: false,
   importData: true,
   exportData: true,
@@ -289,6 +314,7 @@ const OWNER_PERMISSIONS: GroupPermissions = {
   removeParticipants: true,
   leaveGroup: false,
   manageInvitations: true,
+  manageGroupLink: true,
   manageGroupSettings: true,
   importData: true,
   exportData: true,
@@ -338,7 +364,7 @@ export async function authorizeGroup(
     if (actor.groupId !== groupId) {
       throw new AuthorizationError();
     }
-    const [group] = await db
+    const [row] = await db
       .select({
         id: groups.id,
         name: groups.name,
@@ -347,14 +373,24 @@ export async function authorizeGroup(
         timezone: groups.timezone,
         archivedAt: groups.archivedAt,
         defaultSplit: groups.defaultSplit,
+        creatorSeat: groups.createdByParticipantId,
+        ownerId: groupMembers.id,
       })
       .from(groups)
+      .leftJoin(
+        groupMembers,
+        and(
+          eq(groupMembers.groupId, groups.id),
+          eq(groupMembers.role, "owner"),
+        ),
+      )
       .where(eq(groups.id, groupId))
       .limit(1);
 
-    if (!group) {
+    if (!row) {
       throw new AuthorizationError();
     }
+    const { creatorSeat, ownerId, ...group } = row;
     assertWritable(group.archivedAt, options.requireActive);
 
     return {
@@ -362,7 +398,10 @@ export async function authorizeGroup(
       actor,
       participantId: actor.participantId,
       role: "guest",
-      permissions: GUEST_PERMISSIONS,
+      permissions:
+        ownerId === null && creatorSeat === actor.participantId
+          ? CREATOR_GUEST_PERMISSIONS
+          : GUEST_PERMISSIONS,
       group,
     };
   }

@@ -6,7 +6,7 @@ goals, funnels and segments in the project's Umami were built from, written
 down so that the next report added there has something to be checked against.
 
 This is about the project's site, `balancia.app`. A self-hosted instance
-measures none of it unless its administrator switches telemetry on, and
+measures none of it, whatever its telemetry switch says, and
 [telemetry.md §17](telemetry.md#17-page-counts-on-the-public-pages) is the
 contract for exactly what is then sent. Nothing here widens that contract;
 this document is about reading what it already allows.

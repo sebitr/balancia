@@ -916,6 +916,12 @@ TEXT
   # invent it at the first `up`, owned by root, on a host where that means the
   # operator cannot drop a logo in without sudo.
   mkdir -p -- "$root_dir/public/payment-methods" 2> /dev/null || :
+  # Readable by everyone, whatever the umask: the app reads it as a user of its
+  # own inside the container, and does not start when it cannot. Nothing here is
+  # secret. On every run rather than only when the directory is made, so that
+  # running this again repairs an install that has it the other way.
+  chmod 755 -- "$root_dir/public" "$root_dir/public/payment-methods" \
+    2> /dev/null || :
 
   resolve_paths
 }
@@ -1792,6 +1798,7 @@ TEXT
   case $(lower "$auth_secret") in
     dev-secret* | dev-only-secret* | ci-secret* | ci-only-secret* | \
       e2e-secret* | e2e-only-secret* | test-secret* | test-only-secret* | \
+      drill-secret* | drill-only-secret* | \
       *insecure* | *placeholder* | change-me* | changeme* | password* | \
       secret* | balancia*)
       weak_secret=1
@@ -1819,9 +1826,8 @@ TEXT
   fi
 
   # UPLOAD_MAX_BYTES used to be accepted up to 200 MiB, and the app now refuses
-  # to start above 25 MiB — the most a request body can carry through the proxy
-  # layer the image is built with (UPLOAD_CEILING_BYTES in
-  # src/lib/upload-limit.ts; keep the number here in step with it). A higher
+  # to start above 25 MiB (UPLOAD_CEILING_BYTES in src/lib/upload-limit.ts;
+  # keep the number here in step with it). A higher
   # value never worked past 10 MiB anyway. A repair for the same reason as the
   # one above: the alternative is a container that restart-loops.
   upload_max=$(value_of UPLOAD_MAX_BYTES)

@@ -7,6 +7,7 @@ import { peopleLedger } from "@/components/members/people-ledger";
 import { inReadingOrder } from "@/components/members/reading-order";
 import { LiveChanges } from "@/components/groups/live-changes";
 import { requireGroupAccess } from "@/lib/actions";
+import { runningSeriesByPerson } from "@/modules/recurring/service";
 import { nameInGroup } from "@/lib/security/authorization";
 import { describeJoinLink } from "@/lib/security/join-link";
 import { loadGroupBalances } from "@/modules/balances/service";
@@ -60,8 +61,8 @@ export default async function MembersPage({
   // rest of the group pays nothing for a card they are not shown. Nobody can
   // in an archived group: it is closed to newcomers, and its link is refused.
   const invites =
-    access.permissions.manageInvitations && access.group.archivedAt === null;
-  const [participants, balances, joinLink, recipients, payouts] =
+    access.permissions.manageGroupLink && access.group.archivedAt === null;
+  const [participants, balances, joinLink, recipients, payouts, series] =
     await Promise.all([
       listParticipants(access.groupId),
       loadGroupBalances(access),
@@ -70,6 +71,7 @@ export default async function MembersPage({
       // balances rather than reading them again.
       listRemindRecipients(access),
       seatsWithPayoutsFor(access),
+      runningSeriesByPerson(access.groupId),
     ]);
 
   /*
@@ -116,6 +118,7 @@ export default async function MembersPage({
     access: accessOf(participant),
     awaitingAnswer: participant.awaitingAnswer,
     savedPayouts: payouts.has(participant.id),
+    recurring: series.get(participant.id),
     link:
       participant.hasActiveInvitation && participant.invitationCreatedAt
         ? {
@@ -167,6 +170,7 @@ export default async function MembersPage({
           canInvite={access.permissions.manageInvitations}
           canRemove={access.permissions.removeParticipants}
           canLeave={access.permissions.leaveGroup}
+          canEmail={showsEmail}
           ledger={ledger}
           recipients={recipients}
           senderName={senderName}

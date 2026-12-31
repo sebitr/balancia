@@ -77,6 +77,8 @@ export const ROOT_NAMESPACES: readonly string[] = [
   "passkeys",
   "paymentMethods",
   "payouts",
+  // Home by person. The person's own page is drawn on the server.
+  "people.list",
   "pwa",
   "settingsPage",
   "share",
@@ -130,6 +132,7 @@ export const AREA_NAMESPACES = {
     "memberStats",
     "membersPage",
     "outbox",
+    "people.member",
     "receiptScanner",
     "receipts",
     "recurring",

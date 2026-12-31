@@ -84,6 +84,8 @@
     "menu": "Theme"
   },
   "pwa": {
+    "savedCopy": "This is a saved copy from {when}. It updates as soon as the server answers.",
+    "offline": "You are offline. This screen shows what it looked like when you last had a connection.",
     "install": "Install Balancia",
     "installAction": "Install",
     "installDescription": "Add Balancia to your Home Screen for faster access and an app-like experience.",
@@ -568,6 +570,56 @@
     "recentTitle": "Recent in your groups",
     "recentAll": "All notifications"
   },
+  "people": {
+    "list": {
+      "switchLabel": "Show your balance by",
+      "groups": "Groups",
+      "people": "People",
+      "searchLabel": "Search people",
+      "searchPlaceholder": "{count, plural, one {Search # person} other {Search # people}}",
+      "noMatch": "Nobody is called “{query}”",
+      "square": "Nothing to settle with these people",
+      "squareMany": "{count, plural, one {Nothing to settle with # person} other {Nothing to settle with # people}}",
+      "inGroups": "in {groups}",
+      "guestInGroups": "Guest, in {groups}",
+      "andOthers": "{count, plural, one {{group} and # other group} other {{group} and # other groups}}",
+      "owedOverall": "you are owed overall",
+      "oweOverall": "you owe overall",
+      "oweIn": "you owe in {groups}",
+      "eachWay": "{amount} each way"
+    },
+    "page": {
+      "back": "Back to your groups",
+      "withYou": "{count, plural, =0 {In no open group with you} one {In # group with you} other {In # groups with you}}",
+      "guestWithYou": "{count, plural, =0 {Guest, in no open group with you} one {Guest, in # group with you} other {Guest, in # groups with you}}",
+      "nothing": "Nothing to settle between you",
+      "nothingBody": "Neither of you has a repayment to make in the groups you share.",
+      "owedOverall": "You are owed overall",
+      "oweOverall": "You owe overall",
+      "youOwe": "You owe",
+      "owedToYou": "Owed to you",
+      "sameAmount": "You owe each other the same amount",
+      "bothWays": "This takes {count, plural, =2 {two repayments} other {# repayments}}. {name} pays you back {owed} in {owedIn}, and you pay {name} back {owe} in {oweIn}.",
+      "bothWaysEven": "{count, plural, =2 {Both repayments are} other {All # repayments are}} still open: {name} pays you back in {owedIn}, and you pay {name} back in {oweIn}.",
+      "howTitle": "How this is calculated",
+      "howPlan": "Each group works out the fewest repayments that settle everybody. This page adds up the ones between you and {name}.",
+      "howMoves": "So the amount can change when anybody adds an expense, even if you and {name} did nothing. Somebody else may be the one to pay you back.",
+      "howCurrencies": "Different currencies are never added together.",
+      "gotIt": "Got it",
+      "settleInEach": "Settle in each group",
+      "byGroup": "By group",
+      "archived": "Archived",
+      "leftOpen": "{name} left this group. You can still record a repayment.",
+      "calledHere": "Called “{name}” here.",
+      "seeEntries": "See entries",
+      "seeEntriesIn": "See entries, {group}"
+    },
+    "member": {
+      "title": "In all your groups",
+      "alsoIn": "Also in {groups}",
+      "nothing": "Nothing to settle"
+    }
+  },
   "group": {
     "live": {
       "show": "{count, plural, one {# change. Show it} other {# changes. Show them}}",
@@ -955,7 +1007,8 @@
     "exportFormat": "Format",
     "exportAction": "Export",
     "importTitle": "Bring expenses in",
-    "importHelp": "From a CSV or Excel file — a Splitwise export, a Balancia backup, or your own sheet. You review every row before anything is saved.",
+    "importHelp": "From a Splitwise export, in CSV or JSON, or a Balancia backup in JSON. You see what will be added before anything is saved.",
+    "importGroup": "Into this group",
     "importAction": "Start an import",
     "importedInto": "{count, plural, one {# expense} other {# expenses}} into {group}",
     "importStatus": {
@@ -995,10 +1048,9 @@
       "assistantEmpty": "No AI assistant has changed anything in this group."
     },
     "someone": "Someone",
-    "withDescription": "{action}: {description}",
-    "left": "left the group",
-    "joinedWithGroupLink": "joined with the group link",
-    "claimedPersonalLink": "turned their personal link into an account",
+    "you": "You",
+    "today": "Today",
+    "yesterday": "Yesterday",
     "restore": {
       "action": "Restore",
       "expense": "Restore the expense “{description}”",
@@ -1008,8 +1060,13 @@
       "unnamedParticipant": "Restore the person who was removed",
       "unnamed": "Restore what was deleted",
       "done": "Restored",
-      "failed": "It could not be put back. Try again."
+      "failed": "It could not be put back. Try again.",
+      "changeBack": "Change back",
+      "changedBack": "Changed back",
+      "toExpense": "Change back to the expense “{description}”",
+      "toSettlement": "Change back to the repayment of {amount}"
     },
+    "viaAssistant": "via an AI assistant",
     "actions": {
       "expense": {
         "created": "added an expense",
@@ -1026,107 +1083,135 @@
       "member": {
         "added": "added someone to the group",
         "removed": "removed someone from the group",
-        "role_changed": "changed someone's role"
+        "role_changed": "changed someone’s role"
       },
       "participant": {
         "created": "added someone to the group",
-        "updated": "updated someone's details",
+        "updated": "updated someone’s details",
         "removed": "removed someone from the group",
         "restored": "put someone back in the group",
         "merged": "merged two places into one",
-        "merge_undone": "undid a merge of two places",
-        "payouts_updated": "changed how they are paid back"
+        "merge_undone": "undid a merge",
+        "payouts_updated": "updated how they want to be paid back"
       },
       "guest_link": {
-        "created": "sent someone a personal link",
+        "created": "created a personal link",
         "revoked": "revoked a personal link",
         "redeemed": "opened their personal link"
       },
       "recurring": {
         "created": "set up a recurring expense",
-        "updated": "changed a recurring expense",
+        "updated": "edited a recurring expense",
         "deleted": "removed a recurring expense",
         "restored": "restored a recurring expense",
-        "generated": "added an expense automatically",
         "paused": "paused a recurring expense",
-        "resumed": "resumed a recurring expense"
+        "resumed": "resumed a recurring expense",
+        "generated": "added an expense automatically"
       },
       "import": {
-        "completed": "completed an import"
+        "completed": "imported a file"
       },
       "group": {
         "created": "created the group",
-        "updated": "updated the group",
+        "updated": "updated the group settings",
         "archived": "archived the group",
-        "unarchived": "took the group out of the archive",
+        "unarchived": "unarchived the group",
         "copied": "made a copy of the group"
       },
       "reminder": {
         "sent": "sent a reminder"
       },
       "income": {
-        "created": "added an income",
-        "updated": "edited an income",
-        "deleted": "deleted an income",
-        "restored": "restored an income",
-        "generated": "added an income automatically"
+        "created": "added income",
+        "updated": "edited an income entry",
+        "deleted": "deleted an income entry",
+        "restored": "restored an income entry",
+        "generated": "added income automatically"
       }
     },
     "actionsNamed": {
       "participant": {
         "created": "added {name} to the group",
-        "updated": "updated {name}'s details",
+        "updated": "updated {name}’s details",
         "removed": "removed {name} from the group",
         "restored": "put {name} back in the group",
         "merged": "merged {name} into their place",
-        "merge_undone": "put {name} back as a place of their own"
+        "merge_undone": "undid the merge with {name}"
       },
       "guest_link": {
-        "created": "sent {name} a personal link",
-        "revoked": "revoked the personal link for {name}"
+        "created": "created a personal link for {name}",
+        "revoked": "revoked {name}’s personal link"
       },
       "reminder": {
         "sent": "sent {name} a reminder"
       }
     },
+    "left": "left the group",
+    "joinedWithGroupLink": "joined through the group link",
+    "claimedPersonalLink": "replaced their personal link with an account",
+    "tookPlaceWithAccount": "connected their account to the group",
+    "participantRenamed": "renamed {before} to {name}",
+    "renamedSelf": "changed their name",
+    "updatedOwnDetails": "updated their details",
+    "yourRepayment": {
+      "created": "recorded your repayment",
+      "updated": "edited your repayment",
+      "deleted": "deleted your repayment",
+      "restored": "restored your repayment"
+    },
+    "converted": {
+      "expenseToRepayment": "turned an expense into a repayment",
+      "incomeToRepayment": "turned an income entry into a repayment",
+      "repaymentToExpense": "turned a repayment into an expense",
+      "repaymentToIncome": "turned a repayment into income"
+    },
+    "expenseEdited": {
+      "description": "renamed an expense",
+      "incomeDescription": "renamed an income entry",
+      "amount": "changed the amount",
+      "toIncome": "turned an expense into income",
+      "toExpense": "turned income into an expense",
+      "date": "changed the date",
+      "category": "changed the category",
+      "payers": "changed who paid",
+      "receivers": "changed who received the money",
+      "split": "changed the split",
+      "notes": "edited the notes",
+      "receipts": "updated the receipts",
+      "fields": "changed {fields}"
+    },
+    "groupRestored": "made this group from an earlier version",
+    "groupEdited": {
+      "name": "renamed the group",
+      "description": "changed the group’s description",
+      "timezone": "changed the group’s time zone",
+      "icon": "changed the group’s icon"
+    },
+    "imported": "{count, plural, =0 {imported nothing} one {imported # entry} other {imported # entries}}",
+    "folded": {
+      "description": "renamed {entries}",
+      "date": "changed the date of {entries}",
+      "category": "changed the category of {entries}",
+      "notes": "edited the notes of {entries}",
+      "receipts": "updated the receipts of {entries}",
+      "edited": "edited {entries}",
+      "sameExpense": "edited an expense {count} times",
+      "sameIncome": "edited an income entry {count} times"
+    },
+    "theirRepayment": {
+      "created": "recorded their repayment",
+      "updated": "edited their repayment",
+      "deleted": "deleted their repayment",
+      "restored": "restored their repayment"
+    },
     "actionsYou": {
       "guest_link": {
-        "created": "sent you a personal link",
+        "created": "created a personal link for you",
         "revoked": "revoked your personal link"
       },
       "reminder": {
         "sent": "sent you a reminder"
       }
-    },
-    "repaymentRecorded": {
-      "between": "recorded {from}'s repayment of {amount} to {to}",
-      "toYou": "recorded {from}'s repayment of {amount} to you",
-      "yours": "recorded your repayment of {amount} to {to}",
-      "theirs": "recorded their repayment of {amount} to {to}",
-      "theirsToYou": "recorded their repayment of {amount} to you"
-    },
-    "withAmount": "{action}: {description} ({amount})",
-    "viaAssistant": "via an AI assistant",
-    "repaymentWas": "{line} (was {before})",
-    "participantRenamed": "renamed {before} to {name}",
-    "groupCreated": "created the group “{name}”",
-    "groupRestored": "made this group from “{name}” as it was on {date}",
-    "groupCopied": "made a copy of this group as it was on {date}",
-    "groupChanged": {
-      "renamed": "renamed the group from “{before}” to “{name}”",
-      "timezone": "set the group's time zone to {timezone}",
-      "fields": "updated the group: {fields}"
-    },
-    "groupFields": {
-      "name": "the name",
-      "description": "the description",
-      "timezone": "the time zone",
-      "icon": "the icon"
-    },
-    "expenseChanged": {
-      "amount": "changed the amount of “{description}” from {before} to {after}",
-      "renamed": "renamed “{before}” to “{description}”",
-      "fields": "edited “{description}”: {fields}"
     },
     "expenseFields": {
       "description": "the description",
@@ -1135,47 +1220,33 @@
       "date": "the date",
       "category": "the category",
       "payers": "who paid",
+      "receivers": "who received the money",
       "split": "the split",
       "notes": "the notes",
       "receipts": "the receipts"
     },
-    "importCompleted": "{imported, plural, =0 {imported nothing from “{file}”} one {imported # entry from “{file}”} other {imported # entries from “{file}”}}{failed, plural, =0 {} one {, # could not be imported} other {, # could not be imported}}",
-    "repaymentEdited": {
-      "between": "edited {from}'s repayment of {amount} to {to}",
-      "toYou": "edited {from}'s repayment of {amount} to you",
-      "yours": "edited your repayment of {amount} to {to}",
-      "theirs": "edited their repayment of {amount} to {to}",
-      "theirsToYou": "edited their repayment of {amount} to you"
+    "moreFields": "{count} other details",
+    "groupFields": {
+      "name": "name",
+      "description": "description",
+      "timezone": "time zone",
+      "icon": "icon"
     },
-    "repaymentDeleted": {
-      "between": "deleted {from}'s repayment of {amount} to {to}",
-      "toYou": "deleted {from}'s repayment of {amount} to you",
-      "yours": "deleted your repayment of {amount} to {to}",
-      "theirs": "deleted their repayment of {amount} to {to}",
-      "theirsToYou": "deleted their repayment of {amount} to you"
+    "importFailed": "{count, plural, =0 {} one {# could not be imported} other {# could not be imported}}",
+    "was": "was {before}",
+    "asOf": "as it was on {date}",
+    "confirmedBy": "confirmed by {owner}",
+    "confirmedByYou": "confirmed by you",
+    "payer": "You",
+    "payee": "you",
+    "paidTo": "{from} to {to}",
+    "foldedCount": {
+      "expenses": "{count} expenses",
+      "income": "{count} income entries",
+      "entries": "{count} entries"
     },
-    "repaymentRestored": {
-      "between": "restored {from}'s repayment of {amount} to {to}",
-      "toYou": "restored {from}'s repayment of {amount} to you",
-      "yours": "restored your repayment of {amount} to {to}",
-      "theirs": "restored their repayment of {amount} to {to}",
-      "theirsToYou": "restored their repayment of {amount} to you"
-    },
-    "convertedToRepayment": {
-      "between": "turned “{description}” into {from}'s repayment of {amount} to {to}",
-      "toYou": "turned “{description}” into {from}'s repayment of {amount} to you",
-      "yours": "turned “{description}” into your repayment of {amount} to {to}",
-      "theirs": "turned “{description}” into their repayment of {amount} to {to}",
-      "theirsToYou": "turned “{description}” into their repayment of {amount} to you",
-      "plain": "turned “{description}” into a repayment"
-    },
-    "convertedToExpense": {
-      "full": "turned a repayment of {before} into “{description}” ({amount})",
-      "plain": "turned a repayment into “{description}”"
-    },
-    "today": "Today",
-    "yesterday": "Yesterday",
-    "you": "You",
+    "foldedTitles": "{title} and {count} more",
+    "untitled": "Untitled",
     "self": {
       "actions": {
         "expense": {
@@ -1193,119 +1264,121 @@
         "member": {
           "added": "added someone to the group",
           "removed": "removed someone from the group",
-          "role_changed": "changed someone's role"
+          "role_changed": "changed someone’s role"
         },
         "participant": {
           "created": "added someone to the group",
-          "updated": "updated someone's details",
+          "updated": "updated someone’s details",
           "removed": "removed someone from the group",
           "restored": "put someone back in the group",
-          "payouts_updated": "changed how you are paid back"
+          "merged": "merged two places into one",
+          "merge_undone": "undid a merge",
+          "payouts_updated": "updated how you want to be paid back"
         },
         "guest_link": {
-          "created": "sent someone a personal link",
+          "created": "created a personal link",
           "revoked": "revoked a personal link",
-          "redeemed": "opened their personal link"
+          "redeemed": "opened your personal link"
         },
         "recurring": {
           "created": "set up a recurring expense",
-          "updated": "changed a recurring expense",
+          "updated": "edited a recurring expense",
           "deleted": "removed a recurring expense",
           "restored": "restored a recurring expense",
-          "generated": "added an expense automatically",
           "paused": "paused a recurring expense",
-          "resumed": "resumed a recurring expense"
+          "resumed": "resumed a recurring expense",
+          "generated": "added an expense automatically"
         },
         "import": {
-          "completed": "completed an import"
+          "completed": "imported a file"
         },
         "group": {
           "created": "created the group",
-          "updated": "updated the group",
+          "updated": "updated the group settings",
           "archived": "archived the group",
-          "unarchived": "took the group out of the archive",
+          "unarchived": "unarchived the group",
           "copied": "made a copy of the group"
         },
         "reminder": {
           "sent": "sent a reminder"
         },
         "income": {
-          "created": "added an income",
-          "updated": "edited an income",
-          "deleted": "deleted an income",
-          "restored": "restored an income",
-          "generated": "added an income automatically"
+          "created": "added income",
+          "updated": "edited an income entry",
+          "deleted": "deleted an income entry",
+          "restored": "restored an income entry",
+          "generated": "added income automatically"
         }
       },
       "actionsNamed": {
         "participant": {
           "created": "added {name} to the group",
-          "updated": "updated {name}'s details",
+          "updated": "updated {name}’s details",
           "removed": "removed {name} from the group",
-          "restored": "put {name} back in the group"
+          "restored": "put {name} back in the group",
+          "merged": "merged {name} into your place",
+          "merge_undone": "undid the merge with {name}"
         },
         "guest_link": {
-          "created": "sent {name} a personal link",
-          "revoked": "revoked the personal link for {name}"
+          "created": "created a personal link for {name}",
+          "revoked": "revoked {name}’s personal link"
         },
         "reminder": {
           "sent": "sent {name} a reminder"
         }
       },
-      "repaymentRecorded": {
-        "between": "recorded {from}'s repayment of {amount} to {to}",
-        "toYou": "recorded {from}'s repayment of {amount} to you",
-        "yours": "recorded your repayment of {amount} to {to}"
-      },
-      "repaymentEdited": {
-        "between": "edited {from}'s repayment of {amount} to {to}",
-        "toYou": "edited {from}'s repayment of {amount} to you",
-        "yours": "edited your repayment of {amount} to {to}"
-      },
-      "repaymentDeleted": {
-        "between": "deleted {from}'s repayment of {amount} to {to}",
-        "toYou": "deleted {from}'s repayment of {amount} to you",
-        "yours": "deleted your repayment of {amount} to {to}"
-      },
-      "repaymentRestored": {
-        "between": "restored {from}'s repayment of {amount} to {to}",
-        "toYou": "restored {from}'s repayment of {amount} to you",
-        "yours": "restored your repayment of {amount} to {to}"
-      },
-      "participantRenamed": "renamed {before} to {name}",
-      "groupCreated": "created the group “{name}”",
-      "groupRestored": "made this group from “{name}” as it was on {date}",
-      "groupCopied": "made a copy of this group as it was on {date}",
-      "groupChanged": {
-        "renamed": "renamed the group from “{before}” to “{name}”",
-        "timezone": "set the group's time zone to {timezone}",
-        "fields": "updated the group: {fields}"
-      },
-      "expenseChanged": {
-        "amount": "changed the amount of “{description}” from {before} to {after}",
-        "renamed": "renamed “{before}” to “{description}”",
-        "fields": "edited “{description}”: {fields}"
-      },
       "left": "left the group",
-      "joinedWithGroupLink": "joined with the group link",
-      "claimedPersonalLink": "turned their personal link into an account",
-      "importCompleted": "{imported, plural, =0 {imported nothing from “{file}”} one {imported # entry from “{file}”} other {imported # entries from “{file}”}}{failed, plural, =0 {} one {, # could not be imported} other {, # could not be imported}}",
-      "convertedToRepayment": {
-        "between": "turned “{description}” into {from}'s repayment of {amount} to {to}",
-        "toYou": "turned “{description}” into {from}'s repayment of {amount} to you",
-        "yours": "turned “{description}” into your repayment of {amount} to {to}",
-        "plain": "turned “{description}” into a repayment"
+      "joinedWithGroupLink": "joined through the group link",
+      "claimedPersonalLink": "replaced your personal link with an account",
+      "tookPlaceWithAccount": "connected your account to the group",
+      "participantRenamed": "renamed {before} to {name}",
+      "renamedSelf": "changed your name",
+      "updatedOwnDetails": "updated your details",
+      "yourRepayment": {
+        "created": "recorded your repayment",
+        "updated": "edited your repayment",
+        "deleted": "deleted your repayment",
+        "restored": "restored your repayment"
       },
-      "convertedToExpense": {
-        "full": "turned a repayment of {before} into “{description}” ({amount})",
-        "plain": "turned a repayment into “{description}”"
+      "converted": {
+        "expenseToRepayment": "turned an expense into a repayment",
+        "incomeToRepayment": "turned an income entry into a repayment",
+        "repaymentToExpense": "turned a repayment into an expense",
+        "repaymentToIncome": "turned a repayment into income"
       },
-      "tookPlaceWithAccount": "took your place with your account"
-    },
-    "tookPlaceWithAccount": "took their place with their account",
-    "mergeConfirmed": {
-      "byOwner": "merged {from} into their place, confirmed by {owner}",
-      "byYou": "merged {from} into their place, confirmed by you"
+      "expenseEdited": {
+        "description": "renamed an expense",
+        "incomeDescription": "renamed an income entry",
+        "amount": "changed the amount",
+        "toIncome": "turned an expense into income",
+        "toExpense": "turned income into an expense",
+        "date": "changed the date",
+        "category": "changed the category",
+        "payers": "changed who paid",
+        "receivers": "changed who received the money",
+        "split": "changed the split",
+        "notes": "edited the notes",
+        "receipts": "updated the receipts",
+        "fields": "changed {fields}"
+      },
+      "groupRestored": "made this group from an earlier version",
+      "groupEdited": {
+        "name": "renamed the group",
+        "description": "changed the group’s description",
+        "timezone": "changed the group’s time zone",
+        "icon": "changed the group’s icon"
+      },
+      "imported": "{count, plural, =0 {imported nothing} one {imported # entry} other {imported # entries}}",
+      "folded": {
+        "description": "renamed {entries}",
+        "date": "changed the date of {entries}",
+        "category": "changed the category of {entries}",
+        "notes": "edited the notes of {entries}",
+        "receipts": "updated the receipts of {entries}",
+        "edited": "edited {entries}",
+        "sameExpense": "edited an expense {count} times",
+        "sameIncome": "edited an income entry {count} times"
+      }
     }
   },
   "recurring": {
@@ -1524,7 +1597,7 @@
       "body": "Upload a Splitwise CSV export or JSON backup and Balancia shows you exactly what it will create before writing anything. Run the same file twice and nothing is duplicated. You do not have to start from an empty group.",
       "steps": {
         "upload": "Upload the export you already have.",
-        "preview": "Read the preview — every group, person and expense it will create.",
+        "preview": "Read the preview — every person, expense and repayment it will create.",
         "map": "Map the people to accounts, and import."
       },
       "link": "How the import works",
@@ -1637,7 +1710,7 @@
         },
         "splitwise": {
           "question": "Can I import my data from Splitwise?",
-          "answer": "Yes. Balancia accepts a Splitwise group CSV export or JSON backup. It previews the import before bringing in expenses, repayments, currencies and people. Final shares are preserved as exact amounts, but the original split-method label and historical exchange rates are not recreated."
+          "answer": "Yes. Balancia accepts a Splitwise group CSV export, or a JSON backup that holds one group. It previews the import before bringing in expenses, repayments, currencies and people. Final shares are preserved as exact amounts, but the original split-method label and historical exchange rates are not recreated."
         },
         "openSource": {
           "question": "Is Balancia open source?",
@@ -1907,7 +1980,7 @@
         },
         "importIn": {
           "question": "Can a Splitwise group be brought across?",
-          "balancia": "Yes. Balancia imports a group's CSV export or the account's JSON backup, with a preview before anything is written and no duplicates on a re-run.",
+          "balancia": "Yes. Balancia imports a group's CSV export, or a JSON backup that holds one group, with a preview before anything is written and no duplicates on a re-run.",
           "other": "Its groups export as CSV, which is the file Balancia reads."
         },
         "exportOut": {
@@ -1939,7 +2012,7 @@
         },
         "migration": {
           "title": "Moving from Splitwise to Balancia",
-          "step1": "Export the Splitwise group as a CSV spreadsheet, or download the account's JSON backup if your plan includes it.",
+          "step1": "Export the Splitwise group as a CSV spreadsheet. If you have several groups, export each one: an import goes into one Balancia group.",
           "step2": "In Balancia, open the Import page of the group it should land in.",
           "step3": "Upload the file and read the preview: the people, expenses and repayments it will create.",
           "step4": "Match the imported people to the group's participants, then confirm.",
@@ -1958,7 +2031,7 @@
         },
         "importing": {
           "question": "Can I import my Splitwise groups into Balancia?",
-          "answer": "Yes. Balancia reads a Splitwise group CSV export or an account JSON backup, shows a preview of every person, expense and repayment it will create, and duplicates nothing if the same file is imported twice."
+          "answer": "Yes. Balancia reads a Splitwise group CSV export, or a JSON backup that holds one group, shows a preview of every person, expense and repayment it will create, and duplicates nothing if the same file is imported twice."
         },
         "limits": {
           "question": "Does Balancia limit how many expenses I can add?",
@@ -2140,7 +2213,6 @@
     "noGroups": "No group is available offline on this device yet. Open a group's add screen once while connected, and it will be here next time."
   },
   "outbox": {
-    "stripOffline": "You are offline. This group is showing what it looked like when you last had a connection.",
     "stripWaiting": "{count, plural, one {# entry waiting to sync} other {# entries waiting to sync}}",
     "stripSyncing": "{count, plural, one {Syncing # entry…} other {Syncing # entries…}}",
     "stripBlocked": "{count, plural, one {# entry could not be saved} other {# entries could not be saved}}",
@@ -2312,6 +2384,7 @@
       "coldTitle": "Keep track of who owes what",
       "coldSub": "Create an account to get back to your groups, keep track of what you spend, and see at a glance what is left to settle.",
       "createAccount": "Create an account",
+      "backToGroup": "Back to {group}",
       "haveAccount": "Sign in",
       "or": "or",
       "guest": "Continue as a guest",
@@ -2511,6 +2584,7 @@
     "linkExpires": "Link expiration",
     "expires": "Expires",
     "expiryNote": "This link is valid for {count, plural, one {1 day} other {# days}}. You can change its duration or revoke it in the group settings.",
+    "expiryNoteGuest": "This link is valid for {count, plural, one {1 day} other {# days}}. You'll find it again under People, and can make a new one there when it expires.",
     "expiryNoteNever": "This link stays valid until you revoke it in the group settings.",
     "joinNote": "Anyone with the link can ask to join.",
     "expiryChoice": {
@@ -2574,6 +2648,8 @@
     "options": "Options for {group}",
     "remove": "Remove from this device",
     "removed": "{group} removed from this device",
+    "continueTo": "{count, plural, one {Continue to {group}} other {Continue to your groups}}",
+    "continueNote": "{count, plural, one {You're in {group} on this device. You don't need an account to go back to it.} other {You're in {count} groups on this device. You don't need an account to go back to them.}}",
     "undoGone": "{group} couldn't be put back. Open its link again to come back to it.",
     "settled": "Settled up",
     "emptyTitle": "No groups on this device",
@@ -2624,6 +2700,8 @@
     "submitIn": "Create group in {currency}",
     "failed": "The group could not be created.",
     "sheetTitle": "New group",
+    "importTitle": "A group for your import",
+    "importHelp": "An import goes into a group, so start with one. The people in the file are added with their expenses, once you have checked them.",
     "close": "Close",
     "addDescription": "Add a description",
     "descriptionOptional": "Description (optional)",
@@ -2887,7 +2965,7 @@
     "fileLabel": "Backup or export",
     "chooseFile": "Choose a file",
     "noFileChosen": "No file chosen",
-    "fileHelp": "A Balancia JSON export, a Splitwise group CSV, or a Splitwise JSON backup, up to {limit} MB. The file is parsed on this server and never sent anywhere else.",
+    "fileHelp": "A Balancia JSON export, a Splitwise group CSV, or a Splitwise JSON backup of one group, up to {limit} MB. The file is parsed on this server and never sent anywhere else.",
     "read": "Read the file",
     "readFailed": "That file could not be read.",
     "tooLarge": "That file is larger than {limit} MB, the most one import can read.",
@@ -2898,6 +2976,7 @@
     "skipped": "<b></b> skipped as already present",
     "failed": "<b></b> could not be imported",
     "peopleAdded": "{count, plural, one {<b></b> new person added} other {<b></b> new people added}}",
+    "toGroup": "Go to the group",
     "another": "Import another file",
     "previewTitle": "Preview: {fileName}",
     "expenseCount": "{count, plural, one {# expense} other {# expenses}}",
@@ -2908,9 +2987,52 @@
     "andMore": "…and {count} more.",
     "matchTitle": "Match the people",
     "matchHelp": "Connect each name from the export to someone in this group, or add them as a new person.",
+    "whoAreYou": "Which of these is you?",
+    "chooseYou": "Choose a name",
+    "notInFile": "None of these",
+    "whoAreYouHelp": "So that your share of these expenses is yours. Otherwise you would be in the group twice.",
+    "whoAreYouRequired": "Choose your name in the file, or “None of these”.",
     "addAsNew": "Add as a new person",
     "importRows": "{count, plural, one {Import # row} other {Import # rows}}",
-    "differentFile": "Choose a different file"
+    "differentFile": "Choose a different file",
+    "warnings": {
+      "unreadable": "skipped, this line cannot be read.",
+      "date": "skipped, its date is missing or cannot be read.",
+      "dateTwoWays": "skipped, {value} could be two dates. Write it as {dayFirst} or {monthFirst} in the file.",
+      "currency": "skipped, its currency is not supported ({currency}).",
+      "amount": "skipped, its amount cannot be read.",
+      "tooLarge": "skipped, its amount is too large to record.",
+      "people": "skipped, somebody’s part of it cannot be read.",
+      "nobody": "skipped, it names nobody.",
+      "negative": "skipped, it has a negative payment.",
+      "mixedSigns": "skipped, some shares go the opposite way to its total.",
+      "unbalanced": "skipped, what was paid and what is owed do not add up.",
+      "paymentPeople": "skipped, a repayment that does not name two people.",
+      "paymentSelf": "skipped, a repayment from somebody to themselves.",
+      "paymentPairs": "A repayment between more than two people is added as one for each pair.",
+      "equalSplit": "Split equally, because the file does not say who paid.",
+      "numberedNames": "{count, plural, one {# person has} other {# people have}} the same name as somebody else, so a number is added to keep them apart.",
+      "longName": "{name}… is longer than {limit} characters, and is shortened if you add them as a new person.",
+      "shortened": "A text longer than {limit, number} characters is shortened.",
+      "recurring": "{count, plural, one {# recurring expense is} other {# recurring expenses are}} not brought in. Set {count, plural, one {it} other {them}} up again in the group.",
+      "receipts": "{count, plural, one {# receipt is} other {# receipts are}} not in the file, so the entries come without {count, plural, one {it} other {them}}.",
+      "converted": "{count, plural, one {# converted amount is} other {# converted amounts are}} left out. Every entry comes in the currency it was entered in."
+    },
+    "guide": {
+      "summary": "Where do I get the file?",
+      "balancia": "A Balancia backup",
+      "balanciaHow": "Open the group you exported, go to <b>Settings</b> and download the <b>JSON</b> export. Amounts, categories and who owed what come back exactly as they were.",
+      "balanciaNot": "Recurring expenses and receipts are not in the file. The preview says so before anything is written.",
+      "csv": "Splitwise: one group, as a spreadsheet (CSV)",
+      "csvSignIn": "Sign in at <link>secure.splitwise.com</link>. The export is only on the web, not in the mobile apps.",
+      "csvOpen": "Open the group you want to bring across.",
+      "csvExport": "In the panel on the right, choose <b>Export as spreadsheet</b> and pick CSV.",
+      "csvUpload": "Upload the downloaded file above.",
+      "csvOne": "Repeat for each group: a CSV covers one Splitwise group, and each goes into its own Balancia group.",
+      "json": "Splitwise: your whole account, as JSON",
+      "jsonHow": "In Splitwise’s account settings, request a copy of your data. Splitwise emails you an archive. Upload the JSON file with your expenses. It records who paid and who owed on every expense, so uneven splits come across exactly.",
+      "safe": "Nothing is imported until you have seen the preview, and uploading the same file again never creates duplicates."
+    }
   },
   "expensePages": {
     "noPeopleTitle": "Add someone first",
@@ -2919,6 +3041,7 @@
   },
   "importPage": {
     "title": "Import data",
+    "into": "Import into {group}",
     "intro": "Restore a Balancia backup, or bring a Splitwise group across. You will see a preview before anything is written, and importing the same file twice never creates duplicates.",
     "previous": "Previous imports",
     "runSummary": "{imported} imported, {skipped} skipped",
@@ -2982,6 +3105,7 @@
     "removeTitle": "Remove {name}?",
     "removeBody": "Past expenses keep their name, so the group history stays intact. Any personal link in their name stops working straight away. You can undo this right after, or restore them later from Activity.",
     "removeBodyPayouts": "How they asked to be paid back is deleted, and undoing this does not bring it back.",
+    "seriesStop": "{series} will stop being added until somebody edits who shares {count, plural, one {it} other {them}}.",
     "keepThem": "Keep them",
     "remove": "Remove",
     "removed": "{name} removed from the group",
@@ -3265,6 +3389,7 @@
     "next": "Next: {date}",
     "pausedNote": "Paused — nothing will be generated",
     "noFurther": "No further occurrences",
+    "stopped": "Stopped: {names} {count, plural, one {has} other {have}} left. Edit who shares it.",
     "generatedSoFar": "{count, plural, one {# generated so far} other {# generated so far}}",
     "table": {
       "description": "Description",
@@ -3272,7 +3397,7 @@
       "amount": "Amount",
       "next": "Next",
       "actions": "Actions",
-      "footer": "{running, plural, one {# running} other {# running}}{paused, plural, =0 {} one { · # paused} other { · # paused}}",
+      "footer": "{running, plural, one {# running} other {# running}}{paused, plural, =0 {} one { · # paused} other { · # paused}}{stopped, plural, =0 {} other { · # stopped}}",
       "footerNote": "Editing a rule changes the expenses it adds from now on. The ones it has already added stay as they are."
     },
     "due": "Due · added when the server’s daily job runs",
@@ -3554,6 +3679,7 @@
     "notYourComment": "Only the person who wrote a comment can change it. The group's owner can delete it.",
     "tooManyComments": "This entry has as many comments as it can hold.",
     "editConflict": "Somebody else changed this entry since you opened it, so your changes were not saved. Reload it to see their version.",
+    "entryReplaced": "That entry was replaced when somebody changed its type. Putting it back as well would count the money twice. To go back to it, choose Change back in Activity.",
     "notYourAccount": "Only they can change the name and email on their own account.",
     "authRequired": "Sign in to continue.",
     "participantNotInGroup": "Somebody you picked is not in this group any more. Reload the page and pick from the people who are.",
@@ -3567,6 +3693,7 @@
     "fileTooLarge": "That file is larger than the {limit} MB upload limit.",
     "fileType": "Receipts must be a JPEG, PNG, WebP, GIF, HEIC image or a PDF.",
     "importMappingInvalid": "That matching does not fit the file that was read. Read the file again.",
+    "importSeveralGroups": "This file holds several Splitwise groups, or a group and expenses outside it, and an import goes into one Balancia group. In Splitwise, open the group you want, export it as a spreadsheet, and import that file here.",
     "importParticipantUnknown": "Somebody you matched is not in this group any more. Read the file again and match the people afresh.",
     "groupStorageFull": "This group has run out of room for receipts, so this one was not kept.",
     "signedInRequired": "You need to be signed in.",
@@ -3650,7 +3777,20 @@
     "mergeUndoExpired": "This merge is more than 30 days old, so it can no longer be undone.",
     "mergeUndoEdited": "{expense} was changed on {date, date, long}, so this can't be put back as it was",
     "mergeUndoRepaymentEdited": "A repayment was changed on {date, date, long}, so this can't be put back as it was",
-    "mergeUndoNotYours": "Only the people who agreed to this merge can undo it."
+    "mergeUndoNotYours": "Only the people who agreed to this merge can undo it.",
+    "importNoFile": "Choose a file to import.",
+    "importEmpty": "That file is empty.",
+    "importTooLarge": "That file is larger than {limit} MB, the most one import can read.",
+    "importTooManyPeople": "That file names {count, number} people, and one import can read {limit, number}.",
+    "importUnrecognised": "That file was not recognised. Balancia reads its own JSON export, a Splitwise group’s CSV, or a Splitwise JSON backup.",
+    "importNotJson": "That file is not valid JSON. It may have been cut short: download it again.",
+    "importNotCsv": "That file could not be read as CSV. If a spreadsheet saved it, export it again from Splitwise.",
+    "importNotBalancia": "This JSON file is not a Balancia export.",
+    "importNotSplitwise": "This JSON file has no list of Splitwise expenses in it.",
+    "importNewerVersion": "This backup is from a newer version of Balancia: the file is version {found}, and this server reads version {supported}. Update Balancia, then import it again.",
+    "importNothing": "There is nothing to import in that file.",
+    "importColumnsMissing": "This does not look like a Splitwise export. It has no column for {missing}. The columns in it are: {found}.",
+    "importNoPeople": "No column in that file is a person. The columns in it are: {found}."
   },
   "serverValidation": {
     "checkForm": "Check the form.",
@@ -3675,6 +3815,7 @@
     "settlementDeletedIncoming": "{actor} removed a repayment to you",
     "settlementDeletedOutgoing": "{actor} removed your repayment to {counterpart}",
     "recurringGenerated": "{description} was added automatically",
+    "recurringStopped": "{description} has stopped, because {names} {count, plural, one {has} other {have}} left. Edit who shares it.",
     "importCompleted": "Import finished: {imported} added, {skipped} skipped, {failed} not imported",
     "reminderTitle": "{amount} from {group}",
     "invitationReceived": "{actor} added you to {group}",
@@ -4315,7 +4456,8 @@
       "choosePair": "Choose who is paying whom.",
       "saveFailed": "That could not be saved. Try again.",
       "restoreFailed": "That entry could not be put back. Try again.",
-      "undoRecordFailed": "The repayment is still recorded. Delete it from Transactions."
+      "undoRecordFailed": "The repayment is still recorded. Delete it from Transactions.",
+      "noAnswer": "No answer from the server. Check your connection and save again."
     },
     "sheetTitles": {
       "split": "Payment and split",
@@ -4366,6 +4508,11 @@
         "justYou": "Just you",
         "dismiss": "Ignore what was heard about people"
       }
+    },
+    "stays": {
+      "files": "{files, plural, one {# file stays} other {# files stay}} with the original entry. To get {files, plural, one {it} other {them}} back, choose Change back in Activity.",
+      "comments": "{comments, plural, one {# comment stays} other {# comments stay}} with the original entry. To get {comments, plural, one {it} other {them}} back, choose Change back in Activity.",
+      "both": "{files, plural, one {# file} other {# files}} and {comments, plural, one {# comment} other {# comments}} stay with the original entry. To get them back, choose Change back in Activity."
     }
   },
   "paymentMethods": {

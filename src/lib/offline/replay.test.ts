@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backoffMs, classifyStatus, isDue } from "./replay";
+import { backoffMs, classifyAnswer, isDue } from "./replay";
 
 /**
  * What happens to somebody's expense when the server answers.
@@ -12,19 +12,33 @@ import { backoffMs, classifyStatus, isDue } from "./replay";
  * table of status codes.
  */
 
-describe("classifyStatus", () => {
+/** What the route answers a write with. */
+const WRITTEN = { expenseId: "e1" };
+
+describe("classifyAnswer", () => {
   it("treats a created expense as written", () => {
     // Also what a replay gets: the route answers 201 with the id it made the
     // first time. The queue cannot tell the two apart and does not need to —
     // both mean the server has the entry exactly once.
-    expect(classifyStatus(201)).toEqual({ kind: "written" });
+    expect(classifyAnswer(201, WRITTEN)).toEqual({ kind: "written" });
   });
 
   it("treats a plain 200 as written too", () => {
     // Not what this server sends today. Accepted because "already done" is
     // conventionally 200, and the queue must not be the reason an entry is
     // sent a third time if something in front of the route ever answers that.
-    expect(classifyStatus(200)).toEqual({ kind: "written" });
+    expect(classifyAnswer(200, WRITTEN)).toEqual({ kind: "written" });
+  });
+
+  it("does not take a 200 for the server's word without the entry's id", () => {
+    // Anything between the phone and Balancia can answer 200. Only the route
+    // names the expense it wrote.
+    for (const body of [undefined, null, "<html>", {}, { ok: true }]) {
+      expect(classifyAnswer(200, body)).toEqual({ kind: "retry" });
+      expect(classifyAnswer(201, body)).toEqual({ kind: "retry" });
+    }
+    expect(classifyAnswer(201, { expenseId: 7 })).toEqual({ kind: "retry" });
+    expect(classifyAnswer(201, { expenseId: "" })).toEqual({ kind: "retry" });
   });
 
   it("keeps the entry when the session has expired", () => {
@@ -32,40 +46,40 @@ describe("classifyStatus", () => {
     // very often has a session that timed out, so 401 is the *likeliest*
     // greeting a reconnecting flush gets — and treating it as a refusal would
     // throw away the evening at the moment the reader signs back in.
-    expect(classifyStatus(401)).toEqual({ kind: "retry" });
+    expect(classifyAnswer(401)).toEqual({ kind: "retry" });
   });
 
   it("keeps the entry when the server is rate limiting", () => {
-    expect(classifyStatus(429)).toEqual({ kind: "retry" });
+    expect(classifyAnswer(429)).toEqual({ kind: "retry" });
   });
 
   it("keeps the entry when the server is broken", () => {
-    expect(classifyStatus(500)).toEqual({ kind: "retry" });
-    expect(classifyStatus(502)).toEqual({ kind: "retry" });
+    expect(classifyAnswer(500)).toEqual({ kind: "retry" });
+    expect(classifyAnswer(502)).toEqual({ kind: "retry" });
   });
 
   it("keeps the entry on a status it has never heard of", () => {
     // A proxy, a captive portal, a future version of the API. None of them are
     // evidence about the expense, so none of them may discard it.
-    expect(classifyStatus(418)).toEqual({ kind: "retry" });
-    expect(classifyStatus(0)).toEqual({ kind: "retry" });
+    expect(classifyAnswer(418)).toEqual({ kind: "retry" });
+    expect(classifyAnswer(0)).toEqual({ kind: "retry" });
   });
 
   it("blocks when the group is gone or no longer readable", () => {
     // The mobile API answers "not found" to "no such group" and "not in it"
     // alike, on purpose, so the queue cannot tell them apart and need not.
-    expect(classifyStatus(404)).toEqual({
+    expect(classifyAnswer(404)).toEqual({
       kind: "blocked",
       reason: "noAccess",
     });
-    expect(classifyStatus(403)).toEqual({
+    expect(classifyAnswer(403)).toEqual({
       kind: "blocked",
       reason: "noAccess",
     });
   });
 
   it("blocks when the server understood the entry and refused it", () => {
-    expect(classifyStatus(422)).toEqual({ kind: "blocked", reason: "refused" });
+    expect(classifyAnswer(422)).toEqual({ kind: "blocked", reason: "refused" });
   });
 
   it("says somebody on the entry was removed, not that the group is lost", () => {
@@ -73,7 +87,7 @@ describe("classifyStatus", () => {
     // a payer or in the split. The server used to answer that with the same
     // 404 as a vanished group, and the entry's author was told they had lost
     // a group they were still in.
-    expect(classifyStatus(422, "participantNotInGroup")).toEqual({
+    expect(classifyAnswer(422, { code: "participantNotInGroup" })).toEqual({
       kind: "blocked",
       reason: "refused",
     });
@@ -82,7 +96,7 @@ describe("classifyStatus", () => {
   it("tells a group archived meanwhile apart from one that is gone", () => {
     // The reader can still open an archived group, so "no longer available
     // to you" would send them looking for something that is right there.
-    expect(classifyStatus(409, "groupArchived")).toEqual({
+    expect(classifyAnswer(409, { code: "groupArchived" })).toEqual({
       kind: "blocked",
       reason: "archived",
     });
@@ -92,8 +106,8 @@ describe("classifyStatus", () => {
     // The group's state refused the entry and will refuse it again. Retrying
     // would also stall every entry queued behind it, since a flush stops at
     // the first one it could not send.
-    expect(classifyStatus(409)).toEqual({ kind: "blocked", reason: "refused" });
-    expect(classifyStatus(409, "somethingElse")).toEqual({
+    expect(classifyAnswer(409)).toEqual({ kind: "blocked", reason: "refused" });
+    expect(classifyAnswer(409, { code: "somethingElse" })).toEqual({
       kind: "blocked",
       reason: "refused",
     });
@@ -105,7 +119,7 @@ describe("classifyStatus", () => {
     // ever being retried.
     for (let status = 0; status <= 599; status += 1) {
       expect(["written", "retry", "blocked"]).toContain(
-        classifyStatus(status).kind,
+        classifyAnswer(status).kind,
       );
     }
   });
@@ -152,14 +166,16 @@ describe("isDue", () => {
 
 describe("text the database cannot store", () => {
   it("holds the entry back rather than sending it for ever", () => {
-    expect(classifyStatus(400, "unsavableText")).toEqual({
+    expect(classifyAnswer(400, { code: "unsavableText" })).toEqual({
       kind: "blocked",
       reason: "refused",
     });
   });
 
   it("is the only 400 that does", () => {
-    expect(classifyStatus(400)).toEqual({ kind: "retry" });
-    expect(classifyStatus(400, "somethingElse")).toEqual({ kind: "retry" });
+    expect(classifyAnswer(400)).toEqual({ kind: "retry" });
+    expect(classifyAnswer(400, { code: "somethingElse" })).toEqual({
+      kind: "retry",
+    });
   });
 });

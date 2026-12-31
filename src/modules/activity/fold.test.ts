@@ -53,6 +53,39 @@ describe("a change of type", () => {
     });
   });
 
+  it("folds taking one back into the entry that returned", () => {
+    const LATER = new Date(AT.getTime() + 60_000);
+    const created = entry("e-0", "expense.created", "x1", {
+      createdAt: new Date(AT.getTime() - 60_000),
+    });
+    const repayment = entry("e-1", "settlement.created", "s1");
+    const replaced = entry("e-2", "expense.deleted", "x1", {
+      metadata: { replacedBy: "s1" },
+    });
+    const returned = entry("e-3", "expense.restored", "x1", {
+      createdAt: LATER,
+    });
+    const takenAway = entry("e-4", "settlement.deleted", "s1", {
+      createdAt: LATER,
+      metadata: { replacedBy: "x1" },
+    });
+
+    const folded = foldConversions([
+      takenAway,
+      returned,
+      replaced,
+      repayment,
+      created,
+    ]);
+
+    // The first time it appeared is not the time it came back.
+    expect(folded.map((one) => [one.id, one.replaces?.entityId])).toEqual([
+      ["e-3", "s1"],
+      ["e-1", "x1"],
+      ["e-0", undefined],
+    ]);
+  });
+
   it("reads the same whichever of the two the database listed first", () => {
     const repayment = entry("e-2", "settlement.created", "s1");
     const deletion = entry("e-1", "expense.deleted", "x1", {

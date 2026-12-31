@@ -2,11 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   MULTIPART_ENVELOPE_BYTES,
   PROXY_BODY_LIMIT_BYTES,
-  UPLOAD_CEILING_BYTES,
   readBodyText,
   readUploadForm,
 } from "./upload-limit";
 import nextConfig from "../../next.config";
+import { AVATAR_MAX_BYTES } from "@/modules/profile/avatar";
+import { MAX_IMPORT_BYTES } from "@/modules/imports/limits";
 
 /**
  * The upload ceiling, and a body that says nothing about its size.
@@ -112,13 +113,25 @@ describe("reading an upload", () => {
 });
 
 describe("the ceiling", () => {
-  it("lets the proxy keep more of a body than any upload route will read", () => {
+  it("lets the proxy keep more of a body than any route behind it will read", () => {
     // The margin is what makes a body the proxy cut off read as too large
-    // rather than as a complete, shorter file: the proxy drops the whole
-    // chunk that crosses its limit, and Node's chunks are tens of kilobytes.
-    expect(PROXY_BODY_LIMIT_BYTES).toBeGreaterThanOrEqual(
-      UPLOAD_CEILING_BYTES + MULTIPART_ENVELOPE_BYTES + 512 * 1024,
-    );
+    // rather than as a complete, shorter one: the proxy drops the whole chunk
+    // that crosses its limit, and Node's chunks are tens of kilobytes.
+    const serverActions = 1024 * 1024;
+    expect(nextConfig.experimental?.serverActions?.bodySizeLimit).toBe("1mb");
+    for (const most of [
+      serverActions,
+      AVATAR_MAX_BYTES + MULTIPART_ENVELOPE_BYTES,
+      MAX_IMPORT_BYTES + MULTIPART_ENVELOPE_BYTES,
+    ]) {
+      expect(PROXY_BODY_LIMIT_BYTES).toBeGreaterThanOrEqual(most + 512 * 1024);
+    }
+  });
+
+  it("keeps little enough that anybody may send it", () => {
+    // It is held in memory for every request, before anything is known about
+    // who is asking.
+    expect(PROXY_BODY_LIMIT_BYTES).toBeLessThanOrEqual(2 * 1024 * 1024);
   });
 
   it("is the proxy limit the build is configured with", () => {

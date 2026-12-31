@@ -4,6 +4,7 @@ import { fileTypeFromBuffer } from "file-type";
 import { getClientIp } from "@/lib/security/actor";
 import { authorizeGroup } from "@/lib/security/authorization";
 import { consumeRateLimit } from "@/lib/security/rate-limit";
+import { uploadRoute } from "@/lib/security/upload-route";
 import { getEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
 import { getOcrProvider, OcrProviderError } from "@/lib/ocr/providers";
@@ -49,8 +50,10 @@ export async function POST(
   request: Request,
   context: RouteContext<"/api/groups/[groupId]/receipt-scan">,
 ) {
-  return trackRoute("/api/groups/[groupId]/receipt-scan", "POST", () =>
-    handlePost(request, context),
+  return uploadRoute(request, () =>
+    trackRoute("/api/groups/[groupId]/receipt-scan", "POST", () =>
+      handlePost(request, context),
+    ),
   );
 }
 

@@ -44,6 +44,8 @@ interface SplitwiseExpenseUser {
 
 interface SplitwiseExpense {
   id?: number;
+  /** Null or zero for an expense between friends, outside any group. */
+  group_id?: number | string | null;
   description?: string;
   details?: string | null;
   cost?: string;
@@ -108,6 +110,23 @@ function extractExpenses(payload: unknown): SplitwiseExpense[] | null {
   return null;
 }
 
+/**
+ * How many Splitwise groups the live expenses come from, those outside any
+ * group counting as one more.
+ *
+ * An account's backup covers every group it was ever in, and an import goes
+ * into one Balancia group. Merged, a flat and a holiday share one set of
+ * balances, strangers are told to pay each other, and whoever is invited to
+ * the flat can read the holiday.
+ */
+function countGroups(expenses: readonly SplitwiseExpense[]): number {
+  return new Set(
+    expenses
+      .filter((expense) => !expense.deleted_at)
+      .map((expense) => String(expense.group_id || "none")),
+  ).size;
+}
+
 export const splitwiseJsonAdapter: ImportAdapter = {
   format: "splitwise_json",
 
@@ -134,10 +153,10 @@ export const splitwiseJsonAdapter: ImportAdapter = {
     let payload: unknown;
     try {
       payload = JSON.parse(content);
-    } catch (error) {
+    } catch {
       throw new ImportParseError(
         "That file is not valid JSON.",
-        error instanceof Error ? error.message : undefined,
+        "importNotJson",
       );
     }
 
@@ -145,7 +164,14 @@ export const splitwiseJsonAdapter: ImportAdapter = {
     if (!sourceExpenses) {
       throw new ImportParseError(
         "This JSON file does not contain a Splitwise expense list.",
-        'Expected an array of expenses, or an object with an "expenses" array.',
+        "importNotSplitwise",
+      );
+    }
+
+    if (countGroups(sourceExpenses) > 1) {
+      throw new ImportParseError(
+        "This file holds several Splitwise groups, or a group and expenses outside it, and an import goes into one Balancia group. In Splitwise, open the group you want, export it as a spreadsheet, and import that file here.",
+        "importSeveralGroups",
       );
     }
 
@@ -167,6 +193,7 @@ export const splitwiseJsonAdapter: ImportAdapter = {
       if (!date) {
         warnings.push({
           rowNumber,
+          code: "date",
           message: "Skipped an entry with a missing or unreadable date",
         });
         return;
@@ -176,6 +203,8 @@ export const splitwiseJsonAdapter: ImportAdapter = {
       if (!currency || !isSupportedCurrency(currency)) {
         warnings.push({
           rowNumber,
+          code: "currency",
+          params: { currency: currency || "–" },
           message: "Skipped an entry with an unsupported currency",
           detail: currency || "(blank)",
         });
@@ -187,6 +216,7 @@ export const splitwiseJsonAdapter: ImportAdapter = {
       if (total === null) {
         warnings.push({
           rowNumber,
+          code: "amount",
           message: "Skipped an entry with an unreadable cost",
           detail: (expense.cost ?? "").slice(0, 60),
         });
@@ -197,6 +227,7 @@ export const splitwiseJsonAdapter: ImportAdapter = {
       if (users.length === 0) {
         warnings.push({
           rowNumber,
+          code: "nobody",
           message: "Skipped an entry that lists no participants",
         });
         return;
@@ -238,6 +269,7 @@ export const splitwiseJsonAdapter: ImportAdapter = {
       if (malformed) {
         warnings.push({
           rowNumber,
+          code: "people",
           message: "Skipped an entry with unreadable participant amounts",
         });
         return;
@@ -255,6 +287,7 @@ export const splitwiseJsonAdapter: ImportAdapter = {
       if (paidSum !== BigInt(total) || owedSum !== BigInt(total)) {
         warnings.push({
           rowNumber,
+          code: "unbalanced",
           message:
             "Skipped an entry where the paid and owed shares do not add up to the total",
           detail: `cost=${total} paid=${paidSum} owed=${owedSum}`,
@@ -277,6 +310,7 @@ export const splitwiseJsonAdapter: ImportAdapter = {
         // describes it, and a negative payment is refused by the database.
         warnings.push({
           rowNumber,
+          code: "mixedSigns",
           message:
             "Skipped an entry whose shares do not all go the same way as its cost",
         });
@@ -285,6 +319,7 @@ export const splitwiseJsonAdapter: ImportAdapter = {
       if (paidBy.length === 0 || owedBy.length === 0) {
         warnings.push({
           rowNumber,
+          code: "nobody",
           message: "Skipped an entry that names nobody as paying or owing",
         });
         return;
@@ -295,6 +330,7 @@ export const splitwiseJsonAdapter: ImportAdapter = {
         if (paidBy.length !== 1 || owedBy.length !== 1) {
           warnings.push({
             rowNumber,
+            code: "paymentPeople",
             message: "Skipped a payment that does not have exactly two parties",
           });
           return;
@@ -342,6 +378,7 @@ export const splitwiseJsonAdapter: ImportAdapter = {
     if (rows.length === 0 && warnings.length === 0 && deletedSkipped === 0) {
       throw new ImportParseError(
         "No importable entries were found in that file.",
+        "importNothing",
       );
     }
 

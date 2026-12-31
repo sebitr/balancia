@@ -449,9 +449,14 @@ export const LIST_RECURRING_OUTPUT = labelledOutput({
           .nullable(),
       }),
       nextDate: orNull(
-        "YYYY-MM-DD: the next day an entry is added, on the group's calendar; null when paused or finished.",
+        "YYYY-MM-DD: the next day an entry is added, on the group's calendar; null when paused, stopped or finished.",
       ),
       paused: z.boolean(),
+      stoppedBecauseTheseLeft: z
+        .array(z.string())
+        .describe(
+          "People named in it who have left the group. While there are any, it adds nothing.",
+        ),
       added: z.number().int().describe("How many entries it has added so far."),
     }),
   ),

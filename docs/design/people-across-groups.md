@@ -1,7 +1,7 @@
 # The same people in several groups: design brief
 
-Status: **A to D drawn and built** (#544, #545, #548, #549); E filed for
-later; **F, merging two places in one group (§10), approved 2026-12-14.** Raised in
+Status: **A to D drawn and built** (#544, #545, #548, #549); **E drawn again and
+built for people with an account (§12)**, with rule 5 changed for it; **F, merging two places in one group (§10), approved 2026-12-14.** Raised in
 [#540](https://github.com/sebitr/balancia/issues/540). Each step was built
 from this page, one pull request each, in the order of §5, and every frame has
 a code (A1, B3 …) for this page to cite.
@@ -65,8 +65,12 @@ comment beside it says why.
    it: active participants of a group you are an active participant of. Not
    people from groups either of you has left, not anyone found by searching
    the server. Guests were left out until #592; §11 says how they are offered.
-5. **Balances are never added across groups or across currencies.** A person
-   view lists them; settling up stays inside each group.
+5. **Two currencies are never added together, and a sum across groups never
+   stands alone.** One person's figures in one currency may be shown as a
+   total, above the list of groups it is made of. Settling up stays inside each
+   group. Until 2026-12-29 this said "never added across groups" outright; the
+   owner changed it for §12, since Home already totals a reader's own balance
+   that way.
 6. **No account id reaches the browser for anyone but the reader**, as with
    face hues. A suggestion carries an opaque handle the server resolves.
 7. The money colours, the type scale, the 16px fields on a phone and the "a
@@ -148,7 +152,7 @@ The seat's personal link stays live until Accept.
 **E. Optional, later: one person across groups.**
 E1 a person page reached from a face: one row per shared group, the balance in
 each currency, never a total across currencies, each row opening that group's
-settle screen. Account holders only.
+settle screen. Account holders only. Replaced by §12.
 
 ## 5. Order of work (one pull request each)
 
@@ -162,7 +166,7 @@ settle screen. Account holders only.
 4. `link-guest-seats-by-email`: §4 D. Verified address only; the admin side
    only ever sends a request.
 
-§4 E is `todo/someday/person-across-groups.md`.
+§4 E became §12.
 
 ## 6. What not to do
 
@@ -171,7 +175,9 @@ settle screen. Account holders only.
   step, with its own rules.
 - Do not suggest people by name similarity across groups, and do not offer a
   server-wide search for people.
-- Do not add a cross-group total that adds currencies or groups together.
+- Do not add two currencies together, and do not show a total across groups
+  without the groups it is made of (rule 5).
+- Do not offer one button for a total. A repayment is an entry in one group.
 
 ## 7. Docs to change with each step
 
@@ -435,4 +441,49 @@ has no account to ask.
 
 Left for later: offering a guest's other places, unticked, in "Bring your
 groups into your account" when one of them is claimed; and a person view for
-guests (§4 E is account holders only).
+guests (§12 says what is left of it).
+
+## 12. One person across every group (#540, #708)
+
+Approved by the owner on 2026-12-29, for a reader with an account. The other
+person may be a guest.
+
+**On Home**, a switch under the total: **Groups**, as before and still what
+Home opens on, and **People**. One row to a person, in Home's own order:
+"Needs you", "You're owed", then the people there is nothing to settle with.
+The switch is not drawn for a reader alone in their groups.
+
+**On a person's page** (`/people/<a place of theirs>`): the total per currency,
+then the groups it comes from, each with its own button to record a repayment.
+The person's page inside a group links to it when there is another group to
+add.
+
+- **Whose places are one person's.** The account behind them, or the
+  `guest_key` of §11. A guest place goes with an account when exactly one
+  account holds a place under its key. Never a name. A guest place under the
+  reader's own key stays a row: its debt is on the group's books, and leaving
+  it out would make the list come to less than the total above it.
+- **The figures are each group's settle-up plan**, the lines of it that pass
+  between the two. Nothing is worked out again, so a person's page, the group
+  and Home cannot disagree. It also means a total can move when somebody else
+  adds an expense, and the page says so ("How this is calculated").
+- **Both directions are kept.** CHF 42.50 one way and CHF 25 the other is two
+  repayments. The page shows the difference as "overall", both sides, and
+  which group each repayment is made in. The same amount each way is "CHF 30
+  each way", and is under "Needs you".
+- **Never "settled up"** for a person. It is "nothing to settle between you":
+  what they owe anybody else is not the reader's business.
+- **Groups keep their order**, by name. Ordered by amount, recording a
+  repayment would move the row under the reader's finger.
+- **Somebody who left** is listed while something is open with them.
+  **Archived groups** are named on the person's page with no word about money,
+  since their books are not read.
+- **An address names a place, never an account** (rule 6), and gives a stranger
+  the not-found page an unknown id gets.
+- **Recording from the page comes back to it.** The entry drawer opens there as
+  a route of its own, whose way out is the group; the link says whose page it
+  came from in the fragment, as an id and never as an address.
+
+Left for later, because each needs a ruling: a guest saying which of the names
+on their device are theirs, and the People view for guests that would follow;
+and somebody saying two guests typed twice are the same person.
