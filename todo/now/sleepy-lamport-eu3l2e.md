@@ -10,6 +10,8 @@ Branch: `claude/sleepy-lamport-eu3l2e`
   left its receipts and comments out of reach. It can be changed back now.
 - An entry replaced by a change of type could be restored beside its
   replacement, counting the money twice.
+- When no answer came back to an edit, a repayment or a recurring expense, the
+  form said nothing.
 - The amount field cut long amounts short and misread pasted ones.
 - Undoing the deletion of a recurring expense, or saving one twice, added
   entries that should not exist. One that stopped because somebody left the

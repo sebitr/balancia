@@ -162,6 +162,7 @@ vi.mock("@/components/expenses/upload-receipt", () => ({
 // that.
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push, replace, back, refresh: vi.fn() }),
+  unstable_rethrow: () => {},
 }));
 // The confirmation is a toast now, and a toast needs a `<Toaster />` mounted
 // somewhere above it to render. What matters here is that it was raised, and
@@ -2399,8 +2400,12 @@ describe("recurrence", () => {
 
     const save = screen.getByRole("button", { name: "Save recurring expense" });
     await user.click(save);
-    await waitFor(() => expect(createRecurring).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(save).toBeEnabled());
+    expect(
+      await screen.findByText(
+        "No answer from the server. Check your connection and save again.",
+      ),
+    ).toBeVisible();
+    expect(createRecurring).toHaveBeenCalledTimes(1);
     await user.click(save);
     await waitFor(() => expect(createRecurring).toHaveBeenCalledTimes(2));
 
@@ -3359,6 +3364,26 @@ describe("editing an entry", () => {
     await user.click(screen.getByRole("tab", { name: "Repayment" }));
     if (words) expect(screen.getByText(words)).toBeVisible();
     else expect(screen.queryByText(/stays? with/)).not.toBeInTheDocument();
+  });
+
+  /** The button came back and nothing said whether the edit was kept. */
+  it.each([
+    ["an expense", EXPENSE, updateExpense],
+    ["a repayment", SETTLEMENT, updateSettlement],
+  ])("says so when no answer comes back for %s", async (_, editing, action) => {
+    action.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+    const user = userEvent.setup();
+    const onSaved = vi.fn();
+    renderForm({ editing, onSaved });
+    await save(user);
+
+    expect(
+      await screen.findByText(
+        "No answer from the server. Check your connection and save again.",
+      ),
+    ).toBeVisible();
+    expect(onSaved).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Save changes" })).toBeEnabled();
   });
 
   it("saves an untouched entry as the update it is", async () => {

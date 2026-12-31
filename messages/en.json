@@ -4456,7 +4456,8 @@
       "choosePair": "Choose who is paying whom.",
       "saveFailed": "That could not be saved. Try again.",
       "restoreFailed": "That entry could not be put back. Try again.",
-      "undoRecordFailed": "The repayment is still recorded. Delete it from Transactions."
+      "undoRecordFailed": "The repayment is still recorded. Delete it from Transactions.",
+      "noAnswer": "No answer from the server. Check your connection and save again."
     },
     "sheetTitles": {
       "split": "Payment and split",

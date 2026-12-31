@@ -4456,7 +4456,8 @@
       "choosePair": "Choisis qui rembourse qui.",
       "saveFailed": "Impossible d’enregistrer. Réessaie.",
       "restoreFailed": "Impossible de rétablir cette transaction. Réessaie.",
-      "undoRecordFailed": "Le remboursement est toujours enregistré. Supprime-le depuis Transactions."
+      "undoRecordFailed": "Le remboursement est toujours enregistré. Supprime-le depuis Transactions.",
+      "noAnswer": "Le serveur n’a pas répondu. Vérifie ta connexion et enregistre à nouveau."
     },
     "sheetTitles": {
       "split": "Paiement et partage",

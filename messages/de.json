@@ -4087,7 +4087,8 @@
       "choosePair": "Wähle aus, wer an wen zahlt.",
       "saveFailed": "Das konnte nicht gespeichert werden. Versuch es noch einmal.",
       "restoreFailed": "Der Eintrag konnte nicht wiederhergestellt werden. Versuch es noch einmal.",
-      "undoRecordFailed": "Die Rückzahlung ist weiterhin erfasst. Du kannst sie unter „Einträge“ löschen."
+      "undoRecordFailed": "Die Rückzahlung ist weiterhin erfasst. Du kannst sie unter „Einträge“ löschen.",
+      "noAnswer": "Der Server hat nicht geantwortet. Prüfe deine Verbindung und speichere erneut."
     },
     "sheetTitles": {
       "split": "Zahlung und Aufteilung",

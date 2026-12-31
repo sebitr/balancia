@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, unstable_rethrow } from "next/navigation";
 import { useLocale, useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { useDateFormatter, useNumberLocale } from "@/i18n/format-context";
@@ -1994,12 +1994,18 @@ export function AddEntryForm({
          * three go in the queue under the key the attempt already used, so the
          * third writes nothing when it replays.
          *
-         * Only what can be queued is caught. An editing or settling form has
-         * no offline path, and swallowing its failure would tell somebody
-         * their change was saved when it was not.
+         * An edit, a repayment or a recurring rule has no offline path, so the
+         * form stays open and says that no answer came. Pressing Save again is
+         * safe: a new row carries its key, an edit its version, and a rule
+         * changed twice to the same thing is changed once.
          */
-        if (!clientKey) throw cause;
-        await queueEntry(clientKey);
+        if (clientKey) {
+          await queueEntry(clientKey);
+          return;
+        }
+        // A redirect is Next's to carry out, not a failure to report.
+        unstable_rethrow(cause);
+        refuse(t("errors.noAnswer"));
         return;
       }
       const { result, movedTo, series, updated, recordedSettlementId } =
