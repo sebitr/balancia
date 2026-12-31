@@ -2,7 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useFormatter, useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -97,6 +97,8 @@ export interface PersonView {
    * end their access, because ending it deletes that for good.
    */
   readonly savedPayouts?: boolean;
+  /** The recurring expenses that stop once they are out; see `seriesStop`. */
+  readonly recurring?: readonly string[];
   /**
    * What this person is not square in, per currency, in minor units. The
    * engine's sign convention: negative means they owe the group.
@@ -150,6 +152,7 @@ export function PeopleCard({
   const router = useRouter();
   const t = useTranslations("membersPage");
   const tCommon = useTranslations("common");
+  const format = useFormatter();
   const [openId, setOpenId] = useState<string | null>(null);
   const [reveal, setReveal] = useState<{ id: string; url: string } | null>(
     null,
@@ -491,6 +494,12 @@ export function PeopleCard({
             <SheetDescription className="text-pretty">
               {t("removeBody")}
               {confirming?.savedPayouts && ` ${t("removeBodyPayouts")}`}
+              {confirming?.recurring?.length
+                ? ` ${t("seriesStop", {
+                    series: format.list([...confirming.recurring]),
+                    count: confirming.recurring.length,
+                  })}`
+                : null}
             </SheetDescription>
           </SheetHeader>
           <SheetFooter className="flex-row justify-end pt-0">

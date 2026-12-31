@@ -27,6 +27,7 @@ export const CATEGORY_BY_TYPE: Record<NotificationType, NotificationCategory> =
     "settlement.updated": "settlements",
     "settlement.deleted": "settlements",
     "recurring.generated": "recurring",
+    "recurring.stopped": "recurring",
     "import.completed": "imports",
     "reminder.received": "reminders",
     "invitation.received": "invitations",
@@ -108,6 +109,13 @@ export interface RecurringPayload extends BasePayload {
   readonly description: string;
   readonly amount: string;
   readonly currency: string;
+}
+
+/** A recurring expense that adds nothing, because `names` have left. */
+export interface RecurringStoppedPayload extends BasePayload {
+  readonly kind: "recurringStopped";
+  readonly description: string;
+  readonly names: readonly string[];
 }
 
 export interface ImportPayload extends BasePayload {
@@ -235,6 +243,7 @@ export type NotificationPayload =
   | ExpensePayload
   | SettlementPayload
   | RecurringPayload
+  | RecurringStoppedPayload
   | ImportPayload
   | ReminderPayload
   | InvitationPayload

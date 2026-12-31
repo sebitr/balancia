@@ -3053,6 +3053,7 @@
     "removeTitle": "Remove {name}?",
     "removeBody": "Past expenses keep their name, so the group history stays intact. Any personal link in their name stops working straight away. You can undo this right after, or restore them later from Activity.",
     "removeBodyPayouts": "How they asked to be paid back is deleted, and undoing this does not bring it back.",
+    "seriesStop": "{series} will stop being added until somebody edits who shares {count, plural, one {it} other {them}}.",
     "keepThem": "Keep them",
     "remove": "Remove",
     "removed": "{name} removed from the group",
@@ -3336,6 +3337,7 @@
     "next": "Next: {date}",
     "pausedNote": "Paused — nothing will be generated",
     "noFurther": "No further occurrences",
+    "stopped": "Stopped: {names} {count, plural, one {has} other {have}} left. Edit who shares it.",
     "generatedSoFar": "{count, plural, one {# generated so far} other {# generated so far}}",
     "table": {
       "description": "Description",
@@ -3343,7 +3345,7 @@
       "amount": "Amount",
       "next": "Next",
       "actions": "Actions",
-      "footer": "{running, plural, one {# running} other {# running}}{paused, plural, =0 {} one { · # paused} other { · # paused}}",
+      "footer": "{running, plural, one {# running} other {# running}}{paused, plural, =0 {} one { · # paused} other { · # paused}}{stopped, plural, =0 {} other { · # stopped}}",
       "footerNote": "Editing a rule changes the expenses it adds from now on. The ones it has already added stay as they are."
     },
     "due": "Due · added when the server’s daily job runs",
@@ -3748,6 +3750,7 @@
     "settlementDeletedIncoming": "{actor} removed a repayment to you",
     "settlementDeletedOutgoing": "{actor} removed your repayment to {counterpart}",
     "recurringGenerated": "{description} was added automatically",
+    "recurringStopped": "{description} has stopped, because {names} {count, plural, one {has} other {have}} left. Edit who shares it.",
     "importCompleted": "Import finished: {imported} added, {skipped} skipped, {failed} not imported",
     "reminderTitle": "{amount} from {group}",
     "invitationReceived": "{actor} added you to {group}",

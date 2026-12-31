@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { DateTime } from "luxon";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getDb, type Database } from "@/lib/db/client";
 import {
   exchangeRateQuotes,
   expenses,
+  notifications,
   participants,
   recurringExpenses,
   recurringOccurrences,
@@ -20,7 +21,7 @@ import { createApiToken } from "@/modules/api-tokens/service";
 import { CurrencyConfigurationError } from "@/modules/currencies/conversion";
 import { resetRatesProviderCache } from "@/modules/currencies/provider";
 import { AllocationError } from "@/modules/expenses/allocation";
-import { setGroupArchived } from "@/modules/groups/service";
+import { removeParticipant, setGroupArchived } from "@/modules/groups/service";
 import { occurrenceInstant } from "@/modules/recurring/schedule";
 import {
   createRecurringExpense,
@@ -28,6 +29,7 @@ import {
   generateDueOccurrences,
   listRecurringExpenses,
   restoreRecurringExpense,
+  runningSeriesByPerson,
   setRecurringPaused,
   setUpRecurringExpense,
   updateRecurringExpense,
@@ -623,6 +625,115 @@ describe("a template that cannot generate", () => {
     const [listed] = await listRecurringExpenses(group.groupId);
     expect(listed.id).toBe(templateId);
     expect(listed.nextRunAt).toEqual(occurrenceInstant("2026-04-01", "UTC"));
+  });
+});
+
+/**
+ * Skipping was all that happened: the list went on promising a next date and
+ * the rent simply stopped, with nobody told.
+ */
+describe("a template somebody on it has left", () => {
+  async function rentWithoutBlaise() {
+    const actor = await createTestUser();
+    const group = await createTestGroup(actor);
+    const blaise = await addTestParticipant(group.groupId, "Blaise");
+    const input = rentInput(
+      group.ownerParticipantId,
+      [group.ownerParticipantId, blaise],
+      { startDate: "2026-03-01" },
+    );
+    const templateId = await createRecurringExpense(group.access, input);
+    await removeParticipant(group.access, blaise);
+    return { actor, group, blaise, input, templateId };
+  }
+
+  const stoppedNotices = (templateId: string) =>
+    getDb()
+      .select({
+        userId: notifications.userId,
+        payload: notifications.payload,
+      })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.type, "recurring.stopped"),
+          eq(notifications.entityId, templateId),
+        ),
+      );
+
+  it("is listed as stopped, naming who left, until it is edited", async () => {
+    const { group, input, templateId } = await rentWithoutBlaise();
+    const stoppedBy = async () =>
+      (await listRecurringExpenses(group.groupId))[0]?.stoppedBy;
+
+    expect(await stoppedBy()).toEqual(["Blaise"]);
+
+    await updateRecurringExpense(group.access, templateId, {
+      ...input,
+      startDate: isoToday(3),
+      splitEntries: [{ participantId: group.ownerParticipantId }],
+    });
+    expect(await stoppedBy()).toEqual([]);
+  });
+
+  it("tells whoever set it up, once", async () => {
+    const { actor, group, templateId } = await rentWithoutBlaise();
+    const { groupId } = group;
+
+    await generateDueOccurrences({ groupId, now: new Date("2026-04-02") });
+    await generateDueOccurrences({ groupId, now: new Date("2026-05-02") });
+
+    expect(await stoppedNotices(templateId)).toEqual([
+      {
+        userId: actor.userId,
+        payload: {
+          kind: "recurringStopped",
+          groupName: group.access.group.name,
+          description: "Rent",
+          names: ["Blaise"],
+        },
+      },
+    ]);
+  });
+
+  it("tells the owner when the person who set it up is the one who left", async () => {
+    const { actor, group, templateId } = await rentWithoutBlaise();
+    const { groupId } = group;
+    await getDb()
+      .update(recurringExpenses)
+      .set({
+        createdByParticipantId: await addTestParticipant(groupId, "Nobody"),
+      })
+      .where(eq(recurringExpenses.id, templateId));
+
+    await generateDueOccurrences({ groupId, now: new Date("2026-04-02") });
+
+    expect(await stoppedNotices(templateId)).toMatchObject([
+      { userId: actor.userId },
+    ]);
+  });
+
+  it("is known before the removal, for the confirmation to name", async () => {
+    const { group, input } = await rentWithoutBlaise();
+    const ada = await addTestParticipant(group.groupId, "Ada");
+    const self = group.ownerParticipantId;
+    const shared = {
+      ...input,
+      splitEntries: [{ participantId: self }, { participantId: ada }],
+    };
+    await createRecurringExpense(group.access, {
+      ...shared,
+      description: "Internet",
+    });
+    const paused = await createRecurringExpense(group.access, {
+      ...shared,
+      description: "Cleaning",
+    });
+    await setRecurringPaused(group.access, paused, true);
+
+    const running = await runningSeriesByPerson(group.groupId);
+    expect(running.get(ada)).toEqual(["Internet"]);
+    expect(running.get(self)).toEqual(["Internet"]);
   });
 });
 

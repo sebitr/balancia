@@ -852,6 +852,7 @@ export function PersonPanel({
           isOwner={person.isOwner}
           archived={archived}
           outstanding={outstanding}
+          recurring={person.recurring}
         />
       )}
     </div>

@@ -4,6 +4,7 @@ import {
   asc,
   count,
   eq,
+  gte,
   inArray,
   isNotNull,
   isNull,
@@ -20,6 +21,7 @@ import {
   expenseShares,
   expenses,
   groups,
+  notifications,
   participants,
   recurringExpenses,
   recurringOccurrences,
@@ -32,7 +34,10 @@ import {
 } from "@/lib/security/authorization";
 import { activityActorFrom, recordActivity } from "@/modules/activity/service";
 import { dispatchNotifications } from "@/modules/notifications/service";
-import { recordRecurringNotification } from "@/modules/notifications/events";
+import {
+  recordRecurringNotification,
+  recordRecurringStoppedNotification,
+} from "@/modules/notifications/events";
 import { telemetry } from "@/lib/telemetry";
 import { classifyError } from "@/lib/telemetry/crash";
 import { reportCrash } from "@/lib/telemetry/crash-reporter";
@@ -214,6 +219,11 @@ export interface RecurringSummary {
   readonly pausedAt: Date | null;
   readonly timezone: string;
   readonly generatedCount: number;
+  /**
+   * Who is in it and has left the group. While there is anybody, its dates are
+   * skipped: an entry cannot name somebody who is no longer here.
+   */
+  readonly stoppedBy: readonly string[];
 }
 
 /**
@@ -1178,6 +1188,8 @@ export async function listRecurringExpenses(
       lastRunAt: recurringExpenses.lastRunAt,
       pausedAt: recurringExpenses.pausedAt,
       timezone: recurringExpenses.timezone,
+      payers: recurringExpenses.payers,
+      splitInput: recurringExpenses.splitInput,
     })
     .from(recurringExpenses)
     .where(
@@ -1187,6 +1199,7 @@ export async function listRecurringExpenses(
       ),
     )
     .orderBy(asc(recurringExpenses.createdAt));
+  const gone = await peopleWhoLeft(db, groupId, rows.flatMap(peopleOn));
 
   /*
    * Counted in a query of its own rather than as a subquery in the select
@@ -1215,11 +1228,83 @@ export async function listRecurringExpenses(
   );
 
   // `week_of_month` is `text`, so it is narrowed here rather than trusted.
-  return rows.map((row) => ({
+  return rows.map(({ payers, splitInput, ...row }) => ({
     ...row,
     weekOfMonth: weekOfMonthFrom(row.weekOfMonth),
     generatedCount: generatedByTemplate.get(row.id) ?? 0,
+    stoppedBy: peopleOn({ payers, splitInput }).flatMap(
+      (id) => gone.get(id) ?? [],
+    ),
   }));
+}
+
+/** Everybody a template names, once each: who pays it and who shares it. */
+function peopleOn(template: { payers: unknown; splitInput: unknown }) {
+  const named = [
+    ...(template.payers as { participantId: string }[]),
+    ...(template.splitInput as { participantId: string }[]),
+  ];
+  return [...new Set(named.map((one) => one.participantId))];
+}
+
+/** The names of those of `ids` who have left the group, by id. */
+async function peopleWhoLeft(
+  db: Database,
+  groupId: string,
+  ids: readonly string[],
+): Promise<Map<string, string>> {
+  if (ids.length === 0) return new Map();
+  const rows = await db
+    .select({ id: participants.id, name: participants.displayName })
+    .from(participants)
+    .where(
+      and(
+        eq(participants.groupId, groupId),
+        isNotNull(participants.removedAt),
+        inArray(participants.id, [...new Set(ids)]),
+      ),
+    );
+  return new Map(rows.map((row) => [row.id, row.name]));
+}
+
+/**
+ * What each person's leaving would stop: the descriptions of the series with a
+ * date still to come that name them, but for any that have stopped already.
+ * For the confirmation to say beforehand.
+ */
+export async function runningSeriesByPerson(
+  groupId: string,
+  options: { db?: Database } = {},
+): Promise<Map<string, string[]>> {
+  const db = options.db ?? getDb();
+  const rows = await db
+    .select({
+      description: recurringExpenses.description,
+      payers: recurringExpenses.payers,
+      splitInput: recurringExpenses.splitInput,
+    })
+    .from(recurringExpenses)
+    .where(
+      and(
+        eq(recurringExpenses.groupId, groupId),
+        isNull(recurringExpenses.deletedAt),
+        isNull(recurringExpenses.pausedAt),
+        isNotNull(recurringExpenses.nextRunAt),
+      ),
+    )
+    .orderBy(asc(recurringExpenses.createdAt));
+
+  const gone = await peopleWhoLeft(db, groupId, rows.flatMap(peopleOn));
+
+  const byPerson = new Map<string, string[]>();
+  for (const row of rows) {
+    const named = peopleOn(row);
+    if (named.some((id) => gone.has(id))) continue;
+    for (const id of named) {
+      byPerson.set(id, [...(byPerson.get(id) ?? []), row.description]);
+    }
+  }
+  return byPerson;
 }
 
 /**
@@ -1854,12 +1939,54 @@ async function generateSingleOccurrence(
         excludeUserId,
       });
     })
-    .catch((error: unknown) => {
+    .catch(async (error: unknown) => {
       if (error instanceof SkipOccurrence) {
+        await tellItStopped(db, template);
         return null;
       }
       throw error;
     });
+}
+
+/**
+ * Says that a series adds nothing any more, the first time a date is skipped.
+ *
+ * Once for as long as it stands as it is: an edit that leaves somebody absent
+ * on it is told about again, the same skip next month is not.
+ */
+async function tellItStopped(db: Database, template: TemplateRow) {
+  const ids = await db.transaction(async (tx) => {
+    // Locked, so two runs at once cannot both find nobody told.
+    const [current] = await tx
+      .select({ updatedAt: recurringExpenses.updatedAt })
+      .from(recurringExpenses)
+      .where(eq(recurringExpenses.id, template.id))
+      .for("no key update");
+    if (!current) return [];
+    const [told] = await tx
+      .select({ id: notifications.id })
+      .from(notifications)
+      .where(
+        and(
+          eq(notifications.type, "recurring.stopped"),
+          eq(notifications.entityId, template.id),
+          gte(notifications.createdAt, current.updatedAt),
+        ),
+      )
+      .limit(1);
+    if (told) return [];
+
+    const gone = await peopleWhoLeft(tx, template.groupId, peopleOn(template));
+    return recordRecurringStoppedNotification(tx, {
+      groupId: template.groupId,
+      groupName: template.groupName,
+      recurringExpenseId: template.id,
+      description: template.description,
+      names: [...gone.values()],
+      createdByParticipantId: template.createdByParticipantId,
+    });
+  });
+  await dispatchNotifications(ids);
 }
 
 /** Rolls the occurrence transaction back without failing the whole run. */

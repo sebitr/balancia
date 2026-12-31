@@ -9,6 +9,7 @@ import { GroupDetailsRows } from "@/components/groups/group-details-rows";
 import { GroupNotificationsRow } from "@/components/groups/group-notifications-row";
 import { InviteLinkSetting } from "@/components/groups/invite-link-setting";
 import { LeaveGroup } from "@/components/members/leave-group";
+import { runningSeriesByPerson } from "@/modules/recurring/service";
 import { outstandingFrom } from "@/components/members/outstanding";
 import {
   SettingsGroup,
@@ -77,17 +78,25 @@ export default async function GroupSettingsPage({
   const leaves = access.permissions.leaveGroup;
   // Each of these is read for one row, so a reader who cannot see that row
   // pays for none of it.
-  const [profile, joinLink, unclaimedCount, muted, versions, outstanding] =
-    await Promise.all([
-      manage ? getGroupProfile(access.groupId) : null,
-      invites && !archived ? describeJoinLink(access.groupId) : null,
-      invites && !archived ? countUnclaimedParticipants(access.groupId) : 0,
-      listMutedGroups(access.actor.userId),
-      access.permissions.viewEarlierVersions
-        ? summarizeEarlierVersions(access)
-        : null,
-      leaves ? readOutstanding(access) : null,
-    ]);
+  const [
+    profile,
+    joinLink,
+    unclaimedCount,
+    muted,
+    versions,
+    outstanding,
+    series,
+  ] = await Promise.all([
+    manage ? getGroupProfile(access.groupId) : null,
+    invites && !archived ? describeJoinLink(access.groupId) : null,
+    invites && !archived ? countUnclaimedParticipants(access.groupId) : 0,
+    listMutedGroups(access.actor.userId),
+    access.permissions.viewEarlierVersions
+      ? summarizeEarlierVersions(access)
+      : null,
+    leaves ? readOutstanding(access) : null,
+    leaves ? runningSeriesByPerson(access.groupId) : null,
+  ]);
   // One instant for the whole render, so the link's "in 6 days" is a
   // subtraction the browser can repeat and get the same answer.
   const now = new Date().toISOString();
@@ -203,6 +212,7 @@ export default async function GroupSettingsPage({
                 isOwner={false}
                 archived={archived}
                 outstanding={outstanding}
+                recurring={series?.get(access.participantId ?? "")}
                 asRow
               />
             )}

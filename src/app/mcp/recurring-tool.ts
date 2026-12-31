@@ -121,10 +121,13 @@ function describeTemplate(template: RecurringSummary, timezone: string) {
       occurrences: template.occurrenceCount,
     },
     nextDate:
-      template.nextRunAt && !template.pausedAt
+      template.nextRunAt &&
+      !template.pausedAt &&
+      template.stoppedBy.length === 0
         ? todayIn(timezone, template.nextRunAt)
         : null,
     paused: template.pausedAt !== null,
+    stoppedBecauseTheseLeft: template.stoppedBy,
     added: template.generatedCount,
   };
 }

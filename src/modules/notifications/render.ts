@@ -151,6 +151,9 @@ function urlFor(entry: NotificationEntry): string {
     case "settlement.updated":
     case "settlement.deleted":
       return `${group}/settle`;
+    // The list, whose row says why it stopped and whose menu has Edit.
+    case "recurring.stopped":
+      return `${group}/recurring`;
     case "import.completed":
       return `${group}/expenses`;
     // A reminder lands on the reader's own position, which is the thing it is
@@ -343,6 +346,21 @@ export function renderNotification(
         title,
         sentence: t("recurringGenerated", { description: payload.description }),
         amount: amountOf(payload, amountLocale),
+        url,
+        tag,
+      });
+
+    case "recurringStopped":
+      return line({
+        title,
+        sentence: t("recurringStopped", {
+          description: payload.description,
+          names: new Intl.ListFormat(locale, { type: "conjunction" }).format(
+            payload.names,
+          ),
+          count: payload.names.length,
+        }),
+        amount: null,
         url,
         tag,
       });

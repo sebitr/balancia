@@ -414,6 +414,13 @@
       "when": 1798391140134,
       "tag": "0058_app_sign_in_codes",
       "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1798678466809,
+      "tag": "0059_recurring_stopped",
+      "breakpoints": true
     }
   ]
 }

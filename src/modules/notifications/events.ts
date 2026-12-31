@@ -4,6 +4,7 @@ import type { Database } from "@/lib/db/client";
 import {
   expensePayers,
   expenseShares,
+  groupMembers,
   notifications,
   participants,
 } from "@/lib/db/schema";
@@ -239,6 +240,51 @@ export async function recordRecurringNotification(
       description: input.description,
       amount: input.amount.toString(),
       currency: input.currency,
+    },
+  });
+}
+
+/**
+ * Tells whoever set a series up that it adds nothing any more, or the owner
+ * when that person has no account here: the ones who can do something about it.
+ */
+export async function recordRecurringStoppedNotification(
+  tx: Database,
+  input: {
+    readonly groupId: string;
+    readonly groupName: string;
+    readonly recurringExpenseId: string;
+    readonly description: string;
+    /** Who left. */
+    readonly names: readonly string[];
+    readonly createdByParticipantId: string | null;
+  },
+): Promise<string[]> {
+  const members = await tx
+    .select({
+      userId: groupMembers.userId,
+      participantId: groupMembers.participantId,
+      role: groupMembers.role,
+    })
+    .from(groupMembers)
+    .where(eq(groupMembers.groupId, input.groupId));
+  const told =
+    members.find((one) => one.participantId === input.createdByParticipantId) ??
+    members.find((one) => one.role === "owner");
+  if (!told) return [];
+
+  return recordNotifications(tx, {
+    type: "recurring.stopped",
+    groupId: input.groupId,
+    entityType: "recurring_expense",
+    entityId: input.recurringExpenseId,
+    actorLabel: null,
+    userIds: [told.userId],
+    payload: {
+      kind: "recurringStopped",
+      groupName: input.groupName,
+      description: input.description,
+      names: input.names,
     },
   });
 }

@@ -80,6 +80,12 @@ export default async function RecurringPage({
     return tSchedule(sentence.key, sentence.values);
   };
 
+  /** Still has dates, and adds nothing on them: somebody in it has left. */
+  const isStopped = (template: (typeof templates)[number]): boolean =>
+    template.stoppedBy.length > 0 &&
+    template.pausedAt === null &&
+    template.nextRunAt !== null;
+
   const rows: RecurringRowView[] = templates.map((template) => ({
     id: template.id,
     description: template.description,
@@ -87,7 +93,7 @@ export default async function RecurringPage({
     currency: template.currency,
     schedule: describeSchedule(template),
     next:
-      template.nextRunAt && !template.pausedAt
+      template.nextRunAt && !template.pausedAt && !isStopped(template)
         ? // On the group's calendar, where the schedule runs. The server's
           // clock put a Sydney group's 09:00 on the evening before.
           dates.at(template.nextRunAt, { timeZone: access.group.timezone })
@@ -99,6 +105,12 @@ export default async function RecurringPage({
       todayIn(access.group.timezone, template.nextRunAt) <
         todayIn(access.group.timezone),
     paused: template.pausedAt !== null,
+    stopped: isStopped(template)
+      ? t("stopped", {
+          names: new Intl.ListFormat(locale).format(template.stoppedBy),
+          count: template.stoppedBy.length,
+        })
+      : null,
     generatedCount: template.generatedCount,
   }));
 
@@ -189,7 +201,7 @@ export default async function RecurringPage({
                         : t("next", { date: row.next })
                       : row.paused
                         ? t("pausedNote")
-                        : t("noFurther")}
+                        : (row.stopped ?? t("noFurther"))}
                     {row.generatedCount > 0 &&
                       ` · ${t("generatedSoFar", {
                         count: row.generatedCount,

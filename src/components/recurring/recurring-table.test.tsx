@@ -67,7 +67,30 @@ function cellsOf(description: string): Record<string, HTMLElement> {
   );
 }
 
+/** Somebody who shares it has left, so it will add nothing until edited. */
+const RENT: RecurringRowView = {
+  id: "r3",
+  description: "Rent",
+  amount: "120000",
+  currency: "EUR",
+  schedule: "Every month on the 1st",
+  next: null,
+  overdue: false,
+  paused: false,
+  stopped: "Stopped: Quentin has left. Edit who shares it.",
+  generatedCount: 4,
+};
+
 describe("the recurring table", () => {
+  it("says why a rule has stopped, and does not count it as running", () => {
+    render([CLEANING, RENT]);
+
+    expect(cellsOf("Rent").Next).toHaveTextContent(
+      "Stopped: Quentin has left. Edit who shares it.",
+    );
+    expect(screen.getByText("1 running · 1 stopped")).toBeVisible();
+  });
+
   it("heads a column for each thing the phone's row says", () => {
     render([CLEANING]);
 

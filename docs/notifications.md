@@ -12,16 +12,21 @@ are three surfaces, and the first needs no configuring:
 
 ## What raises one
 
-| Event                                       | Who is told                                        |
-| ------------------------------------------- | -------------------------------------------------- |
-| An expense is added, edited or deleted      | Everyone who paid for it or owes a share of it     |
-| A repayment is recorded, changed or deleted | The two people it is between                       |
-| A recurring expense is generated            | Everyone in the generated split                    |
-| An import finishes                          | The person who started it                          |
-| Somebody comments on an expense or income   | Everyone in it, and whoever is named or replied to |
-| Somebody picks you from a group you share   | You: a request to take a seat, Accept/Not me       |
-| You answer such a request with Not me       | Whoever sent it, if they are still in the group    |
-| An owner makes a copy of an earlier version | Each member of the group still in it: a request    |
+| Event                                          | Who is told                                        |
+| ---------------------------------------------- | -------------------------------------------------- |
+| An expense is added, edited or deleted         | Everyone who paid for it or owes a share of it     |
+| A repayment is recorded, changed or deleted    | The two people it is between                       |
+| A recurring expense is generated               | Everyone in the generated split                    |
+| A recurring expense stops: somebody in it left | Whoever set it up, or the owner, once              |
+| An import finishes                             | The person who started it                          |
+| Somebody comments on an expense or income      | Everyone in it, and whoever is named or replied to |
+| Somebody picks you from a group you share      | You: a request to take a seat, Accept/Not me       |
+| You answer such a request with Not me          | Whoever sent it, if they are still in the group    |
+| An owner makes a copy of an earlier version    | Each member of the group still in it: a request    |
+
+A date a recurring expense skips because somebody in it has left the group is
+told once, not every month, and once more if an edit leaves it stopped. See
+`tellItStopped` in `src/modules/recurring/service.ts`.
 
 Three rules apply to all of them, with one exception to the second: a comment
 also tells whoever it names or answers ([comments.md](comments.md#who-is-told)).

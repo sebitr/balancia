@@ -622,6 +622,7 @@ export function serializeRecurring(template: RecurringSummary) {
     pausedAt: iso(template.pausedAt),
     timezone: template.timezone,
     generatedCount: template.generatedCount,
+    stoppedBy: template.stoppedBy,
   };
 }
 

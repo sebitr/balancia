@@ -3053,6 +3053,7 @@
     "removeTitle": "Retirer {name} ?",
     "removeBody": "Les dépenses passées conservent son nom, l’historique du groupe reste donc intact. Tout lien personnel à son nom cesse immédiatement de fonctionner. Tu peux annuler juste après, ou rétablir cette personne plus tard depuis l’écran Activité.",
     "removeBodyPayouts": "Ses informations de remboursement sont supprimées, et annuler ne les rétablit pas.",
+    "seriesStop": "{series} : {count, plural, one {elle ne sera} other {elles ne seront}} plus ajoutée{count, plural, one {} other {s}} tant que quelqu’un n’aura pas modifié le partage.",
     "keepThem": "Ne rien changer",
     "remove": "Retirer",
     "removed": "{name} ne fait plus partie du groupe",
@@ -3336,6 +3337,7 @@
     "next": "Prochaine : {date}",
     "pausedNote": "Suspendue — rien ne sera généré",
     "noFurther": "Aucune occurrence à venir",
+    "stopped": "Arrêtée : {names} {count, plural, one {a} other {ont}} quitté le groupe. Modifie le partage.",
     "generatedSoFar": "{count, plural, one {# générée à ce jour} other {# générées à ce jour}}",
     "table": {
       "description": "Description",
@@ -3343,7 +3345,7 @@
       "amount": "Montant",
       "next": "Prochaine",
       "actions": "Actions",
-      "footer": "{running, plural, one {# en cours} other {# en cours}}{paused, plural, =0 {} one { · # suspendue} other { · # suspendues}}",
+      "footer": "{running, plural, one {# en cours} other {# en cours}}{paused, plural, =0 {} one { · # suspendue} other { · # suspendues}}{stopped, plural, =0 {} one { · # arrêtée} other { · # arrêtées}}",
       "footerNote": "Modifier une règle change les dépenses qu’elle ajoutera désormais. Celles déjà ajoutées restent telles quelles."
     },
     "due": "Échue · ajoutée au prochain passage de la tâche quotidienne du serveur",
@@ -3748,6 +3750,7 @@
     "settlementDeletedIncoming": "{actor} a supprimé un remboursement en ta faveur",
     "settlementDeletedOutgoing": "{actor} a supprimé ton remboursement à {counterpart}",
     "recurringGenerated": "Ajout automatique : {description}",
+    "recurringStopped": "Plus d’ajout automatique pour {description} : {names} {count, plural, one {a} other {ont}} quitté le groupe. Modifie le partage.",
     "importCompleted": "Import terminé : {imported} ajoutées, {skipped} ignorées, {failed} en échec",
     "reminderTitle": "{amount} à régler pour {group}",
     "invitationReceived": "{actor} t’ajoute à {group}",
