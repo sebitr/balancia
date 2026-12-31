@@ -1024,7 +1024,8 @@
     "exportFormat": "Format",
     "exportAction": "Exportieren",
     "importTitle": "Ausgaben importieren",
-    "importHelp": "Aus einer CSV- oder Excel-Datei – einem Splitwise-Export, einem Balancia-Backup oder deiner eigenen Tabelle. Du prüfst jede Zeile, bevor etwas gespeichert wird.",
+    "importHelp": "Aus einem Splitwise-Export als CSV oder JSON oder einer Balancia-Sicherung als JSON. Du siehst, was hinzukommt, bevor etwas gespeichert wird.",
+    "importGroup": "In diese Gruppe",
     "importAction": "Import starten",
     "importedInto": "{count, plural, one {# Ausgabe} other {# Ausgaben}} in {group}",
     "importStatus": {
@@ -2604,6 +2605,7 @@
   },
   "importPage": {
     "title": "Daten importieren",
+    "into": "In {group} importieren",
     "intro": "Stelle eine Balancia-Sicherung wieder her oder übertrage eine Splitwise-Gruppe. Bevor etwas gespeichert wird, siehst du eine Vorschau. Wenn du dieselbe Datei erneut importierst, entstehen keine Duplikate.",
     "previous": "Vorherige Importe",
     "runSummary": "{imported} importiert, {skipped} übersprungen",

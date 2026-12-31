@@ -1007,7 +1007,8 @@
     "exportFormat": "Format",
     "exportAction": "Export",
     "importTitle": "Bring expenses in",
-    "importHelp": "From a CSV or Excel file — a Splitwise export, a Balancia backup, or your own sheet. You review every row before anything is saved.",
+    "importHelp": "From a Splitwise export, in CSV or JSON, or a Balancia backup in JSON. You see what will be added before anything is saved.",
+    "importGroup": "Into this group",
     "importAction": "Start an import",
     "importedInto": "{count, plural, one {# expense} other {# expenses}} into {group}",
     "importStatus": {
@@ -3036,6 +3037,7 @@
   },
   "importPage": {
     "title": "Import data",
+    "into": "Import into {group}",
     "intro": "Restore a Balancia backup, or bring a Splitwise group across. You will see a preview before anything is written, and importing the same file twice never creates duplicates.",
     "previous": "Previous imports",
     "runSummary": "{imported} imported, {skipped} skipped",

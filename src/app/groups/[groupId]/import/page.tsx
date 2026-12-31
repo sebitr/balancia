@@ -35,7 +35,7 @@ export default async function ImportPage({
             empty overview and the data screen of the user's own settings, and
             the group is the one place all three readers came through. */}
         <PageHeader
-          title={t("title")}
+          title={t("into", { group: access.group.name })}
           back={{ href: `/groups/${groupId}`, label: tCommon("backToGroup") }}
         />
         <p className="pl-10.5 text-sm text-muted-foreground">{t("intro")}</p>

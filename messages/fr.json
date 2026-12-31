@@ -1007,7 +1007,8 @@
     "exportFormat": "Format",
     "exportAction": "Exporter",
     "importTitle": "Importer des dépenses",
-    "importHelp": "Depuis un fichier CSV ou Excel — un export Splitwise, une sauvegarde Balancia, ou ton propre tableau. Tu relis chaque ligne avant que quoi que ce soit ne soit enregistré.",
+    "importHelp": "Depuis un export Splitwise, en CSV ou JSON, ou une sauvegarde Balancia en JSON. Tu vois ce qui sera ajouté avant que quoi que ce soit ne soit enregistré.",
+    "importGroup": "Dans ce groupe",
     "importAction": "Démarrer un import",
     "importedInto": "{count, plural, one {# dépense} other {# dépenses}} dans {group}",
     "importStatus": {
@@ -3036,6 +3037,7 @@
   },
   "importPage": {
     "title": "Importer des données",
+    "into": "Importer dans {group}",
     "intro": "Restaure une sauvegarde Balancia, ou reprends un groupe Splitwise. Tu verras un aperçu avant toute écriture, et importer deux fois le même fichier ne crée jamais de doublons.",
     "previous": "Imports précédents",
     "runSummary": "{imported} importées, {skipped} ignorées",
