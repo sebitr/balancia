@@ -34,12 +34,24 @@ minimumReleaseAgeExclude:
 # is a patch release of the same line. `pnpm audit --prod
 # --audit-level high` is the check that says when the production ones can go;
 # `pnpm audit` alone covers these.
+#
+# Three more are build and test tools too. glob (GHSA-c2rc-mfgr-7g6v,
+# GHSA-hp5p-9wvv-f553, GHSA-ph72-6qx5-m2gq, GHSA-w4g8-mp59-hhc3) is held at
+# `~14.0.6` by every @serwist package, and the last two are only fixed in 15,
+# so the override crosses a major that Dependabot cannot: after moving it, run
+# `pnpm build` and check that the precache count serwist prints has not
+# changed. minimatch (GHSA-p9q2-3w37-w9wr, GHSA-69rp-mmxg-f33g and three
+# more) arrives through that glob and typescript-eslint. parse5
+# (GHSA-wp8c-jm64-5g84) arrives through jsdom, which only the tests load.
 overrides:
   "browserslist@<=4.28.6": ^4.28.7
   "fast-uri@<3.1.9": ^3.1.9
   "brace-expansion@<1.1.21": ^1.1.21
   "@esbuild-kit/core-utils>esbuild": ^0.25.12
   "@serwist/next>semver": 7.8.6
+  "glob@<15.0.14": ^15.0.14
+  "minimatch@>=11.0.0 <11.0.25": ^11.0.25
+  "parse5@<8.1.1": ^8.1.1
 # The three plugins eslint-config-next brings still name ESLint 9 as their
 # ceiling, and have not had a release since ESLint 10 shipped. They run on it
 # with the two stopgaps in eslint.config.mjs; this says so rather than leaving
