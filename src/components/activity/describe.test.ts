@@ -355,6 +355,31 @@ describe("a change of type", () => {
     );
   });
 
+  it("says the same of an entry that was changed back", () => {
+    expect(
+      line({
+        ...repayment({ replaces: dinner }),
+        action: "settlement.restored",
+      }),
+    ).toMatch(/^turned an expense into a repayment,/);
+    expect(
+      line(
+        event(
+          "expense.restored",
+          { description: "Taxi", amount: "2500", currency: "EUR" },
+          {
+            replaces: {
+              action: "settlement.deleted",
+              entityType: "settlement",
+              entityId: "s1",
+              metadata: { amount: "2500", currency: "EUR", replacedBy: "e1" },
+            },
+          },
+        ),
+      ),
+    ).toBe("turned a repayment into an expense, Taxi, €25.00");
+  });
+
   it("does not call an income an expense", () => {
     const salary = repayment({
       replaces: {

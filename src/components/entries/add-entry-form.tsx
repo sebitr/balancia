@@ -321,6 +321,11 @@ export interface EditingEntry {
   /** The stored label, which may predate the picker's list. */
   readonly paymentMethod: string;
   /**
+   * What an expense holds that a repayment has nowhere to put. It stays with
+   * the expense if this becomes one, and the form says so first.
+   */
+  readonly keeps?: { readonly files: number; readonly comments: number };
+  /**
    * The version of the entry these fields were read from, as `getExpense` and
    * `getSettlement` hand it out.
    *
@@ -3251,6 +3256,25 @@ export function AddEntryForm({
     />
   );
 
+  const { files: keptFiles, comments: keptComments } = editing?.keeps ?? {
+    files: 0,
+    comments: 0,
+  };
+  const staysBehindNote = converting &&
+    isSettle &&
+    keptFiles + keptComments > 0 && (
+      <p className="rounded-xl bg-muted px-4 py-3 text-sm text-pretty">
+        {t(
+          keptComments === 0
+            ? "stays.files"
+            : keptFiles === 0
+              ? "stays.comments"
+              : "stays.both",
+          { files: keptFiles, comments: keptComments },
+        )}
+      </p>
+    );
+
   /*
    * What the payment does to the ledger. On a desk it gets the board's own
    * box, with the currency the two end up square in named — the dialog has
@@ -3530,6 +3554,7 @@ export function AddEntryForm({
             entityId={editing.id}
           />
         )}
+        {staysBehindNote}
         {settlePicker}
         {scanBanner}
 

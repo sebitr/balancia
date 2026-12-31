@@ -10,13 +10,15 @@ import { Button } from "@/components/ui/button";
 import {
   restoreExpenseAction,
   restoreSettlementAction,
+  undoConversionAction,
 } from "@/modules/expenses/actions";
 import { restoreParticipantAction } from "@/modules/groups/actions";
 import { restoreRecurringAction } from "@/modules/recurring/actions";
 
 /**
  * Putting a deleted entry back from the line in the history that deleted it —
- * or a removed person, from the line that removed them.
+ * or a removed person, from the line that removed them, or an entry's old type,
+ * from the line that changed it.
  *
  * The same restore the Undo toast calls, reached without the toast. That one
  * is on screen for eight seconds and does not wait while it holds keyboard
@@ -49,6 +51,12 @@ const RESTORE = {
   settlement: restoreSettlementAction,
   recurring_expense: restoreRecurringAction,
   participant: restoreParticipantAction,
+  // What an entry was before its type was changed. Not a restore: the entry
+  // written in its place goes as it returns.
+  replaced_expense: (groupId: string, id: string) =>
+    undoConversionAction(groupId, { kind: "expense", id }),
+  replaced_settlement: (groupId: string, id: string) =>
+    undoConversionAction(groupId, { kind: "settlement", id }),
 } satisfies Record<
   string,
   (groupId: string, id: string) => Promise<{ ok: boolean; error?: string }>
@@ -73,6 +81,8 @@ export function RestoreDeleted({
   const t = useTranslations("activity.restore");
   const [state, setState] = useState<"idle" | "pending" | "restored">("idle");
   const done = useRef<HTMLSpanElement>(null);
+  const changesBack =
+    kind === "replaced_expense" || kind === "replaced_settlement";
 
   useEffect(() => {
     if (state === "restored") done.current?.focus();
@@ -85,7 +95,7 @@ export function RestoreDeleted({
         tabIndex={-1}
         className="shrink-0 self-center text-xs text-muted-foreground outline-none"
       >
-        {t("done")}
+        {changesBack ? t("changedBack") : t("done")}
       </span>
     );
   }
@@ -121,7 +131,7 @@ export function RestoreDeleted({
       className="shrink-0 self-center aria-disabled:opacity-50"
     >
       <BusyLabel busy={pending} icon={<RotateCcw aria-hidden="true" />}>
-        {t("action")}
+        {changesBack ? t("changeBack") : t("action")}
       </BusyLabel>
     </Button>
   );

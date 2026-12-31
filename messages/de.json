@@ -1130,7 +1130,11 @@
       "unnamedParticipant": "Entfernte Person wiederherstellen",
       "unnamed": "Gelöschtes wiederherstellen",
       "done": "Wiederhergestellt",
-      "failed": "Konnte nicht wiederhergestellt werden. Versuch es erneut."
+      "failed": "Konnte nicht wiederhergestellt werden. Versuch es erneut.",
+      "changeBack": "Zurückwandeln",
+      "changedBack": "Zurückgewandelt",
+      "toExpense": "Zurückwandeln in die Ausgabe „{description}“",
+      "toSettlement": "Zurückwandeln in die Rückzahlung über {amount}"
     },
     "viaAssistant": "über einen KI-Assistenten",
     "actions": {
@@ -3288,7 +3292,7 @@
     "invalidCode": "Der Code ist falsch oder abgelaufen. Fordere einen neuen an.",
     "codeSendFailed": "Der Code konnte nicht gesendet werden. Versuch es gleich noch einmal.",
     "editConflict": "Jemand hat diesen Eintrag geändert, seit du ihn geöffnet hast. Deine Änderungen wurden deshalb nicht gespeichert. Lade ihn neu, um die aktuelle Version zu sehen.",
-    "entryReplaced": "Dieser Eintrag wurde ersetzt, als jemand seine Art geändert hat. Ihn zusätzlich wiederherzustellen würde das Geld doppelt zählen.",
+    "entryReplaced": "Dieser Eintrag wurde ersetzt, als jemand seine Art geändert hat. Ihn zusätzlich wiederherzustellen würde das Geld doppelt zählen. Um zu ihm zurückzukehren, wähle unter Aktivität „Zurückwandeln“.",
     "participantNotInGroup": "Eine ausgewählte Person gehört nicht mehr zu dieser Gruppe. Lade die Seite neu und wähle eine Person aus der aktuellen Gruppenliste.",
     "ownerNotRemovable": "Der Gruppeninhaber kann nicht aus der Gruppe entfernt werden. Archiviere oder lösche die Gruppe stattdessen.",
     "ownerCannotLeave": "Du bist Gruppeninhaber und kannst die Gruppe deshalb nicht verlassen. Archiviere oder lösche sie stattdessen.",
@@ -4140,6 +4144,11 @@
         "justYou": "Nur du",
         "dismiss": "Erkanntes zu Personen ignorieren"
       }
+    },
+    "stays": {
+      "files": "{files, plural, one {# Datei bleibt} other {# Dateien bleiben}} beim ursprünglichen Eintrag. Um {files, plural, one {sie} other {sie}} zurückzuholen, wähle unter Aktivität „Zurückwandeln“.",
+      "comments": "{comments, plural, one {# Kommentar bleibt} other {# Kommentare bleiben}} beim ursprünglichen Eintrag. Um {comments, plural, one {ihn} other {sie}} zurückzuholen, wähle unter Aktivität „Zurückwandeln“.",
+      "both": "{files, plural, one {# Datei} other {# Dateien}} und {comments, plural, one {# Kommentar} other {# Kommentare}} bleiben beim ursprünglichen Eintrag. Um sie zurückzuholen, wähle unter Aktivität „Zurückwandeln“."
     }
   },
   "paymentMethods": {

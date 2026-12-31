@@ -536,7 +536,7 @@ something that never left.
 An entry whose type was changed was replaced, not deleted: its deletion carries
 `replacedBy`. Restoring it would count the same money twice, so that is refused
 with **409** and `code: "entryReplaced"`. A client can leave its Undo out for
-such a line.
+such a line. Changing the type back is on the web's Activity screen only.
 
 ### Comments
 
@@ -993,7 +993,8 @@ moved an amount, the type, who paid or the split is among them.
   `replacedBy`, the id of the entry that took its place, which is what pairs
   them. Rows within one transaction keep the order they were written in; rows
   written before that was true share one instant, and rows of an older change of
-  type have no `replacedBy`.
+  type have no `replacedBy`. A change taken back is a pair too: an
+  `expense.restored` and a `settlement.deleted` that names it, or the reverse.
 - **`expense.*`** events carry `direction` (`"in"` is an income). `expense.updated`
   carries `changed`, the fields that moved (`description`, `amount`, `direction`,
   `date`, `category`, `payers`, `split`, `notes`, `receipts`) and never their

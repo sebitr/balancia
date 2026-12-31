@@ -140,6 +140,23 @@ async function lockComment(
   return { ...comment, description };
 }
 
+/** How many comments an entry of an authorized group has. */
+export async function countComments(
+  groupId: string,
+  expenseId: string,
+  options: { db?: Database } = {},
+): Promise<number> {
+  const db = options.db ?? getDb();
+  return db.$count(
+    expenseComments,
+    and(
+      eq(expenseComments.groupId, groupId),
+      eq(expenseComments.expenseId, expenseId),
+      isNull(expenseComments.deletedAt),
+    ),
+  );
+}
+
 /** What was said about an entry, oldest first, as this reader sees it. */
 export async function listComments(
   access: GroupAccess,

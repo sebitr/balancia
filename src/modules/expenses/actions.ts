@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { z } from "zod";
 import { getTranslations } from "next-intl/server";
 import {
   actionError,
@@ -19,6 +20,7 @@ import {
 import {
   convertExpenseToSettlement,
   convertSettlementToExpense,
+  undoConversion,
 } from "./convert";
 import {
   createSettlement,
@@ -293,6 +295,34 @@ export async function deleteSettlementAction(
   const result = await runAction("settlements.delete", async () => {
     const access = await requireGroupAccess(groupId, { requireActive: true });
     await deleteSettlement(access, settlementId);
+  });
+
+  if (result.ok) revalidateGroup(groupId);
+  return result;
+}
+
+const originalSchema = z.object({
+  kind: z.enum(["expense", "settlement"]),
+  id: z.uuid(),
+});
+
+/**
+ * Takes a change of type back, from its line in Activity; see
+ * `undoConversion`. `original` is the entry as it was before the change.
+ */
+export async function undoConversionAction(
+  groupId: string,
+  original: { kind: "expense" | "settlement"; id: string },
+): Promise<ActionResult> {
+  const parsed = originalSchema.safeParse(original);
+  if (!parsed.success) {
+    const t = await getTranslations("serverErrors");
+    return actionError(t("malformedRequest"));
+  }
+
+  const result = await runAction("expenses.undoConversion", async () => {
+    const access = await requireGroupAccess(groupId, { requireActive: true });
+    await undoConversion(access, parsed.data);
   });
 
   if (result.ok) revalidateGroup(groupId);

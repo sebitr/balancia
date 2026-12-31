@@ -8,6 +8,7 @@ import {
   type ActivityEntry,
   type RestorableKind,
 } from "@/modules/activity/service";
+import type { ReplacedEntry } from "@/modules/activity/fold";
 import { cn } from "@/lib/utils";
 import { ActivityFace } from "./activity-face";
 import {
@@ -56,7 +57,8 @@ import { UndoMerge } from "./undo-merge";
  * A deletion whose entry is still deleted carries a Restore, and so does the
  * removal of somebody who is still removed. Which rows those are is the page's
  * question, answered in one query before this renders; see
- * `findRestorableDeletions`.
+ * `findRestorableDeletions`. A change of type that still stands carries a
+ * Change back in the same place, by `findReversibleConversions`.
  *
  * ## What a line shows
  *
@@ -93,6 +95,7 @@ export async function ActivityFeed({
   entries,
   groupId,
   restorable,
+  reversible = new Set(),
   openable = new Set(),
   timeZone,
   people = NOBODY,
@@ -104,6 +107,8 @@ export async function ActivityFeed({
   groupId: string;
   /** The ids of the rows whose entry can still be put back. */
   restorable: ReadonlySet<string>;
+  /** The ids of the rows whose change of type can still be taken back. */
+  reversible?: ReadonlySet<string>;
   /** The ids of the expenses and repayments that still exist. */
   openable?: ReadonlySet<string>;
   /** The group's IANA zone, which every time in the feed is told in. */
@@ -263,6 +268,7 @@ export async function ActivityFeed({
 
               const words = wordActivity(entry, translate, reader);
               const kind = restorableKind(entry);
+              const before = entry.replaces;
               const undo = mergeUndo.get(entry.id);
               const until = undo
                 ? tMerge("undoUntil", {
@@ -296,6 +302,19 @@ export async function ActivityFeed({
                           numberLocale,
                         )}
                         deleted={restorable.has(entry.id)}
+                      />
+                    )}
+                    {before?.entityId && (
+                      <RestoreDeleted
+                        groupId={groupId}
+                        kind={
+                          before.entityType === "settlement"
+                            ? "replaced_settlement"
+                            : "replaced_expense"
+                        }
+                        entityId={before.entityId}
+                        label={changeBackLabel(before, translate, numberLocale)}
+                        deleted={reversible.has(entry.id)}
                       />
                     )}
                     {undo && (
@@ -488,6 +507,24 @@ function openHref(
     return `/groups/${groupId}/settlements/${entry.entityId}`;
   }
   return null;
+}
+
+/** `restoreLabel`, for the entry a change of type can go back to. */
+function changeBackLabel(
+  before: ReplacedEntry,
+  t: ActivityTranslate,
+  locale: string,
+): string {
+  if (before.entityType === "settlement") {
+    const amount = amountOf(before.metadata ?? {}, locale);
+    return amount
+      ? t("restore.toSettlement", { amount })
+      : t("restore.changeBack");
+  }
+  const description = textOf(before.metadata?.description);
+  return description
+    ? t("restore.toExpense", { description })
+    : t("restore.changeBack");
 }
 
 /**

@@ -1060,7 +1060,11 @@
       "unnamedParticipant": "Rétablir la personne retirée du groupe",
       "unnamed": "Rétablir ce qui a été supprimé",
       "done": "Rétabli",
-      "failed": "Impossible de rétablir. Réessaie."
+      "failed": "Impossible de rétablir. Réessaie.",
+      "changeBack": "Annuler le changement",
+      "changedBack": "Changement annulé",
+      "toExpense": "Annuler le changement et revenir à la dépense « {description} »",
+      "toSettlement": "Annuler le changement et revenir au remboursement de {amount}"
     },
     "viaAssistant": "via un assistant IA",
     "actions": {
@@ -3675,7 +3679,7 @@
     "notYourComment": "Seule la personne qui a écrit un commentaire peut le modifier. Le propriétaire du groupe peut le supprimer.",
     "tooManyComments": "Cet élément a atteint le nombre maximal de commentaires.",
     "editConflict": "Quelqu’un d’autre a modifié cette transaction depuis que tu l’as ouverte : tes modifications n’ont pas été enregistrées. Recharge-la pour voir sa version.",
-    "entryReplaced": "Cette transaction a été remplacée quand quelqu’un a changé son type. La remettre en plus compterait l’argent deux fois.",
+    "entryReplaced": "Cette transaction a été remplacée quand quelqu’un a changé son type. La remettre en plus compterait l’argent deux fois. Pour y revenir, choisis Annuler le changement dans Activité.",
     "notYourAccount": "Seule cette personne peut modifier le nom et l’e-mail de son compte.",
     "authRequired": "Connecte-toi pour continuer.",
     "participantNotInGroup": "Une personne que tu as choisie ne fait plus partie de ce groupe. Recharge la page et choisis parmi celles qui en font partie.",
@@ -4503,6 +4507,11 @@
         "justYou": "Juste toi",
         "dismiss": "Ignorer ce qui a été entendu sur les personnes"
       }
+    },
+    "stays": {
+      "files": "{files, plural, one {# fichier reste} other {# fichiers restent}} avec la transaction d’origine. Pour {files, plural, one {le} other {les}} retrouver, choisis Annuler le changement dans Activité.",
+      "comments": "{comments, plural, one {# commentaire reste} other {# commentaires restent}} avec la transaction d’origine. Pour {comments, plural, one {le} other {les}} retrouver, choisis Annuler le changement dans Activité.",
+      "both": "{files, plural, one {# fichier} other {# fichiers}} et {comments, plural, one {# commentaire} other {# commentaires}} restent avec la transaction d’origine. Pour les retrouver, choisis Annuler le changement dans Activité."
     }
   },
   "paymentMethods": {

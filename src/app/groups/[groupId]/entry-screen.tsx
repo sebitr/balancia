@@ -15,6 +15,7 @@ import type { EntryType } from "@/components/entries/entry-logic";
 import { getRecurringExpense } from "@/modules/recurring/service";
 import type { DebtPair } from "@/components/entries/settle-blocks";
 import type { RecentEntry } from "@/components/entries/duplicate-note";
+import { countComments } from "@/modules/comments/service";
 import { groupSplitDefault } from "@/modules/groups/split-default";
 import { splitValuesToText } from "@/components/expenses/expense-form-logic";
 import { requireGroupAccess } from "@/lib/actions";
@@ -378,6 +379,7 @@ async function loadExpense(
 ): Promise<EditingEntry | null> {
   const expense = await getExpense(groupId, expenseId);
   if (!expense) return null;
+  const comments = await countComments(groupId, expenseId);
 
   // The stored split input is what lets the form reopen with the original
   // method and its values rather than a normalized "exact" split.
@@ -422,6 +424,7 @@ async function loadExpense(
       expense.currency,
     ),
     paymentMethod: "",
+    keeps: { files: expense.attachmentCount, comments },
     version: expense.version,
   };
 }

@@ -60,7 +60,14 @@ const {
   restoreSettlementAction,
   restoreRecurringAction,
   restoreParticipantAction,
+  undoConversionAction,
 } = vi.hoisted(() => ({
+  undoConversionAction: vi.fn<
+    (
+      groupId: string,
+      original: { kind: string; id: string },
+    ) => Promise<{ ok: boolean; error?: string }>
+  >(async () => ({ ok: true })),
   restoreExpenseAction: vi.fn<ById>(async () => ({ ok: true })),
   restoreSettlementAction: vi.fn<ById>(async () => ({ ok: true })),
   restoreRecurringAction: vi.fn<ById>(async () => ({ ok: true })),
@@ -70,6 +77,7 @@ const {
 vi.mock("@/modules/expenses/actions", () => ({
   restoreExpenseAction,
   restoreSettlementAction,
+  undoConversionAction,
 }));
 vi.mock("@/modules/recurring/actions", () => ({ restoreRecurringAction }));
 vi.mock("@/modules/groups/actions", () => ({ restoreParticipantAction }));
@@ -386,8 +394,80 @@ describe("who each line names", () => {
     expect(screen.getByText("You → Ada")).toBeVisible();
     expect(screen.getByText("was Dinner")).toBeVisible();
     expect(screen.queryByText(/deleted/)).toBeNull();
-    // Nothing to put back: the entry was replaced, not lost.
+    // Not offered here: the server did not say it can be taken back.
     expect(screen.queryAllByRole("button")).toHaveLength(0);
+  });
+});
+
+describe("changing a type back from the activity feed", () => {
+  const CHANGED = event({
+    id: "n1",
+    action: "settlement.created",
+    entityType: "settlement",
+    entityId: "s1",
+    metadata: { amount: "3000", currency: "EUR" },
+    replaces: {
+      action: "expense.deleted",
+      entityType: "expense",
+      entityId: "e1",
+      metadata: { description: "Dinner", replacedBy: "s1" },
+    },
+  });
+  const changed = (reversible: readonly string[], entry = CHANGED) =>
+    ActivityFeed({
+      entries: [entry],
+      groupId: "g1",
+      restorable: new Set(),
+      reversible: new Set(reversible),
+      timeZone: "UTC",
+    });
+
+  it("puts the expense back in the repayment's place", async () => {
+    const user = userEvent.setup();
+    const { rerender } = renderWithIntl(await changed(["n1"]), GROUP);
+
+    const button = screen.getByRole("button", {
+      name: "Change back to the expense “Dinner”",
+    });
+    expect(button).toHaveTextContent(/^Change back$/);
+    await user.click(button);
+
+    expect(undoConversionAction).toHaveBeenCalledExactlyOnceWith("g1", {
+      kind: "expense",
+      id: "e1",
+    });
+    expect(restoreExpenseAction).not.toHaveBeenCalled();
+    await waitFor(() => expect(screen.getByText("Changed back")).toHaveFocus());
+
+    rerender(await changed([]));
+    expect(screen.getByText("Changed back")).toHaveFocus();
+  });
+
+  it("names a repayment by its amount", async () => {
+    renderWithIntl(
+      await changed(
+        ["n1"],
+        event({
+          id: "n1",
+          action: "expense.created",
+          entityType: "expense",
+          entityId: "e1",
+          metadata: { description: "Taxi" },
+          replaces: {
+            action: "settlement.deleted",
+            entityType: "settlement",
+            entityId: "s1",
+            metadata: { amount: "2000", currency: "EUR", replacedBy: "e1" },
+          },
+        }),
+      ),
+      GROUP,
+    );
+    expect(
+      screen.getByRole("button", {
+        name: "Change back to the repayment of €20.00",
+      }),
+    ).toBeVisible();
   });
 });
 

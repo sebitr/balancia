@@ -418,7 +418,8 @@ function wordConversion(
   const before = replaces.metadata ?? {};
   const amount = amountOf(metadata, reader.locale);
 
-  if (entry.action === "settlement.created") {
+  // Created by the change, or restored by taking it back: the same act.
+  if (entry.entityType === "settlement") {
     const title = textOf(before.description);
     const transfer = transferOf(metadata, t, reader);
     return {
@@ -434,7 +435,7 @@ function wordConversion(
     };
   }
 
-  if (entry.action === "expense.created") {
+  if (entry.entityType === "expense") {
     return {
       sentence: t(
         isIncome(entry)

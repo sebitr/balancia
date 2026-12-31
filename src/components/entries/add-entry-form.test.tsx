@@ -3329,6 +3329,38 @@ describe("editing an entry", () => {
     );
   });
 
+  /**
+   * A repayment has nowhere to put a file or a comment, so they stay behind on
+   * the expense. They did so without a word.
+   */
+  it("says what stays behind before an expense becomes a repayment", async () => {
+    const user = userEvent.setup();
+    renderForm({ editing: { ...EXPENSE, keeps: { files: 1, comments: 2 } } });
+    expect(screen.queryByText(/stay with/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    expect(
+      screen.getByText(
+        "1 file and 2 comments stay with the original entry. To get them back, choose Change back in Activity.",
+      ),
+    ).toBeVisible();
+
+    await user.click(screen.getByRole("tab", { name: "Expense" }));
+    expect(screen.queryByText(/stay with/)).not.toBeInTheDocument();
+  });
+
+  it.each([
+    [{ files: 0, comments: 1 }, /^1 comment stays with/],
+    [{ files: 3, comments: 0 }, /^3 files stay with/],
+    [{ files: 0, comments: 0 }, null],
+  ])("counts only what there is: %o", async (keeps, words) => {
+    const user = userEvent.setup();
+    renderForm({ editing: { ...EXPENSE, keeps } });
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    if (words) expect(screen.getByText(words)).toBeVisible();
+    else expect(screen.queryByText(/stays? with/)).not.toBeInTheDocument();
+  });
+
   it("saves an untouched entry as the update it is", async () => {
     const user = userEvent.setup();
     renderForm({ editing: EXPENSE });

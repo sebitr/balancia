@@ -1060,7 +1060,11 @@
       "unnamedParticipant": "Restore the person who was removed",
       "unnamed": "Restore what was deleted",
       "done": "Restored",
-      "failed": "It could not be put back. Try again."
+      "failed": "It could not be put back. Try again.",
+      "changeBack": "Change back",
+      "changedBack": "Changed back",
+      "toExpense": "Change back to the expense “{description}”",
+      "toSettlement": "Change back to the repayment of {amount}"
     },
     "viaAssistant": "via an AI assistant",
     "actions": {
@@ -3675,7 +3679,7 @@
     "notYourComment": "Only the person who wrote a comment can change it. The group's owner can delete it.",
     "tooManyComments": "This entry has as many comments as it can hold.",
     "editConflict": "Somebody else changed this entry since you opened it, so your changes were not saved. Reload it to see their version.",
-    "entryReplaced": "That entry was replaced when somebody changed its type. Putting it back as well would count the money twice.",
+    "entryReplaced": "That entry was replaced when somebody changed its type. Putting it back as well would count the money twice. To go back to it, choose Change back in Activity.",
     "notYourAccount": "Only they can change the name and email on their own account.",
     "authRequired": "Sign in to continue.",
     "participantNotInGroup": "Somebody you picked is not in this group any more. Reload the page and pick from the people who are.",
@@ -4503,6 +4507,11 @@
         "justYou": "Just you",
         "dismiss": "Ignore what was heard about people"
       }
+    },
+    "stays": {
+      "files": "{files, plural, one {# file stays} other {# files stay}} with the original entry. To get {files, plural, one {it} other {them}} back, choose Change back in Activity.",
+      "comments": "{comments, plural, one {# comment stays} other {# comments stay}} with the original entry. To get {comments, plural, one {it} other {them}} back, choose Change back in Activity.",
+      "both": "{files, plural, one {# file} other {# files}} and {comments, plural, one {# comment} other {# comments}} stay with the original entry. To get them back, choose Change back in Activity."
     }
   },
   "paymentMethods": {
