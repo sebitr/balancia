@@ -37,6 +37,7 @@ import {
   fitToImportLimits,
 } from "./limits";
 import { balanciaJsonAdapter } from "./balancia-json";
+import { likelyReader } from "./reader-match";
 import { splitwiseCsvAdapter } from "./splitwise-csv";
 import { splitwiseJsonAdapter } from "./splitwise-json";
 import {
@@ -265,6 +266,12 @@ export interface ImportPreview {
   readonly groupParticipants: readonly { id: string; displayName: string }[];
   /** Best-guess mapping by exact (case-insensitive) name match. */
   readonly suggestedMapping: Readonly<Record<string, string>>;
+  /**
+   * The reader's own place in the group, and the name in the file that is
+   * probably theirs. Null for somebody with no place in it. Missed, they end
+   * up twice in the group, with a history that is not theirs.
+   */
+  readonly you: { readonly id: string; readonly likely: string | null } | null;
 }
 
 function pickAdapter(content: string, fileName: string): ImportAdapter {
@@ -360,6 +367,21 @@ export async function stageImport(
     }
   }
 
+  const reader = existingParticipants.find(
+    (participant) => participant.id === access.participantId,
+  );
+  const you = reader
+    ? {
+        id: reader.id,
+        likely: likelyReader(
+          parsed.participants
+            .map((participant) => participant.sourceName)
+            .filter((name) => !Object.hasOwn(suggestedMapping, name)),
+          reader.displayName,
+        ),
+      }
+    : null;
+
   // Taken from the row as the file had it, not as it is staged: see
   // `FittedRow.source`. Both lists follow the fitted rows, which leave out a
   // row the parsed ones still hold if its amount is too large to record.
@@ -452,6 +474,7 @@ export async function stageImport(
       detected: parsed.detected,
       groupParticipants: existingParticipants,
       suggestedMapping,
+      you,
     };
   });
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import {
@@ -22,8 +23,11 @@ import {
 } from "@/modules/imports/actions";
 import { MAX_IMPORT_BYTES } from "@/modules/imports/limits";
 import type { ImportPreview, ImportReport } from "@/modules/imports/service";
+import { cn } from "@/lib/utils";
 
 const CREATE_PARTICIPANT = "__create__";
+/** The reader's answer that they are nobody in the file. */
+const NOT_IN_FILE = "__none__";
 
 /**
  * Import wizard: upload → preview → map people → import → report.
@@ -48,6 +52,41 @@ export function ImportWizard({ groupId }: { groupId: string }) {
   const [pending, setPending] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
+  const youSelect = useRef<HTMLSelectElement>(null);
+  const [notInFile, setNotInFile] = useState(false);
+  const [unanswered, setUnanswered] = useState(false);
+
+  /*
+   * Asked only when no name in the file is spelled as the reader's is here.
+   * Left to the list below, where every unmatched name starts as somebody new,
+   * they would be in the group twice and their history on the other one.
+   *
+   * The answer is read off the list rather than kept beside it, so the two
+   * cannot disagree.
+   */
+  const you = preview?.you ?? null;
+  const asksWhoYouAre =
+    preview !== null &&
+    you !== null &&
+    preview.sourceParticipants.length > 0 &&
+    !Object.values(preview.suggestedMapping).includes(you.id);
+  const youInFile =
+    preview?.sourceParticipants.find((name) => mapping[name] === you?.id) ??
+    (notInFile ? NOT_IN_FILE : "");
+
+  const answerWhoYouAre = (answer: string) => {
+    if (!you) return;
+    setUnanswered(false);
+    setNotInFile(answer === NOT_IN_FILE);
+    setMapping((current) => {
+      const next = { ...current };
+      for (const name of Object.keys(next)) {
+        if (next[name] === you.id) next[name] = CREATE_PARTICIPANT;
+      }
+      if (Object.hasOwn(next, answer)) next[answer] = you.id;
+      return next;
+    });
+  };
 
   const onUpload = async (formData: FormData) => {
     setError(null);
@@ -66,7 +105,11 @@ export function ImportWizard({ groupId }: { groupId: string }) {
         initial[name] =
           result.data.suggestedMapping[name] ?? CREATE_PARTICIPANT;
       }
+      const { you: reader } = result.data;
+      if (reader?.likely) initial[reader.likely] = reader.id;
       setMapping(initial);
+      setNotInFile(false);
+      setUnanswered(false);
     } catch {
       // The request itself failed — the connection, or the framework refusing
       // it — so there is no result to read an error from.
@@ -96,6 +139,11 @@ export function ImportWizard({ groupId }: { groupId: string }) {
 
   const onCommit = async () => {
     if (!preview) return;
+    if (asksWhoYouAre && youInFile === "") {
+      setUnanswered(true);
+      youSelect.current?.focus();
+      return;
+    }
     setError(null);
     setPending(true);
     try {
@@ -148,15 +196,20 @@ export function ImportWizard({ groupId }: { groupId: string }) {
               </li>
             )}
           </ul>
-          <Button
-            variant="outline"
-            onClick={() => {
-              setPreview(null);
-              setReport(null);
-            }}
-          >
-            {t("another")}
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button render={<Link href={`/groups/${groupId}`} />}>
+              {t("toGroup")}
+            </Button>
+            <Button
+              variant="outline"
+              onClick={() => {
+                setPreview(null);
+                setReport(null);
+              }}
+            >
+              {t("another")}
+            </Button>
+          </div>
         </CardContent>
       </Card>
     );
@@ -225,6 +278,42 @@ export function ImportWizard({ groupId }: { groupId: string }) {
             <p className="text-sm text-muted-foreground">{t("matchHelp")}</p>
           </CardHeader>
           <CardContent>
+            {asksWhoYouAre && (
+              <div className="mb-3 space-y-1.5 rounded-lg bg-wash-2 p-3">
+                <Label htmlFor="import-you">{t("whoAreYou")}</Label>
+                <select
+                  ref={youSelect}
+                  id="import-you"
+                  value={youInFile}
+                  onChange={(event) => answerWhoYouAre(event.target.value)}
+                  aria-invalid={unanswered}
+                  aria-describedby="import-you-help"
+                  className="h-9 w-full rounded-md border border-input bg-background px-3 text-base focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none aria-invalid:border-destructive md:text-sm"
+                >
+                  <option value="" disabled>
+                    {t("chooseYou")}
+                  </option>
+                  {preview.sourceParticipants.map((name) => (
+                    <option key={name} value={name}>
+                      {name}
+                    </option>
+                  ))}
+                  <option value={NOT_IN_FILE}>{t("notInFile")}</option>
+                </select>
+                <p
+                  id="import-you-help"
+                  role={unanswered ? "alert" : undefined}
+                  className={cn(
+                    "text-xs",
+                    unanswered
+                      ? "text-destructive-ink"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {unanswered ? t("whoAreYouRequired") : t("whoAreYouHelp")}
+                </p>
+              </div>
+            )}
             <ul className="divide-y">
               {preview.sourceParticipants.map((sourceName) => (
                 <li

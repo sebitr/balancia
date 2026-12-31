@@ -17,10 +17,11 @@ import { ImportWizard } from "./import-wizard";
  */
 
 const stageImportAction = vi.fn();
+const commitImportAction = vi.fn();
 
 vi.mock("@/modules/imports/actions", () => ({
   stageImportAction: (...args: unknown[]) => stageImportAction(...args),
-  commitImportAction: vi.fn(),
+  commitImportAction: (...args: unknown[]) => commitImportAction(...args),
 }));
 
 vi.mock("next/navigation", () => ({
@@ -31,6 +32,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 beforeEach(() => {
   stageImportAction.mockReset();
+  commitImportAction.mockReset();
 });
 
 const TOO_LARGE =
@@ -55,6 +57,7 @@ function previewOf(over: Partial<ImportPreview> = {}): ImportPreview {
     detected: {},
     groupParticipants: [{ id: "p-ada", displayName: "Ada" }],
     suggestedMapping: {},
+    you: { id: "p-ada", likely: null },
     ...over,
   };
 }
@@ -144,5 +147,78 @@ describe("ImportWizard in another language", () => {
       await screen.findByText(/sa devise n’est pas prise en charge \(XYZ\)/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Skipped/)).not.toBeInTheDocument();
+  });
+});
+
+describe("ImportWizard, on who the reader is in the file", () => {
+  async function preview(over: Partial<ImportPreview>) {
+    stageImportAction.mockResolvedValue({ ok: true, data: previewOf(over) });
+    commitImportAction.mockResolvedValue({
+      ok: true,
+      data: { imported: 2, skipped: 0, failed: 0, participantsCreated: 1 },
+    });
+    renderWithIntl(<ImportWizard groupId="group-1" />);
+    fireEvent.submit(document.querySelector("form")!);
+    await screen.findByRole("button", { name: "Import 2 rows" });
+    return userEvent.setup();
+  }
+
+  const question = () =>
+    screen.queryByRole("combobox", { name: "Which of these is you?" });
+
+  it("asks when no name in the file is the reader's, and waits for the answer", async () => {
+    const user = await preview({});
+    await user.click(screen.getByRole("button", { name: "Import 2 rows" }));
+
+    expect(commitImportAction).not.toHaveBeenCalled();
+    expect(question()).toBeInvalid();
+    expect(question()).toHaveFocus();
+
+    await user.selectOptions(question()!, "Ada Lovelace");
+    await user.click(screen.getByRole("button", { name: "Import 2 rows" }));
+    expect(commitImportAction).toHaveBeenCalledWith("group-1", "run-1", {
+      "Ada Lovelace": "p-ada",
+      Blaise: "__create__",
+    });
+  });
+
+  it("takes an answer back when another is given", async () => {
+    const user = await preview({});
+    await user.selectOptions(question()!, "Ada Lovelace");
+    await user.selectOptions(question()!, "Blaise");
+    expect(screen.getByLabelText("Ada Lovelace")).toHaveValue("__create__");
+    expect(screen.getByLabelText("Blaise")).toHaveValue("p-ada");
+  });
+
+  it("accepts that the reader is nobody in the file", async () => {
+    const user = await preview({});
+    await user.selectOptions(question()!, "None of these");
+    await user.click(screen.getByRole("button", { name: "Import 2 rows" }));
+    expect(commitImportAction).toHaveBeenCalledWith("group-1", "run-1", {
+      "Ada Lovelace": "__create__",
+      Blaise: "__create__",
+    });
+  });
+
+  it("starts from the name that is probably theirs", async () => {
+    await preview({ you: { id: "p-ada", likely: "Ada Lovelace" } });
+    expect(question()).toHaveDisplayValue("Ada Lovelace");
+    expect(screen.getByLabelText("Ada Lovelace")).toHaveValue("p-ada");
+  });
+
+  it.each([
+    ["is in the file", { suggestedMapping: { "Ada Lovelace": "p-ada" } }],
+    ["has no place in the group", { you: null }],
+  ])("does not ask when the reader %s", async (_, over) => {
+    await preview(over);
+    expect(question()).not.toBeInTheDocument();
+  });
+
+  it("leads to the group once the import is done", async () => {
+    const user = await preview({ you: null });
+    await user.click(screen.getByRole("button", { name: "Import 2 rows" }));
+    expect(
+      await screen.findByRole("link", { name: "Go to the group" }),
+    ).toHaveAttribute("href", "/groups/group-1");
   });
 });

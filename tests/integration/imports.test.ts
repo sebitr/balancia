@@ -96,6 +96,27 @@ describe("staging", () => {
     expect(preview.suggestedMapping.Blaise).toBeUndefined();
   });
 
+  it("says who is reading, and which name in the file is probably theirs", async () => {
+    const actor = await createTestUser({ name: "Ada" });
+    const group = await createTestGroup(actor);
+    const bytes = Buffer.from(
+      "Date,Description,Category,Cost,Currency,Ada Lovelace,Blaise\n" +
+        "2026-07-01,Dinner,Food,20.00,EUR,10.00,-10.00\n",
+    );
+
+    const preview = await stageImport(group.access, {
+      name: "trip.csv",
+      bytes,
+    });
+
+    expect(preview.you).toEqual({
+      id: group.ownerParticipantId,
+      likely: "Ada Lovelace",
+    });
+    // Only ever asked about, never decided: a first name is not a person.
+    expect(preview.suggestedMapping).toEqual({});
+  });
+
   it("rejects a file that is not a Splitwise export", async () => {
     const actor = await createTestUser();
     const group = await createTestGroup(actor);
