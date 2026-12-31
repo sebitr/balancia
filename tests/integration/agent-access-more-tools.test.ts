@@ -584,6 +584,22 @@ describe("a group's recurring expenses", () => {
     expect(paused.json.recurring[0]).toMatchObject({
       paused: true,
       nextDate: null,
+      stoppedBecauseTheseLeft: [],
+    });
+
+    await setRecurringPaused(w.lisbon.access, templateId, false);
+    await getDb()
+      .update(participants)
+      .set({ removedAt: new Date() })
+      .where(eq(participants.id, w.marta));
+    const stopped = await tool(w.adaToken, "balancia_list_recurring", {
+      group: w.lisbon.groupId,
+    });
+    await matchesSchema(declared, stopped);
+    expect(stopped.json.recurring[0]).toMatchObject({
+      paused: false,
+      nextDate: null,
+      stoppedBecauseTheseLeft: ["Marta"],
     });
 
     const pinned = await key(w.ada, { groupId: w.flat.groupId });

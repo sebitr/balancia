@@ -31,6 +31,9 @@ vi.mock("@/modules/expenses/service", () => ({
   // about what happens when the *edited* one is gone.
   listExpenses: async () => [],
 }));
+vi.mock("@/modules/comments/service", () => ({
+  countComments: async () => 2,
+}));
 vi.mock("@/modules/settlements/service", () => ({
   getSettlement,
   // The hint over the method tiles. This suite is about what happens when the
@@ -208,6 +211,33 @@ describe("an entry that is no longer there", () => {
 
     expect(screen).not.toBeNull();
     expect(notFound).not.toHaveBeenCalled();
+  });
+
+  it("counts what the entry would leave behind as a repayment", async () => {
+    getExpense.mockResolvedValue({
+      id: "e1",
+      direction: "out",
+      amount: 8460n,
+      currency: "CHF",
+      exchangeRate: null,
+      expenseDate: "2026-08-12",
+      description: "Migros",
+      category: null,
+      notes: null,
+      payers: [{ participantId: "seb", amount: 8460n }],
+      shares: [{ participantId: "seb", amount: 8460n }],
+      splitMethod: "equal",
+      splitInput: null,
+      attachmentCount: 1,
+    });
+
+    const screen = await EntryScreen({
+      groupId: "g1",
+      dismissTo: "back",
+      edit: { kind: "expense", id: "e1" },
+    });
+
+    expect(editingOf(screen).keeps).toEqual({ files: 1, comments: 2 });
   });
 
   /**
