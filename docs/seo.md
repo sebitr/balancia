@@ -222,17 +222,18 @@ it, in the order they are worth doing, and every one is outside the repository:
    a place a model reads.
 4. **List the connector where assistants look for connectors.** The hosted
    instance answers at `https://balancia.app/mcp`, which makes it something an
-   assistant's directory can list. The official MCP Registry takes a
-   `server.json` with a `remotes` entry of type `streamable-http` and is
-   published to with `mcp-publisher`; a name under `io.github.sebitr/` is proved
-   by signing in with GitHub, and one under the site's own domain by DNS or HTTP
-   verification. The registry has been in preview and its format has changed
-   before, so read the current publishing guide in `modelcontextprotocol/registry`
-   rather than this paragraph; aggregators that copy from it pick a listing up
-   by themselves. Claude and ChatGPT keep connector directories of their own,
-   with their own submission rules; check them when you list. Only the
-   hosted instance is worth listing: every self-hosted instance has an address
-   of its own, which no directory can know.
+   assistant's directory can list. [`server.json`](../server.json), at the root
+   of the repository, is that listing for the official MCP Registry. Publishing
+   it is done by hand: install `mcp-publisher`, run `mcp-publisher login github`
+   as the account that owns `io.github.sebitr/`, then `mcp-publisher publish`
+   from the root of the repository. A published version is published once, so
+   move `version` before publishing a change. The registry has been in preview
+   and its format has changed before, so read the current publishing guide in
+   `modelcontextprotocol/registry` first; aggregators that copy from it pick a
+   listing up by themselves. Claude and ChatGPT keep connector directories of
+   their own, with their own submission rules; check them when you list. Only
+   the hosted instance is worth listing: every self-hosted instance has an
+   address of its own, which no directory can know.
 5. **Keep the comparisons true.** Re-read the other products' pages every
    quarter, or when either changes its pricing, and move the date when you
    have.
