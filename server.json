@@ -1,0 +1,30 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.sebitr/balancia",
+  "title": "Balancia",
+  "description": "Shared expenses: see who owes whom, add bills and record repayments in your Balancia groups.",
+  "websiteUrl": "https://balancia.app",
+  "repository": {
+    "url": "https://github.com/sebitr/balancia",
+    "source": "github"
+  },
+  "version": "3.2.1",
+  "icons": [
+    {
+      "src": "https://balancia.app/icons/icon-192.png",
+      "mimeType": "image/png",
+      "sizes": ["192x192"]
+    },
+    {
+      "src": "https://balancia.app/icons/icon-512.png",
+      "mimeType": "image/png",
+      "sizes": ["512x512"]
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://balancia.app/mcp"
+    }
+  ]
+}
