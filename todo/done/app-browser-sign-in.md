@@ -1,6 +1,6 @@
 # Sign the iPhone app in through the browser, where saved passwords and passkeys already work
 
-Branch: `feat/app-browser-sign-in`
+Merged: 2026-12-27 in #673
 
 An app can use saved passwords and passkeys only for the domains it was signed
 with, so on a self-hosted server the iPhone app finds neither. It opens the
