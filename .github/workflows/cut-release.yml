@@ -1,0 +1,56 @@
+name: Cut a release
+
+# The button under Actions: type a version number, and it tags main as it is
+# now and starts "Publish image" on that tag. The same release as pushing the
+# tag by hand, for somebody who has no checkout to push it from. See "Cutting a
+# release" in docs/development.md.
+#
+# The second step is not optional. A tag made with a workflow's own token
+# starts no run, so the tag alone would publish nothing. release.yml is started
+# on it by name, which that token may do, and there github.ref is the tag, as it
+# is for a pushed one: CI runs first, then the image, the installer and the
+# release.
+#
+# Run it from main. A version that has a tag already is refused. If the tag is
+# made and the release does not start, run "Publish image" by hand and pick the
+# tag.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to release, such as v1.4.2"
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  tag:
+    name: Tag main and start the release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - name: Tag it and start the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Run this from main, not from $GITHUB_REF." >&2
+            exit 1
+          fi
+
+          tag="v${VERSION#v}"
+          pattern='^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'
+          if ! [[ $tag =~ $pattern ]]; then
+            echo "::error::A version looks like v1.4.2 or v1.4.2-rc.1." >&2
+            exit 1
+          fi
+
+          # Refused by GitHub when the tag exists, which ends the run here.
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" \
+            -f "ref=refs/tags/$tag" -f "sha=$GITHUB_SHA"
+          gh workflow run release.yml --repo "$GITHUB_REPOSITORY" --ref "$tag"

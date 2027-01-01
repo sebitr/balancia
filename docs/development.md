@@ -311,7 +311,12 @@ editing the file would pass, and `main` would fail after the merge.
 
 ## Cutting a release
 
-Push a version tag on a commit of `main`, and nothing else:
+From GitHub: **Actions → Cut a release → Run workflow**, leave the branch on
+`main` and type the version, such as `v9.0.0`. It tags `main` as it is at that
+moment and starts `release.yml` on the tag. If the tag is made and no release
+run appears, run **Publish image** by hand and pick the tag.
+
+From a checkout, push a version tag on a commit of `main`, and nothing else:
 
 ```bash
 git tag v9.0.0 origin/main
@@ -332,8 +337,9 @@ at the end of that run. v3.1.0 was published by hand and its run failed, so
 every install answered 404 for a week.
 
 To write the notes yourself, use **Save draft** on that page instead, with the
-tag you are about to push, and then push the tag. The run attaches the installer
-to your draft and publishes it. Notes can also be edited afterwards.
+tag the release will have, and then push the tag or press the button. The run
+attaches the installer to your draft and publishes it. Notes can also be edited
+afterwards.
 
 If the run fails, there is no new release and installs go on using the previous
 one. Run the failed jobs again if the cause was outside the repository;

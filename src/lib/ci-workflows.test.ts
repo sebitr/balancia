@@ -605,3 +605,111 @@ esac
     );
   });
 });
+
+/**
+ * The Run workflow button that cuts a release, its script run against a
+ * stand-in `gh`.
+ *
+ * A tag made with the workflow's own token starts no run of its own, so the
+ * button has to start release.yml on the tag itself. A tag with nothing
+ * publishing it looks like a release and is none.
+ */
+describe("cutting a release with the button", () => {
+  function cut(
+    version: string,
+    options: { ref?: string; tagRefused?: boolean } = {},
+  ): { calls: string[]; status: number | null } {
+    const job = jobsOf(read("cut-release.yml")).get("tag");
+    const [step] = stepsOf(job!);
+    const [, block = ""] = step.body.split(/^ {8}run: \|\n/m);
+    const script = block.replace(/^ {10}/gm, "");
+    expect(script.trim(), "the step has no script to run").not.toBe("");
+
+    const directory = mkdtempSync(path.join(tmpdir(), "balancia-cut-"));
+    try {
+      const log = path.join(directory, "calls");
+      writeFileSync(
+        path.join(directory, "gh"),
+        `#!/bin/sh
+echo "$*" >> "${log}"
+[ "$1" = api ] && exit ${options.tagRefused ? 1 : 0}
+exit 0
+`,
+      );
+      chmodSync(path.join(directory, "gh"), 0o755);
+      const result = spawnSync("bash", ["-e", "-c", script], {
+        cwd: directory,
+        env: {
+          ...process.env,
+          PATH: `${directory}:${process.env.PATH}`,
+          VERSION: version,
+          GITHUB_REF: options.ref ?? "refs/heads/main",
+          GITHUB_REPOSITORY: "sebitr/balancia",
+          GITHUB_SHA: "abc123",
+          GH_TOKEN: "none",
+        },
+        encoding: "utf8",
+      });
+      return {
+        calls: existsSync(log)
+          ? readFileSync(log, "utf8").trim().split("\n")
+          : [],
+        status: result.status,
+      };
+    } finally {
+      rmSync(directory, { recursive: true, force: true });
+    }
+  }
+
+  const tagged = (tag: string): string[] => [
+    `api repos/sebitr/balancia/git/refs -f ref=refs/tags/${tag} -f sha=abc123`,
+    `workflow run release.yml --repo sebitr/balancia --ref ${tag}`,
+  ];
+
+  it("tags the commit of main and starts the release on that tag", () => {
+    expect(cut("v9.0.0")).toEqual({ status: 0, calls: tagged("v9.0.0") });
+    expect(cut("v9.0.0-rc.1").calls).toEqual(tagged("v9.0.0-rc.1"));
+  });
+
+  it("takes the number with or without its v", () => {
+    expect(cut("9.0.0").calls).toEqual(tagged("v9.0.0"));
+  });
+
+  it.each(["", "9.0", "v9", "latest", "v9.0.0 main", 'v9.0.0"; gh x; "'])(
+    "refuses %j, which is not a version",
+    (version) => {
+      const { calls, status } = cut(version);
+      expect(status).not.toBe(0);
+      expect(calls).toEqual([]);
+    },
+  );
+
+  it("refuses to tag anything but main", () => {
+    const { calls, status } = cut("v9.0.0", { ref: "refs/heads/other" });
+    expect(status).not.toBe(0);
+    expect(calls).toEqual([]);
+  });
+
+  it("starts nothing when the tag cannot be made, as when it exists", () => {
+    const { calls, status } = cut("v9.0.0", { tagRefused: true });
+    expect(status).not.toBe(0);
+    expect(calls).toHaveLength(1);
+  });
+
+  it("is a button, with what it needs and no more", () => {
+    const source = read("cut-release.yml");
+    const triggers = [
+      ...topLevel(source, "on").matchAll(/^ {2}([a-z_]+):/gm),
+    ].map((match) => match[1]);
+    expect(triggers).toEqual(["workflow_dispatch"]);
+    expect(source).toMatch(
+      /^ {4}permissions:\n {6}contents: write\n {6}actions: write\n/m,
+    );
+    // The typed version reaches the script as a variable. Written into the
+    // script by `${{ }}`, it would be run as part of it.
+    expect(source).toMatch(/^ {10}VERSION: \$\{\{ inputs\.version \}\}$/m);
+    expect(source.split(/^ {8}run: \|\n/m)[1]).not.toContain("${{");
+    // `gh workflow run` needs release.yml to accept it.
+    expect(topLevel(release, "on")).toMatch(/^ {2}workflow_dispatch:/m);
+  });
+});
