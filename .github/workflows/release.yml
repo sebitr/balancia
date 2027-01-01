@@ -31,8 +31,8 @@ name: Publish image
 # still runs them on its own.
 #
 # A version tag additionally creates its GitHub release, with
-# scripts/bootstrap.sh attached and the tag stamped into it. Push the tag and
-# let this file make the release: one published by hand is the latest before
+# scripts/bootstrap.sh attached and the tag stamped into it. Push the tag, or
+# press "Cut a release" (cut-release.yml), and let this file make the release: one published by hand is the latest before
 # its installer exists. See "Cutting a release" in docs/development.md. That asset is the whole installation
 # — it fetches its own Compose files and runs its helpers out of the image
 # published above, both pinned to the tag it was stamped with. See the
