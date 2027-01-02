@@ -110,7 +110,8 @@ Every entry under `last7Days` is one of
 `splitwiseImportsCompleted`, `passkeysRegistered`, `invitesCreated`,
 `guestsJoined`, `splitMethods.{equal,exact,percentage,shares}`, and
 `expenseParticipants` — a distribution whose keys are participant-count buckets
-and whose values are count buckets.
+and whose values are count buckets. A split with adjustments is counted in
+`expensesCreated` and in no `splitMethods` field.
 
 That is the complete list. It is not a summary of a longer one.
 

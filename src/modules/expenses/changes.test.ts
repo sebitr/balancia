@@ -263,3 +263,22 @@ describe("the split as it was stored", () => {
     expect(splitEntriesOf({ entries: [{ participantId: 7 }] })).toBeNull();
   });
 });
+
+describe("a split with adjustments", () => {
+  const adjusted = (first?: string): ExpenseSnapshot => ({
+    ...dinner,
+    splitMethod: "adjustment",
+    splitEntries: [
+      { participantId: ADA, value: first },
+      { participantId: BOB, value: "0" },
+    ],
+  });
+
+  it("reads no adjustment and an adjustment of nothing as the same", () => {
+    expect(changedFields(adjusted(undefined), adjusted("0"))).toEqual([]);
+  });
+
+  it("says the split changed when an adjustment did", () => {
+    expect(changedFields(adjusted("0"), adjusted("500"))).toEqual(["split"]);
+  });
+});

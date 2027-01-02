@@ -140,3 +140,81 @@ describe("the reader on the split sheet", () => {
     ).toBeInTheDocument();
   });
 });
+
+/*
+ * "Equally, but Anna pays 5 more": one field each for the difference, which is
+ * nothing for most people, and a − beside it — a phone's decimal keypad has no
+ * minus key.
+ */
+describe("a split with adjustments", () => {
+  it("is offered after the other methods", async () => {
+    const onMethodChange = vi.fn();
+    const user = userEvent.setup();
+    renderSheet({ onMethodChange });
+
+    await user.click(screen.getByRole("button", { name: "Adjustments" }));
+
+    expect(onMethodChange).toHaveBeenCalledWith("adjustment");
+  });
+
+  it("has a field and a sign for each person, and what each comes to", () => {
+    renderSheet({ method: "adjustment", values: { anna: "5", jonas: "-2" } });
+
+    expect(
+      screen.getByRole("textbox", { name: "Adjustment for Anna" }),
+    ).toHaveValue("5");
+    // The sign is the button's to show; the field holds the figure.
+    expect(
+      screen.getByRole("textbox", { name: "Adjustment for Jonas" }),
+    ).toHaveValue("2");
+    expect(
+      screen.getByRole("button", { name: "Jonas pays less" }),
+    ).toHaveAttribute("aria-pressed", "true");
+    expect(
+      screen.getByRole("button", { name: "Anna pays less" }),
+    ).toHaveAttribute("aria-pressed", "false");
+    expect(
+      screen.getByRole("textbox", { name: "Your adjustment" }),
+    ).toHaveValue("");
+    expect(screen.getAllByText("CHF 10.00")).toHaveLength(3);
+  });
+
+  it("turns a figure round from the button", async () => {
+    const onValueChange = vi.fn();
+    const user = userEvent.setup();
+    renderSheet({
+      method: "adjustment",
+      values: { anna: "5", jonas: "-2" },
+      onValueChange,
+    });
+
+    await user.click(screen.getByRole("button", { name: "Anna pays less" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("anna", "-5");
+    await user.click(screen.getByRole("button", { name: "Jonas pays less" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("jonas", "2");
+    // Before anything is typed: the sign first, then the figure.
+    await user.click(screen.getByRole("button", { name: "You pay less" }));
+    expect(onValueChange).toHaveBeenLastCalledWith("robin", "-");
+  });
+
+  it("keeps the sign while the figure is typed, and takes a typed one", async () => {
+    const onValueChange = vi.fn();
+    const user = userEvent.setup();
+    renderSheet({
+      method: "adjustment",
+      values: { jonas: "-" },
+      onValueChange,
+    });
+
+    await user.type(
+      screen.getByRole("textbox", { name: "Adjustment for Jonas" }),
+      "3",
+    );
+    expect(onValueChange).toHaveBeenLastCalledWith("jonas", "-3");
+    await user.type(
+      screen.getByRole("textbox", { name: "Adjustment for Anna" }),
+      "-",
+    );
+    expect(onValueChange).toHaveBeenLastCalledWith("anna", "-");
+  });
+});

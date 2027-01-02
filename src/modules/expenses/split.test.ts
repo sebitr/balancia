@@ -402,3 +402,187 @@ describe("convertAllocations", () => {
     ]);
   });
 });
+
+const adjusted = (total: bigint, values: readonly (bigint | undefined)[]) =>
+  resolveSplit(total, {
+    method: "adjustment",
+    entries: values.map((value, index) => ({
+      participantId: `p${index}`,
+      value: value?.toString(),
+    })),
+  });
+
+const codeOf = (call: () => unknown): string | null => {
+  try {
+    call();
+  } catch (error) {
+    return error instanceof AllocationError ? error.code : "not-a-refusal";
+  }
+  return null;
+};
+
+describe("resolveSplit — adjustment", () => {
+  it("takes the adjustments off first, splits the rest and adds them back", () => {
+    // Equally, but Ana pays 5.00 more: 25.00 in three, then 5.00 to Ana.
+    const result = adjusted(3000n, [500n, undefined, undefined]);
+    expect(result.allocations.map((entry) => entry.amount)).toEqual([
+      1334n,
+      833n,
+      833n,
+    ]);
+    expect(result.rounding).toEqual({ adjustedCount: 1, adjustedUnits: 1n });
+  });
+
+  it("lets somebody pay less", () => {
+    const result = adjusted(3000n, [-300n, 0n, 0n]);
+    expect(result.allocations.map((entry) => entry.amount)).toEqual([
+      800n,
+      1100n,
+      1100n,
+    ]);
+  });
+
+  it("is an equal split when nobody is adjusted", () => {
+    const result = adjusted(1000n, [undefined, 0n, undefined]);
+    expect(result.allocations.map((entry) => entry.amount)).toEqual([
+      334n,
+      333n,
+      333n,
+    ]);
+  });
+
+  it("works in a currency with no decimals", () => {
+    // ¥1,000, one person ¥100 more: ¥900 in three.
+    const result = adjusted(1000n, [0n, 100n, 0n]);
+    expect(result.allocations.map((entry) => entry.amount)).toEqual([
+      300n,
+      400n,
+      300n,
+    ]);
+    // ¥1,001 cannot be three equal parts; the first gets the spare yen.
+    expect(
+      adjusted(1001n, [0n, 100n, 0n]).allocations.map((entry) => entry.amount),
+    ).toEqual([301n, 400n, 300n]);
+  });
+
+  it("works in a currency with three decimals", () => {
+    // KWD 10.000, one person 1.250 more: 8.750 in three.
+    const result = adjusted(10_000n, [1250n, 0n, 0n]);
+    expect(result.allocations.map((entry) => entry.amount)).toEqual([
+      4167n,
+      2917n,
+      2916n,
+    ]);
+  });
+
+  it("leaves everybody else nothing when the adjustments are the whole total", () => {
+    const result = adjusted(500n, [500n, 0n]);
+    expect(result.allocations.map((entry) => entry.amount)).toEqual([500n, 0n]);
+  });
+
+  it("refuses adjustments that add up to more than the total", () => {
+    expect(codeOf(() => adjusted(1000n, [800n, 300n, 0n]))).toBe(
+      "adjustmentsExceedTotal",
+    );
+    try {
+      adjusted(1000n, [800n, 300n, 0n]);
+    } catch (error) {
+      expect((error as AllocationError).params).toEqual({ over: "100" });
+    }
+  });
+
+  it("refuses a share below zero and says whose", () => {
+    // 10.00 with 15.00 off for the second: 25.00 halved is 12.50 each, and
+    // the second would then pay -2.50.
+    expect(() => adjusted(1000n, [0n, -1500n])).toThrow(
+      expect.objectContaining({
+        code: "adjustmentNegativeShare",
+        params: { participantId: "p1" },
+      }),
+    );
+  });
+
+  it("refuses a value that is not a whole number of minor units", () => {
+    for (const value of ["", "5.00", "1e3", "-", "+5"]) {
+      expect(
+        codeOf(() =>
+          resolveSplit(1000n, {
+            method: "adjustment",
+            entries: [{ participantId: "a", value }],
+          }),
+        ),
+      ).not.toBeNull();
+    }
+    expect(codeOf(() => adjusted(1000n, [10n ** 30n, -(10n ** 30n)]))).toBe(
+      "valueTooLarge",
+    );
+  });
+
+  /** An adjustment no larger than the total, either way, or none. */
+  const scenario = fc
+    .record({
+      total: fc.bigInt({ min: 1n, max: 10n ** 18n }),
+      count: fc.integer({ min: 1, max: 12 }),
+    })
+    .chain(({ total, count }) =>
+      fc.record({
+        total: fc.constant(total),
+        values: fc.array(
+          fc.option(fc.bigInt({ min: -total, max: total }), {
+            nil: undefined,
+          }),
+          { minLength: count, maxLength: count },
+        ),
+      }),
+    );
+
+  it("either refuses or gives parts in [0, total] that add up to it", () => {
+    fc.assert(
+      fc.property(scenario, ({ total, values }) => {
+        const sum = values.reduce<bigint>((all, v) => all + (v ?? 0n), 0n);
+        const code = codeOf(() => adjusted(total, values));
+        if (sum > total) {
+          expect(code).toBe("adjustmentsExceedTotal");
+          return;
+        }
+        if (code !== null) {
+          expect(code).toBe("adjustmentNegativeShare");
+          return;
+        }
+        const { allocations } = adjusted(total, values);
+        expect(sumAllocations(allocations)).toBe(total);
+        for (const { amount } of allocations) {
+          expect(amount >= 0n).toBe(true);
+        }
+      }),
+    );
+  });
+
+  it("differs from an equal split of the rest by the adjustment exactly", () => {
+    fc.assert(
+      fc.property(
+        fc.bigInt({ min: 0n, max: 10n ** 15n }),
+        fc.array(fc.bigInt({ min: 0n, max: 10n ** 12n }), {
+          minLength: 1,
+          maxLength: 12,
+        }),
+        (rest, values) => {
+          // Built from the rest up, so no case is refused.
+          const total = rest + values.reduce((all, v) => all + v, 0n);
+          const equal = resolveSplit(rest, {
+            method: "equal",
+            entries: values.map((_, index) => ({ participantId: `p${index}` })),
+          });
+          const { allocations } = adjusted(total, values);
+          expect(allocations.map((entry) => entry.amount)).toEqual(
+            equal.allocations.map(
+              (entry, index) => entry.amount + values[index]!,
+            ),
+          );
+          // Deterministic: the same inputs give the same parts.
+          expect(adjusted(total, values).allocations).toEqual(allocations);
+        },
+      ),
+    );
+  });
+});

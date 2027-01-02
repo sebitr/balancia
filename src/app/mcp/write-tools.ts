@@ -128,16 +128,16 @@ const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
 const customSplit = z
   .object({
     method: z
-      .enum(["exact", "percentage", "shares"])
+      .enum(["exact", "percentage", "shares", "adjustment"])
       .describe(
-        "exact: each person's amount in major units. percentage: percent each (must total 100). shares: relative weights, e.g. 2 and 1.",
+        'exact: each person\'s amount in major units. percentage: percent each (must total 100). shares: relative weights, e.g. 2 and 1. adjustment: equal, except that some pay a fixed amount more or less ("equally, but Ana pays 5 more").',
       ),
     entries: z
       .array(
         z.object({
           who: z.string().min(1).max(100).describe(WHO),
           value: decimalText.describe(
-            'The amount ("20.00"), the percent ("40") or the weight ("2"), depending on the method.',
+            'The amount ("20.00"), the percent ("40") or the weight ("2"), depending on the method. For adjustment, list everybody who shares and give each what they pay more ("5") or less ("-5") than an equal part, in major units; "0" for an equal part.',
           ),
         }),
       )
@@ -397,6 +397,13 @@ export function registerWriteTools(server: McpServer, principal: Principal) {
             if (stored?.method === "exact" && amountChanged) {
               throw new ToolFailure(
                 "This expense is split by exact amounts, so changing the total needs a new split: pass splitBetween (equal) or customSplit.",
+              );
+            }
+            // Adjustments carry over to a new total, but not into another
+            // currency: they are stored in the minor units of this one.
+            if (stored?.method === "adjustment" && currencyChanged) {
+              throw new ToolFailure(
+                `This expense is split with adjustments in ${current.currency}, so changing the currency needs a new split: pass splitBetween (equal) or customSplit.`,
               );
             }
             split = stored
@@ -909,12 +916,18 @@ async function chosenCategory(
  * adds up to a euro and leaves one co-member owing a million. A part of nothing
  * is somebody who is not in the split, which is not what an entry that names
  * them means either.
+ *
+ * An adjustment may be negative or nothing: the engine holds every part it
+ * comes to between zero and the total, so no pair of them can do that.
  */
 function splitValue(
-  method: "exact" | "percentage" | "shares",
+  method: "exact" | "percentage" | "shares" | "adjustment",
   value: string,
   currency: string,
 ): string {
+  if (method === "adjustment") {
+    return parseMajorAmount(value, currency).amount.toString();
+  }
   if (method === "exact") {
     const amount = parseMajorAmount(value, currency).amount;
     if (amount <= 0n) {
@@ -1147,21 +1160,31 @@ function expenseQuestion(
           .join(", ");
 
   const entries = expense.splitEntries;
+  const adjusted = (id: string, value: bigint): string =>
+    value === 0n
+      ? who(id)
+      : `${who(id)} pays ${money((value < 0n ? -value : value).toString())} ${value < 0n ? "less" : "more"}`;
   const split =
     expense.splitMethod === "equal"
       ? `Shared equally by: ${entries.map((entry) => who(entry.participantId)).join(", ")}`
-      : `Shared by ${expense.splitMethod === "exact" ? "amount" : expense.splitMethod}: ${entries
-          .map((entry) => {
-            const value = entry.value ?? "";
-            const part =
-              expense.splitMethod === "exact"
-                ? money(value)
-                : expense.splitMethod === "percentage"
-                  ? `${value}%`
-                  : `${value} ${value === "1" ? "share" : "shares"}`;
-            return `${who(entry.participantId)} ${part}`;
-          })
-          .join(", ")}`;
+      : expense.splitMethod === "adjustment"
+        ? `Shared equally with adjustments by: ${entries
+            .map((entry) =>
+              adjusted(entry.participantId, BigInt(entry.value ?? "0")),
+            )
+            .join(", ")}`
+        : `Shared by ${expense.splitMethod === "exact" ? "amount" : expense.splitMethod}: ${entries
+            .map((entry) => {
+              const value = entry.value ?? "";
+              const part =
+                expense.splitMethod === "exact"
+                  ? money(value)
+                  : expense.splitMethod === "percentage"
+                    ? `${value}%`
+                    : `${value} ${value === "1" ? "share" : "shares"}`;
+              return `${who(entry.participantId)} ${part}`;
+            })
+            .join(", ")}`;
 
   return lines(
     heading,

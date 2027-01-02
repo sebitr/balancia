@@ -19,7 +19,7 @@ import {
  *
  * So each method is rewritten the way it reads: an equal split becomes shares
  * of one each and two for the merged person, shares and percentages are added
- * together, exact amounts are added together. Then the rewrite is checked by
+ * together, exact amounts and adjustments are added together. Then the rewrite is checked by
  * resolving it, and if rounding hands a cent to somebody else — largest
  * remainders fall differently over three weights than over four — the split
  * is written as the exact amounts instead. Exact always resolves to itself, so
@@ -77,7 +77,12 @@ function addedTogether(
     try {
       return pair
         .reduce(
-          (total, entry) => total.plus(new Decimal(entry.value ?? "")),
+          (total, entry) =>
+            total.plus(
+              new Decimal(
+                entry.value ?? (input.method === "adjustment" ? "0" : ""),
+              ),
+            ),
           new Decimal(0),
         )
         .toString();
@@ -96,7 +101,10 @@ function addedTogether(
       break;
     case "shares":
     case "percentage":
-    case "exact": {
+    case "exact":
+    // Two adjustments add up, but the two equal parts under them do not
+    // become one: the check below keeps this only when the amounts hold.
+    case "adjustment": {
       const total = sum();
       if (total === null) return null;
       value = total;

@@ -128,3 +128,52 @@ describe("combineSplitInput", () => {
     expect(combineSplitInput(input, 100n, KEPT, MERGED, new Map())).toBe(input);
   });
 });
+
+describe("a split with adjustments", () => {
+  it("only swaps the id when one of the two is on it", () => {
+    const input: SplitInput = {
+      method: "adjustment",
+      entries: [
+        { participantId: MERGED, value: "500" },
+        { participantId: "ana", value: "0" },
+      ],
+    };
+    const { rewritten, resolved, allocations } = merge(input, 2000n);
+    expect(rewritten.method).toBe("adjustment");
+    expect(resolved).toEqual(allocations);
+  });
+
+  it("stays adjustments when the two were the whole split", () => {
+    const { rewritten, resolved, allocations } = merge(
+      {
+        method: "adjustment",
+        entries: [
+          { participantId: KEPT, value: "500" },
+          { participantId: MERGED, value: "-200" },
+        ],
+      },
+      2000n,
+    );
+    expect(rewritten).toEqual({
+      method: "adjustment",
+      entries: [{ participantId: KEPT, value: "300" }],
+    });
+    expect(resolved).toEqual(allocations);
+  });
+
+  it("becomes exact amounts when one equal part cannot stand for two", () => {
+    const { rewritten, resolved, allocations } = merge(
+      {
+        method: "adjustment",
+        entries: [
+          { participantId: KEPT, value: "300" },
+          { participantId: MERGED },
+          { participantId: "ana", value: "0" },
+        ],
+      },
+      3000n,
+    );
+    expect(rewritten.method).toBe("exact");
+    expect(resolved).toEqual(allocations);
+  });
+});

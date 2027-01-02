@@ -16,6 +16,7 @@ import {
   readJsonBody,
   serializeRecurringDetail,
 } from "@/app/api/mobile";
+import { knowsAdjustments } from "@/modules/expenses/split-compat";
 import { trackRoute } from "@/lib/metrics/http";
 
 /**
@@ -53,7 +54,9 @@ async function handleGet(
     if (!template) {
       return noStore({ error: "Not found." }, { status: 404 });
     }
-    return noStore({ template: serializeRecurringDetail(template) });
+    return noStore({
+      template: serializeRecurringDetail(template, knowsAdjustments(request)),
+    });
   } catch (error) {
     return mobileApiError(
       error,
@@ -110,6 +113,7 @@ async function handlePut(
       access,
       templateId,
       parsed.data,
+      { keepAdjustments: !knowsAdjustments(request) },
     );
     return noStore(updated);
   } catch (error) {

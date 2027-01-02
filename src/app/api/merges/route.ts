@@ -1,5 +1,6 @@
 import { answerAsUser } from "@/app/api/answer";
 import { trackRoute } from "@/lib/metrics/http";
+import { knowsAdjustments, previewFor } from "@/modules/expenses/split-compat";
 import { listWaitingMerges } from "@/modules/groups/merge";
 import { describeWaitingMerge } from "@/modules/merge/waiting";
 
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
           ...merge,
           createdAt: merge.createdAt.toISOString(),
           you,
-          preview,
+          preview: preview && previewFor(preview, knowsAdjustments(request)),
           refusal,
         })),
       };

@@ -120,6 +120,35 @@ test("records an expense split by percentage", async ({ page }) => {
   await expect(page.getByText("Weekly shop").first()).toBeVisible();
 });
 
+test("records an expense where one person pays more", async ({ page }) => {
+  await registerAndSignIn(page);
+  const groupId = await createGroup(page, { name: "Adjustments" });
+  await addParticipant(page, groupId, "Blaise");
+
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await page.getByLabel("Description").fill("Picnic");
+  await page.getByLabel("Amount").fill("30.00");
+
+  await openSplit(page);
+  await page.getByRole("button", { name: "Adjustments" }).click();
+  await page.getByLabel("Adjustment for Blaise").fill("5");
+  // 25.00 halved, and Blaise's 5.00 on top.
+  await expect(page.getByText(/17\.50/).first()).toBeVisible();
+  await closeSplit(page);
+
+  await page.getByRole("button", { name: "Add expense" }).click();
+  await expectEntrySaved(page, "Expense added");
+
+  await page.goto(`/groups/${groupId}/expenses`);
+  await page
+    .getByRole("link", { name: /Picnic/ })
+    .first()
+    .click();
+  await expect(
+    page.getByText(/5\.00 more than an equal part/).locator("visible=true"),
+  ).toBeVisible();
+});
+
 test("rejects percentages that do not add up to 100", async ({ page }) => {
   await registerAndSignIn(page);
   const groupId = await createGroup(page, { name: "Bad percentages" });

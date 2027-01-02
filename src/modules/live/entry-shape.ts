@@ -1,3 +1,4 @@
+import { SPLIT_METHODS } from "@/modules/expenses/split";
 import { z } from "zod";
 
 /**
@@ -28,7 +29,7 @@ const detailsSchema = z.object({
   payerIds: people,
   /** Who a repayment goes to. */
   toId: z.uuid().nullable(),
-  splitMethod: z.enum(["equal", "exact", "percentage", "shares"]),
+  splitMethod: z.enum(SPLIT_METHODS),
   includedIds: people,
 });
 

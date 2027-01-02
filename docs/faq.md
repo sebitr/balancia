@@ -150,8 +150,9 @@ An expense or income entry can be divided:
 
 - equally;
 - by exact amounts;
-- by percentages; or
-- by weighted shares, such as three shares to two.
+- by percentages;
+- by weighted shares, such as three shares to two; or
+- equally with adjustments, such as "equally, but Ana pays 5 more".
 
 One transaction can also have several payers. Balancia validates that the
 payers' amounts and the participants' allocations match the total exactly.

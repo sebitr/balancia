@@ -15,7 +15,14 @@ import type { SplitPreview } from "@/components/expenses/expense-form-logic";
 import { PinnedActions, PinnedBody } from "./entry-sheet";
 import { MemberAvatar, MemberPill, type EntryMember } from "./pills";
 import type { SplitNote } from "./split-notes";
-import { hasNoShare, remainingCandidate, stepShare } from "./split-shortcuts";
+import {
+  hasNoShare,
+  readAdjustment,
+  remainingCandidate,
+  stepShare,
+  typeAdjustment,
+  writeAdjustment,
+} from "./split-shortcuts";
 import {
   KnownPeopleList,
   matchKnownPeople,
@@ -33,8 +40,8 @@ import { LABEL } from "@/components/ui/section-heading";
  * are still available, one tab away, and only those tabs grow a numeric field
  * per person.
  *
- * Order is deliberate: Equally, Shares, Exact, Percent. The two that need no
- * typing come first.
+ * Order is deliberate: Equally, Shares, Exact, Percent, then adjustments —
+ * "equally, but Ana pays 5 more". The two that need no typing come first.
  *
  * Income says the same things in its own words. Money that came in was
  * *received by* somebody and *credited to* the group, and calling that "paid
@@ -51,6 +58,7 @@ const METHODS: readonly SplitMethod[] = [
   "shares",
   "exact",
   "percentage",
+  "adjustment",
 ];
 
 /**
@@ -287,7 +295,9 @@ export function SplitSheet({
           data-chosen={candidate === method || undefined}
           aria-label={t(`methods.${candidate}`)}
           className={cn(
-            "tap-target h-9 flex-1 rounded-[calc(var(--radius-xl)_-_--spacing(1))] text-xs whitespace-nowrap transition-colors",
+            // From its own width rather than an equal fifth: "Gleichmäßig"
+            // needs more of a phone than "%" does.
+            "tap-target h-9 flex-auto rounded-[calc(var(--radius-xl)_-_--spacing(1))] text-xs whitespace-nowrap transition-colors",
             // Each as wide as its whole name: a desk has the room the short
             // labels were cut for.
             inline && "flex-none px-3 text-sm",
@@ -440,12 +450,12 @@ export function SplitSheet({
         </div>
       </section>
 
-      {/* Four to a row at 360px leaves each tab 77px, and "À parts égales"
-            does not fit in that at the phone's 13px: it broke over two lines
-            beside three that did not. So a tab shows a short label where the
-            language needs one — "Égal", "%" — and is still called by the
-            method's whole name, which is what a screen reader says. On a desk
-            the hint is beside them, where the room is. */}
+      {/* Five to a row at 360px leaves each tab some 60px, and "À parts
+            égales" does not fit in that at the phone's 13px: it broke over two
+            lines beside others that did not. So a tab shows a short label
+            where the language needs one — "Égal", "%", "+/−" — and is still
+            called by the method's whole name, which is what a screen reader
+            says. On a desk the hint is beside them, where the room is. */}
       {inline ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
           {methodTabs}
@@ -473,6 +483,8 @@ export function SplitSheet({
       >
         {readerFirst(rows, selfId).map((member) => {
           const allocation = allocationFor(member.id);
+          const adjustment =
+            method === "adjustment" ? readAdjustment(values[member.id]) : null;
           const field = method !== "equal" && (
             <Input
               inputMode="decimal"
@@ -491,11 +503,20 @@ export function SplitSheet({
                   ? "w-[154px] text-right"
                   : method === "shares"
                     ? "w-11 px-1 text-center"
-                    : "w-[72px] text-right",
+                    : method === "adjustment"
+                      ? "w-[72px] px-2 text-right"
+                      : "w-[72px] text-right",
               )}
               placeholder={method === "shares" ? "1" : "0"}
-              value={values[member.id] ?? ""}
-              onChange={(event) => typeValue(member.id, event.target.value)}
+              value={adjustment ? adjustment.figure : (values[member.id] ?? "")}
+              onChange={(event) =>
+                typeValue(
+                  member.id,
+                  adjustment
+                    ? typeAdjustment(values[member.id], event.target.value)
+                    : event.target.value,
+                )
+              }
             />
           );
           return (
@@ -547,6 +568,29 @@ export function SplitSheet({
                   >
                     <Plus aria-hidden="true" className="size-3.5" />
                   </StepButton>
+                </span>
+              ) : adjustment ? (
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <StepButton
+                    label={t("payLess", {
+                      name: member.displayName,
+                      you: you(member.id),
+                    })}
+                    pressed={adjustment.less}
+                    onClick={() =>
+                      typeValue(
+                        member.id,
+                        writeAdjustment(!adjustment.less, adjustment.figure),
+                      )
+                    }
+                  >
+                    {adjustment.less ? (
+                      <Minus aria-hidden="true" className="size-3.5" />
+                    ) : (
+                      <Plus aria-hidden="true" className="size-3.5" />
+                    )}
+                  </StepButton>
+                  {field}
                 </span>
               ) : (
                 field
@@ -808,20 +852,27 @@ function StepButton({
   label,
   onClick,
   disabled = false,
+  pressed,
   children,
 }: {
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  /** Set on a switch, such as the sign of an adjustment; absent on a step. */
+  pressed?: boolean;
   children: React.ReactNode;
 }) {
   return (
     <button
       type="button"
       aria-label={label}
+      aria-pressed={pressed}
       onClick={onClick}
       disabled={disabled}
-      className="tap-target grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted disabled:opacity-40"
+      className={cn(
+        "tap-target grid size-7 shrink-0 place-items-center rounded-full border border-border bg-card text-muted-foreground transition-colors hover:bg-muted disabled:opacity-40",
+        pressed && "bg-accent text-foreground",
+      )}
     >
       {children}
     </button>

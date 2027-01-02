@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { SPLIT_METHODS } from "@/modules/expenses/split";
 import { labelledOutput } from "./support";
 
 /**
@@ -57,7 +58,7 @@ const category = orNull(
 /** The group a result is about: `groupRef`. */
 const groupRef = z.object({ id, name: z.string() });
 
-const splitMethod = z.enum(["equal", "exact", "percentage", "shares"]);
+const splitMethod = z.enum(SPLIT_METHODS);
 
 const memberAmount = z.object({
   member: z.string(),

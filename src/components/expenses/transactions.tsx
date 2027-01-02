@@ -58,6 +58,7 @@ import type { LivePerson } from "@/modules/live/entry-shape";
 import { RowMotion } from "@/components/motion/row-motion";
 import { SwipeToDelete } from "./swipe-to-delete";
 import { TransactionsTable } from "./transactions-table";
+import { SPLIT_METHODS_HEADER } from "@/modules/expenses/split-compat";
 import { forgetPlace, readPlace, rememberPlace } from "./list-place";
 
 /**
@@ -1149,6 +1150,12 @@ export function RepeatingLink({
  */
 const CATCH_UP_PAGE_SIZE = 500;
 
+/** This list words every split method; without the header it is not told. */
+const PAGE_HEADERS = {
+  Accept: "application/json",
+  [SPLIT_METHODS_HEADER]: "adjustment",
+};
+
 /** A list's cursor before its first page has been asked for: from the top. */
 const FROM_TOP = "";
 
@@ -1342,7 +1349,7 @@ function usePages(
         const response = await fetch(
           `/api/groups/${groupId}/transactions?${params}`,
           {
-            headers: { Accept: "application/json" },
+            headers: PAGE_HEADERS,
             signal: controller.signal,
           },
         );
@@ -1442,7 +1449,7 @@ function useCount(
         const response = await fetch(
           `/api/groups/${groupId}/transactions?${params}`,
           {
-            headers: { Accept: "application/json" },
+            headers: PAGE_HEADERS,
             signal: controller.signal,
           },
         );

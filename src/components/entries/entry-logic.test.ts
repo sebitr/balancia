@@ -688,3 +688,40 @@ describe("categoryShortlist", () => {
     });
   });
 });
+
+describe("summariseSplit with adjustments", () => {
+  it("says the split is equal with adjustments", () => {
+    expect(
+      summariseSplit({ method: "adjustment", participantCount: 3 }),
+    ).toEqual({ key: "adjustments", params: { count: 3 } });
+  });
+
+  it("warns as the sheet does", () => {
+    expect(
+      summariseSplit({
+        method: "adjustment",
+        participantCount: 3,
+        problem: {
+          key: "adjustmentsOver",
+          params: { amount: "€2.00" },
+          tone: "error",
+        },
+      }),
+    ).toEqual({
+      key: "adjustmentsOver",
+      params: { amount: "€2.00" },
+      warning: true,
+    });
+    expect(
+      summariseSplit({
+        method: "adjustment",
+        participantCount: 3,
+        problem: {
+          key: "adjustmentBelowZero",
+          params: { you: "no", name: "Ana" },
+          tone: "error",
+        },
+      }).key,
+    ).toBe("adjustmentBelowZero");
+  });
+});

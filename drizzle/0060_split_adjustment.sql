@@ -1,0 +1,1 @@
+ALTER TYPE "public"."split_method" ADD VALUE 'adjustment';

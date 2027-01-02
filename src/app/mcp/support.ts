@@ -208,7 +208,7 @@ export function splitFailure(
   } = {},
 ): ToolFailure {
   const { currency, nameOf } = context;
-  const figure = (key: "expected" | "received"): string | null => {
+  const figure = (key: "expected" | "received" | "over"): string | null => {
     const value = error.params[key];
     if (currency === undefined || value === undefined) return null;
     try {
@@ -241,6 +241,19 @@ export function splitFailure(
         expected && received
           ? `${parts} add up to ${received}, but the expense is ${expected}. ${unchanged} ${fix}`
           : `${parts} do not add up to the expense's total. ${unchanged} ${fix}`,
+      );
+    }
+    case "adjustmentsExceedTotal": {
+      const over = figure("over");
+      return new ToolFailure(
+        `The adjustments add up to ${over ? `${over} more than` : "more than"} the expense's total. ${unchanged} Lower them so they add up to no more than the total.`,
+      );
+    }
+    case "adjustmentNegativeShare": {
+      const name = who();
+      return new ToolFailure(
+        `${name ?? "One person"} would pay less than nothing: their adjustment takes off more than an equal part of the rest. ${unchanged} Take less off.`,
+        { quotesMembers: name !== null },
       );
     }
     case "payerDuplicate":

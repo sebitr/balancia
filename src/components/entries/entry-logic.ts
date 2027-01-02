@@ -191,12 +191,15 @@ export type SplitSummaryKey =
   | "exactAmounts"
   | "percentages"
   | "shares"
+  | "adjustments"
   | "byItem"
   | "justOne"
   | "exactLeft"
   | "exactOver"
   | "percentagesOff"
   | "sharesZero"
+  | "adjustmentsOver"
+  | "adjustmentBelowZero"
   | "unreadable";
 
 export interface SplitSummary {
@@ -218,6 +221,8 @@ const WARNINGS: Partial<Record<SplitNoteKey, SplitSummaryKey>> = {
   overTheTotal: "exactOver",
   percentagesOff: "percentagesOff",
   sharesAllZero: "sharesZero",
+  adjustmentsOver: "adjustmentsOver",
+  adjustmentBelowZero: "adjustmentBelowZero",
   unreadable: "unreadable",
 };
 
@@ -319,6 +324,8 @@ export function summariseSplit(input: {
       return { key: "percentages", params: { count: participantCount } };
     case "shares":
       return { key: "shares", params: { count: participantCount } };
+    case "adjustment":
+      return { key: "adjustments", params: { count: participantCount } };
   }
 }
 

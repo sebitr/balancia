@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { toneFor } from "@/components/money/balance-tone";
 import { formatMoney, money } from "@/modules/currencies/money";
+import type { SplitInput } from "@/modules/expenses/split";
 import {
   DetailCard,
   SplitList,
@@ -30,6 +31,11 @@ interface StakeProps {
   currency: string;
   /** The reader's number notation. */
   locale: string;
+}
+
+interface SplitBlockProps extends StakeProps {
+  /** The split as asked for, so an adjusted row can say why it differs. */
+  splitInput?: SplitInput | null;
 }
 
 /**
@@ -124,9 +130,11 @@ export async function SplitCard({
   participantId,
   currency,
   locale,
-}: StakeProps) {
+  splitInput,
+}: SplitBlockProps) {
   const t = await getTranslations("transactionDetail");
   const revenue = entry.direction === "in";
+  const noteOf = adjustmentWords(t, splitInput, currency, locale);
   const figureLabel = t(revenue ? "credited" : "share");
 
   const shares = [...entry.shares].sort((left, right) => {
@@ -162,6 +170,7 @@ export async function SplitCard({
               minorUnits={share.amount.toString()}
               currency={currency}
               figureLabel={figureLabel}
+              note={noteOf(share.participantId)}
               outcome={
                 moved
                   ? { text: outcomeOf(impact, you), tone: toneFor(impact) }
@@ -190,12 +199,14 @@ export async function SplitTable({
   currency,
   locale,
   label,
-}: StakeProps & {
+  splitInput,
+}: SplitBlockProps & {
   /** What the section calls the people: "Split between", "Credited to". */
   label: string;
 }) {
   const t = await getTranslations("transactionDetail");
   const revenue = entry.direction === "in";
+  const noteOf = adjustmentWords(t, splitInput, currency, locale);
 
   // A payer down for nothing is a leftover of a multi-payer edit, not
   // somebody who paid — the same reading `stakeOf` takes.
@@ -244,6 +255,7 @@ export async function SplitTable({
             share={inSplit ? sumFor(entry.shares, id).toString() : null}
             paid={paid > 0n ? paid.toString() : null}
             currency={currency}
+            note={noteOf(id)}
             outcome={
               moved
                 ? { text: outcomeOf(impact, you), tone: toneFor(impact) }
@@ -259,6 +271,35 @@ export async function SplitTable({
 type DetailTranslator = Awaited<
   ReturnType<typeof getTranslations<"transactionDetail">>
 >;
+
+/**
+ * How far an adjusted person is from an equal part, in words, or null for
+ * everybody else. The figure is what was typed, so it carries no money colour:
+ * it says nothing about who owes whom.
+ */
+function adjustmentWords(
+  t: DetailTranslator,
+  splitInput: SplitInput | null | undefined,
+  currency: string,
+  locale: string,
+): (participantId: string) => string | null {
+  const values = new Map(
+    splitInput?.method === "adjustment"
+      ? splitInput.entries.map((one) => [
+          one.participantId,
+          BigInt(one.value ?? "0"),
+        ])
+      : [],
+  );
+  return (participantId) => {
+    const value = values.get(participantId) ?? 0n;
+    if (value === 0n) return null;
+    const amount = formatAmount(value, currency, locale);
+    return value > 0n
+      ? t("adjustedMore", { amount })
+      : t("adjustedLess", { amount });
+  };
+}
 
 /**
  * What an entry did to one person, in words: "You get back €60.00",

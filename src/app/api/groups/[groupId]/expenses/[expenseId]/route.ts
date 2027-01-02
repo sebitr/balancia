@@ -17,6 +17,7 @@ import {
   serializeSplitInput,
   versionTag,
 } from "@/app/api/mobile";
+import { knowsAdjustments } from "@/modules/expenses/split-compat";
 import { trackRoute } from "@/lib/metrics/http";
 
 /**
@@ -55,11 +56,16 @@ async function handleGet(request: Request, context: Context) {
     if (!expense) {
       return noStore({ error: "Not found." }, { status: 404 });
     }
+    const adjustments = knowsAdjustments(request);
     return noStore(
       {
         expense: {
-          ...serializeExpense(expense),
-          splitInput: serializeSplitInput(expense.splitInput),
+          ...serializeExpense(expense, adjustments),
+          splitInput: serializeSplitInput(
+            expense.splitInput,
+            expense.amount,
+            adjustments,
+          ),
           version: expense.version,
         },
       },
@@ -100,6 +106,7 @@ async function handlePatch(request: Request, context: Context) {
     });
     const version = await updateExpense(access, expenseId, parsed.data, {
       expectedVersion: ifMatchVersion(request),
+      keepAdjustments: !knowsAdjustments(request),
     });
     // The new version comes back too, so a client can edit again without
     // reading the entry first.

@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { answerInGroup } from "@/app/api/answer";
 import { trackRoute } from "@/lib/metrics/http";
 import { requirePermission } from "@/lib/security/authorization";
+import { knowsAdjustments, previewFor } from "@/modules/expenses/split-compat";
 import { previewMerge, startMergeAsOwner } from "@/modules/groups/merge";
 import { mergedGroupPaths } from "@/modules/merge/paths";
 import { mergeStartSchema } from "@/modules/merge/schemas";
@@ -27,12 +28,11 @@ export async function GET(request: Request, context: Context) {
       { route: ROUTE, method: "GET", ids },
       async (access) => {
         requirePermission(access, "removeParticipants");
-        return {
-          preview: await previewMerge(access, {
-            placeId: ids.place,
-            otherId: ids.with,
-          }),
-        };
+        const preview = await previewMerge(access, {
+          placeId: ids.place,
+          otherId: ids.with,
+        });
+        return { preview: previewFor(preview, knowsAdjustments(request)) };
       },
     );
   });

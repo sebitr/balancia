@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
   AlignJustify,
+  Diff,
   ArrowDown,
   ArrowUp,
   Equal,
@@ -92,6 +93,7 @@ const SPLIT_METHODS = {
   exact: { key: "splitExact", icon: AlignJustify },
   percentage: { key: "splitPercentage", icon: Percent },
   shares: { key: "splitShares", icon: PieChart },
+  adjustment: { key: "splitAdjustment", icon: Diff },
 } as const;
 
 /**
@@ -414,6 +416,7 @@ export default async function TransactionDetailPage({
             <div className="lg:hidden">
               <SplitCard
                 entry={expense}
+                splitInput={expense.splitInput}
                 participantId={self}
                 currency={currency}
                 locale={locale}
@@ -422,6 +425,7 @@ export default async function TransactionDetailPage({
             <div className="hidden lg:block">
               <SplitTable
                 entry={expense}
+                splitInput={expense.splitInput}
                 participantId={self}
                 currency={currency}
                 locale={locale}
@@ -508,6 +512,7 @@ export default async function TransactionDetailPage({
                         split={
                           <SplitCard
                             entry={expense}
+                            splitInput={expense.splitInput}
                             participantId={self}
                             currency={currency}
                             locale={locale}

@@ -125,7 +125,7 @@ export interface GroupExport {
     readonly convertedAmount: string | null;
     readonly convertedCurrency: string | null;
     readonly exchangeRate: string | null;
-    readonly splitMethod: "equal" | "exact" | "percentage" | "shares";
+    readonly splitMethod: SplitMethod;
     readonly expenseDate: string;
     readonly createdAt: string;
     readonly recurringExpenseId: string | null;

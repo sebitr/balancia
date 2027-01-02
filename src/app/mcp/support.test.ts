@@ -188,6 +188,38 @@ describe("a split the engine refuses, in money a person would say", () => {
     );
   });
 
+  it("says how far adjustments go past the total, in major units", () => {
+    const error = refusal(() =>
+      resolveSplit(6390n, {
+        method: "adjustment",
+        entries: [
+          { participantId: MARTA, value: "7000" },
+          { participantId: BEN, value: "0" },
+        ],
+      }),
+    );
+    const message = splitFailure(error, { currency: "EUR", nameOf }).message;
+    expect(message).toContain("6.10 EUR more than");
+    expect(message).not.toMatch(/610\b|7000/);
+  });
+
+  it("names whose share an adjustment would take below zero", () => {
+    const error = refusal(() =>
+      resolveSplit(1000n, {
+        method: "adjustment",
+        entries: [
+          { participantId: MARTA, value: "0" },
+          { participantId: BEN, value: "-1500" },
+        ],
+      }),
+    );
+    const failure = splitFailure(error, { currency: "EUR", nameOf });
+    expect(failure.message).toContain('"Ben"');
+    expect(failure.message).toContain("less than nothing");
+    expect(failure.message).not.toContain(BEN);
+    expect(failure.quotesMembers).toBe(true);
+  });
+
   it("names a person listed twice, and says the name was typed", async () => {
     const twice = refusal(() =>
       validatePayerContributions(1000n, [

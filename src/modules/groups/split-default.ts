@@ -108,7 +108,18 @@ export function groupSplitDefault(
    * share. Losing a member from an equal split is survivable — the remainder
    * still splits equally — which is why only this branch refuses.
    */
-  if (method !== "equal") {
+  if (method === "adjustment") {
+    // Only somebody adjusted takes part of the split with them: anybody else
+    // can leave, as from an equal split.
+    const stored = (raw.values ?? {}) as Record<string, unknown>;
+    const adjustedGone = raw.includedIds.some(
+      (id) =>
+        typeof id === "string" &&
+        !live.has(id) &&
+        /[1-9]/.test(String(stored[id] ?? "")),
+    );
+    if (adjustedGone) return null;
+  } else if (method !== "equal") {
     if (includedIds.length !== raw.includedIds.length) return null;
     const complete = includedIds.every(
       (id) => values[id] !== undefined && values[id] !== "",

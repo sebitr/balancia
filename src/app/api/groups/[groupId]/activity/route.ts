@@ -13,6 +13,7 @@ import {
   noStore,
   serializeActivity,
 } from "@/app/api/mobile";
+import { knowsAdjustments } from "@/modules/expenses/split-compat";
 import { trackRoute } from "@/lib/metrics/http";
 
 /**
@@ -74,7 +75,7 @@ async function handleGet(
       // Whether narrowing would find anything, however far back.
       hasAssistant,
       activity: activity.map((entry) => ({
-        ...serializeActivity(entry),
+        ...serializeActivity(entry, knowsAdjustments(request)),
         // On the line of a merge this reader agreed to, whose id is the
         // line's `entityId`: until when they can undo it. Null on every other.
         undoableUntil: mergeUndo.get(entry.id)?.until ?? null,

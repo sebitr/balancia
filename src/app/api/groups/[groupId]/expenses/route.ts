@@ -12,6 +12,7 @@ import {
   readJsonBody,
   serializeExpense,
 } from "@/app/api/mobile";
+import { knowsAdjustments } from "@/modules/expenses/split-compat";
 import { trackRoute } from "@/lib/metrics/http";
 
 /**
@@ -56,7 +57,9 @@ async function handleGet(
     const access = await authorizeGroup(actor, groupId);
     const expenses = await listExpenses(access.groupId, { limit, offset });
     return noStore({
-      expenses: expenses.map(serializeExpense),
+      expenses: expenses.map((expense) =>
+        serializeExpense(expense, knowsAdjustments(request)),
+      ),
       limit,
       offset,
     });
