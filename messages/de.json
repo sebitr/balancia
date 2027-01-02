@@ -1024,7 +1024,7 @@
     "exportFormat": "Format",
     "exportAction": "Exportieren",
     "importTitle": "Ausgaben importieren",
-    "importHelp": "Aus einem Splitwise-Export als CSV oder JSON oder einer Balancia-Sicherung als JSON. Du siehst, was hinzukommt, bevor etwas gespeichert wird.",
+    "importHelp": "Aus einem Splitwise-Export als CSV oder JSON, einem Spliit-Export als JSON oder einer Balancia-Sicherung als JSON. Du siehst, was hinzukommt, bevor etwas gespeichert wird.",
     "importGroup": "In diese Gruppe",
     "importAction": "Import starten",
     "importedInto": "{count, plural, one {# Ausgabe} other {# Ausgaben}} in {group}",
@@ -2526,7 +2526,7 @@
     "fileLabel": "Sicherung oder Export",
     "chooseFile": "Datei auswählen",
     "noFileChosen": "Keine Datei ausgewählt",
-    "fileHelp": "Ein Balancia-JSON-Export, eine Splitwise-Gruppen-CSV oder eine Splitwise-JSON-Sicherung einer einzelnen Gruppe, bis zu {limit} MB. Die Datei wird auf diesem Server verarbeitet und nirgendwo sonst hingeschickt.",
+    "fileHelp": "Ein Balancia-JSON-Export, eine Splitwise-Gruppen-CSV, eine Splitwise-JSON-Sicherung einer einzelnen Gruppe oder der JSON-Export einer Spliit-Gruppe, bis zu {limit} MB. Die Datei wird auf diesem Server verarbeitet und nirgendwo sonst hingeschickt.",
     "read": "Datei einlesen",
     "readFailed": "Die Datei konnte nicht eingelesen werden.",
     "commitFailed": "Der Import konnte nicht abgeschlossen werden.",
@@ -2577,7 +2577,12 @@
       "shortened": "Ein Text mit mehr als {limit, number} Zeichen wird gekürzt.",
       "recurring": "{count, plural, one {# wiederkehrende Ausgabe wird} other {# wiederkehrende Ausgaben werden}} nicht übernommen. Richte sie in der Gruppe neu ein.",
       "receipts": "{count, plural, one {# Beleg ist} other {# Belege sind}} nicht in der Datei. Die Einträge kommen ohne.",
-      "converted": "{count, plural, one {# umgerechneter Betrag wird} other {# umgerechnete Beträge werden}} weggelassen. Jeder Eintrag kommt in der Währung, in der er erfasst wurde."
+      "converted": "{count, plural, one {# umgerechneter Betrag wird} other {# umgerechnete Beträge werden}} weggelassen. Jeder Eintrag kommt in der Währung, in der er erfasst wurde.",
+      "precision": "übersprungen, der Betrag hat mehr Dezimalstellen, als {currency} erlaubt.",
+      "splitUnknown": "übersprungen, die Aufteilung ist Balancia nicht bekannt ({mode}).",
+      "spliitRounding": "{count, plural, one {# Eintrag lässt} other {# Einträge lassen}} sich nicht glatt aufteilen, und diese Datei ist zu alt, um zu sagen, wem Spliit den Rest zugeschlagen hat. Ein Saldo kann von dem in Spliit um die kleinste Einheit abweichen.",
+      "spliitConverted": "{count, plural, one {# Eintrag wurde} other {# Einträge wurden}} in einer anderen Währung erfasst. Der Betrag kommt so an, wie Spliit ihn umgerechnet hat; das Original steht in der Notiz, sofern die Datei es nennt.",
+      "spliitRecurring": "{count, plural, one {# Eintrag stammt} other {# Einträge stammen}} aus einer wiederkehrenden Ausgabe. Was in der Datei steht, wird importiert, aber nichts wiederholt sich: Richte den Rhythmus in der Gruppe neu ein."
     },
     "guide": {
       "summary": "Woher bekomme ich die Datei?",
@@ -2592,6 +2597,11 @@
       "csvOne": "Wiederhole das für jede Gruppe: Eine CSV-Datei enthält eine Splitwise-Gruppe, und jede kommt in eine eigene Balancia-Gruppe.",
       "json": "Splitwise: dein ganzes Konto als JSON",
       "jsonHow": "Fordere in den Splitwise-Kontoeinstellungen eine Kopie deiner Daten an. Splitwise schickt dir ein Archiv per E-Mail. Lade die JSON-Datei mit deinen Ausgaben hoch. Darin steht, wer bezahlt hat und wer was schuldet, sodass ungleiche Anteile genau übernommen werden.",
+      "spliit": "Spliit: eine Gruppe, als JSON",
+      "spliitOpen": "Öffne die Gruppe in Spliit bei ihren Ausgaben.",
+      "spliitExport": "Wähle <b>Exportieren</b> und dann den <b>JSON</b>-Export. Die CSV wird nicht gelesen: Sie sagt nicht bei jeder Ausgabe, wer bezahlt hat.",
+      "spliitUpload": "Lade die heruntergeladene Datei oben hoch.",
+      "spliitNot": "Für die Gruppe muss eine Währung aus der Liste von Spliit gewählt sein. Belege, Wiederholungen und der Aktivitätsverlauf werden nicht übernommen.",
       "safe": "Es wird nichts importiert, bevor du die Vorschau gesehen hast. Dieselbe Datei erneut hochzuladen erzeugt nie doppelte Einträge."
     }
   },
@@ -2610,7 +2620,7 @@
   "importPage": {
     "title": "Daten importieren",
     "into": "In {group} importieren",
-    "intro": "Stelle eine Balancia-Sicherung wieder her oder übertrage eine Splitwise-Gruppe. Bevor etwas gespeichert wird, siehst du eine Vorschau. Wenn du dieselbe Datei erneut importierst, entstehen keine Duplikate.",
+    "intro": "Stelle eine Balancia-Sicherung wieder her oder übertrage eine Gruppe aus Splitwise oder Spliit. Bevor etwas gespeichert wird, siehst du eine Vorschau. Wenn du dieselbe Datei erneut importierst, entstehen keine Duplikate.",
     "previous": "Vorherige Importe",
     "runSummary": "{imported} importiert, {skipped} übersprungen",
     "runFailed": ", {failed} fehlgeschlagen",
@@ -3372,7 +3382,7 @@
     "importEmpty": "Diese Datei ist leer.",
     "importTooLarge": "Diese Datei ist größer als {limit} MB. Mehr kann ein Import nicht lesen.",
     "importTooManyPeople": "Diese Datei nennt {count, number} Personen. Ein Import kann {limit, number} lesen.",
-    "importUnrecognised": "Diese Datei wurde nicht erkannt. Balancia liest den eigenen JSON-Export, die CSV-Datei einer Splitwise-Gruppe oder eine JSON-Sicherung von Splitwise.",
+    "importUnrecognised": "Diese Datei wurde nicht erkannt. Balancia liest den eigenen JSON-Export, die CSV einer Splitwise-Gruppe, ein Splitwise-JSON-Backup oder einen JSON-Export von Spliit.",
     "importNotJson": "Diese Datei ist kein gültiges JSON. Vielleicht ist sie unvollständig: Lade sie noch einmal herunter.",
     "importNotCsv": "Diese Datei konnte nicht als CSV gelesen werden. Wenn eine Tabellenkalkulation sie gespeichert hat, exportiere sie erneut aus Splitwise.",
     "importNotBalancia": "Diese JSON-Datei ist kein Balancia-Export.",
@@ -3380,7 +3390,11 @@
     "importNewerVersion": "Diese Sicherung stammt aus einer neueren Balancia-Version: Die Datei hat Version {found}, dieser Server liest Version {supported}. Aktualisiere Balancia und importiere sie dann erneut.",
     "importNothing": "In dieser Datei gibt es nichts zu importieren.",
     "importColumnsMissing": "Das sieht nicht nach einem Splitwise-Export aus. Es fehlt eine Spalte für {missing}. Die Datei hat diese Spalten: {found}.",
-    "importNoPeople": "Keine Spalte in dieser Datei ist eine Person. Die Datei hat diese Spalten: {found}."
+    "importNoPeople": "Keine Spalte in dieser Datei ist eine Person. Die Datei hat diese Spalten: {found}.",
+    "importNotSpliit": "Diese JSON-Datei ist kein Spliit-Export.",
+    "importSpliitCsv": "Das ist der CSV-Export von Spliit, der nicht bei jeder Ausgabe sagt, wer bezahlt hat. Öffne in Spliit die Gruppe, wähle den JSON-Export und importiere diese Datei hier.",
+    "importSpliitNoCurrency": "Diese Spliit-Gruppe hat nur ein Währungssymbol ({symbol}), das nicht sagt, welche Währung gemeint ist. Öffne in Spliit die Gruppeneinstellungen, wähle die Währung aus der Liste, speichere und exportiere das JSON erneut.",
+    "importSpliitCurrency": "Diese Spliit-Gruppe rechnet in {currency}. Diese Währung unterstützt Balancia nicht."
   },
   "serverValidation": {
     "checkForm": "Überprüfe das Formular.",

@@ -3,12 +3,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { createGroup, registerAndSignIn } from "./helpers";
 
 /**
- * Splitwise CSV import through the wizard, including the retry that must not
- * duplicate anything.
+ * Imports through the wizard: a Splitwise CSV, including the retry that must
+ * not duplicate anything, and a Spliit export.
  */
 const FIXTURE = path.join(
   process.cwd(),
   "tests/fixtures/splitwise/trip-group.csv",
+);
+const SPLIIT_FIXTURE = path.join(
+  process.cwd(),
+  "tests/fixtures/spliit/export.json",
 );
 
 /**
@@ -119,4 +123,23 @@ test("refuses a file that is not a Splitwise export", async ({
   // too, so it can only say it did not recognise the file, not what it failed
   // to be.
   await expect(page.getByText("That file was not recognised.")).toBeVisible();
+});
+
+test("imports a Spliit group's JSON export", async ({ page }) => {
+  await registerAndSignIn(page);
+  const groupId = await createGroup(page, { name: "From Spliit" });
+
+  await page.goto(`/groups/${groupId}/import`);
+  await chooseFile(page, SPLIIT_FIXTURE);
+  await page.getByRole("button", { name: "Read the file" }).click();
+
+  await expect(page.getByText("2 expenses")).toBeVisible();
+  await expect(page.getByText("1 repayment", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Which of these is you?")).toHaveValue("Ada");
+
+  await page.getByRole("button", { name: /Import 3 rows/ }).click();
+  await expect(page.getByText("3 imported", { exact: true })).toBeVisible();
+
+  await page.goto(`/groups/${groupId}/expenses`);
+  await expect(page.getByRole("link", { name: /Tram passes/ })).toBeVisible();
 });

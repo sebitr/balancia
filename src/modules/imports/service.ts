@@ -38,6 +38,7 @@ import {
 } from "./limits";
 import { balanciaJsonAdapter } from "./balancia-json";
 import { likelyReader } from "./reader-match";
+import { spliitJsonAdapter } from "./spliit-json";
 import { splitwiseCsvAdapter } from "./splitwise-csv";
 import { splitwiseJsonAdapter } from "./splitwise-json";
 import {
@@ -73,9 +74,11 @@ import {
 
 // Balancia's own export is tried first: it is the only format identified by an
 // envelope rather than by the shape of a row, so the check is both the cheapest
-// and the least likely to claim a file that is not its own.
+// and the least likely to claim a file that is not its own. Spliit comes before
+// Splitwise, whose CSV check would take Spliit's CSV for one of its own.
 const ADAPTERS: readonly ImportAdapter[] = [
   balanciaJsonAdapter,
+  spliitJsonAdapter,
   splitwiseCsvAdapter,
   splitwiseJsonAdapter,
 ];
@@ -91,6 +94,10 @@ export class ImportError extends Error {
     super(message);
     this.name = "ImportError";
   }
+}
+
+function isSplitwise(format: ImportSourceFormat): boolean {
+  return format === "splitwise_csv" || format === "splitwise_json";
 }
 
 /**
@@ -483,8 +490,9 @@ export async function stageImport(
   // it — the participant names in a Splitwise export are the reason this event
   // carries one enum and nothing else. A Balancia backup is not a Splitwise
   // import and is not counted as one; restoring your own file says nothing
-  // about people leaving another app.
-  if (parsed.format !== "balancia_json") {
+  // about people leaving another app. Nor is a Spliit file: the counter is
+  // named for Splitwise, and `docs/telemetry.md` promises no more than that.
+  if (isSplitwise(parsed.format)) {
     await telemetry.splitwiseImportStarted({
       format: parsed.format === "splitwise_json" ? "json" : "csv",
     });
@@ -955,10 +963,10 @@ export async function commitImportRun(
 
   // Whether the run finished with everything in or with rows left behind. Not
   // how many, not what they were, and nothing at all from the Splitwise file.
-  // Paired with the started event, so a Balancia restore is absent from both
+  // Paired with the started event, so any other source is absent from both
   // rather than closing a run that was never opened, and a run committed twice
   // is counted the first time.
-  if (sourceFormat !== null && sourceFormat !== "balancia_json") {
+  if (sourceFormat !== null && isSplitwise(sourceFormat)) {
     await telemetry.splitwiseImportCompleted({
       outcome: report.failed === 0 ? "success" : "failure",
     });

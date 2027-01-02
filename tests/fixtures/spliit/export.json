@@ -1,0 +1,82 @@
+{
+  "id": "V1StGXR8_Z5jdHi6B-myT",
+  "name": "Lisbon",
+  "information": "",
+  "currency": "€",
+  "currencyCode": "EUR",
+  "expenses": [
+    {
+      "id": "uX4c1o0a9yQ2nP3dLkWsE",
+      "createdAt": "2026-07-01T20:11:05.120Z",
+      "expenseDate": "2026-07-01T00:00:00.000Z",
+      "title": "Dinner",
+      "category": { "grouping": "Food and Drink", "name": "Dining Out" },
+      "amount": 10000,
+      "originalAmount": null,
+      "originalCurrency": "",
+      "conversionRate": null,
+      "paidById": "kJ2mQ8rT5vY1wZ3xB6nC4",
+      "paidFor": [
+        { "participantId": "kJ2mQ8rT5vY1wZ3xB6nC4", "shares": 100 },
+        { "participantId": "aB3dE6fG9hJ2kL5mN8pQ1", "shares": 100 },
+        { "participantId": "rS4tU7vW0xY3zA6bC9dE2", "shares": 100 }
+      ],
+      "isReimbursement": false,
+      "splitMode": "EVENLY",
+      "recurrenceRule": "NONE",
+      "notes": null
+    },
+    {
+      "id": "fH7gT2kP9sL4mN1qR6vXz",
+      "createdAt": "2026-07-02T09:02:41.007Z",
+      "expenseDate": "2026-07-02T00:00:00.000Z",
+      "title": "Tram passes",
+      "category": { "grouping": "Transportation", "name": "Bus/Train" },
+      "amount": 2760,
+      "originalAmount": 3000,
+      "originalCurrency": "USD",
+      "conversionRate": "0.92",
+      "paidById": "aB3dE6fG9hJ2kL5mN8pQ1",
+      "paidFor": [
+        { "participantId": "aB3dE6fG9hJ2kL5mN8pQ1", "shares": 1200 },
+        { "participantId": "rS4tU7vW0xY3zA6bC9dE2", "shares": 1560 }
+      ],
+      "isReimbursement": false,
+      "splitMode": "BY_AMOUNT",
+      "recurrenceRule": "NONE",
+      "notes": "two days"
+    },
+    {
+      "id": "pO9iU8yT7rE6wQ5aS4dFg",
+      "createdAt": "2026-07-03T18:40:00.000Z",
+      "expenseDate": "2026-07-03T00:00:00.000Z",
+      "title": "Reimbursement",
+      "category": { "grouping": "Uncategorized", "name": "Payment" },
+      "amount": 3000,
+      "originalAmount": null,
+      "originalCurrency": "",
+      "conversionRate": null,
+      "paidById": "rS4tU7vW0xY3zA6bC9dE2",
+      "paidFor": [{ "participantId": "kJ2mQ8rT5vY1wZ3xB6nC4", "shares": 1 }],
+      "isReimbursement": true,
+      "splitMode": "EVENLY",
+      "recurrenceRule": "NONE",
+      "notes": null
+    }
+  ],
+  "participants": [
+    { "id": "kJ2mQ8rT5vY1wZ3xB6nC4", "name": "Ada" },
+    { "id": "aB3dE6fG9hJ2kL5mN8pQ1", "name": "Blaise" },
+    { "id": "rS4tU7vW0xY3zA6bC9dE2", "name": "Grace" }
+  ],
+  "activities": [
+    {
+      "id": "act1",
+      "time": "2026-07-01T20:11:05.200Z",
+      "activityType": "CREATE_EXPENSE",
+      "participantId": null,
+      "expenseId": "uX4c1o0a9yQ2nP3dLkWsE",
+      "data": "Dinner"
+    }
+  ]
+}
