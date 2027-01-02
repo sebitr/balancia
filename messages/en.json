@@ -169,6 +169,10 @@
       "signUp": "Sign up with Apple",
       "continue": "Continue with Apple"
     },
+    "sso": {
+      "signIn": "Sign in with {provider}",
+      "signUp": "Sign up with {provider}"
+    },
     "notices": {
       "emailVerified": "Your email address is confirmed. Sign in to continue.",
       "emailChanged": "Your new email address is confirmed. Sign in with it from now on."
@@ -930,7 +934,7 @@
     "deviceCount": "{count, plural, one {# device} other {# devices}}",
     "password": "Password",
     "passwordHelp": "Your fallback when a device is not to hand.",
-    "passwordNotSet": "Not set. This account signs in with a passkey or with Apple.",
+    "passwordNotSet": "Not set. This account signs in with a passkey or another provider.",
     "passwordSet": "Set one",
     "passwordCurrent": "Current password",
     "passwordNew": "New password",
@@ -940,10 +944,11 @@
     "passwordWasSet": "Password set",
     "passwordSaveFirst": "Set password",
     "appleTitle": "Sign in with Apple",
-    "appleLinked": "Linked",
-    "appleNotLinked": "Not linked",
-    "appleLink": "Link",
-    "appleUnlink": "Unlink",
+    "ssoTitle": "Sign in with {provider}",
+    "linked": "Linked",
+    "notLinked": "Not linked",
+    "link": "Link",
+    "unlink": "Unlink",
     "pushTitle": "Push to this device",
     "showAllGroups": "Show all {count} groups",
     "showFewer": "Show fewer",
@@ -3712,6 +3717,14 @@
     "appleNotLinked": "There is no Apple account linked to this account.",
     "appleFailed": "That did not work. Apple could not confirm the sign-in.",
     "appleExpired": "That sign-in took too long, or was started in another browser. Try again.",
+    "oidcNoEmail": "Your sign-in provider did not share an email address, so there is nothing to create an account from.",
+    "oidcEmailTaken": "An account already uses that email address. Sign in the way you usually do, then link single sign-on from the security page.",
+    "oidcLinkedElsewhere": "That single sign-on account is already linked to a different Balancia account.",
+    "oidcAlreadyLinked": "This account already has a single sign-on account linked. Unlink it first.",
+    "oidcOnlyCredential": "Single sign-on is the only way you can sign in to this account. Set a password or add a passkey first.",
+    "oidcNotLinked": "There is no single sign-on account linked to this account.",
+    "oidcFailed": "That did not work. Your sign-in provider could not confirm who you are.",
+    "oidcExpired": "That sign-in took too long, or was started in another browser. Try again.",
     "unknownFormat": "That is not a date or number format Balancia offers.",
     "adminRequired": "Only an instance administrator can change this.",
     "telemetryLocked": "Telemetry is switched off in this deployment’s configuration.",
@@ -4743,6 +4756,14 @@
     "unlinkCancel": "Keep Apple sign-in",
     "unlinkedToast": "Your Apple account is no longer linked.",
     "unlinkFailed": "That Apple account could not be unlinked."
+  },
+  "ssoAccount": {
+    "linkedToast": "Your single sign-on account is linked.",
+    "unlinkTitle": "Unlink single sign-on?",
+    "unlinkBody": "You will no longer be able to sign in with {provider}. Your password and any passkeys keep working.",
+    "unlinkCancel": "Keep single sign-on",
+    "unlinkedToast": "Single sign-on is no longer linked.",
+    "unlinkFailed": "Single sign-on could not be unlinked."
   },
   "adminTelemetry": {
     "switchesTitle": "Help improve Balancia",

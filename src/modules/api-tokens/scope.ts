@@ -124,6 +124,8 @@ export const API_ROUTES = {
   "/api/auth/apple/start": "account",
   "/api/auth/challenge": "account",
   "/api/auth/code": "account",
+  "/api/auth/oidc/callback": "account",
+  "/api/auth/oidc/start": "account",
   "/api/auth/options": "account",
   "/api/auth/passkey": "account",
   "/api/auth/passkey/authenticate": "account",

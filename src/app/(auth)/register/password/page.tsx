@@ -50,6 +50,7 @@ export default async function PasswordRegisterPage() {
   return (
     <RegisterForm
       appleEnabled={env.appleSignInEnabled}
+      ssoName={env.oidcProviderName}
       // A guest arrives with a name the group already uses for them; asking
       // for it again would only invite a second spelling of the same person.
       guestName={actor?.kind === "guest" ? actor.displayName : null}

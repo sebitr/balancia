@@ -339,7 +339,7 @@ only to addresses somebody has confirmed, and each person can turn it off.
 before they can sign in. Turning it on after people have registered leaves
 existing accounts unverified and therefore unable to sign in with a password.
 Worse, the first time each of them proves the address — a reset link or a
-sign-in code — Balancia removes every passkey, Apple link and API key the
+sign-in code — Balancia removes every passkey, outside sign-in link and API key the
 account held before, because it cannot tell them from ones a stranger left on
 an address that was never theirs (see `SECURITY.md`). Verify existing accounts
 manually if you do this:
@@ -451,6 +451,58 @@ _Settings → Sign-in & security_. Without that rule, anyone able to register wi
 an address they do not own could wait to inherit the account of whoever later
 arrives through Apple. Note that an instance with no SMTP never verifies an
 address, so on one of those the deliberate path is always the one taken.
+
+---
+
+## Single sign-on (optional)
+
+Off by default. Lets people sign in through an OpenID Connect provider you run,
+such as Authentik or Keycloak. Passwords and passkeys keep working beside it.
+
+| Variable             | Notes                                                                                      |
+| -------------------- | ------------------------------------------------------------------------------------------ |
+| `OIDC_ISSUER`        | The issuer URL, as the provider's discovery document spells it. HTTPS, except `localhost`. |
+| `OIDC_CLIENT_ID`     | The client you registered for Balancia.                                                    |
+| `OIDC_CLIENT_SECRET` | Its secret. Treat it like `AUTH_SECRET`.                                                   |
+| `OIDC_PROVIDER_NAME` | What the button says after "Sign in with". `SSO` when unset.                               |
+
+Set the first three or none: some of them stops the app at startup, naming the
+one that is missing. A demo instance ignores them.
+
+The redirect URI to register is `<APP_URL>/api/auth/oidc/callback`. The
+walkthrough, with Authentik and Keycloak, is in
+[self-hosting.md](self-hosting.md#single-sign-on).
+
+**Who gets an account.** With `ALLOW_REGISTRATION=true` (the default), anybody
+your provider lets through to this client gets a Balancia account on their
+first sign-in, so limit who that is at the provider. With
+`ALLOW_REGISTRATION=false` nobody new does, and the button only signs in
+accounts that are already linked, or that the rule below links.
+`SIGNUP_PROOF_OF_WORK` does not apply: your provider is the gate here.
+
+**A person is their issuer and subject.** Balancia recognises someone by the
+`iss` and `sub` claims and nothing else, so a changed address or name does not
+change who they are. If you change `OIDC_ISSUER`, existing links stop working,
+and each person links again.
+
+**Linking to an existing account** happens by itself only when both sides have
+verified the address: the provider sends `email_verified: true`, and this
+instance verified it too. A missing claim counts as unverified. Otherwise the
+person signs in the way they already can and links from _Settings → Sign-in &
+security_. An instance with no SMTP never verifies an address, so there the
+deliberate path is the one taken. Nor is a second provider account linked by
+address to an account that already has one: if somebody is deleted and created
+again at the provider, they sign in another way, unlink and link again.
+
+**Unverified addresses.** A new account whose provider did not verify the
+address is created unverified, as a passkey signup is. It works, but it
+receives no account email, and if somebody later proves they read that inbox —
+a sign-in code or a password reset — every credential made before the proof is
+removed, the single sign-on link included.
+
+**Signing out** of Balancia does not sign out of the provider, and disabling
+somebody at the provider does not end their Balancia session or remove a
+password or passkey they added.
 
 ---
 

@@ -12,14 +12,16 @@ import {
   changePasswordAction,
   setFirstPasswordAction,
   unlinkAppleAction,
+  unlinkOidcAction,
 } from "@/modules/auth/actions";
 import { APPLE_START_PATH } from "@/modules/auth/apple-paths";
+import { OIDC_START_PATH } from "@/modules/auth/oidc-paths";
 import { cn } from "@/lib/utils";
 
 /**
  * The ways in that are not a passkey.
  *
- * Both rows read the same way — what it is, what state it is in, and one pill
+ * Every row reads the same way — what it is, what state it is in, and one pill
  * that changes that state — because from the reader's side they are the same
  * kind of thing: a second way into the account for the day the first one is
  * not to hand.
@@ -34,10 +36,15 @@ export function FallbacksCard({
   hasPassword,
   appleEnabled,
   appleLinked,
+  ssoName = null,
+  ssoLinked = false,
 }: {
   hasPassword: boolean;
   appleEnabled: boolean;
   appleLinked: boolean;
+  /** What to call the single sign-on provider; null when there is none. */
+  ssoName?: string | null;
+  ssoLinked?: boolean;
 }) {
   const t = useTranslations("userSettings");
   const [changing, setChanging] = useState(false);
@@ -66,6 +73,8 @@ export function FallbacksCard({
           onDone={() => setChanging(false)}
         />
       )}
+
+      {ssoName !== null && <SsoRow name={ssoName} linked={ssoLinked} />}
 
       {appleEnabled && <AppleRow linked={appleLinked} />}
     </section>
@@ -158,20 +167,84 @@ function PasswordForm({
   );
 }
 
-/** Apple is a round trip, so linking is an anchor and unlinking is an action. */
 function AppleRow({ linked }: { linked: boolean }) {
-  const router = useRouter();
   const t = useTranslations("userSettings");
   const tApple = useTranslations("appleAccount");
+
+  return (
+    <ProviderRow
+      linked={linked}
+      title={t("appleTitle")}
+      status={linked ? t("linked") : t("notLinked")}
+      startPath={APPLE_START_PATH}
+      unlinkAction={unlinkAppleAction}
+      unlinkTitle={tApple("unlinkTitle")}
+      unlinkBody={tApple("unlinkBody")}
+      cancelLabel={tApple("unlinkCancel")}
+      unlinkedMessage={tApple("unlinkedToast")}
+      failedMessage={tApple("unlinkFailed")}
+    />
+  );
+}
+
+function SsoRow({ name, linked }: { name: string; linked: boolean }) {
+  const t = useTranslations("userSettings");
+  const tSso = useTranslations("ssoAccount");
+
+  return (
+    <ProviderRow
+      linked={linked}
+      title={t("ssoTitle", { provider: name })}
+      status={linked ? t("linked") : t("notLinked")}
+      startPath={OIDC_START_PATH}
+      unlinkAction={unlinkOidcAction}
+      unlinkTitle={tSso("unlinkTitle")}
+      unlinkBody={tSso("unlinkBody", { provider: name })}
+      cancelLabel={tSso("unlinkCancel")}
+      unlinkedMessage={tSso("unlinkedToast")}
+      failedMessage={tSso("unlinkFailed")}
+    />
+  );
+}
+
+/**
+ * An outside provider is a round trip, so linking is an anchor and unlinking
+ * is an action.
+ */
+function ProviderRow({
+  linked,
+  title,
+  status,
+  startPath,
+  unlinkAction,
+  unlinkTitle,
+  unlinkBody,
+  cancelLabel,
+  unlinkedMessage,
+  failedMessage,
+}: {
+  linked: boolean;
+  title: string;
+  status: string;
+  startPath: string;
+  unlinkAction: typeof unlinkAppleAction;
+  unlinkTitle: string;
+  unlinkBody: string;
+  cancelLabel: string;
+  unlinkedMessage: string;
+  failedMessage: string;
+}) {
+  const router = useRouter();
+  const t = useTranslations("userSettings");
   const [unlinking, setUnlinking] = useState(false);
 
   const unlink = async () => {
-    const result = await unlinkAppleAction();
+    const result = await unlinkAction();
     if (!result.ok) {
-      toast.error(result.error ?? tApple("unlinkFailed"));
+      toast.error(result.error ?? failedMessage);
       return;
     }
-    toast.success(tApple("unlinkedToast"));
+    toast.success(unlinkedMessage);
     setUnlinking(false);
     router.refresh();
   };
@@ -180,16 +253,14 @@ function AppleRow({ linked }: { linked: boolean }) {
     <>
       <div className="flex items-start justify-between gap-3 border-t border-border px-4 py-3.5">
         <div className="min-w-0 space-y-0.5">
-          <p className="text-sm font-medium">{t("appleTitle")}</p>
-          <p className="text-xs text-muted-foreground">
-            {linked ? t("appleLinked") : t("appleNotLinked")}
-          </p>
+          <p className="text-sm font-medium">{title}</p>
+          <p className="text-xs text-muted-foreground">{status}</p>
         </div>
         {linked ? (
-          <Pill onClick={() => setUnlinking(true)}>{t("appleUnlink")}</Pill>
+          <Pill onClick={() => setUnlinking(true)}>{t("unlink")}</Pill>
         ) : (
-          <Pill asLink href={APPLE_START_PATH}>
-            {t("appleLink")}
+          <Pill asLink href={startPath}>
+            {t("link")}
           </Pill>
         )}
       </div>
@@ -197,10 +268,10 @@ function AppleRow({ linked }: { linked: boolean }) {
       <ConfirmSheet
         open={unlinking}
         onOpenChange={setUnlinking}
-        title={tApple("unlinkTitle")}
-        body={tApple("unlinkBody")}
-        confirmLabel={t("appleUnlink")}
-        cancelLabel={tApple("unlinkCancel")}
+        title={unlinkTitle}
+        body={unlinkBody}
+        confirmLabel={t("unlink")}
+        cancelLabel={cancelLabel}
         destructive
         onConfirm={unlink}
       />
@@ -222,7 +293,7 @@ function Pill({
 }: React.ComponentProps<"button"> & { asLink?: boolean; href?: string }) {
   if (asLink && href) {
     // An anchor, not a Link: `/forgot-password` is outside the settings
-    // surface and the Apple start endpoint leaves the site altogether.
+    // surface and a provider's start endpoint leaves the site altogether.
     return (
       <a href={href} className={PILL}>
         {children}

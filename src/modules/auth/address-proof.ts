@@ -29,7 +29,7 @@ import { revokeAllSessionsForUser } from "./sessions";
  * The owner of the inbox can always get in: a reset link or a sign-in code
  * turns the inbox into the account, which is what recovery is for. What they
  * must not inherit is a way in they did not make. So the first proof of an
- * address draws a line under the account. Every passkey, Apple link, API key,
+ * address draws a line under the account. Every passkey, outside link, API key,
  * pending email change and session from before it goes, and the person who
  * proved it starts with only what the proof itself hands them — a password, or
  * one new session.
@@ -112,7 +112,7 @@ export async function proveAddress(
     {
       userId,
       passkeys: removedPasskeys.length,
-      appleLinks: removedLinks.length,
+      outsideLinks: removedLinks.length,
       apiKeys: revokedKeys,
       sessions: endedSessions,
       backups: removedBackups,
@@ -143,7 +143,7 @@ export async function proveAddress(
  *    which session made it. The owner turns it back on, one tap a device;
  *  - every cloud backup, held until the owner says it is theirs.
  *
- * Passkeys and an Apple link stay. They are the owner's own in the ordinary
+ * Passkeys and an outside link stay. They are the owner's own in the ordinary
  * case, and somebody who forgot a password should not have to enrol every
  * device again as well. They are listed on the security screen, one tap each,
  * for the owner who suspects more. Payout details stay for the same reason.

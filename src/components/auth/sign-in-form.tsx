@@ -40,15 +40,17 @@ import { cn } from "@/lib/utils";
 import { usePasskeySupport } from "./use-passkey-support";
 import { describedBy, useRefusalFocus } from "./use-refusal-focus";
 import { AppleSignInButton } from "./apple-sign-in-button";
+import { SsoSignInButton } from "./sso-sign-in-button";
 
 /**
- * Sign in with email and password, with a passkey, or with Apple.
+ * Sign in with email and password, with a passkey, with Apple, or through the
+ * operator's own provider.
  *
  * The passkey button uses a discoverable credential, so nothing has to be
  * typed first — the authenticator identifies the user. It is hidden entirely
  * on browsers without WebAuthn rather than offering a button that cannot work.
- * The Apple button is hidden on the same principle, on any instance whose
- * operator has not configured it.
+ * The Apple and single sign-on buttons are hidden on the same principle, on
+ * any instance whose operator has not configured them.
  *
  * The same credential is also armed into the email field's autofill dropdown
  * on mount, where a returning reader meets it without having read the page —
@@ -133,8 +135,10 @@ const FORM_ERROR_ID = "sign-in-error";
 export function SignInForm({
   mailEnabled,
   appleEnabled = false,
+  /** What to call the single sign-on provider; null when there is none. */
+  ssoName = null,
   /**
-   * A failure from the Apple round trip, which cannot report itself: the
+   * A failure from the Apple or single sign-on round trip, which cannot report itself: the
    * callback is a redirect, so the page it lands on has to carry the message.
    */
   initialError = null,
@@ -159,6 +163,7 @@ export function SignInForm({
 }: {
   mailEnabled: boolean;
   appleEnabled?: boolean;
+  ssoName?: string | null;
   initialError?: string | null;
   initialNotice?: string | null;
   privateGroup?: boolean;
@@ -210,7 +215,8 @@ export function SignInForm({
   );
   const passkeyFirst = !hydrated || passkeysAvailable;
   /** What the list of other ways in still holds from `lg`, once it has. */
-  const othersAtLg = appleEnabled || (mailEnabled && !demoMode);
+  const othersAtLg =
+    appleEnabled || ssoName !== null || (mailEnabled && !demoMode);
 
   const form = useForm<FormValues>({
     resolver: zodResolver(demoMode ? demoSchema : schema),
@@ -709,6 +715,13 @@ export function SignInForm({
                   {t("emailMeACode")}
                 </BusyLabel>
               </Button>
+            )}
+
+            {ssoName !== null && (
+              <SsoSignInButton
+                providerName={ssoName}
+                next={afterSignIn === "/dashboard" ? undefined : afterSignIn}
+              />
             )}
 
             {appleEnabled && (

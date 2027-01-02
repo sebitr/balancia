@@ -20,6 +20,7 @@ import {
 } from "@/modules/auth/common-passwords";
 import { useProofOfWork } from "@/components/auth/use-proof-of-work";
 import { AppleSignInButton } from "./apple-sign-in-button";
+import { SsoSignInButton } from "./sso-sign-in-button";
 import { describedBy, useRefusalFocus } from "./use-refusal-focus";
 
 /** The refusal's id, which the address field is described by. */
@@ -83,10 +84,13 @@ type ValidationKey =
 
 export function RegisterForm({
   appleEnabled = false,
+  ssoName = null,
   guestName = null,
   waitingGroups = [],
 }: {
   appleEnabled?: boolean;
+  /** What to call the single sign-on provider; null when there is none. */
+  ssoName?: string | null;
   /** The name the group already knows a guest by, prefilled for them. */
   guestName?: string | null;
   /**
@@ -346,7 +350,7 @@ export function RegisterForm({
         </Button>
       </form>
 
-      {appleEnabled && (
+      {(appleEnabled || ssoName !== null) && (
         <>
           <div className="flex items-center gap-3">
             <span className="h-px flex-1 bg-border" />
@@ -356,7 +360,12 @@ export function RegisterForm({
             <span className="h-px flex-1 bg-border" />
           </div>
 
-          <AppleSignInButton intent="signUp" />
+          <div className="space-y-2">
+            {ssoName !== null && (
+              <SsoSignInButton providerName={ssoName} intent="signUp" />
+            )}
+            {appleEnabled && <AppleSignInButton intent="signUp" />}
+          </div>
         </>
       )}
 

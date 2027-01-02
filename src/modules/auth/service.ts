@@ -34,6 +34,7 @@ import {
   verifyPassword,
   passwordCredential,
 } from "./passwords";
+import { sameIssuer } from "./oidc";
 import {
   createSession,
   revokeOtherSessionsForUser,
@@ -107,6 +108,12 @@ export type AuthErrorCode =
   | "appleAlreadyLinked"
   | "appleOnlyCredential"
   | "appleNotLinked"
+  | "oidcNoEmail"
+  | "oidcEmailTaken"
+  | "oidcLinkedElsewhere"
+  | "oidcAlreadyLinked"
+  | "oidcOnlyCredential"
+  | "oidcNotLinked"
   | "passkeyChallengeExpired"
   | "passkeySignInExpired"
   | "passkeyUnverified"
@@ -247,7 +254,7 @@ export async function insertUser(
  * Its address was never proved and nobody ever got into it. That second half
  * is `first_session_at`, a stamp that outlives the sessions: they are deleted
  * once they expire, so having none today says nothing about last spring. The
- * rows an account can hold — a session, a passkey, a linked Apple identity, a
+ * rows an account can hold — a session, a passkey, a linked outside identity, a
  * group membership, a claimed participant — are asked about as well, since any
  * one of them is proof enough by itself. An account somebody disabled is not
  * unfinished either, entered or not: treating it as such would undo a decision.
@@ -530,43 +537,118 @@ export async function signInWithPassword(
 }
 
 /**
- * Signs in with a verified Apple identity, creating or linking as needed.
+ * What an outside provider has vouched for, whichever provider it is.
+ */
+interface ProviderIdentity {
+  readonly provider: "apple" | "oidc";
+  /** Empty for Apple; see `oauth_identities.issuer`. */
+  readonly issuer: string;
+  readonly subject: string;
+  readonly email: string | null;
+  readonly emailVerified: boolean;
+  readonly isPrivateEmail: boolean;
+}
+
+/** The one row an identity is found by. Never by its address. */
+function sameIdentity(
+  identity: Pick<ProviderIdentity, "provider" | "issuer" | "subject">,
+) {
+  return and(
+    eq(oauthIdentities.provider, identity.provider),
+    eq(oauthIdentities.issuer, identity.issuer),
+    eq(oauthIdentities.subject, identity.subject),
+  );
+}
+
+/** The words for each refusal, which differ only by who is being refused. */
+const PROVIDER_REFUSALS = {
+  apple: {
+    noEmail: [
+      "Apple did not share an email address with this instance, so there is nothing to create an account from.",
+      "appleNoEmail",
+    ],
+    emailTaken: [
+      "An account already uses that email address. Sign in with your password or passkey, " +
+        "then link Apple from the security page.",
+      "appleEmailTaken",
+    ],
+    alreadyLinked: [
+      "That Apple account is already linked to this account.",
+      "appleAlreadyLinked",
+    ],
+    linkedElsewhere: [
+      "That Apple account is already linked to a different Balancia account.",
+      "appleLinkedElsewhere",
+    ],
+    oneEach: [
+      "This account already has an Apple account linked. Unlink it first.",
+      "appleAlreadyLinked",
+    ],
+  },
+  oidc: {
+    noEmail: [
+      "Your sign-in provider did not share an email address, so there is nothing to create an account from.",
+      "oidcNoEmail",
+    ],
+    emailTaken: [
+      "An account already uses that email address. Sign in the way you usually do, " +
+        "then link single sign-on from the security page.",
+      "oidcEmailTaken",
+    ],
+    alreadyLinked: [
+      "That single sign-on account is already linked to this account.",
+      "oidcAlreadyLinked",
+    ],
+    linkedElsewhere: [
+      "That single sign-on account is already linked to a different Balancia account.",
+      "oidcLinkedElsewhere",
+    ],
+    oneEach: [
+      "This account already has a single sign-on account linked. Unlink it first.",
+      "oidcAlreadyLinked",
+    ],
+  },
+} as const satisfies Record<
+  ProviderIdentity["provider"],
+  Record<string, readonly [string, AuthErrorCode]>
+>;
+
+function refusal([message, code]: readonly [string, AuthErrorCode]) {
+  return new AuthError(message, code);
+}
+
+/**
+ * Signs in with an outside identity, creating or linking as needed.
  *
- * The caller has already proved the claims came from Apple (see apple.ts);
- * what is decided here is which local account they belong to. Three cases, in
- * order:
+ * The caller has already proved the claims came from the provider (apple.ts,
+ * oidc.ts); what is decided here is which local account they belong to, and
+ * the rule is one for every provider. Three cases, in order:
  *
- *  1. This Apple account has been seen before — sign that user in. The `sub`
- *     is the only thing matched on, because it is the only claim Apple
- *     guarantees is stable. An address can change; a relay can be switched off.
+ *  1. This identity has been seen before — sign that user in. Provider,
+ *     issuer and `sub` are the only things matched on, because the subject is
+ *     the only claim a provider guarantees is stable. An address can change; a
+ *     relay can be switched off.
  *
  *  2. It has not been seen, and the address matches an existing account.
- *     Linking the two would hand whoever holds the Apple account everything in
- *     the local one, so it happens only when both sides are verified — Apple
- *     says it verified the address, and this instance verified it too. Failing
- *     that, the person is asked to sign in the way they already can and link
- *     from the security page, which is the same outcome without trusting an
- *     unverified match. Note that an instance with no SMTP never verifies an
- *     address, so on one of those this branch always asks.
+ *     Linking the two would hand whoever holds the outside account everything
+ *     in the local one, so it happens only when both sides are verified — the
+ *     provider says it verified the address, and this instance verified it
+ *     too. Failing that, the person is asked to sign in the way they already
+ *     can and link from the security page, which is the same outcome without
+ *     trusting an unverified match. Note that an instance with no SMTP never
+ *     verifies an address, so on one of those this branch always asks.
  *
  *  3. Neither — a new account, subject to ALLOW_REGISTRATION like any other.
  */
-export async function signInWithApple(
-  identity: {
-    subject: string;
-    email: string | null;
-    emailVerified: boolean;
-    isPrivateEmail: boolean;
-  },
-  context: SessionContext & {
-    /** Apple sends this only on the very first authorization. */
-    fullName?: string | null;
-  } = { locale: null },
-  options: { db?: Database } = {},
+async function signInWithIdentity(
+  identity: ProviderIdentity,
+  context: SessionContext & { fullName?: string | null },
+  options: { db?: Database },
 ): Promise<SignInResult> {
   const db = options.db ?? getDb();
   const env = getEnv();
   const now = new Date();
+  const { provider, issuer, subject, isPrivateEmail } = identity;
   const email = identity.email ? normalizeEmail(identity.email) : null;
 
   const [existing] = await db
@@ -580,12 +662,7 @@ export async function signInWithApple(
     })
     .from(oauthIdentities)
     .innerJoin(users, eq(users.id, oauthIdentities.userId))
-    .where(
-      and(
-        eq(oauthIdentities.provider, "apple"),
-        eq(oauthIdentities.subject, identity.subject),
-      ),
-    )
+    .where(sameIdentity(identity))
     .limit(1);
 
   if (existing) {
@@ -593,21 +670,17 @@ export async function signInWithApple(
       throw new AuthError(INVALID_CREDENTIALS, "invalidCredentials");
     }
 
-    // Keep the stored address current, so the security page names the Apple ID
+    // Keep the stored address current, so the security page names the account
     // that is actually linked rather than the one that was linked in 2024.
     await db
       .update(oauthIdentities)
       .set({
         lastUsedAt: now,
-        email,
-        isPrivateEmail: identity.isPrivateEmail,
+        // A generic provider's userinfo can fail to answer; keep what we had.
+        ...(email || provider === "apple" ? { email } : {}),
+        isPrivateEmail,
       })
-      .where(
-        and(
-          eq(oauthIdentities.provider, "apple"),
-          eq(oauthIdentities.subject, identity.subject),
-        ),
-      );
+      .where(sameIdentity(identity));
 
     const session = await createSession(existing.userId, context, { db });
     return {
@@ -625,16 +698,14 @@ export async function signInWithApple(
   // Everything below creates or claims an account, and every route to that
   // needs an address.
   if (!email) {
-    throw new AuthError(
-      "Apple did not share an email address with this instance, so there is nothing to create an account from.",
-      "appleNoEmail",
-    );
+    throw refusal(PROVIDER_REFUSALS[provider].noEmail);
   }
 
   const [claimed] = await db
     .select({
       id: users.id,
       emailVerifiedAt: users.emailVerifiedAt,
+      disabledAt: users.disabledAt,
     })
     .from(users)
     .where(eq(sql`lower(${users.email})`, email))
@@ -642,24 +713,41 @@ export async function signInWithApple(
 
   if (claimed) {
     if (!identity.emailVerified || claimed.emailVerifiedAt === null) {
-      throw new AuthError(
-        "An account already uses that email address. Sign in with your password or passkey, " +
-          "then link Apple from the security page.",
-        "appleEmailTaken",
-      );
+      throw refusal(PROVIDER_REFUSALS[provider].emailTaken);
+    }
+    if (claimed.disabledAt) {
+      throw new AuthError(INVALID_CREDENTIALS, "invalidCredentials");
+    }
+    // A provider of the operator's own can hand a departed person's address
+    // to somebody new. Another subject at the same issuer is another person,
+    // whatever the address says.
+    if (provider === "oidc") {
+      const [other] = await db
+        .select({ id: oauthIdentities.id })
+        .from(oauthIdentities)
+        .where(
+          and(
+            eq(oauthIdentities.userId, claimed.id),
+            eq(oauthIdentities.provider, provider),
+            eq(oauthIdentities.issuer, issuer),
+          ),
+        )
+        .limit(1);
+      if (other) throw refusal(PROVIDER_REFUSALS[provider].emailTaken);
     }
 
     await db.insert(oauthIdentities).values({
       userId: claimed.id,
-      provider: "apple",
-      subject: identity.subject,
+      provider,
+      issuer,
+      subject,
       email,
-      isPrivateEmail: identity.isPrivateEmail,
+      isPrivateEmail,
       lastUsedAt: now,
     });
     logger.info(
-      { userId: claimed.id },
-      "Linked an Apple identity to an existing account on both sides verified",
+      { userId: claimed.id, provider },
+      "Linked an outside identity to an existing account on both sides verified",
     );
 
     const [row] = await db
@@ -694,10 +782,10 @@ export async function signInWithApple(
     );
   }
 
-  // Apple offers a name once, on the first authorization, and never again.
-  // Null when it was not there: the address's local part stands in, and the
-  // row is left unstamped, which is what puts the question on the dashboard
-  // instead of leaving a placeholder nobody was ever asked about.
+  // A name may not be there (Apple offers one once, and never again). Null
+  // when it was not: the address's local part stands in, and the row is left
+  // unstamped, which is what puts the question on the dashboard instead of
+  // leaving a placeholder nobody was ever asked about.
   const name = context.fullName?.trim() || null;
 
   const created = await db.transaction(async (tx) => {
@@ -709,9 +797,9 @@ export async function signInWithApple(
         nameChosenAt: name === null ? null : now,
         // As `insertUser` does, and for its reason.
         accentColor: DEFAULT_ACCENT,
-        // Apple verified the address; requiring this instance to verify it
-        // again by mail would be asking a question that is already answered.
-        // An unverified one (which Apple should not send) stays unverified.
+        // The provider verified the address; requiring this instance to verify
+        // it again by mail would be asking a question that is already
+        // answered. An unverified one stays unverified.
         emailVerifiedAt: identity.emailVerified ? now : null,
       })
       .returning({
@@ -724,17 +812,21 @@ export async function signInWithApple(
 
     await tx.insert(oauthIdentities).values({
       userId: user.id,
-      provider: "apple",
-      subject: identity.subject,
+      provider,
+      issuer,
+      subject,
       email,
-      isPrivateEmail: identity.isPrivateEmail,
+      isPrivateEmail,
       lastUsedAt: now,
     });
 
     return user;
   });
 
-  logger.info({ userId: created.id }, "Created an account from Apple sign-in");
+  logger.info(
+    { userId: created.id, provider },
+    "Created an account from an outside sign-in",
+  );
 
   const session = await createSession(created.id, context, { db });
   return {
@@ -747,6 +839,49 @@ export async function signInWithApple(
     session,
     preferences: preferencesOf(created),
   };
+}
+
+/** Signs in with a verified Apple identity. See `signInWithIdentity`. */
+export async function signInWithApple(
+  identity: {
+    subject: string;
+    email: string | null;
+    emailVerified: boolean;
+    isPrivateEmail: boolean;
+  },
+  context: SessionContext & {
+    /** Apple sends this only on the very first authorization. */
+    fullName?: string | null;
+  } = { locale: null },
+  options: { db?: Database } = {},
+): Promise<SignInResult> {
+  return signInWithIdentity(
+    { ...identity, provider: "apple", issuer: "" },
+    context,
+    options,
+  );
+}
+
+/**
+ * Signs in with a verified identity from the operator's OpenID Connect
+ * provider. See `signInWithIdentity`.
+ */
+export async function signInWithOidc(
+  identity: {
+    issuer: string;
+    subject: string;
+    email: string | null;
+    emailVerified: boolean;
+    name: string | null;
+  },
+  context: SessionContext = { locale: null },
+  options: { db?: Database } = {},
+): Promise<SignInResult> {
+  return signInWithIdentity(
+    { ...identity, provider: "oidc", isPrivateEmail: false },
+    { ...context, fullName: identity.name },
+    options,
+  );
 }
 
 export interface LinkedAppleIdentity {
@@ -780,15 +915,118 @@ export async function getLinkedAppleIdentity(
   return row ?? null;
 }
 
+export interface LinkedOidcIdentity {
+  readonly email: string | null;
+  readonly linkedAt: Date;
+  readonly lastUsedAt: Date | null;
+}
+
 /**
- * Links an Apple account to the signed-in user.
+ * The account at the configured provider linked to this user, if any.
  *
- * This is the deliberate path that `signInWithApple` refuses to take on its
+ * A link to a provider this instance no longer uses opens nothing, so it is
+ * not reported: neither as linked, nor as a way in.
+ */
+export async function getLinkedOidcIdentity(
+  userId: string,
+  options: { db?: Database } = {},
+): Promise<LinkedOidcIdentity | null> {
+  const env = getEnv();
+  if (!env.oidcProviderName) return null;
+  const db = options.db ?? getDb();
+  const rows = await db
+    .select({
+      issuer: oauthIdentities.issuer,
+      email: oauthIdentities.email,
+      linkedAt: oauthIdentities.createdAt,
+      lastUsedAt: oauthIdentities.lastUsedAt,
+    })
+    .from(oauthIdentities)
+    .where(
+      and(
+        eq(oauthIdentities.userId, userId),
+        eq(oauthIdentities.provider, "oidc"),
+      ),
+    );
+  const row = rows.find((candidate) =>
+    sameIssuer(candidate.issuer, env.OIDC_ISSUER!),
+  );
+  if (!row) return null;
+  return {
+    email: row.email,
+    linkedAt: row.linkedAt,
+    lastUsedAt: row.lastUsedAt,
+  };
+}
+
+/**
+ * Links an outside identity to the signed-in user.
+ *
+ * This is the deliberate path that `signInWithIdentity` refuses to take on its
  * own: the person is already authenticated here, so no email match has to be
- * trusted. One Apple account per user and one user per Apple account — the
+ * trusted. One account per provider per user and one user per identity — the
  * unique index enforces the second, and the check below reports it as
  * something a human can act on rather than a constraint violation.
  */
+async function linkIdentity(
+  userId: string,
+  identity: Omit<ProviderIdentity, "emailVerified">,
+  options: { db?: Database },
+): Promise<void> {
+  const db = options.db ?? getDb();
+  const refusals = PROVIDER_REFUSALS[identity.provider];
+
+  const [taken] = await db
+    .select({ userId: oauthIdentities.userId })
+    .from(oauthIdentities)
+    .where(sameIdentity(identity))
+    .limit(1);
+
+  if (taken) {
+    throw refusal(
+      taken.userId === userId
+        ? refusals.alreadyLinked
+        : refusals.linkedElsewhere,
+    );
+  }
+
+  const [existing] = await db
+    .select({ id: oauthIdentities.id })
+    .from(oauthIdentities)
+    .where(
+      and(
+        eq(oauthIdentities.userId, userId),
+        eq(oauthIdentities.provider, identity.provider),
+        eq(oauthIdentities.issuer, identity.issuer),
+      ),
+    )
+    .limit(1);
+  if (existing) {
+    throw refusal(refusals.oneEach);
+  }
+
+  try {
+    await db.insert(oauthIdentities).values({
+      userId,
+      provider: identity.provider,
+      issuer: identity.issuer,
+      subject: identity.subject,
+      email: identity.email ? normalizeEmail(identity.email) : null,
+      isPrivateEmail: identity.isPrivateEmail,
+    });
+  } catch (error) {
+    // Two link attempts at once: the index is the authority, not the SELECT.
+    if (isUniqueViolation(error)) {
+      throw refusal(refusals.linkedElsewhere);
+    }
+    throw error;
+  }
+  logger.info(
+    { userId, provider: identity.provider },
+    "Linked an outside identity from the security page",
+  );
+}
+
 export async function linkAppleIdentity(
   userId: string,
   identity: {
@@ -798,115 +1036,156 @@ export async function linkAppleIdentity(
   },
   options: { db?: Database } = {},
 ): Promise<void> {
-  const db = options.db ?? getDb();
+  await linkIdentity(
+    userId,
+    { ...identity, provider: "apple", issuer: "" },
+    options,
+  );
+}
 
-  const [taken] = await db
-    .select({ userId: oauthIdentities.userId })
-    .from(oauthIdentities)
-    .where(
-      and(
-        eq(oauthIdentities.provider, "apple"),
-        eq(oauthIdentities.subject, identity.subject),
-      ),
-    )
-    .limit(1);
-
-  if (taken) {
-    throw taken.userId === userId
-      ? new AuthError(
-          "That Apple account is already linked to this account.",
-          "appleAlreadyLinked",
-        )
-      : new AuthError(
-          "That Apple account is already linked to a different Balancia account.",
-          "appleLinkedElsewhere",
-        );
-  }
-
-  const existing = await getLinkedAppleIdentity(userId, { db });
-  if (existing) {
-    throw new AuthError(
-      "This account already has an Apple account linked. Unlink it first.",
-      "appleAlreadyLinked",
-    );
-  }
-
-  try {
-    await db.insert(oauthIdentities).values({
-      userId,
-      provider: "apple",
-      subject: identity.subject,
-      email: identity.email ? normalizeEmail(identity.email) : null,
-      isPrivateEmail: identity.isPrivateEmail,
-    });
-  } catch (error) {
-    // Two link attempts at once: the index is the authority, not the SELECT.
-    if (isUniqueViolation(error)) {
-      throw new AuthError(
-        "That Apple account is already linked to a different Balancia account.",
-        "appleLinkedElsewhere",
-      );
-    }
-    throw error;
-  }
-  logger.info({ userId }, "Linked an Apple identity from the security page");
+export async function linkOidcIdentity(
+  userId: string,
+  identity: { issuer: string; subject: string; email: string | null },
+  options: { db?: Database } = {},
+): Promise<void> {
+  await linkIdentity(
+    userId,
+    { ...identity, provider: "oidc", isPrivateEmail: false },
+    options,
+  );
 }
 
 /**
- * Unlinks it, unless doing so would lock the person out.
+ * Whether anything but this provider's link would still open the account.
  *
- * An account created through Apple has no password and may have no passkey, in
- * which case the Apple link is the only way back in. Removing it would leave
- * an account nobody can reach — and on an instance without SMTP there is not
- * even a password reset to recover with.
+ * A password, a passkey, or a link to the other provider — each only if it
+ * works here today: a password is refused while a mail-sending instance waits
+ * for the address to be confirmed, and a link to a provider that is switched
+ * off, or that this instance has moved away from, opens nothing. A mailed code
+ * is not counted: it depends on an inbox this server knows nothing about.
  */
+async function hasOtherWayIn(
+  userId: string,
+  without: ProviderIdentity["provider"],
+  user: { passwordHash: string | null; emailVerifiedAt: Date | null },
+  db: Database,
+): Promise<boolean> {
+  const env = getEnv();
+  if (user.passwordHash && (!env.smtpEnabled || user.emailVerifiedAt)) {
+    return true;
+  }
+
+  const [passkey] = await db
+    .select({ id: passkeys.id })
+    .from(passkeys)
+    .where(eq(passkeys.userId, userId))
+    .limit(1);
+  if (passkey) return true;
+
+  if (without === "oidc") {
+    return (
+      env.appleSignInEnabled &&
+      (await getLinkedAppleIdentity(userId, { db })) !== null
+    );
+  }
+  return (await getLinkedOidcIdentity(userId, { db })) !== null;
+}
+
+/**
+ * Removes a provider's link, unless doing so would lock the person out.
+ *
+ * An account created through a provider has no password and may have no
+ * passkey, in which case the link is the only way back in. Removing it would
+ * leave an account nobody can reach — and on an instance without SMTP there is
+ * not even a password reset to recover with.
+ */
+async function unlinkIdentity(
+  userId: string,
+  provider: ProviderIdentity["provider"],
+  refusals: {
+    onlyCredential: readonly [string, AuthErrorCode];
+    notLinked: readonly [string, AuthErrorCode];
+  },
+  options: { db?: Database },
+): Promise<void> {
+  const db = options.db ?? getDb();
+
+  await db.transaction(async (tx) => {
+    // The row is held, so that unlinking two providers at once cannot have
+    // each count the other as the way that is left.
+    const [user] = await tx
+      .select({
+        passwordHash: users.passwordHash,
+        emailVerifiedAt: users.emailVerifiedAt,
+      })
+      .from(users)
+      .where(eq(users.id, userId))
+      .for("no key update");
+    if (!user) {
+      throw new AuthError("Sign in to change your account.", "signInRequired");
+    }
+
+    if (!(await hasOtherWayIn(userId, provider, user, tx))) {
+      throw refusal(refusals.onlyCredential);
+    }
+
+    const removed = await tx
+      .delete(oauthIdentities)
+      .where(
+        and(
+          eq(oauthIdentities.userId, userId),
+          eq(oauthIdentities.provider, provider),
+        ),
+      )
+      .returning({ id: oauthIdentities.id });
+
+    if (removed.length === 0) {
+      throw refusal(refusals.notLinked);
+    }
+  });
+  logger.info({ userId, provider }, "Unlinked an outside identity");
+}
+
 export async function unlinkAppleIdentity(
   userId: string,
   options: { db?: Database } = {},
 ): Promise<void> {
-  const db = options.db ?? getDb();
-
-  const [row] = await db
-    .select({ passwordHash: users.passwordHash })
-    .from(users)
-    .where(eq(users.id, userId))
-    .limit(1);
-  if (!row) {
-    throw new AuthError("Sign in to change your account.", "signInRequired");
-  }
-
-  if (!row.passwordHash) {
-    const [passkey] = await db
-      .select({ id: passkeys.id })
-      .from(passkeys)
-      .where(eq(passkeys.userId, userId))
-      .limit(1);
-
-    if (!passkey) {
-      throw new AuthError(
+  await unlinkIdentity(
+    userId,
+    "apple",
+    {
+      onlyCredential: [
         "Apple is the only way you can sign in to this account. Set a password or add a passkey first.",
         "appleOnlyCredential",
-      );
-    }
-  }
+      ],
+      notLinked: [
+        "There is no Apple account linked to this account.",
+        "appleNotLinked",
+      ],
+    },
+    options,
+  );
+}
 
-  const removed = await db
-    .delete(oauthIdentities)
-    .where(
-      and(
-        eq(oauthIdentities.userId, userId),
-        eq(oauthIdentities.provider, "apple"),
-      ),
-    )
-    .returning({ id: oauthIdentities.id });
-
-  if (removed.length === 0) {
-    throw new AuthError(
-      "There is no Apple account linked to this account.",
-      "appleNotLinked",
-    );
-  }
-  logger.info({ userId }, "Unlinked an Apple identity");
+export async function unlinkOidcIdentity(
+  userId: string,
+  options: { db?: Database } = {},
+): Promise<void> {
+  await unlinkIdentity(
+    userId,
+    "oidc",
+    {
+      onlyCredential: [
+        "Single sign-on is the only way you can sign in to this account. Set a password or add a passkey first.",
+        "oidcOnlyCredential",
+      ],
+      notLinked: [
+        "There is no single sign-on account linked to this account.",
+        "oidcNotLinked",
+      ],
+    },
+    options,
+  );
 }
 
 /**
@@ -1968,7 +2247,7 @@ async function hasLiveGuest(db: Database, groupId: string): Promise<boolean> {
  * Closing an account for good.
  *
  * A real `DELETE`, not a flag. The schema was already built for it: everything
- * that *is* the account cascades away — sessions, passkeys, the Apple link,
+ * that *is* the account cascades away — sessions, passkeys, outside sign-in links,
  * pending tokens, push subscriptions, notifications and their preferences,
  * group membership — while everything that is *history* references a
  * `participant` rather than a user and is left standing. `participants.userId`

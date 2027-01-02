@@ -88,6 +88,12 @@ x-dev-environment: &dev-environment
   APPLE_TEAM_ID: ${DEV_APPLE_TEAM_ID:-}
   APPLE_KEY_ID: ${DEV_APPLE_KEY_ID:-}
   APPLE_PRIVATE_KEY: ${DEV_APPLE_PRIVATE_KEY:-}
+  # Single sign-on. Unset by default. The issuer has to be reachable under one
+  # address by the browser and by this container.
+  OIDC_ISSUER: ${DEV_OIDC_ISSUER:-}
+  OIDC_CLIENT_ID: ${DEV_OIDC_CLIENT_ID:-}
+  OIDC_CLIENT_SECRET: ${DEV_OIDC_CLIENT_SECRET:-}
+  OIDC_PROVIDER_NAME: ${DEV_OIDC_PROVIDER_NAME:-}
   # Encrypted cloud backup. A development stack can reach the services running
   # beside it (a MinIO, a Nextcloud, `rclone serve webdav`), so local addresses
   # are allowed here; production leaves them off. The OAuth values are unset:

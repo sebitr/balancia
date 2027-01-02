@@ -146,6 +146,10 @@
       "signUp": "Mit Apple registrieren",
       "continue": "Mit Apple fortfahren"
     },
+    "sso": {
+      "signIn": "Mit {provider} anmelden",
+      "signUp": "Mit {provider} registrieren"
+    },
     "notices": {
       "emailVerified": "Deine E-Mail-Adresse wurde bestätigt. Melde dich an, um fortzufahren.",
       "emailChanged": "Deine neue E-Mail-Adresse wurde bestätigt. Melde dich ab sofort damit an."
@@ -979,7 +983,7 @@
     "deviceCount": "{count, plural, one {# Gerät} other {# Geräte}}",
     "password": "Passwort",
     "passwordHelp": "Deine Alternative, wenn du dein Gerät gerade nicht zur Hand hast.",
-    "passwordNotSet": "Nicht festgelegt. Bei diesem Konto erfolgt die Anmeldung mit einem Passkey oder Apple.",
+    "passwordNotSet": "Nicht festgelegt. Bei diesem Konto erfolgt die Anmeldung mit einem Passkey oder einem anderen Anbieter.",
     "passwordSet": "Passwort festlegen",
     "passwordCurrent": "Aktuelles Passwort",
     "passwordNew": "Neues Passwort",
@@ -989,10 +993,11 @@
     "passwordWasSet": "Passwort festgelegt",
     "passwordSaveFirst": "Passwort festlegen",
     "appleTitle": "Mit Apple anmelden",
-    "appleLinked": "Verknüpft",
-    "appleNotLinked": "Nicht verknüpft",
-    "appleLink": "Verknüpfen",
-    "appleUnlink": "Verknüpfung aufheben",
+    "ssoTitle": "Mit {provider} anmelden",
+    "linked": "Verknüpft",
+    "notLinked": "Nicht verknüpft",
+    "link": "Verknüpfen",
+    "unlink": "Verknüpfung aufheben",
     "pushTitle": "Push-Benachrichtigungen auf diesem Gerät",
     "showAllGroups": "Alle {count} Gruppen anzeigen",
     "showFewer": "Weniger anzeigen",
@@ -3283,6 +3288,14 @@
     "appleNotLinked": "Mit diesem Konto ist kein Apple-Konto verknüpft.",
     "appleFailed": "Das hat nicht funktioniert. Apple konnte die Anmeldung nicht bestätigen.",
     "appleExpired": "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Browser gestartet. Versuch es noch einmal.",
+    "oidcNoEmail": "Dein Anmeldeanbieter hat keine E-Mail-Adresse mitgeteilt. Daher kann kein Konto erstellt werden.",
+    "oidcEmailTaken": "Für diese E-Mail-Adresse gibt es bereits ein Konto. Melde dich wie gewohnt an und verknüpfe Single Sign-on anschließend auf der Sicherheitsseite.",
+    "oidcLinkedElsewhere": "Dieses Single-Sign-on-Konto ist bereits mit einem anderen Balancia-Konto verknüpft.",
+    "oidcAlreadyLinked": "Mit diesem Konto ist bereits ein Single-Sign-on-Konto verknüpft. Hebe die Verknüpfung zuerst auf.",
+    "oidcOnlyCredential": "Single Sign-on ist die einzige Möglichkeit, dich bei diesem Konto anzumelden. Lege zuerst ein Passwort fest oder füge einen Passkey hinzu.",
+    "oidcNotLinked": "Mit diesem Konto ist kein Single-Sign-on-Konto verknüpft.",
+    "oidcFailed": "Das hat nicht funktioniert. Dein Anmeldeanbieter konnte deine Identität nicht bestätigen.",
+    "oidcExpired": "Die Anmeldung hat zu lange gedauert oder wurde in einem anderen Browser gestartet. Versuch es noch einmal.",
     "unknownFormat": "Dieses Datums- oder Zahlenformat wird von Balancia nicht unterstützt.",
     "adminRequired": "Nur ein Administrator dieser Instanz kann das ändern.",
     "telemetryLocked": "Telemetrie ist in der Konfiguration dieser Bereitstellung deaktiviert.",
@@ -4217,6 +4230,14 @@
     "unlinkedToast": "Die Verknüpfung mit deinem Apple-Account wurde aufgehoben.",
     "unlinkFailed": "Die Verknüpfung mit diesem Apple-Account konnte nicht aufgehoben werden.",
     "unlinkCancel": "Apple-Anmeldung behalten"
+  },
+  "ssoAccount": {
+    "linkedToast": "Dein Single-Sign-on-Konto ist verknüpft.",
+    "unlinkTitle": "Single-Sign-on-Verknüpfung aufheben?",
+    "unlinkBody": "Du kannst dich dann nicht mehr mit {provider} anmelden. Dein Passwort und alle Passkeys funktionieren weiterhin.",
+    "unlinkCancel": "Single Sign-on behalten",
+    "unlinkedToast": "Die Single-Sign-on-Verknüpfung wurde aufgehoben.",
+    "unlinkFailed": "Die Single-Sign-on-Verknüpfung konnte nicht aufgehoben werden."
   },
   "adminTelemetry": {
     "switchesTitle": "Balancia verbessern",

@@ -136,21 +136,31 @@ Implemented in this repository — there is no third-party auth service.
   and a confirmed change of email address both end every session, revoke every
   API key and connected AI assistant, spend every link and code already mailed,
   forget every device push was turned on for, and hold every cloud backup until
-  the owner turns it on again. Both leave the account's passkeys, its Apple link
-  and its payout details in place: they are the owner's own in the ordinary
+  the owner turns it on again. Both leave the account's passkeys, its linked Apple
+  or single sign-on accounts and its payout details in place: they are the owner's own in the ordinary
   case, and each can be removed from Settings. Changing a password while signed
   in ends every other session, every connected AI assistant and any email change
   still waiting for its link, and leaves API keys, backups, push, passkeys and
-  the Apple link alone.
+  those links alone.
 - **Linking Apple is good only while the session that began it is.** The
   callback cannot be sent the session cookie, so who is linking travels in a
   signed one. The signature covers when it expires, ten minutes on, and which
   session asked, and the callback refuses it once that session has ended.
+- **Single sign-on trusts the operator's provider for exactly two things:**
+  that a subject is the person signing in, and, when it says
+  `email_verified: true`, that the address is theirs. The second is what lets a
+  sign-in claim an existing account, and only where this instance verified the
+  address too; a provider that marks addresses people typed themselves as
+  verified can be used to take those accounts. The ID token's signature
+  (RSA or elliptic curve, from the provider's published keys), issuer,
+  audience, expiry and nonce are checked, the code exchange uses PKCE, and the
+  browser's state travels in a signed cookie that lives ten minutes. Linking
+  also needs the session that began it to still be the one in the browser.
 - **The first proof of an address removes everything from before it.** A
   passkey signup takes its address on trust, so an account can exist, with
   credentials, before anybody has shown they read its inbox. The first reset
   link, sign-in code or confirmation link that proves the address removes every
-  passkey, Apple link, API key, pending email change and session the account
+  passkey, linked outside account, API key, pending email change and session the account
   held until then, with its cloud backups and their key, its push devices and
   its payout details; a sign-in code also drops a password set before the proof.
   Whoever proves the inbox starts with only what the proof handed them.

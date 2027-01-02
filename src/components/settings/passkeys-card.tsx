@@ -49,7 +49,7 @@ export function PasskeysCard({
   relyingPartyId: string;
   /** False on an http origin that is not localhost: WebAuthn will not run. */
   secureContext: boolean;
-  /** Whether a password or a linked Apple account could still get them in. */
+  /** Whether a password or a linked outside account could still get them in. */
   hasOtherWayIn: boolean;
 }) {
   const queryClient = useQueryClient();
@@ -111,7 +111,7 @@ export function PasskeysCard({
 
   const count = data?.length ?? 0;
   // The removal that strands somebody: their last passkey, on an account that
-  // has no password and no Apple link behind it.
+  // has no password and no linked outside account behind it.
   const removingLastWayIn = !hasOtherWayIn && count === 1;
 
   /**

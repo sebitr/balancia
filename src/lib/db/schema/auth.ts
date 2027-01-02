@@ -49,7 +49,7 @@ export const verificationPurposeEnum = pgEnum("verification_purpose", [
   "sign_in_code",
 ]);
 
-export const oauthProviderEnum = pgEnum("oauth_provider", ["apple"]);
+export const oauthProviderEnum = pgEnum("oauth_provider", ["apple", "oidc"]);
 
 /**
  * What an API token may do. Two values and no more.
@@ -475,7 +475,9 @@ export const passkeys = pgTable(
  * scoped to the developer team, so it is meaningless anywhere else and cannot
  * be correlated with another site's — but it is the only durable handle there
  * is, because the email may be a relay address that the user can switch off.
- * Uniqueness is on (provider, subject), never on email.
+ * An `oidc` row is the operator's own provider, where a subject means nothing
+ * without the issuer that gave it out, so it is recorded beside it.
+ * Uniqueness is on (provider, issuer, subject), never on email.
  */
 export const oauthIdentities = pgTable(
   "oauth_identities",
@@ -485,6 +487,12 @@ export const oauthIdentities = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     provider: oauthProviderEnum("provider").notNull(),
+    /**
+     * The `iss` claim of an `oidc` row, exactly as the provider spells it.
+     * Empty for Apple, of which there is one: not null, so that the unique
+     * index below compares it like any other value.
+     */
+    issuer: text("issuer").notNull().default(""),
     /** The provider's `sub` claim. Opaque; never parsed. */
     subject: text("subject").notNull(),
     /**
@@ -501,11 +509,18 @@ export const oauthIdentities = pgTable(
     lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
   },
   (table) => [
-    uniqueIndex("oauth_identities_provider_subject_unique").on(
+    uniqueIndex("oauth_identities_provider_issuer_subject_unique").on(
       table.provider,
+      table.issuer,
       table.subject,
     ),
     index("oauth_identities_user_idx").on(table.userId),
+    // Written with `apple` only: PostgreSQL will not let the value added by
+    // the same migration be named in it.
+    check(
+      "oauth_identities_issuer_check",
+      sql`(${table.provider} = 'apple') = (${table.issuer} = '')`,
+    ),
   ],
 );
 

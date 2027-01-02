@@ -22,6 +22,7 @@ import {
   resetPassword,
   signInWithPassword,
   unlinkAppleIdentity,
+  unlinkOidcIdentity,
 } from "./service";
 import {
   firstPasswordSchema,
@@ -296,6 +297,18 @@ export async function unlinkAppleAction(): Promise<ActionResult> {
       throw new AuthError("Sign in to change your account.", "signInRequired");
     }
     await unlinkAppleIdentity(user.userId);
+    revalidatePath("/settings/security");
+  });
+}
+
+/** Unlinks single sign-on, as `unlinkAppleAction` does Apple. */
+export async function unlinkOidcAction(): Promise<ActionResult> {
+  return runAction("auth.unlinkOidc", async () => {
+    const user = await getCurrentUser();
+    if (!user) {
+      throw new AuthError("Sign in to change your account.", "signInRequired");
+    }
+    await unlinkOidcIdentity(user.userId);
     revalidatePath("/settings/security");
   });
 }

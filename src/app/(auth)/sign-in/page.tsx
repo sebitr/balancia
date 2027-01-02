@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
  * The codes a redirect may hand this page.
  *
  * An allowlist, not a lookup: `?error=` arrives from the address bar as
- * readily as from the Apple callback or a link in an email, and without this
+ * readily as from an outside provider's callback or a link in an email, and without this
  * anyone could choose which of the app's server messages to display on its
  * sign-in page.
  */
@@ -26,6 +26,10 @@ const SIGN_IN_ERROR_CODES = new Set([
   "appleNoEmail",
   "appleEmailTaken",
   "appleLinkedElsewhere",
+  "oidcFailed",
+  "oidcExpired",
+  "oidcNoEmail",
+  "oidcEmailTaken",
   "registrationClosed",
   "invalidCredentials",
   "confirmLinkInvalid",
@@ -108,6 +112,7 @@ export default async function SignInPage({
     <SignInForm
       mailEnabled={env.smtpEnabled}
       appleEnabled={env.appleSignInEnabled}
+      ssoName={env.oidcProviderName}
       initialError={initialError}
       initialNotice={initialNotice}
       privateGroup={cameFromGroupPage(next)}

@@ -82,6 +82,7 @@ export const ROOT_NAMESPACES: readonly string[] = [
   "pwa",
   "settingsPage",
   "share",
+  "ssoAccount",
   "theme",
   "userSettings",
 ];
@@ -106,6 +107,7 @@ export const AREA_NAMESPACES = {
   auth: [
     "auth.apple",
     "auth.signIn",
+    "auth.sso",
     "demo",
     "forgotPassword",
     "register",

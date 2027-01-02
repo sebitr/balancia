@@ -63,6 +63,30 @@ const REPOSITORY_SECRET =
  */
 const SECRET_MIN_DISTINCT_CHARACTERS = 8;
 
+/** Whether a URL's host is this machine. */
+export function isLoopbackHost(hostname: string): boolean {
+  return (
+    hostname === "localhost" ||
+    hostname === "127.0.0.1" ||
+    hostname === "[::1]" ||
+    hostname.endsWith(".localhost")
+  );
+}
+
+function isAcceptableIssuer(value: string): boolean {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return false;
+  }
+  if (url.search || url.hash || url.username || url.password) return false;
+  return (
+    url.protocol === "https:" ||
+    (url.protocol === "http:" && isLoopbackHost(url.hostname))
+  );
+}
+
 const envSchema = z
   .object({
     NODE_ENV: z
@@ -214,6 +238,18 @@ const envSchema = z
       .transform((value) => value.trim().replace(/\\n/g, "\n"))
       .transform((value) => (value === "" ? undefined : value))
       .optional(),
+
+    /*
+     * Single sign-on through an OpenID Connect provider the operator runs —
+     * Authentik, Keycloak and the like. Off unless the first three are set.
+     * See docs/self-hosting.md.
+     */
+    /** The issuer URL, as the provider's discovery document spells it. */
+    OIDC_ISSUER: optionalString,
+    OIDC_CLIENT_ID: optionalString,
+    OIDC_CLIENT_SECRET: optionalString,
+    /** What the sign-in button calls the provider. "SSO" when unset. */
+    OIDC_PROVIDER_NAME: optionalString,
 
     /**
      * Encrypted cloud backup, which a group owner switches on for themselves
@@ -650,11 +686,7 @@ const envSchema = z
     }
 
     // WebAuthn only works over HTTPS, except on localhost.
-    const isLocalhost =
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname === "[::1]" ||
-      hostname.endsWith(".localhost");
+    const isLocalhost = isLoopbackHost(hostname);
     if (appUrl.protocol !== "https:" && !isLocalhost) {
       context.addIssue({
         code: "custom",
@@ -872,6 +904,37 @@ const envSchema = z
       }
     }
 
+    // Single sign-on needs its three settings or none, like the two above.
+    const oidcParts = [
+      ["OIDC_ISSUER", value.OIDC_ISSUER],
+      ["OIDC_CLIENT_ID", value.OIDC_CLIENT_ID],
+      ["OIDC_CLIENT_SECRET", value.OIDC_CLIENT_SECRET],
+    ] as const;
+    if (oidcParts.some(([, part]) => part)) {
+      for (const [key, part] of oidcParts) {
+        if (part) continue;
+        context.addIssue({
+          code: "custom",
+          path: [key],
+          message:
+            `${key} is required when the other single sign-on settings are set. ` +
+            "Set all three, or unset them all to turn single sign-on off. See docs/self-hosting.md.",
+        });
+      }
+    }
+
+    // Plain HTTP would let whoever is on the path hand this instance its own
+    // endpoints and keys, and so sign in as anybody.
+    if (value.OIDC_ISSUER && !isAcceptableIssuer(value.OIDC_ISSUER)) {
+      context.addIssue({
+        code: "custom",
+        path: ["OIDC_ISSUER"],
+        message:
+          `OIDC_ISSUER "${value.OIDC_ISSUER}" is not an issuer URL. It must be https:// ` +
+          "(http:// is accepted for localhost only), with no query, fragment or password in it.",
+      });
+    }
+
     if (
       value.PUSH_VAPID_SUBJECT &&
       !value.PUSH_VAPID_SUBJECT.startsWith("mailto:") &&
@@ -942,6 +1005,11 @@ export interface AppEnv extends RawEnv {
   readonly smtpEnabled: boolean;
   readonly pushEnabled: boolean;
   readonly appleSignInEnabled: boolean;
+  /**
+   * What the single sign-on button calls the provider; null when single
+   * sign-on is off, which is also how the rest of the app asks.
+   */
+  readonly oidcProviderName: string | null;
   /** `AGENT_ACCESS`, and never on a demo. */
   readonly agentAccessEnabled: boolean;
   /** `AGENT_CLIENT_METADATA_DOCUMENTS`; only meaningful while agent access is on. */
@@ -995,6 +1063,13 @@ function buildEnv(source: NodeJS.ProcessEnv): AppEnv {
       value.APPLE_KEY_ID &&
       value.APPLE_PRIVATE_KEY,
     ),
+    oidcProviderName:
+      value.OIDC_ISSUER &&
+      value.OIDC_CLIENT_ID &&
+      value.OIDC_CLIENT_SECRET &&
+      !value.DEMO_MODE
+        ? (value.OIDC_PROVIDER_NAME ?? "SSO")
+        : null,
     agentAccessEnabled: value.AGENT_ACCESS && !value.DEMO_MODE,
     agentClientMetadataEnabled: value.AGENT_CLIENT_METADATA_DOCUMENTS,
     backupOAuthApps: {

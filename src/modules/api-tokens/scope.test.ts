@@ -184,6 +184,8 @@ describe("what a key may reach", () => {
     ["/api/auth/passkey/upgrade", "GET", "account"],
     ["/api/auth/apple/start", "GET", "account"],
     ["/api/auth/apple/callback", "POST", "account"],
+    ["/api/auth/oidc/start", "GET", "account"],
+    ["/api/auth/oidc/callback", "GET", "account"],
     ["/api/backup", "GET", "account"],
     ["/api/backup/key", "PUT", "account"],
     ["/api/backup/destinations", "POST", "account"],
