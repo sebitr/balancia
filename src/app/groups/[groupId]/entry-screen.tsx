@@ -6,6 +6,7 @@ import { getNumberLocale } from "@/i18n/preferences";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AddEntryDrawer } from "@/components/entries/add-entry-drawer";
+import { expenseAsEditing } from "@/components/entries/editing-entry";
 import { SnapshotCapture } from "@/components/offline/snapshot-capture";
 import type {
   EditingEntry,
@@ -379,54 +380,7 @@ async function loadExpense(
 ): Promise<EditingEntry | null> {
   const expense = await getExpense(groupId, expenseId);
   if (!expense) return null;
-  const comments = await countComments(groupId, expenseId);
-
-  // The stored split input is what lets the form reopen with the original
-  // method and its values rather than a normalized "exact" split.
-  const entries =
-    expense.splitInput?.entries ??
-    expense.shares.map((share) => ({
-      participantId: share.participantId,
-      value: share.amount.toString(),
-    }));
-
-  return {
-    kind: "expense",
-    id: expense.id,
-    type: expense.direction === "in" ? "income" : "expense",
-    amountText: toMajorString(money(expense.amount, expense.currency)),
-    currency: expense.currency,
-    exchangeRate: expense.exchangeRate ?? "",
-    date: expense.expenseDate,
-    description: expense.description,
-    category: expense.category ?? "",
-    subcategory: expense.subcategory ?? "",
-    notes: expense.notes ?? "",
-    payerId: expense.payers[0]?.participantId ?? null,
-    // All of them, so reopening a two-payer expense does not rewrite it as a
-    // one-payer one. See `EditingEntry.payers`.
-    payers: expense.payers.map((payer) => ({
-      participantId: payer.participantId,
-      amountText: toMajorString(money(payer.amount, expense.currency)),
-    })),
-    // An expense has no second side. Saying it was really a repayment means
-    // naming who it was repaid to, and that is the one thing only a person
-    // can answer.
-    settleTo: null,
-    includedIds: entries.map((entry) => entry.participantId),
-    splitMethod: expense.splitMethod,
-    // An equal split stores no values at all, which is the same empty object
-    // the form starts a new equal split with. The rest come back as the text
-    // their fields hold, which for an exact split is not how it was stored.
-    splitValues: splitValuesToText(
-      expense.splitMethod,
-      entries,
-      expense.currency,
-    ),
-    paymentMethod: "",
-    keeps: { files: expense.attachmentCount, comments },
-    version: expense.version,
-  };
+  return expenseAsEditing(expense, await countComments(groupId, expenseId));
 }
 
 /** What a rule can be: an expense or an income. */

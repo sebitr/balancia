@@ -96,7 +96,14 @@ export async function updateExpenseAction(
   expenseId: string,
   payload: unknown,
   version?: string,
+  clientKey?: string,
 ): Promise<ActionResult> {
+  // The key an edit that gets no answer is queued under, as in
+  // `createExpenseAction`; see `updateExpense` for what it does on arrival.
+  if (clientKey !== undefined && !isIdempotencyKey(clientKey)) {
+    const t = await getTranslations("serverErrors");
+    return actionError(t("malformedRequest"));
+  }
   const parsed = expenseInputSchema.safeParse(payload);
   if (!parsed.success) {
     return actionError(parsed.error.issues[0]?.message ?? "Check the expense.");
@@ -106,6 +113,7 @@ export async function updateExpenseAction(
     const access = await requireGroupAccess(groupId, { requireActive: true });
     await updateExpense(access, expenseId, parsed.data, {
       expectedVersion: version,
+      clientKey,
     });
   });
 
@@ -153,10 +161,11 @@ export async function restoreExpenseAction(
 }
 
 /**
- * `clientKey` as in `createExpenseAction`, though nothing queues a repayment:
- * the form holds one key until a save lands, so pressing again after an answer
- * that never came back replays the first attempt rather than paying twice.
- * It is checked, and refused, by the same rule.
+ * `clientKey` as in `createExpenseAction`. The form holds one key until a save
+ * lands, so pressing again after an answer that never came back replays the
+ * first attempt rather than paying twice — as does the outbox, where a
+ * repayment with no answer goes under that same key. It is checked, and
+ * refused, by the same rule.
  */
 export async function createSettlementAction(
   groupId: string,

@@ -29,9 +29,8 @@ export const dynamic = "force-static";
  *
  * Static by design: it must render from the precache with no network and no
  * database, so it deliberately avoids every dynamic API — including the locale
- * cookie. `OfflineNotice` picks the language client-side instead. It says
- * plainly that Balancia does not accept offline entries in this version, so
- * nobody types an expense expecting it to sync later.
+ * cookie. `OfflineNotice` picks the language client-side instead. It says what
+ * becomes of something typed here: kept on the device and sent later.
  *
  * Every language is read here, at build time, and handed down, since the page
  * cannot know which one it will be opened in — but only what the screen and

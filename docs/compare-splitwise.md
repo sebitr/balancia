@@ -40,7 +40,7 @@ in both places or in neither, and the date above is `COMPARISON_REVIEWED` in
 | Can data move out?                           | Every group exports to JSON, CSV and Excel.                                                              | Official help documents per-group CSV export and a complete JSON backup for Pro accounts.                |
 | Are receipts private?                        | Stored on the selected instance behind per-request authorization.                                        | Stored and processed as part of the managed Splitwise service.                                           |
 | Does it have native apps?                    | No. Balancia is an installable web app (PWA).                                                            | Yes. Splitwise provides web and native mobile applications.                                              |
-| Does it accept offline entries?              | Partly. Expenses and income are recorded on the device and sent on reconnect; see [offline](offline.md). | Check the current Splitwise apps for offline behavior.                                                   |
+| Does it accept offline entries?              | Partly. Expenses, income, repayments and expense edits are sent on reconnect; see [offline](offline.md). | Check the current Splitwise apps for offline behavior.                                                   |
 
 ## Privacy and control
 

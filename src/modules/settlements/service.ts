@@ -184,6 +184,60 @@ async function assertClearsRemoved(
 }
 
 /**
+ * A queued repayment that somebody else has very likely already recorded.
+ *
+ * Typical of two people who settled up with no signal between them: both write
+ * it down, and sent blindly the second would pay the debt again. It is a
+ * question rather than a refusal — the person is shown it and may record it
+ * anyway, since two equal payments in one week are perfectly possible.
+ */
+export class DuplicateRepaymentError extends Error {
+  readonly code = "possibleDuplicate";
+
+  constructor() {
+    super(
+      "A repayment of this amount between these two people is already recorded around this date.",
+    );
+    this.name = "DuplicateRepaymentError";
+  }
+}
+
+/**
+ * Refuses a repayment that has a twin: the same two people in the same
+ * direction, the same money, dated within a day of it. A day either side
+ * because each device dates its own entry, and a dinner runs past midnight.
+ *
+ * Under a lock on the pair, held to the end of the transaction, so that two
+ * queued twins arriving together — two phones finding the same wifi — cannot
+ * both look before either has written.
+ */
+async function refuseTwin(
+  tx: Database,
+  groupId: string,
+  input: SettlementInput,
+): Promise<void> {
+  await tx.execute(
+    sql`select pg_advisory_xact_lock(hashtextextended(${`${groupId}:${input.fromParticipantId}:${input.toParticipantId}`}, 0))`,
+  );
+  const [twin] = await tx
+    .select({ id: settlements.id })
+    .from(settlements)
+    .where(
+      and(
+        eq(settlements.groupId, groupId),
+        eq(settlements.fromParticipantId, input.fromParticipantId),
+        eq(settlements.toParticipantId, input.toParticipantId),
+        eq(settlements.amount, BigInt(input.amount)),
+        eq(settlements.currency, input.currency),
+        isNull(settlements.deletedAt),
+        sql`${settlements.settledOn} between ${input.settledOn}::date - 1 and ${input.settledOn}::date + 1`,
+      ),
+    )
+    .limit(1);
+  if (twin) throw new DuplicateRepaymentError();
+}
+
+/**
  * The repayment a client key has already written, or null.
  *
  * `expenseForClientKey`'s twin, read the same way: outside any transaction, as
@@ -335,7 +389,13 @@ export async function writeSettlement(
 export async function createSettlement(
   access: GroupAccess,
   input: SettlementInput,
-  options: { db?: Database; now?: Date; clientKey?: string } = {},
+  options: {
+    db?: Database;
+    now?: Date;
+    clientKey?: string;
+    /** Set for a queued repayment; see `DuplicateRepaymentError`. */
+    refuseDuplicate?: boolean;
+  } = {},
 ): Promise<string> {
   requirePermission(access, "addSettlement");
   const db = options.db ?? getDb();
@@ -362,15 +422,23 @@ export async function createSettlement(
   // lands here to read what the first one wrote.
   let created: WrittenSettlement;
   try {
-    created = await db.transaction((tx) =>
-      writeSettlement(tx, access, input, {
+    created = await db.transaction(async (tx) => {
+      if (options.refuseDuplicate) {
+        await refuseTwin(tx, access.groupId, input);
+      }
+      return writeSettlement(tx, access, input, {
         now: options.now,
         rateSource,
         clientKey: options.clientKey,
-      }),
-    );
+      });
+    });
   } catch (error) {
-    if (options.clientKey && isUniqueViolation(error)) {
+    // A twin found by a replay may be the replay's own first attempt,
+    // committed since the look above.
+    if (
+      options.clientKey &&
+      (isUniqueViolation(error) || error instanceof DuplicateRepaymentError)
+    ) {
       const already = await settlementForClientKey(
         db,
         access.groupId,

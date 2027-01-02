@@ -1,6 +1,5 @@
 import { cache } from "react";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import {
@@ -44,8 +43,12 @@ import { Comments } from "@/components/comments/comments";
 import { ExpenseGlance } from "@/components/attachments/expense-glance";
 import { fileKindOf, fileSizeOf } from "@/components/entries/file-meta";
 import { DeleteEntryButton } from "@/components/entries/delete-entry-button";
+import { expenseAsEditing } from "@/components/entries/editing-entry";
+import { EditEntryLink } from "@/components/offline/edit-entry-link";
+import { EntryCopyCapture } from "@/components/offline/entry-copy-capture";
 import { requireGroupAccess } from "@/lib/actions";
 import { getExpense } from "@/modules/expenses/service";
+import { listParticipants } from "@/modules/groups/service";
 import { listComments, listMentionable } from "@/modules/comments/service";
 import { getRecurrenceCadence } from "@/modules/recurring/service";
 import type { RecurrenceFrequency } from "@/modules/recurring/schedule";
@@ -222,6 +225,27 @@ export default async function TransactionDetailPage({
 
   const splitLabel = t(revenue ? "creditedTo" : "splitBetween");
 
+  /*
+   * For whoever could change this expense, what the edit form needs to open on
+   * it with no network: the group's people, and anyone on it who has left since.
+   */
+  const editable =
+    access.permissions.editAnyExpense &&
+    access.group.archivedAt === null &&
+    self !== null;
+  const people = editable
+    ? new Map(
+        [
+          ...expense.payers,
+          ...expense.shares,
+          ...(await listParticipants(access.groupId)).map((person) => ({
+            participantId: person.id,
+            displayName: person.displayName,
+          })),
+        ].map((person) => [person.participantId, person.displayName]),
+      )
+    : null;
+
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
       {/* The entry names the screen, so the card below it does not say the
@@ -248,7 +272,13 @@ export default async function TransactionDetailPage({
         trailing={
           <HeaderActions>
             <Button
-              render={<Link href={editHref} transitionTypes={PUSH} />}
+              render={
+                <EditEntryLink
+                  href={editHref}
+                  expenseId={expenseId}
+                  transitionTypes={PUSH}
+                />
+              }
               variant="outline"
               size="lg"
               className={HEADER_ACTION}
@@ -268,6 +298,24 @@ export default async function TransactionDetailPage({
       />
 
       <EntryEditors entity="expense" id={expenseId} />
+
+      {people && self !== null && (
+        <EntryCopyCapture
+          expenseId={expenseId}
+          groupId={access.groupId}
+          groupName={access.group.name}
+          userId={access.actor.kind === "user" ? access.actor.userId : null}
+          selfId={self}
+          members={[...people].map(([id, displayName]) => ({
+            id,
+            displayName,
+          }))}
+          currencyMode={access.group.currencyMode}
+          baseCurrency={access.group.baseCurrency}
+          timezone={access.group.timezone}
+          entry={expenseAsEditing(expense, comments.length)}
+        />
+      )}
 
       {/*
        * From `xl` the entry and its split on the left, and beside them what

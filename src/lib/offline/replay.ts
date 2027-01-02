@@ -19,7 +19,16 @@ export type BlockReason =
   /** The group is still there, archived, and takes nothing new until restored. */
   | "archived"
   /** The server understood and refused — a removed payer, an invalid split. */
-  | "refused";
+  | "refused"
+  /** An edit of an expense somebody else has saved since. */
+  | "conflict"
+  /** An edit of an expense that has been deleted since. */
+  | "gone"
+  /** A repayment that looks already recorded. */
+  | "duplicate";
+
+/** What the queued change would do, which decides what "written" looks like. */
+export type ChangeKind = "expense" | "edit" | "repayment";
 
 export type ReplayVerdict =
   /** The server has it. Drop it from the queue. */
@@ -38,6 +47,13 @@ function textField(body: unknown, name: string): string | undefined {
   const value: unknown = Reflect.get(body, name);
   return typeof value === "string" && value !== "" ? value : undefined;
 }
+
+/** The field each route names what it wrote in. */
+const PROOF = {
+  expense: "expenseId",
+  edit: "version",
+  repayment: "settlementId",
+} as const satisfies Record<ChangeKind, string>;
 
 /**
  * A status code, and the JSON that came with it, read as one of three fates.
@@ -82,16 +98,34 @@ function textField(body: unknown, name: string): string | undefined {
  * so it is told apart by its code rather than called gone. A 409 without that
  * code is a refusal like any other.
  *
+ * An edit has two answers of its own: 409 `editConflict`, somebody else saved
+ * the expense first, and 404 `entryGone`, it has been deleted — which the
+ * route says only to somebody it has already let into the group. A repayment
+ * has one: 409 `possibleDuplicate`. All three are the person's to decide.
+ *
  * 400 is a retry except for `unsavableText`: the entry holds a character the
  * database cannot store, so no later attempt will be answered differently, and
  * the entries queued behind it would wait on it for ever.
  */
-export function classifyAnswer(status: number, body?: unknown): ReplayVerdict {
+export function classifyAnswer(
+  status: number,
+  body?: unknown,
+  kind: ChangeKind = "expense",
+): ReplayVerdict {
   if (status === 200 || status === 201) {
-    return textField(body, "expenseId") ? WRITTEN : RETRY;
+    return textField(body, PROOF[kind]) ? WRITTEN : RETRY;
   }
   const code = textField(body, "code");
   if (status === 401 || status === 429) return RETRY;
+  if (status === 404 && code === "entryGone") {
+    return { kind: "blocked", reason: "gone" };
+  }
+  if (status === 409 && code === "editConflict") {
+    return { kind: "blocked", reason: "conflict" };
+  }
+  if (status === 409 && code === "possibleDuplicate") {
+    return { kind: "blocked", reason: "duplicate" };
+  }
   if (status === 403 || status === 404) {
     return { kind: "blocked", reason: "noAccess" };
   }

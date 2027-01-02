@@ -5,13 +5,14 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { flushOutbox } from "@/lib/offline/flush";
+import { subscribeToFlushRequests } from "@/lib/offline/outbox";
 import { useDeviceActor } from "./device-actor";
 
 /**
  * Sends what is waiting, whenever there is a reason to think it might work.
  *
- * Three triggers, and they are three rather than one because none of them is
- * reliable on a phone:
+ * Three triggers from the browser, and they are three rather than one because
+ * none of them is reliable on a phone:
  *
  *  - Mounting. Covers the app being opened after the queue was filled, which
  *    is the ordinary case: entries typed at dinner, sent when the app is
@@ -21,6 +22,8 @@ import { useDeviceActor } from "./device-actor";
  *  - Becoming visible again. The one that actually catches most reconnections,
  *    because a backgrounded tab on iOS is frozen and gets no `online` event at
  *    all; it simply wakes up somewhere with signal.
+ *
+ * And one from the person: releasing a held change (`requestFlush`).
  *
  * Deliberately *not* the Background Sync API, which would be the textbook
  * answer and is unavailable in Safari — that is, on the iPhones this feature
@@ -74,10 +77,12 @@ export function OutboxFlusher() {
     };
 
     drain();
+    const unsubscribe = subscribeToFlushRequests(drain);
     window.addEventListener("online", drain);
     document.addEventListener("visibilitychange", onVisible);
     return () => {
       live = false;
+      unsubscribe();
       window.removeEventListener("online", drain);
       document.removeEventListener("visibilitychange", onVisible);
     };

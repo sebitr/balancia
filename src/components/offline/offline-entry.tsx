@@ -24,7 +24,7 @@ import type { DeviceActor } from "@/lib/offline/owner";
 import { DeviceActorProvider } from "./device-actor";
 
 /**
- * The add-entry drawer, opened without going anywhere.
+ * The entry drawer, opened without going anywhere.
  *
  * Everywhere else in the app, adding an entry is a route: `/expenses/new`,
  * intercepted so it opens over the group. That is the right shape and it stays
@@ -42,10 +42,15 @@ import { DeviceActorProvider } from "./device-actor";
 interface OfflineEntry {
   /** Opens the local drawer. Safe to call when there is no snapshot. */
   readonly open: () => void;
+  /**
+   * Opens it on an expense, from the copy kept when that expense's screen was
+   * shown. Safe to call when there is none.
+   */
+  readonly edit: (expenseId: string) => void;
 }
 
 /**
- * The form, fetched the first time this drawer shows it rather than with the
+ * The forms, fetched the first time this drawer shows one rather than with the
  * group.
  *
  * This provider wraps every group screen, and the form is the largest thing in
@@ -61,9 +66,14 @@ interface OfflineEntry {
  * included, so a device that has opened the group once already holds it. The
  * build names any chunk that grows past that line.
  */
-const AddEntryForm = lazy(() =>
-  import("@/components/entries/add-entry-form").then((module) => ({
-    default: module.AddEntryForm,
+const OfflineAddForm = lazy(() =>
+  import("./offline-forms").then((module) => ({
+    default: module.OfflineAddForm,
+  })),
+);
+const OfflineEditForm = lazy(() =>
+  import("./offline-forms").then((module) => ({
+    default: module.OfflineEditForm,
   })),
 );
 
@@ -94,8 +104,15 @@ export function OfflineEntryProvider({
   participantId,
   children,
 }: DeviceActor & { children: ReactNode }) {
-  const [showing, setShowing] = useState(false);
-  const open = useCallback(() => setShowing(true), []);
+  // A new entry, or the id of the expense being changed.
+  const [showing, setShowing] = useState<{ expenseId: string | null } | null>(
+    null,
+  );
+  const open = useCallback(() => setShowing({ expenseId: null }), []);
+  const edit = useCallback(
+    (expenseId: string) => setShowing({ expenseId }),
+    [],
+  );
 
   return (
     <DeviceActorProvider
@@ -103,12 +120,13 @@ export function OfflineEntryProvider({
       groupId={groupId}
       participantId={participantId}
     >
-      <OfflineEntryContext.Provider value={{ open }}>
+      <OfflineEntryContext.Provider value={{ open, edit }}>
         {children}
         {showing && (
           <OfflineEntrySheet
             groupId={groupId}
-            onClose={() => setShowing(false)}
+            expenseId={showing.expenseId}
+            onClose={() => setShowing(null)}
           />
         )}
       </OfflineEntryContext.Provider>
@@ -117,10 +135,40 @@ export function OfflineEntryProvider({
 }
 
 /**
- * The sheet, mounted only once somebody has asked for it — so the snapshot is
- * read from the device when the drawer opens rather than on every group page.
+ * The sheet, mounted only once somebody has asked for it — so the device is
+ * read when the drawer opens rather than on every group page.
  */
 function OfflineEntrySheet({
+  groupId,
+  expenseId,
+  onClose,
+}: {
+  groupId: string;
+  expenseId: string | null;
+  onClose: () => void;
+}) {
+  return (
+    <Sheet open onOpenChange={(next) => !next && onClose()}>
+      <SheetContent
+        side="bottom"
+        showCloseButton={false}
+        desk={ENTRY_DESK}
+        className={ENTRY_SHEET_CLASS}
+        openOn={openOnAmount}
+      >
+        {expenseId === null ? (
+          <NewEntry groupId={groupId} onClose={onClose} />
+        ) : (
+          <Suspense fallback={<FormArriving />}>
+            <OfflineEditForm expenseId={expenseId} onClose={onClose} />
+          </Suspense>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function NewEntry({
   groupId,
   onClose,
 }: {
@@ -141,66 +189,12 @@ function OfflineEntrySheet({
     };
   }, [groupId]);
 
+  if (snapshot === "loading") return null;
+  if (snapshot === null) return <NothingSaved />;
   return (
-    <Sheet open onOpenChange={(next) => !next && onClose()}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
-        desk={ENTRY_DESK}
-        className={ENTRY_SHEET_CLASS}
-        openOn={openOnAmount}
-      >
-        {snapshot === "loading" ? null : snapshot ? (
-          <Suspense fallback={<FormArriving />}>
-            <OfflineEntryForm snapshot={snapshot} onClose={onClose} />
-          </Suspense>
-        ) : (
-          <NothingSaved />
-        )}
-      </SheetContent>
-    </Sheet>
-  );
-}
-
-function OfflineEntryForm({
-  snapshot,
-  onClose,
-}: {
-  snapshot: GroupSnapshot;
-  onClose: () => void;
-}) {
-  return (
-    <AddEntryForm
-      groupId={snapshot.groupId}
-      groupName={snapshot.groupName}
-      members={snapshot.members}
-      selfId={snapshot.selfId}
-      currencyMode={snapshot.currencyMode}
-      baseCurrency={snapshot.baseCurrency}
-      defaultCurrency={snapshot.defaultCurrency}
-      timezone={snapshot.timezone}
-      /*
-       * No repayments here, and no empty settle tab pretending otherwise.
-       *
-       * Settling needs to know who owes whom, which is a balance — the one
-       * thing a snapshot deliberately does not keep, because a balance from
-       * this morning is a wrong number rather than an old one. An expense is
-       * a fact about a receipt in somebody's pocket and needs no server to be
-       * true; a debt is a running total and does.
-       */
-      entryTypes={["expense", "income"]}
-      outstanding={[]}
-      frequentCategories={snapshot.frequentCategories}
-      /*
-       * Both readers are off. The server-side one is a network call by
-       * definition; the on-device one would work, but its models are tens of
-       * megabytes fetched on first use and there is no fetching anything here.
-       * A scan button that can only fail is worse than no scan button.
-       */
-      receiptScanning={false}
-      onClose={onClose}
-      onSaved={onClose}
-    />
+    <Suspense fallback={<FormArriving />}>
+      <OfflineAddForm snapshot={snapshot} onClose={onClose} />
+    </Suspense>
   );
 }
 

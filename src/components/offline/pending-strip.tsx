@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, TriangleAlert, WifiOff } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Sheet,
   SheetContent,
@@ -11,16 +10,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { useDateFormatter, useNumberLocale } from "@/i18n/format-context";
-import { formatMoney, money } from "@/modules/currencies/money";
 import {
+  listElsewhere,
   listQueuedFor,
-  removeQueued,
   subscribeToOutbox,
   type QueuedEntry,
 } from "@/lib/offline/outbox";
-import type { BlockReason } from "@/lib/offline/replay";
 import { useDeviceActor } from "./device-actor";
+import { PendingRow } from "./pending-row";
 import { useOnline } from "./use-online";
 
 /**
@@ -32,34 +29,54 @@ import { useOnline } from "./use-online";
  * nothing to the group — the list is unchanged and the balances are unchanged,
  * and without this they would have no way to tell that from the app having
  * lost their evening. So the count is stated plainly, on the screen the
- * entries belong to, and tapping it shows exactly which ones.
+ * changes belong to, and tapping it shows exactly which ones, each of which can
+ * be dropped.
  *
  * It renders nothing when the queue is empty, which is almost always. That the
  * numbers below are the ones from earlier is a line of its own, on every screen
  * of the app: see `FreshnessNotice`.
  *
- * The group on screen and the reader's own entries in it, both from
- * `useDeviceActor` — see `listQueuedFor` for why nobody else's are counted.
+ * The group on screen and the reader's own changes in it, both from
+ * `useDeviceActor` — see `listQueuedFor` for why nobody else's are counted —
+ * and, by default, their refused ones in other groups, which may have no
+ * screen left of their own (`listElsewhere`). `elsewhere="all"` adds the
+ * waiting ones, for Home; `"none"` leaves other groups out.
  */
-export function PendingStrip() {
+export function PendingStrip({
+  elsewhere = "held",
+}: {
+  elsewhere?: "held" | "all" | "none";
+}) {
   const t = useTranslations("outbox");
   const online = useOnline();
   const actor = useDeviceActor();
-  const [entries, setEntries] = useState<QueuedEntry[]>([]);
+  const [entries, setEntries] = useState<{
+    here: QueuedEntry[];
+    away: QueuedEntry[];
+  }>({ here: [], away: [] });
   const [showing, setShowing] = useState(false);
 
   const reload = useCallback(() => {
     if (!actor) return;
-    void listQueuedFor(actor).then(setEntries);
-  }, [actor]);
+    void Promise.all([
+      listQueuedFor(actor),
+      elsewhere === "none"
+        ? []
+        : listElsewhere(actor, { waitingToo: elsewhere === "all" }),
+    ]).then(([here, away]) => setEntries({ here, away }));
+  }, [actor, elsewhere]);
 
   useEffect(() => {
     reload();
     return subscribeToOutbox(reload);
   }, [reload]);
 
-  const blocked = entries.filter((entry) => entry.status === "blocked").length;
-  if (entries.length === 0) return null;
+  const { here, away } = entries;
+  const count = here.length + away.length;
+  const blocked = [...here, ...away].filter(
+    (entry) => entry.status === "blocked",
+  ).length;
+  if (count === 0) return null;
 
   return (
     <>
@@ -85,8 +102,8 @@ export function PendingStrip() {
           {blocked > 0
             ? t("stripBlocked", { count: blocked })
             : online
-              ? t("stripSyncing", { count: entries.length })
-              : t("stripWaiting", { count: entries.length })}
+              ? t("stripSyncing", { count })
+              : t("stripWaiting", { count })}
         </span>
       </button>
 
@@ -102,69 +119,19 @@ export function PendingStrip() {
             <SheetDescription>{t("sheetBody")}</SheetDescription>
           </SheetHeader>
           <ul className="flex flex-col gap-2 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-            {entries.map((entry) => (
+            {here.map((entry) => (
               <PendingRow key={entry.clientKey} entry={entry} />
+            ))}
+            {away.map((entry) => (
+              <PendingRow
+                key={entry.clientKey}
+                entry={entry}
+                groupName={entry.groupName}
+              />
             ))}
           </ul>
         </SheetContent>
       </Sheet>
     </>
-  );
-}
-
-/** What a held-back entry says about why, one sentence per reason. */
-const BLOCKED_BECAUSE = {
-  noAccess: "blockedNoAccess",
-  archived: "blockedArchived",
-  refused: "blockedRefused",
-} as const satisfies Record<BlockReason, string>;
-
-function PendingRow({ entry }: { entry: QueuedEntry }) {
-  const t = useTranslations("outbox");
-  const locale = useNumberLocale();
-  const dates = useDateFormatter();
-  const [discarding, setDiscarding] = useState(false);
-
-  const amount = formatMoney(
-    money(BigInt(entry.payload.amount), entry.payload.currency),
-    { locale },
-  );
-
-  return (
-    <li className="flex flex-col gap-2 rounded-xl border p-3">
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="font-medium">{entry.payload.description}</span>
-        <span className="shrink-0 font-mono text-sm">{amount}</span>
-      </div>
-      <span className="text-xs text-muted-foreground">
-        {dates.plain(entry.payload.expenseDate)}
-      </span>
-
-      {entry.status === "blocked" && (
-        <>
-          <p className="text-xs text-pretty text-destructive-ink">
-            {t(BLOCKED_BECAUSE[entry.blockedFor ?? "refused"])}
-          </p>
-          {/*
-           * Discarding is the only destructive thing this feature offers, and
-           * it is offered only here — on an entry the server has already
-           * refused, in front of the person who typed it, with the reason
-           * beside it. Nothing else ever removes a queued entry except the
-           * server accepting it.
-           */}
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={discarding}
-            onClick={() => {
-              setDiscarding(true);
-              void removeQueued(entry.clientKey);
-            }}
-          >
-            {t("discard")}
-          </Button>
-        </>
-      )}
-    </li>
   );
 }

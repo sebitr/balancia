@@ -139,7 +139,12 @@ import {
   entryTypeTabId,
 } from "./entry-type-tabs";
 import { markSaved } from "./just-saved";
-import { enqueueEntry } from "@/lib/offline/outbox";
+import {
+  enqueueEdit,
+  enqueueEntry,
+  enqueueRepayment,
+  requestFlush,
+} from "@/lib/offline/outbox";
 import { randomKey } from "@/lib/offline/idb";
 import { ownerFor } from "@/lib/offline/owner";
 import { useDeviceActor } from "@/components/offline/device-actor";
@@ -545,6 +550,20 @@ export interface AddEntryFormProps {
    */
   editing?: EditingEntry;
   /**
+   * Set when `editing` came from the copy on this device rather than from the
+   * server, which is the offline edit drawer. `replaces` names the queued edit
+   * the fields were filled from, if there was one, so that saving includes it.
+   *
+   * No Delete there: removing an entry needs the server.
+   */
+  fromDevice?: { readonly replaces?: string };
+  /**
+   * Set where the group's balances are not known — the offline drawer. A
+   * repayment then asks for its two people and says nothing about what is
+   * owed, rather than reading an empty list as everyone being square.
+   */
+  balancesUnknown?: boolean;
+  /**
    * A repayment the screen that opened this drawer already stated.
    *
    * The settle-up screen and the overview's settlement list both name a debt
@@ -683,6 +702,8 @@ export function AddEntryForm({
   receiptOcrLocal = true,
   receiptOcrProvider,
   editing,
+  fromDevice,
+  balancesUnknown = false,
   prefill,
   onClose,
   onUnkeptChange,
@@ -1274,7 +1295,9 @@ export function AddEntryForm({
    * either would leave two names selected with nothing on screen saying so.
    */
   const namesFromGroup =
-    editing !== undefined || (settleFrom !== null && outstandingIndex < 0);
+    balancesUnknown ||
+    editing !== undefined ||
+    (settleFrom !== null && outstandingIndex < 0);
 
   const needsRate =
     currencyMode === "converted" &&
@@ -1965,15 +1988,23 @@ export function AddEntryForm({
       /*
        * One key per press of the button, minted before anything is sent and
        * used by whichever path the entry ends up taking. See
-       * `createExpenseAction` for why the online path carries it too.
+       * `createExpenseAction` for why the online path carries it too. A
+       * repayment keeps its key from press to press; see `heldKey`.
        */
-      const clientKey = queueable ? randomKey() : undefined;
+      const clientKey =
+        queueAs === null
+          ? undefined
+          : queueAs === "repayment"
+            ? heldClientKey()
+            : randomKey();
 
       // The browser says there is no network, so do not spend a request
       // finding out. Nothing is lost by being wrong here: the queue drains on
-      // the next reconnect, which for a false alarm is seconds away.
-      if (clientKey && !navigator.onLine) {
-        await queueEntry(clientKey);
+      // the next reconnect, which for a false alarm is seconds away. So does a
+      // form filled from an edit still queued: only the queue knows what that
+      // one was, and so how this one follows it.
+      if (clientKey && (!navigator.onLine || fromDevice?.replaces)) {
+        await queueChange(clientKey);
         return;
       }
 
@@ -1994,13 +2025,14 @@ export function AddEntryForm({
          * three go in the queue under the key the attempt already used, so the
          * third writes nothing when it replays.
          *
-         * An edit, a repayment or a recurring rule has no offline path, so the
-         * form stays open and says that no answer came. Pressing Save again is
-         * safe: a new row carries its key, an edit its version, and a rule
-         * changed twice to the same thing is changed once.
+         * A recurring rule, a change to a repayment and a change of kind have
+         * no offline path, so the form stays open and says that no answer
+         * came. Pressing Save again is safe: a new row carries its key, an
+         * edit its version, and a rule changed twice to the same thing is
+         * changed once.
          */
         if (clientKey) {
-          await queueEntry(clientKey);
+          await queueChange(clientKey);
           return;
         }
         // A redirect is Next's to carry out, not a failure to report.
@@ -2118,42 +2150,87 @@ export function AddEntryForm({
   };
 
   /**
-   * Whether this save can fall back to the device.
+   * What this save would be in the device's queue, or null when it cannot
+   * wait there.
    *
-   * A new expense or income, and nothing else. The three exclusions are all
-   * the same exclusion: an entry the server has never heard of is the only one
-   * a device can hold on its own without having to be told what happened to it
-   * meanwhile.
-   *
-   * Editing needs the row it is editing, which may have been changed or
-   * deleted by somebody else since — that is the conflict this feature does
-   * not have and does not want. A repayment needs balances, which are a
-   * running total no snapshot can keep honest. A recurring template is not an
-   * entry at all; it is an instruction to a server-side job.
+   * A new expense or income, a repayment, and a change to an expense or income
+   * whose version is known — the version being what lets the server refuse the
+   * change if somebody else got there first. A change to a repayment, a change
+   * of kind and a recurring rule need the server: the last is not an entry at
+   * all, it is an instruction to a server-side job.
    */
-  const queueable = !isSettle && !recurrence.enabled && editing === undefined;
+  const queueAs: "expense" | "edit" | "repayment" | null =
+    rule || recurrence.enabled
+      ? null
+      : editing === undefined
+        ? isSettle
+          ? "repayment"
+          : "expense"
+        : editing.kind === "expense" && !isSettle && loadedVersion !== undefined
+          ? "edit"
+          : null;
 
   /**
-   * Keeps the entry on this device and says so.
+   * Keeps the change on this device and says so.
    *
    * The confirmation is deliberately not the ordinary one. "Expense added" is
    * a claim about the group, and this is not that yet — it is a claim about
    * this phone. Somebody who reads the usual toast and closes the app is owed
    * an accurate one.
    */
-  const queueEntry = async (clientKey: string) => {
-    await enqueueEntry({
-      clientKey,
-      groupId,
-      groupName,
-      owner,
-      payload: expensePayload(),
-    });
+  const queueChange = async (clientKey: string) => {
+    // The server does not look a rate up: without one the change would only
+    // be refused later, when nobody remembers what the till said.
+    if (needsRate && rate.trim() === "") {
+      refuse(t("errors.rateNeededOffline"));
+      return;
+    }
+
+    const kept = { clientKey, groupId, groupName, owner };
+    // So the pending list can say who, with no server to ask.
+    const people = Object.fromEntries([
+      ...members.map((member) => [member.id, member.displayName]),
+      ...(selectedPair
+        ? [
+            [selectedPair.fromParticipantId, selectedPair.fromName],
+            [selectedPair.toParticipantId, selectedPair.toName],
+          ]
+        : []),
+    ]);
+    try {
+      if (queueAs === "repayment") {
+        await enqueueRepayment({
+          ...kept,
+          people,
+          payload: settlementPayload(),
+        });
+      } else if (queueAs === "edit") {
+        await enqueueEdit({
+          ...kept,
+          people,
+          payload: expensePayload(),
+          expenseId: editing!.id,
+          baseVersion: loadedVersion!,
+          replaces: fromDevice?.replaces,
+        });
+      } else {
+        await enqueueEntry({ ...kept, payload: expensePayload() });
+      }
+    } catch {
+      // A private window or a full disk. The form is then the only copy.
+      refuse(t("errors.notKept"));
+      return;
+    }
+
+    heldKey.current = null;
     // Queued counts as saved for the draft's purposes: the entry is on the
     // device either way, and keeping both would offer it back as unfinished.
+    // A change to an old entry leaves a half-written new one alone.
     saved.current = true;
-    void discardDraft(groupId);
+    if (queueAs !== "edit") void discardDraft(groupId);
     toast.success(t("saved.queued"), { description: t("saved.queuedNote") });
+    // The network may have come back while the form was open.
+    if (fromDevice?.replaces && navigator.onLine) requestFlush();
     if (onSaved) onSaved();
     else router.refresh();
   };
@@ -2180,6 +2257,7 @@ export function AddEntryForm({
           editing.id,
           input,
           loadedVersion,
+          clientKey,
         ),
       };
     }
@@ -2283,17 +2361,19 @@ export function AddEntryForm({
     return tUpdated(message.key, message.values);
   };
 
+  const settlementPayload = () => ({
+    fromParticipantId: selectedPair!.fromParticipantId,
+    toParticipantId: selectedPair!.toParticipantId,
+    amount: totalMinor.ok ? totalMinor.value.toString() : "0",
+    currency,
+    exchangeRate: needsRate ? rate.trim() : "",
+    settledOn: date,
+    paymentMethod: methodLabel,
+    notes,
+  });
+
   const submitSettlement = async (): Promise<Outcome> => {
-    const input = {
-      fromParticipantId: selectedPair!.fromParticipantId,
-      toParticipantId: selectedPair!.toParticipantId,
-      amount: totalMinor.ok ? totalMinor.value.toString() : "0",
-      currency,
-      exchangeRate: needsRate ? rate.trim() : "",
-      settledOn: date,
-      paymentMethod: methodLabel,
-      notes,
-    };
+    const input = settlementPayload();
     if (!editing) {
       const result = await createSettlementAction(
         groupId,
@@ -2357,9 +2437,9 @@ export function AddEntryForm({
    * time this runs the drawer has gone, so it takes the id rather than reading
    * anything off the form.
    *
-   * A repayment never waits in the outbox — `queueable` leaves it out — so
-   * there is no unsent one to drop here: the Undo is only ever offered for a
-   * repayment the server has already written and answered for.
+   * The Undo is only ever offered for a repayment the server has already
+   * written and answered for. One still waiting in the outbox is dropped from
+   * the pending list instead.
    *
    * A failure is said out loud, a lost connection included. The toast that
    * offered the Undo has gone, and somebody who pressed it believes the
@@ -3290,7 +3370,13 @@ export function AddEntryForm({
    */
   const outcomeLine =
     isSettle &&
-    (desk ? (
+    (balancesUnknown ? (
+      // No sentence about what is owed: the device does not know.
+      <div className="flex flex-col gap-1 text-xs text-pretty text-muted-foreground">
+        <p>{t("settle.balancesUnknown")}</p>
+        {outcome.kind === "noPair" && <p>{t("settle.outcomeNoPair")}</p>}
+      </div>
+    ) : desk ? (
       <div className="flex flex-col gap-0.5 rounded-xl bg-muted px-4 py-3">
         <p className="text-sm">
           <SettleOutcomeLine
@@ -3333,7 +3419,7 @@ export function AddEntryForm({
     />
   );
 
-  const deleteControl = editing && (
+  const deleteControl = editing && !fromDevice && (
     <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
       <AlertDialogTrigger
         disabled={pending}

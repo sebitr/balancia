@@ -8,6 +8,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  or,
   sql,
   type SQL,
 } from "drizzle-orm";
@@ -302,6 +303,54 @@ export async function expenseForClientKey(
   return existing?.entityId ?? null;
 }
 
+/** What a client key's edit of this expense left it at, or null. */
+async function editForClientKey(
+  db: Database,
+  groupId: string,
+  expenseId: string,
+  clientKey: string,
+): Promise<string | null> {
+  const [spent] = await db
+    .select({ version: entryClientKeys.resultVersion })
+    .from(entryClientKeys)
+    .where(
+      and(
+        eq(entryClientKeys.groupId, groupId),
+        eq(entryClientKeys.clientKey, clientKey),
+        eq(entryClientKeys.entityType, "expense_edit"),
+        eq(entryClientKeys.entityId, expenseId),
+      ),
+    )
+    .limit(1);
+  return spent?.version ?? null;
+}
+
+/**
+ * The versions that edits under these keys left the expense at: the ones a
+ * later edit from the same device may be applied on top of, because nothing
+ * but its own earlier edit has happened since the version it was made from.
+ */
+async function versionsWrittenBy(
+  tx: Database,
+  groupId: string,
+  expenseId: string,
+  clientKeys: readonly string[],
+): Promise<string[]> {
+  if (clientKeys.length === 0) return [];
+  const rows = await tx
+    .select({ version: entryClientKeys.resultVersion })
+    .from(entryClientKeys)
+    .where(
+      and(
+        eq(entryClientKeys.groupId, groupId),
+        inArray(entryClientKeys.clientKey, [...clientKeys]),
+        eq(entryClientKeys.entityType, "expense_edit"),
+        eq(entryClientKeys.entityId, expenseId),
+      ),
+    );
+  return rows.flatMap((row) => (row.version === null ? [] : [row.version]));
+}
+
 export interface WrittenExpense {
   readonly expenseId: string;
   /** For the caller to dispatch once the transaction has committed. */
@@ -560,16 +609,39 @@ export async function createExpense(
  * nothing written. Without it the edit applies unconditionally, which is what
  * a caller that never read a version still gets. See `./edit-conflict`.
  *
+ * `clientKey` makes the edit idempotent, for the offline outbox: a queued edit
+ * whose answer was lost is sent again under the same key, and is answered with
+ * the version it wrote the first time. Without that the replay would find the
+ * version moved on — by itself — and be reported as a conflict; or, sent after
+ * somebody else's later change, would look like one and be wrong about why.
+ *
+ * `supersedes` names the keys of edits this one replaces: ones the same device
+ * queued against the same version and may or may not have delivered. If one of
+ * them did land and nothing has happened since, this edit follows it.
+ *
  * Returns the version the expense has now.
  */
 export async function updateExpense(
   access: GroupAccess,
   expenseId: string,
   input: ExpenseInput,
-  options: { db?: Database; now?: Date; expectedVersion?: string } = {},
+  options: {
+    db?: Database;
+    now?: Date;
+    expectedVersion?: string;
+    clientKey?: string;
+    supersedes?: readonly string[];
+  } = {},
 ): Promise<string> {
   requirePermission(access, "editAnyExpense");
   const db = options.db ?? getDb();
+
+  const spent = () =>
+    options.clientKey
+      ? editForClientKey(db, access.groupId, expenseId, options.clientKey)
+      : Promise.resolve(null);
+  const already = await spent();
+  if (already !== null) return already;
 
   const rateSource = await classifyRateSource({
     mode: access.group.currencyMode,
@@ -579,231 +651,267 @@ export async function updateExpense(
     on: input.expenseDate,
   });
 
-  const { notificationIds, version } = await db.transaction(async (tx) => {
-    const [existing] = await tx
-      .select({
-        id: expenses.id,
-        description: expenses.description,
-        amount: expenses.amount,
-        currency: expenses.currency,
-        direction: expenses.direction,
-        expenseDate: expenses.expenseDate,
-        category: expenses.category,
-        subcategory: expenses.subcategory,
-        notes: expenses.notes,
-        splitMethod: expenses.splitMethod,
-        splitInput: expenses.splitInput,
-      })
-      .from(expenses)
-      .where(
-        and(
-          eq(expenses.id, expenseId),
-          eq(expenses.groupId, access.groupId),
-          isNull(expenses.deletedAt),
-        ),
-      )
-      .limit(1);
-
-    if (!existing) {
-      throw new AuthorizationError(
-        "That expense is not part of this group.",
-        "notInGroup",
-      );
-    }
-
-    // What the edit is about to overwrite, read now because the allocations
-    // are replaced wholesale below; the log says which parts of it moved.
-    const previousPayers = await tx
-      .select({
-        participantId: expensePayers.participantId,
-        amount: expensePayers.amount,
-      })
-      .from(expensePayers)
-      .where(eq(expensePayers.expenseId, expenseId));
-    // The split as it was asked for. A row that never kept it has only what
-    // the split came to, which still says who was in it.
-    const previousSplit =
-      splitEntriesOf(existing.splitInput) ??
-      (
-        await tx
-          .select({ participantId: expenseShares.participantId })
-          .from(expenseShares)
-          .where(eq(expenseShares.expenseId, expenseId))
-      ).map((share) => ({ participantId: share.participantId }));
-
-    // Captured before the allocations are replaced: someone dropped from the
-    // split needs to hear that their share is gone just as much as someone
-    // added to it. It is also who the edit may keep after they have left.
-    const previousParticipants = await participantsOfExpense(tx, expenseId);
-
-    const referenced = [
-      ...input.payers.map((payer) => payer.participantId),
-      ...input.splitEntries.map((entry) => entry.participantId),
-    ];
-    await assertParticipantsInGroup(
-      tx,
-      access.groupId,
-      referenced,
-      previousParticipants,
-    );
-
-    const prepared = prepareExpense(access, input, {
-      now: options.now,
-      rateSource,
-    });
-
-    const updated = await tx
-      .update(expenses)
-      .set({
-        direction: input.direction ?? "out",
-        description: input.description,
-        notes: input.notes || null,
-        category: input.category || null,
-        subcategory: input.subcategory || null,
-        amount: prepared.amount,
-        currency: prepared.currency,
-        convertedAmount: prepared.convertedAmount,
-        convertedCurrency: prepared.convertedCurrency,
-        exchangeRate: prepared.exchangeRate,
-        exchangeRateSource: prepared.exchangeRateSource,
-        exchangeRateAt: prepared.exchangeRateAt,
-        splitMethod: input.splitMethod,
-        splitInput: prepared.splitInput,
-        expenseDate: input.expenseDate,
-        updatedAt: nextVersion(expenses.updatedAt),
-      })
-      .where(
-        and(
-          eq(expenses.id, expenseId),
-          eq(expenses.groupId, access.groupId),
-          options.expectedVersion === undefined
-            ? undefined
-            : versionIs(expenses.updatedAt, options.expectedVersion),
-        ),
-      )
-      .returning({ version: entryVersion(expenses.updatedAt) });
-
-    /*
-     * The row was there a moment ago — the read above found it — so the only
-     * thing that can leave this empty is the version. A concurrent edit that
-     * committed first is caught here too: this UPDATE waits on its row lock and
-     * then re-checks the condition against the row that edit left behind.
-     * Throwing rolls back everything this transaction has done so far.
-     */
-    const [written] = updated;
-    if (!written) throw new EditConflictError();
-
-    // Replace allocations wholesale: a partial update could leave a stale row
-    // whose share no longer belongs to the new split.
-    await tx
-      .delete(expensePayers)
-      .where(eq(expensePayers.expenseId, expenseId));
-    await tx
-      .delete(expenseShares)
-      .where(eq(expenseShares.expenseId, expenseId));
-
-    await tx.insert(expensePayers).values(
-      prepared.payers.map((payer) => ({
-        expenseId,
-        participantId: payer.participantId,
-        amount: payer.amount,
-        convertedAmount: payer.convertedAmount,
-      })),
-    );
-    await tx.insert(expenseShares).values(
-      prepared.shares.map((share) => ({
-        expenseId,
-        participantId: share.participantId,
-        amount: share.amount,
-        convertedAmount: share.convertedAmount,
-      })),
-    );
-
-    const receiptsAdded = input.attachmentIds
-      ? await linkAttachments(
-          tx,
-          access.groupId,
-          expenseId,
-          input.attachmentIds,
+  const write = () =>
+    db.transaction(async (tx) => {
+      const [existing] = await tx
+        .select({
+          id: expenses.id,
+          description: expenses.description,
+          amount: expenses.amount,
+          currency: expenses.currency,
+          direction: expenses.direction,
+          expenseDate: expenses.expenseDate,
+          category: expenses.category,
+          subcategory: expenses.subcategory,
+          notes: expenses.notes,
+          splitMethod: expenses.splitMethod,
+          splitInput: expenses.splitInput,
+        })
+        .from(expenses)
+        .where(
+          and(
+            eq(expenses.id, expenseId),
+            eq(expenses.groupId, access.groupId),
+            isNull(expenses.deletedAt),
+          ),
         )
-      : 0;
+        .limit(1);
 
-    const changed = changedFields(
-      {
-        description: existing.description,
-        amount: existing.amount,
-        currency: existing.currency,
-        direction: existing.direction,
-        expenseDate: existing.expenseDate,
-        category: existing.category,
-        subcategory: existing.subcategory,
-        notes: existing.notes,
-        splitMethod: existing.splitMethod,
-        splitEntries: previousSplit,
-        payers: previousPayers,
-      },
-      {
+      if (!existing) {
+        throw new AuthorizationError(
+          "That expense is not part of this group.",
+          "notInGroup",
+        );
+      }
+
+      // What the edit is about to overwrite, read now because the allocations
+      // are replaced wholesale below; the log says which parts of it moved.
+      const previousPayers = await tx
+        .select({
+          participantId: expensePayers.participantId,
+          amount: expensePayers.amount,
+        })
+        .from(expensePayers)
+        .where(eq(expensePayers.expenseId, expenseId));
+      // The split as it was asked for. A row that never kept it has only what
+      // the split came to, which still says who was in it.
+      const previousSplit =
+        splitEntriesOf(existing.splitInput) ??
+        (
+          await tx
+            .select({ participantId: expenseShares.participantId })
+            .from(expenseShares)
+            .where(eq(expenseShares.expenseId, expenseId))
+        ).map((share) => ({ participantId: share.participantId }));
+
+      // Captured before the allocations are replaced: someone dropped from the
+      // split needs to hear that their share is gone just as much as someone
+      // added to it. It is also who the edit may keep after they have left.
+      const previousParticipants = await participantsOfExpense(tx, expenseId);
+
+      const referenced = [
+        ...input.payers.map((payer) => payer.participantId),
+        ...input.splitEntries.map((entry) => entry.participantId),
+      ];
+      await assertParticipantsInGroup(
+        tx,
+        access.groupId,
+        referenced,
+        previousParticipants,
+      );
+
+      const prepared = prepareExpense(access, input, {
+        now: options.now,
+        rateSource,
+      });
+
+      const updated = await tx
+        .update(expenses)
+        .set({
+          direction: input.direction ?? "out",
+          description: input.description,
+          notes: input.notes || null,
+          category: input.category || null,
+          subcategory: input.subcategory || null,
+          amount: prepared.amount,
+          currency: prepared.currency,
+          convertedAmount: prepared.convertedAmount,
+          convertedCurrency: prepared.convertedCurrency,
+          exchangeRate: prepared.exchangeRate,
+          exchangeRateSource: prepared.exchangeRateSource,
+          exchangeRateAt: prepared.exchangeRateAt,
+          splitMethod: input.splitMethod,
+          splitInput: prepared.splitInput,
+          expenseDate: input.expenseDate,
+          updatedAt: nextVersion(expenses.updatedAt),
+        })
+        .where(
+          and(
+            eq(expenses.id, expenseId),
+            eq(expenses.groupId, access.groupId),
+            options.expectedVersion === undefined
+              ? undefined
+              : or(
+                  versionIs(expenses.updatedAt, options.expectedVersion),
+                  ...(
+                    await versionsWrittenBy(
+                      tx,
+                      access.groupId,
+                      expenseId,
+                      options.supersedes ?? [],
+                    )
+                  ).map((version) => versionIs(expenses.updatedAt, version)),
+                ),
+          ),
+        )
+        .returning({ version: entryVersion(expenses.updatedAt) });
+
+      /*
+       * The row was there a moment ago — the read above found it — so the only
+       * thing that can leave this empty is the version. A concurrent edit that
+       * committed first is caught here too: this UPDATE waits on its row lock and
+       * then re-checks the condition against the row that edit left behind.
+       * Throwing rolls back everything this transaction has done so far.
+       */
+      const [written] = updated;
+      if (!written) throw new EditConflictError();
+
+      // Spent in the same transaction as the edit it names, as a create's key
+      // is: either both are there or neither. A concurrent replay lands on the
+      // unique index, or finds the version moved, and is answered below.
+      if (options.clientKey) {
+        await tx.insert(entryClientKeys).values({
+          groupId: access.groupId,
+          clientKey: options.clientKey,
+          entityType: "expense_edit",
+          entityId: expenseId,
+          resultVersion: written.version,
+        });
+      }
+
+      // Replace allocations wholesale: a partial update could leave a stale row
+      // whose share no longer belongs to the new split.
+      await tx
+        .delete(expensePayers)
+        .where(eq(expensePayers.expenseId, expenseId));
+      await tx
+        .delete(expenseShares)
+        .where(eq(expenseShares.expenseId, expenseId));
+
+      await tx.insert(expensePayers).values(
+        prepared.payers.map((payer) => ({
+          expenseId,
+          participantId: payer.participantId,
+          amount: payer.amount,
+          convertedAmount: payer.convertedAmount,
+        })),
+      );
+      await tx.insert(expenseShares).values(
+        prepared.shares.map((share) => ({
+          expenseId,
+          participantId: share.participantId,
+          amount: share.amount,
+          convertedAmount: share.convertedAmount,
+        })),
+      );
+
+      const receiptsAdded = input.attachmentIds
+        ? await linkAttachments(
+            tx,
+            access.groupId,
+            expenseId,
+            input.attachmentIds,
+          )
+        : 0;
+
+      const changed = changedFields(
+        {
+          description: existing.description,
+          amount: existing.amount,
+          currency: existing.currency,
+          direction: existing.direction,
+          expenseDate: existing.expenseDate,
+          category: existing.category,
+          subcategory: existing.subcategory,
+          notes: existing.notes,
+          splitMethod: existing.splitMethod,
+          splitEntries: previousSplit,
+          payers: previousPayers,
+        },
+        {
+          description: input.description,
+          amount: prepared.amount,
+          currency: prepared.currency,
+          direction: input.direction ?? "out",
+          expenseDate: input.expenseDate,
+          category: input.category || null,
+          subcategory: input.subcategory || null,
+          notes: input.notes || null,
+          splitMethod: input.splitMethod,
+          splitEntries: prepared.splitInput.entries,
+          payers: prepared.payers,
+        },
+      );
+
+      await recordActivity(tx, {
+        groupId: access.groupId,
+        action: "expense.updated",
+        entityType: "expense",
+        entityId: expenseId,
+        ...activityActorFrom(access),
+        metadata: {
+          description: input.description,
+          amount: prepared.amount.toString(),
+          currency: prepared.currency,
+          direction: input.direction ?? "out",
+          splitMethod: input.splitMethod,
+          // Which parts of the entry this edit moved, and what the two figures
+          // a line can quote were before it. Never the notes themselves.
+          changed: receiptsAdded > 0 ? [...changed, "receipts"] : changed,
+          before: {
+            description: existing.description,
+            amount: existing.amount.toString(),
+            currency: existing.currency,
+          },
+        },
+      });
+
+      await recordCategoryChoice(
+        access,
+        {
+          merchant: input.description,
+          category: input.category ?? null,
+          subcategory: input.subcategory ?? null,
+        },
+        { db: tx },
+      );
+
+      const notificationIds = await recordExpenseNotification(tx, access, {
+        type: "expense.updated",
+        expenseId,
         description: input.description,
         amount: prepared.amount,
         currency: prepared.currency,
-        direction: input.direction ?? "out",
-        expenseDate: input.expenseDate,
-        category: input.category || null,
-        subcategory: input.subcategory || null,
-        notes: input.notes || null,
-        splitMethod: input.splitMethod,
-        splitEntries: prepared.splitInput.entries,
-        payers: prepared.payers,
-      },
-    );
-
-    await recordActivity(tx, {
-      groupId: access.groupId,
-      action: "expense.updated",
-      entityType: "expense",
-      entityId: expenseId,
-      ...activityActorFrom(access),
-      metadata: {
-        description: input.description,
-        amount: prepared.amount.toString(),
-        currency: prepared.currency,
-        direction: input.direction ?? "out",
-        splitMethod: input.splitMethod,
-        // Which parts of the entry this edit moved, and what the two figures
-        // a line can quote were before it. Never the notes themselves.
-        changed: receiptsAdded > 0 ? [...changed, "receipts"] : changed,
-        before: {
-          description: existing.description,
-          amount: existing.amount.toString(),
-          currency: existing.currency,
-        },
-      },
+        participantIds: [
+          ...previousParticipants,
+          ...prepared.payers.map((payer) => payer.participantId),
+          ...prepared.shares.map((share) => share.participantId),
+        ],
+      });
+      return { notificationIds, version: written.version };
     });
 
-    await recordCategoryChoice(
-      access,
-      {
-        merchant: input.description,
-        category: input.category ?? null,
-        subcategory: input.subcategory ?? null,
-      },
-      { db: tx },
-    );
-
-    const notificationIds = await recordExpenseNotification(tx, access, {
-      type: "expense.updated",
-      expenseId,
-      description: input.description,
-      amount: prepared.amount,
-      currency: prepared.currency,
-      participantIds: [
-        ...previousParticipants,
-        ...prepared.payers.map((payer) => payer.participantId),
-        ...prepared.shares.map((share) => share.participantId),
-      ],
-    });
-    return { notificationIds, version: written.version };
-  });
+  let edited: Awaited<ReturnType<typeof write>>;
+  try {
+    edited = await write();
+  } catch (error) {
+    // The same edit sent twice at once: one committed, and this one met its
+    // row, its key or its deletion. What it wrote is the answer to both.
+    const done = await spent();
+    if (done !== null) return done;
+    throw error;
+  }
+  const { notificationIds, version } = edited;
 
   await dispatchNotifications(notificationIds);
 

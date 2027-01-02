@@ -32,7 +32,7 @@ test("a sign-out with no connection keeps the session and the unsent expense", a
     .getByRole("button", { name: "Sign out" })
     .click();
   const sheet = page.getByRole("alertdialog");
-  await expect(sheet.getByText(/1 entry on this device/)).toBeVisible();
+  await expect(sheet.getByText(/1 change on this device/)).toBeVisible();
   await sheet.getByRole("button", { name: "Sign out" }).click();
   await expect(sheet.getByText(/you are still signed in/)).toBeVisible();
   await sheet.getByRole("button", { name: "Stay signed in" }).click();

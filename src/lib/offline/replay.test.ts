@@ -125,6 +125,59 @@ describe("classifyAnswer", () => {
   });
 });
 
+describe("classifyAnswer, for a queued edit", () => {
+  it("takes the new version as proof it was written", () => {
+    expect(classifyAnswer(200, { ok: true, version: "v2" }, "edit")).toEqual({
+      kind: "written",
+    });
+  });
+
+  it("does not take a 200 without one", () => {
+    for (const body of [undefined, { ok: true }, { expenseId: "e1" }]) {
+      expect(classifyAnswer(200, body, "edit")).toEqual({ kind: "retry" });
+    }
+  });
+
+  it("holds back an edit somebody else got in ahead of", () => {
+    expect(classifyAnswer(409, { code: "editConflict" }, "edit")).toEqual({
+      kind: "blocked",
+      reason: "conflict",
+    });
+  });
+
+  it("says the entry is gone, not that the group is", () => {
+    expect(classifyAnswer(404, { code: "entryGone" }, "edit")).toEqual({
+      kind: "blocked",
+      reason: "gone",
+    });
+    expect(classifyAnswer(404, { error: "Not found." }, "edit")).toEqual({
+      kind: "blocked",
+      reason: "noAccess",
+    });
+  });
+
+  it("keeps it through a lapsed session", () => {
+    expect(classifyAnswer(401, undefined, "edit")).toEqual({ kind: "retry" });
+  });
+});
+
+describe("classifyAnswer, for a queued repayment", () => {
+  it("takes the repayment's id as proof it was written", () => {
+    expect(classifyAnswer(201, { settlementId: "s1" }, "repayment")).toEqual({
+      kind: "written",
+    });
+    expect(classifyAnswer(201, { expenseId: "e1" }, "repayment")).toEqual({
+      kind: "retry",
+    });
+  });
+
+  it("holds back one that looks already recorded", () => {
+    expect(
+      classifyAnswer(409, { code: "possibleDuplicate" }, "repayment"),
+    ).toEqual({ kind: "blocked", reason: "duplicate" });
+  });
+});
+
 describe("backoffMs", () => {
   it("does not wait before the first attempt", () => {
     expect(backoffMs(0)).toBe(0);

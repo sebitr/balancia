@@ -421,6 +421,13 @@
       "when": 1798678466809,
       "tag": "0059_recurring_stopped",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1798848916573,
+      "tag": "0060_offline_edit_keys",
+      "breakpoints": true
     }
   ]
 }

@@ -23,8 +23,13 @@ const DB_NAME = "balancia-offline";
  * Version 4 added no store. It is the version at which queued entries and
  * drafts started carrying who wrote them, and the bump is what gets the older
  * ones adopted, once — see `adoptUnowned`.
+ *
+ * Version 5 added the opened expenses, and the queue started holding edits and
+ * repayments beside new entries. The bump also keeps a tab still running the
+ * previous build out of that queue: it cannot open a newer version, where it
+ * would otherwise read a queued edit as a new expense and post it as one.
  */
-const DB_VERSION = 4;
+const DB_VERSION = 5;
 
 /** What the entry form needs to render with no network. See `snapshot.ts`. */
 export const SNAPSHOT_STORE = "group-snapshots";
@@ -40,6 +45,12 @@ export const OUTBOX_STORE = "outbox";
  * flatmates is worse than losing it.
  */
 export const DRAFT_STORE = "entry-drafts";
+
+/**
+ * The expenses opened on this device, as the edit form reads them, so one can
+ * be changed with no network. See `entry-copies.ts`.
+ */
+export const ENTRY_COPY_STORE = "entry-copies";
 
 /**
  * What another app just shared, between the service worker taking the POST and
@@ -61,7 +72,7 @@ function available(): boolean {
 }
 
 /**
- * Opens the database, creating the two stores on first use.
+ * Opens the database, creating the stores on first use.
  *
  * `blocked` fires when another tab still holds an older version open. There is
  * nothing useful to do about it — the other tab is a person's live session, and
@@ -93,6 +104,9 @@ function open(): Promise<IDBDatabase | null> {
       }
       if (!db.objectStoreNames.contains(SHARE_STORE)) {
         db.createObjectStore(SHARE_STORE, { keyPath: "id" });
+      }
+      if (!db.objectStoreNames.contains(ENTRY_COPY_STORE)) {
+        db.createObjectStore(ENTRY_COPY_STORE, { keyPath: "expenseId" });
       }
       if (event.oldVersion > 0 && event.oldVersion < 4 && request.transaction) {
         adoptUnowned(request.transaction);
@@ -266,8 +280,31 @@ export function idbGetAll<T>(store: string): Promise<T[]> {
   ).then((value) => value ?? []);
 }
 
-export async function idbPut(store: string, value: unknown): Promise<void> {
-  await withStore(store, "readwrite", (s) => s.put(value), undefined);
+/**
+ * Writes a record, and says whether the device kept it.
+ *
+ * Answered once the transaction has committed rather than when the request
+ * succeeds: a full disk refuses at the commit. The queue is the only copy of
+ * what somebody typed, so it has to know.
+ */
+export async function idbPut(store: string, value: unknown): Promise<boolean> {
+  const db = await open();
+  if (!db) return false;
+
+  try {
+    return await new Promise<boolean>((resolve) => {
+      try {
+        const transaction = db.transaction(store, "readwrite");
+        transaction.oncomplete = () => resolve(true);
+        transaction.onabort = () => resolve(false);
+        transaction.objectStore(store).put(value);
+      } catch {
+        resolve(false);
+      }
+    });
+  } finally {
+    db.close();
+  }
 }
 
 /**

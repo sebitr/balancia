@@ -1,6 +1,7 @@
 # Offline expense entry
 
-Balancia records expenses with no network and sends them when there is one.
+Balancia records expenses, edits and repayments with no network and sends them
+when there is one.
 This matters because the trip is the case: a group splitting a fortnight
 abroad is a group whose phones spend that fortnight without data, and an
 expense you cannot enter at the table is an expense somebody reconstructs from
@@ -19,9 +20,20 @@ would have picked. Saving keeps the entry on the device and says so, in those
 words rather than "Expense added": the group's balances have not moved yet and
 the confirmation should not claim they have.
 
+**Editing an expense or an income.** One whose detail screen has been opened on
+this device: **Edit** there opens the same form, and the offline screen lists
+the last five of each group. What is changed is sent as an edit of the version
+the device saw, and is applied only if that is still the version the server
+has. See [Edits](#edits).
+
+**Recording a repayment.** From the same form, for any group it can add to. The
+device has no balances it can trust, so it offers none: the amount is typed,
+and the form says why. See [Repayments](#repayments).
+
 **Two ways in.** With the app open, the bottom bar's **+** opens the form
 directly instead of navigating to it. Cold-starting with no network lands on
-the offline screen, which lists the groups this device can add to.
+the offline screen, which lists the groups this device can add to and the
+expenses it can edit.
 
 Both rest on the service worker, which the first screen of the app a device
 opens registers — a group screen, a guest's included, or any signed-in one;
@@ -43,16 +55,22 @@ so a change to that policy also changes `OFFLINE_POLICY_REVISION` in
 has, policy included.
 
 **Sending, on its own.** The queue drains when the app is opened, when the
-browser reports a network, and when the tab becomes visible again. The last of
+browser reports a network, and when the tab becomes visible again — from any
+group's screen and from Home. The last of
 those is the one that usually fires: a phone that has been in a pocket is a
 frozen tab, and it wakes up somewhere with signal rather than being told it has
 arrived.
 
-**Seeing what is waiting.** A line above the group says how many of your
-entries have not reached the server. Tapping it lists them. They are
-deliberately not shown in the group's own list or folded into its balances,
-because they are not in the group yet — a total that included them would be a
-number nobody else can see.
+**Seeing what is waiting, and dropping it.** A line above the group says how
+many of your changes have not reached the server. Tapping it lists them, each
+with what it is — a new expense, an edit, a repayment — and a **Discard** that
+asks once more first. If an attempt has already gone out without an answer, it
+says that the server may have it, and that discarding only stops this device
+from sending it. Home lists the changes of every group, and a group's screen
+also lists your held-back ones from other groups. They are deliberately not
+shown in a group's own list or folded into its balances, because they are not
+in the group yet — a total that included them would be a number nobody else can
+see.
 
 **Knowing how old a screen is.** When the server cannot be reached, or takes
 over five seconds, the app shows the last copy of the page this device kept
@@ -64,16 +82,27 @@ instead.
 
 ## What does not, and why
 
-**Editing an entry that already exists.** This is the one real conflict in the
-problem, and it is avoided rather than solved. Two people offline create two
-different expenses; they do not edit the same one. But a phone that has been
-away for a day holds a copy of a row that may since have been changed or
-deleted by somebody else, and replaying it would silently overwrite them.
+**Editing an expense this device has never shown.** An edit replaces the whole
+expense, so it has to start from the whole expense. The copy it starts from is
+kept when the expense's detail screen is opened, the hundred most recent, and
+only for somebody allowed to edit it. Copying every expense of every group
+ahead of time was not worth the query or the storage.
 
-**Recording a repayment.** A repayment is priced from who owes whom, which is a
-running total across everybody's entries. A device can keep a copy of that
-total, but not a true one — and a settlement offered against this morning's
-figure is a wrong number rather than an old one.
+**Editing a repayment, or turning an expense into one.** The second writes one
+row and deletes another, which is two things to check against what others have
+done meanwhile; a repayment's own edit is rare enough not to be worth a second
+kind of stored copy.
+
+**Editing something still waiting to be sent.** It can be discarded and typed
+again.
+
+**Recurring rules, receipts, deleting and comments.** These need the server.
+An edit made offline leaves the expense's receipts as they are.
+
+**Balances on the repayment screen.** They are a running total across
+everybody's entries. A device can keep a copy of that total, but not a true one
+— and a repayment offered against this morning's figure is a wrong number
+rather than an old one.
 
 **Reading balances and history that are current.** For the same reason. A page
 this device has a copy of shows it, marked with its time; for any other, the
@@ -87,6 +116,46 @@ there is nothing to fetch them with.
 **A group whose add screen has never been opened on this device.** The snapshot
 the offline form renders from is written when that screen loads with a server
 behind it. Open a group once before travelling and it works from then on.
+
+## Edits
+
+A phone that has been away for a day holds a copy of a row that may since have
+been changed or deleted by somebody else. So an edit is never a plain write:
+the queue sends `PATCH /api/groups/:groupId/expenses/:expenseId` with the
+version the device started from in `If-Match`, and the server applies it only
+if that version still stands.
+
+- **Somebody saved it since:** nothing is written. The change is held, and the
+  list shows, field by field, what the group has now and what you typed.
+  **Use mine** sends your edit again over the version shown — if a third change
+  lands in between, it is refused again. **Keep theirs** drops yours.
+- **It was deleted since:** held, and only **Discard** is offered.
+- **You edit the same expense twice before it is sent:** the second edit
+  replaces the first in the queue. If the first may already have reached the
+  server, the second names it in a `Balancia-Supersedes` header, so that the
+  version your own first edit produced is not mistaken for somebody else's.
+- **The answer was lost:** the retry carries the same `Idempotency-Key`, and
+  the server answers with the version that attempt produced without writing
+  again.
+
+**A foreign currency keeps the rate it was typed with.** An expense already has
+its rate, and an offline edit that leaves the currency alone keeps it. One that
+needs a rate the device cannot look up — a currency changed offline, say — is
+not saved until the rate is typed. No queued change is priced at a rate looked
+up later without anybody seeing it.
+
+## Repayments
+
+A repayment typed without seeing the group can be one that somebody else has
+recorded already — the person who was paid, typically. The queue asks the
+server to check (`Balancia-Refuse-Duplicate: true`): if the group has a
+repayment of the same amount and currency between the same two people, dated
+within a day of it, nothing is written and the change is held. **Record it
+too** sends it without the check; **Discard** drops it. The check and the write
+happen under one lock, so two devices reconnecting at once cannot both pass.
+
+The online form does not ask for this. Somebody recording a repayment there
+has the group's history in front of them.
 
 ## Writing an expense exactly once
 
@@ -126,12 +195,14 @@ somebody removed the entry hands back that id and leaves the deletion standing:
 the person who removed it could see what it was, and a network retry is not a
 reason to overrule them.
 
-**Repayments carry a key too**, though they are never queued. Without a queue
-to hold the key between attempts, the form holds it instead: one key from the
-first press of **Record payment** until a save lands, so pressing again after
-an answer that never came back replays that attempt rather than paying the debt
-a second time. `POST /api/groups/:groupId/settlements` takes the same header on
-the same terms. Changing an entry between an expense and a repayment is covered
+**Repayments carry a key too.** Online there is no queue to hold it between
+attempts, so the form does: one key from the first press of **Record payment**
+until a save lands, so pressing again after an answer that never came back
+replays that attempt rather than paying the debt a second time. A repayment
+that is queued takes that same key with it.
+`POST /api/groups/:groupId/settlements` takes the same header on the same
+terms. **Edits** are recorded in the same table, with the version the edit
+produced, which is what a replay answers with. Changing an entry between an expense and a repayment is covered
 as well: it writes the new row and removes the old one in a single transaction
 under the form's key, so a second send of the same change answers with the row
 the first one made.
@@ -143,24 +214,33 @@ mistaken for the ones that are not.
 
 | What came back                      | What happens                                              |
 | ----------------------------------- | --------------------------------------------------------- |
-| 201 — written, or already written   | The server has it exactly once. The device's copy is gone |
+| 201, or 200 for an edit — written   | The server has it exactly once. The device's copy is gone |
 | No answer at all                    | Kept, retried — this is the ordinary case                 |
 | 401, session expired                | Kept, retried once its author signs back in               |
 | 429, or a 5xx                       | Kept, retried with a backoff capped at two minutes        |
 | 404 — group gone, or access lost    | Held back and shown to the reader                         |
 | 409 — the group was archived        | Held back and shown to the reader, as archived            |
 | 422 — refused, e.g. a removed payer | Held back and shown to the reader                         |
+| 404 `entryGone` — expense deleted   | An edit is held back and shown to the reader              |
+| 409 `editConflict`                  | An edit is held back, with both versions to compare       |
+| 409 `possibleDuplicate`             | A repayment is held back until the reader decides         |
 
-A queued entry is never dropped except by the server accepting it, by the
-person who typed it discarding it, or by a sign-out on the device — which says
+A queued change is never dropped except by the server accepting it, by the
+person who typed it discarding it or replacing it with a newer edit of the same
+expense, or by a sign-out on the device — which says
 how many it is about to delete before anybody confirms (see below). The 401 row
 is the one worth reading twice: a phone that has been offline for hours very
 often has a session that timed out, so that is the _likeliest_ greeting a
 reconnecting flush gets, and treating it as a refusal would throw away an
 evening at the moment its owner signs back in.
 
-An entry that has been held back is listed with the reason and a **Discard**
-button. Nothing else in the group removes one.
+A change that has been held back is listed with the reason and what can be done
+about it. Nothing else in the group removes one. Somebody removed from a group
+finds their held-back changes on Home and on any other group's screen.
+
+A **guest whose session has ended** has no group screen to be told on. Their
+changes stay on the device, listed on the offline screen only, until they open
+their link again, which takes up the same seat.
 
 ## Whose entries go
 
@@ -170,8 +250,8 @@ signs in. A flush sends with whatever session cookie the browser holds, so
 without a check the second person would post the first one's dinner as their
 own — and if they are in the same group, the server would take it.
 
-So every queued entry and every draft is stamped with who typed it, and only
-that person's are sent, listed or offered back:
+So every queued change, draft and expense copy is stamped with whose it is, and
+only that person's are sent, listed or offered back:
 
 - **An account** is stamped with its user id, and its entries go from any
   group's screen, in the order they were typed.
@@ -189,8 +269,9 @@ page by its address, and `/dashboard` is one address for everybody; the group
 snapshots are what the offline screen lists. After a session that expired or
 was revoked, both were still the last person's. The device writes down which
 account it was last used by, and when that changes the page cache goes and so
-does every snapshot that is not the new account's. The sign-in screens clear
-the page cache too. The outbox and the drafts are left where they are.
+does every snapshot and expense copy that is not the new account's. The sign-in
+screens clear the page cache too. The outbox and the drafts are left where they
+are.
 
 Knowing who is signed in costs no request: the group layout has already
 resolved the actor to authorize the page, and hands it down. The offline screen
@@ -235,8 +316,8 @@ it. Each request, and the action, is given fifteen seconds, so the wait ends.
    on show. Those are server-rendered pages — balances, names, amounts — and
    the next person could otherwise read them with the radio off, or after the
    five seconds the worker waits for a server.
-3. **The offline database is deleted.** Snapshots, the outbox, drafts and any
-   share waiting to be filed.
+3. **The offline database is deleted.** Snapshots, expense copies, the outbox,
+   drafts and any share waiting to be filed.
 4. **The browser unsubscribes** from push, so the account's notifications stop
    reaching a device somebody else may now be holding.
    [Notifications](notifications.md#a-device-that-changes-hands) has the
@@ -316,13 +397,16 @@ share extension is the other half and is not in this repository.
 
 ## Where it lives
 
-Four IndexedDB stores, in a database called `balancia-offline`:
+Five IndexedDB stores, in a database called `balancia-offline`:
 
 - `group-snapshots` — per group, exactly the props the entry form is rendered
   with: people, categories, currency mode, timezone — and whose account it was
   taken for. No balances, no history, no expenses.
-- `outbox` — queued entries, keyed by their idempotency key so the queue
-  structurally cannot hold two records that would write the same expense, each
+- `entry-copies` — expenses and incomes whose detail screen was opened here,
+  with what the edit form needs: that entry, its group's people and currency
+  settings, and whose account it was copied for.
+- `outbox` — queued changes, keyed by their idempotency key so the queue
+  structurally cannot hold two records that would write the same thing, each
   stamped with who typed it.
 - `entry-drafts` — one half-written entry per group, kept when the drawer is
   closed with something in it, expiring after a week, and offered back only to
@@ -331,7 +415,7 @@ Four IndexedDB stores, in a database called `balancia-offline`:
   caught the POST and the screen that reads it. One at a time, deleted as it is
   read, stale after an hour.
 
-All four are on the device and are never sent anywhere except as the expense
+All five are on the device and are never sent anywhere except as the change
 they become. What the group is shown of an open form while there is a network
 ([Entries being written](live-updates.md#entries-being-written)) comes from the
 form and not from here, and a draft set aside is shown to nobody. Signing out deletes the database, and so does clearing site data;
@@ -339,7 +423,8 @@ either one, while entries are queued, loses those entries — they exist nowhere
 else until the server has them.
 
 The code is in `src/lib/offline/`: `idb.ts` is the whole IndexedDB dependency,
-`outbox.ts`, `snapshot.ts`, `drafts.ts` and `shared.ts` are the four stores,
+`outbox.ts`, `snapshot.ts`, `entry-copies.ts`, `drafts.ts` and `shared.ts` are
+the five stores,
 `replay.ts` is the decision table above, `flush.ts` drains the queue,
 `owner.ts` decides whose each record is, and `forget.ts` is what signing out
 deletes.
@@ -348,8 +433,9 @@ deletes.
 
 The queue is not a browser feature. `Idempotency-Key` is part of the mobile API
 contract (see [the mobile API](mobile-api.md)), and any client with a queue of
-its own should send one: a UUID per entry, fixed before the first attempt and
-reused for every retry of that entry.
+its own should send one: a UUID per change, fixed before the first attempt and
+reused for every retry of that change. An edit queue should send `If-Match` as
+well, or it will overwrite what others did while it was away.
 
 **Not the Background Sync API.** That is the textbook answer for this and is
 unavailable in Safari — that is, on the iPhones this feature exists for. The

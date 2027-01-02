@@ -1,6 +1,11 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { palette } from "@/modules/auth/emails/tokens";
-import { createGroup, registerAndSignIn } from "./helpers";
+import {
+  addParticipant,
+  createGroup,
+  expectToast,
+  registerAndSignIn,
+} from "./helpers";
 
 /**
  * PWA installability: the manifest, its icons, and the offline shell.
@@ -290,3 +295,143 @@ test("cold-starting with no network lists a group and opens its form", async ({
 
   expect(refused).toEqual([]);
 });
+
+/**
+ * An edit and a repayment made with no network, and what the server holds once
+ * there is one again.
+ */
+test("an expense edited and a repayment recorded offline are sent on reconnect", async ({
+  page,
+  context,
+}) => {
+  await registerAndSignIn(page);
+  const groupId = await createGroup(page, { name: "Lisbon trip" });
+  await addParticipant(page, groupId, "Grace");
+  const detail = await addExpense(page, groupId, "Dinner", "30.00");
+
+  await context.setOffline(true);
+
+  // The detail screen was opened with a server behind it, so the device holds
+  // what the edit form needs.
+  await page.getByRole("link", { name: "Edit" }).first().click();
+  const form = page.getByRole("dialog");
+  await expect(form.getByLabel("Description")).toHaveValue("Dinner");
+  await form.getByLabel("Description").fill("Dinner by the river");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /1 change waiting to sync/ }),
+  ).toBeVisible();
+
+  // The repayment, from the offline screen as a cold start reaches it.
+  await page.goto("/offline");
+  await page.getByRole("button", { name: "Lisbon trip" }).click();
+  await form.getByRole("tab", { name: "Repayment" }).click();
+  await expect(form.getByText(/Balances are not available/)).toBeVisible();
+  await form
+    .getByRole("radiogroup", { name: "From" })
+    .getByRole("radio", { name: "Grace" })
+    .click();
+  await form
+    .getByRole("radiogroup", { name: "To" })
+    .getByRole("radio", { name: "Ada Lovelace" })
+    .click();
+  await form.getByLabel("Paying back").fill("15.00");
+  await form.getByRole("button", { name: "Record repayment" }).click();
+  await expect(form).toBeHidden();
+  await expect(
+    page.getByRole("button", { name: /2 changes waiting to sync/ }),
+  ).toBeVisible();
+
+  await context.setOffline(false);
+  const written = page.waitForResponse(
+    (response) =>
+      response.url().endsWith(`/api/groups/${groupId}/settlements`) &&
+      response.request().method() === "POST",
+  );
+  await page.goto(`/groups/${groupId}`);
+  expect((await written).status()).toBe(201);
+  await expect(page.getByRole("button", { name: /to sync/ })).toBeHidden();
+
+  await page.goto(detail);
+  await expect(
+    page.getByRole("heading", { name: "Dinner by the river" }),
+  ).toBeVisible();
+});
+
+/**
+ * The same expense saved by somebody else while this device was away. Neither
+ * version is lost, and the person who typed the late one chooses.
+ */
+test("an offline edit of an expense changed meanwhile is held for the person", async ({
+  page,
+  context,
+  browser,
+}) => {
+  await registerAndSignIn(page);
+  const groupId = await createGroup(page, { name: "Porto" });
+  await addParticipant(page, groupId, "Grace");
+  const detail = await addExpense(page, groupId, "Taxi", "20.00");
+
+  // A second device of the same account, which stays connected.
+  const other = await browser.newContext({
+    storageState: await context.storageState(),
+  });
+  const elsewhere = await other.newPage();
+
+  await context.setOffline(true);
+  await page.getByRole("link", { name: "Edit" }).first().click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel("Description").fill("Taxi home");
+  await form.getByRole("button", { name: "Save changes" }).click();
+  await expect(form).toBeHidden();
+
+  await elsewhere.goto(detail);
+  await elsewhere.getByRole("link", { name: "Edit" }).first().click();
+  const theirs = elsewhere.getByLabel("Description");
+  await expect(theirs).toHaveValue("Taxi");
+  await theirs.fill("Taxi to the airport");
+  await elsewhere.getByRole("button", { name: "Save changes" }).click();
+  await expect(theirs).toBeHidden();
+
+  await context.setOffline(false);
+  await page.goto(`/groups/${groupId}`);
+  await page
+    .getByRole("button", { name: /1 change could not be saved/ })
+    .click();
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByText(/Somebody else changed/)).toBeVisible();
+  await expect(sheet.getByText("Taxi to the airport")).toBeVisible();
+
+  await sheet.getByRole("button", { name: "Use mine" }).click();
+  await expect(page.getByRole("button", { name: /could not/ })).toBeHidden();
+  await page.goto(detail);
+  await expect(page.getByRole("heading", { name: "Taxi home" })).toBeVisible();
+
+  await other.close();
+});
+
+/** Adds an expense online and leaves the page on its detail screen. */
+async function addExpense(
+  page: Page,
+  groupId: string,
+  description: string,
+  amount: string,
+): Promise<string> {
+  await page.goto(`/groups/${groupId}/expenses/new`);
+  await page.getByLabel("Description").fill(description);
+  await page.getByLabel("Amount").fill(amount);
+  await page.getByRole("button", { name: "Add expense" }).click();
+  await expectToast(page, "Expense added");
+  await page.evaluate(async () => {
+    await navigator.serviceWorker.ready;
+  });
+
+  await page.goto(`/groups/${groupId}/expenses`);
+  await page
+    .getByRole("table", { name: "Transactions" })
+    .getByRole("link", { name: description, exact: true })
+    .click();
+  await expect(page.getByRole("heading", { name: description })).toBeVisible();
+  return new URL(page.url()).pathname;
+}

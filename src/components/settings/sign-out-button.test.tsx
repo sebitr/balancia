@@ -160,7 +160,7 @@ describe("SignOutButton", () => {
     await openSheet();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "2 entries on this device have not synced yet, and signing out deletes them.",
+      "2 changes on this device have not synced yet, and signing out deletes them.",
     );
   });
 
@@ -169,7 +169,7 @@ describe("SignOutButton", () => {
     await openSheet();
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "1 entry on this device has not synced yet, and signing out deletes it.",
+      "1 change on this device has not synced yet, and signing out deletes it.",
     );
   });
 
@@ -476,7 +476,7 @@ describe("DangerCard", () => {
     await user.click(screen.getByRole("button", { name: "Sign out" }));
 
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "3 entries on this device have not synced yet",
+      "3 changes on this device have not synced yet",
     );
   });
 

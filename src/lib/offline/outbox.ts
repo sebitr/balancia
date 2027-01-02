@@ -1,7 +1,8 @@
-import type { ExpenseInput } from "@/modules/expenses/schemas";
+import type { ExpenseInput, SettlementInput } from "@/modules/expenses/schemas";
 import {
   OUTBOX_STORE,
   idbDelete,
+  idbGet,
   idbGetAll,
   idbPut,
   idbUpdate,
@@ -11,7 +12,8 @@ import { belongsTo, type DeviceActor, type EntryOwner } from "./owner";
 import type { BlockReason } from "./replay";
 
 /**
- * Entries typed with no server to send them to.
+ * Changes typed with no server to send them to: new expenses and income, edits
+ * of an expense, and repayments.
  *
  * The queue is per device, not per group: one list, drained in the order it
  * was filled, so an evening's expenses reach the server in the order they
@@ -31,7 +33,8 @@ export type QueuedStatus =
   /** Refused for a reason retrying will not fix; the reader has to look. */
   | "blocked";
 
-export interface QueuedEntry {
+/** What every queued change carries, whatever it would do. */
+interface QueuedChange {
   /**
    * The idempotency key, which is also this record's primary key.
    *
@@ -54,7 +57,17 @@ export interface QueuedEntry {
    * rather than sent.
    */
   readonly owner: EntryOwner | null;
-  readonly payload: ExpenseInput;
+  /**
+   * The names of the people on it, by participant id, so the pending list can
+   * say who without a server. Absent on a new expense, which says nothing
+   * about people there.
+   */
+  readonly people?: Readonly<Record<string, string>>;
+  /**
+   * When a request carrying it last went out, answered or not. Dropping the
+   * record after that does not mean the server does not have it.
+   */
+  readonly sentAt?: number | null;
   /** When the person pressed the button, not when it was sent. */
   readonly queuedAt: number;
   readonly attempts: number;
@@ -62,6 +75,42 @@ export interface QueuedEntry {
   readonly status: QueuedStatus;
   readonly blockedFor: BlockReason | null;
 }
+
+/** A new expense or income. Records from before there were kinds are these. */
+export interface QueuedExpense extends QueuedChange {
+  readonly kind?: "expense";
+  readonly payload: ExpenseInput;
+}
+
+/** A change to an expense the server already has. */
+export interface QueuedEdit extends QueuedChange {
+  readonly kind: "edit";
+  readonly payload: ExpenseInput;
+  readonly expenseId: string;
+  /**
+   * The version the fields were read from. The server refuses the edit if the
+   * expense has moved on since, so it never lands over somebody else's change.
+   */
+  readonly baseVersion: string;
+  /**
+   * The keys of the queued edits this one replaced, any of which may have
+   * reached the server unheard. See `updateExpense`.
+   */
+  readonly supersedes: readonly string[];
+}
+
+/** A repayment between two people in the group. */
+export interface QueuedRepayment extends QueuedChange {
+  readonly kind: "repayment";
+  readonly payload: SettlementInput;
+  /**
+   * Set once the person has been told one like it is already recorded and
+   * said to record this one too.
+   */
+  readonly allowDuplicate?: boolean;
+}
+
+export type QueuedEntry = QueuedExpense | QueuedEdit | QueuedRepayment;
 
 /**
  * Queue changes are broadcast rather than polled.
@@ -83,8 +132,61 @@ function announce(): void {
   for (const listener of listeners) listener();
 }
 
+const flushRequests = new Set<Listener>();
+
+export function subscribeToFlushRequests(listener: Listener): () => void {
+  flushRequests.add(listener);
+  return () => flushRequests.delete(listener);
+}
+
 /**
- * Puts an entry in the queue and hands back what was stored.
+ * Asks whoever is sending the queue to do it now: after the person releases a
+ * held change there is no reconnect coming to prompt it.
+ */
+export function requestFlush(): void {
+  for (const listener of flushRequests) listener();
+}
+
+/** What the form says about a change it wants kept. */
+interface Kept {
+  groupId: string;
+  groupName: string;
+  owner: EntryOwner | null;
+  people?: Readonly<Record<string, string>>;
+  clientKey?: string;
+  now?: number;
+}
+
+function unsent(input: Kept) {
+  return {
+    clientKey: input.clientKey ?? randomKey(),
+    groupId: input.groupId,
+    groupName: input.groupName,
+    owner: input.owner,
+    ...(input.people ? { people: input.people } : {}),
+    queuedAt: input.now ?? Date.now(),
+    attempts: 0,
+    lastAttemptAt: null,
+    status: "queued",
+    blockedFor: null,
+  } as const;
+}
+
+/**
+ * Files a record, or throws when the device would not keep it — a private
+ * window, a full disk. The queue is the only copy, so the form must not say
+ * "saved" over a write that did not happen.
+ */
+async function file<T extends QueuedEntry>(entry: T): Promise<T> {
+  if ((await idbPut(OUTBOX_STORE, entry)) === false) {
+    throw new Error("The device would not keep this change.");
+  }
+  announce();
+  return entry;
+}
+
+/**
+ * Puts a new entry in the queue and hands back what was stored.
  *
  * The key is fixed before the first attempt to send and never changes
  * afterwards. That ordering is the whole guarantee: every attempt to write
@@ -97,29 +199,101 @@ function announce(): void {
  * network first and fell back to here replays under the key that attempt used
  * — which is what makes a lost answer safe rather than a second expense.
  */
-export async function enqueueEntry(input: {
-  groupId: string;
-  groupName: string;
-  owner: EntryOwner | null;
-  payload: ExpenseInput;
-  clientKey?: string;
-  now?: number;
-}): Promise<QueuedEntry> {
-  const entry: QueuedEntry = {
-    clientKey: input.clientKey ?? randomKey(),
-    groupId: input.groupId,
-    groupName: input.groupName,
-    owner: input.owner,
+export function enqueueEntry(
+  input: Kept & { payload: ExpenseInput },
+): Promise<QueuedExpense> {
+  return file({ ...unsent(input), payload: input.payload });
+}
+
+export function enqueueRepayment(
+  input: Kept & { payload: SettlementInput },
+): Promise<QueuedRepayment> {
+  return file({
+    ...unsent(input),
+    kind: "repayment",
     payload: input.payload,
-    queuedAt: input.now ?? Date.now(),
+  });
+}
+
+/**
+ * Queues a change to an existing expense.
+ *
+ * `replaces` is the key of a queued edit the form was filled from, so that
+ * this one includes it. Only then is the older record dropped: two edits typed
+ * over the same server copy do not include each other, and both are kept — the
+ * second is refused as a conflict and shown.
+ */
+export async function enqueueEdit(
+  input: Kept & {
+    payload: ExpenseInput;
+    expenseId: string;
+    baseVersion: string;
+    replaces?: string;
+  },
+): Promise<QueuedEdit> {
+  const found = input.replaces ? await getQueued(input.replaces) : null;
+  const replaced =
+    found?.kind === "edit" && found.expenseId === input.expenseId
+      ? found
+      : null;
+
+  const entry = await file<QueuedEdit>({
+    ...unsent(input),
+    kind: "edit",
+    payload: input.payload,
+    expenseId: input.expenseId,
+    baseVersion: input.baseVersion,
+    supersedes: replaced ? [...replaced.supersedes, replaced.clientKey] : [],
+  });
+  // After the new one is safely filed, never before.
+  if (replaced) await removeQueued(replaced.clientKey);
+  return entry;
+}
+
+/**
+ * The person, shown what is on the server now, says theirs still stands: the
+ * edit is queued afresh over the version they were shown, under a new key.
+ */
+export async function keepMine(
+  entry: QueuedEdit,
+  baseVersion: string,
+  now: number = Date.now(),
+): Promise<void> {
+  await file<QueuedEdit>({
+    ...entry,
+    clientKey: randomKey(),
+    baseVersion,
+    supersedes: [],
+    sentAt: null,
+    queuedAt: now,
     attempts: 0,
     lastAttemptAt: null,
     status: "queued",
     blockedFor: null,
-  };
-  await idbPut(OUTBOX_STORE, entry);
+  });
+  await removeQueued(entry.clientKey);
+}
+
+/** The person says a held repayment is a second payment, not the same one. */
+export async function recordAnyway(entry: QueuedRepayment): Promise<void> {
+  await idbUpdate(OUTBOX_STORE, entry.clientKey, {
+    ...entry,
+    allowDuplicate: true,
+    attempts: 0,
+    lastAttemptAt: null,
+    status: "queued",
+    blockedFor: null,
+  } satisfies QueuedRepayment);
   announce();
-  return entry;
+}
+
+export function getQueued(clientKey: string): Promise<QueuedEntry | null> {
+  return idbGet<QueuedEntry>(OUTBOX_STORE, clientKey);
+}
+
+/** Notes that a request for this change is about to go out. */
+export async function markSent(entry: QueuedEntry, now: number): Promise<void> {
+  await idbUpdate(OUTBOX_STORE, entry.clientKey, { ...entry, sentAt: now });
 }
 
 /** Everything waiting, oldest first. */
@@ -142,6 +316,28 @@ export async function listQueuedFor(
 ): Promise<QueuedEntry[]> {
   return (await listQueued()).filter(
     (entry) => entry.groupId === actor.groupId && belongsTo(entry.owner, actor),
+  );
+}
+
+/**
+ * The account's changes in every group but the one on screen.
+ *
+ * By default only the refused ones. A change waiting for a network shows on
+ * its own group's screen, but a refused one is waiting for a person, and the
+ * group may be the very thing they have lost: removed from it, they have no
+ * screen there to be told on. Home asks for the waiting ones too. A guest has
+ * one group, so there is no elsewhere.
+ */
+export async function listElsewhere(
+  actor: DeviceActor,
+  { waitingToo = false } = {},
+): Promise<QueuedEntry[]> {
+  if (!actor.userId) return [];
+  return (await listQueued()).filter(
+    (entry) =>
+      (waitingToo || entry.status === "blocked") &&
+      entry.groupId !== actor.groupId &&
+      belongsTo(entry.owner, actor),
   );
 }
 
@@ -172,7 +368,7 @@ export async function recordAttempt(
     now?: number;
   },
 ): Promise<void> {
-  const next: QueuedEntry = {
+  const next = {
     ...entry,
     attempts: entry.attempts + 1,
     lastAttemptAt: update.now ?? Date.now(),

@@ -1,4 +1,7 @@
-import { authorizeGroup } from "@/lib/security/authorization";
+import {
+  AuthorizationError,
+  authorizeGroup,
+} from "@/lib/security/authorization";
 import {
   deleteExpense,
   getExpense,
@@ -7,6 +10,7 @@ import {
 import { expenseInputSchema } from "@/modules/expenses/schemas";
 import {
   apiActor,
+  idempotencyKey,
   ifMatchVersion,
   invalidInput,
   isUuid,
@@ -15,6 +19,7 @@ import {
   readJsonBody,
   serializeExpense,
   serializeSplitInput,
+  supersededKeys,
   versionTag,
 } from "@/app/api/mobile";
 import { trackRoute } from "@/lib/metrics/http";
@@ -28,6 +33,11 @@ import { trackRoute } from "@/lib/metrics/http";
  * GET answers with the entry's version as an `ETag`; PATCH honours it as
  * `If-Match` and answers 409 when somebody else changed the entry in between.
  * The header is optional — see `ifMatchVersion`.
+ *
+ * A PATCH also takes an `Idempotency-Key`, so that an offline queue may send
+ * it again after a lost answer, and `Balancia-Supersedes` for the edits it
+ * replaces; see `updateExpense`. An entry removed since answers 404 with the
+ * code `entryGone`.
  */
 
 const ROUTE = "/api/groups/[groupId]/expenses/[expenseId]";
@@ -98,9 +108,25 @@ async function handlePatch(request: Request, context: Context) {
     const access = await authorizeGroup(actor, groupId, {
       requireActive: true,
     });
-    const version = await updateExpense(access, expenseId, parsed.data, {
-      expectedVersion: ifMatchVersion(request),
-    });
+    let version: string;
+    try {
+      version = await updateExpense(access, expenseId, parsed.data, {
+        expectedVersion: ifMatchVersion(request),
+        clientKey: idempotencyKey(request),
+        supersedes: supersededKeys(request),
+      });
+    } catch (error) {
+      // Still the anonymous 404, with a code for somebody already let into
+      // the group: their queued edit is of an entry that has been removed,
+      // which is not the same as having lost the group.
+      if (error instanceof AuthorizationError && error.code === "notInGroup") {
+        return noStore(
+          { error: "Not found.", code: "entryGone" },
+          { status: 404 },
+        );
+      }
+      throw error;
+    }
     // The new version comes back too, so a client can edit again without
     // reading the entry first.
     return noStore(
