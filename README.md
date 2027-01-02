@@ -157,6 +157,9 @@ See the [full project status](./docs/implementation-status.md),
   to keep people using it; receipts can be downloaded separately.
 - **Passkeys and passwords.** Authentication is implemented in this repository;
   no third-party identity service is required.
+- **Single sign-on, if you run it.** Sign in through your own OpenID Connect
+  provider, such as Authentik or Keycloak. See
+  [self-hosting](./docs/self-hosting.md#single-sign-on).
 - **Ask your AI assistant.** Add Balancia to Claude, ChatGPT or any assistant
   that supports the Model Context Protocol (MCP) by its address and a sign-in
   screen of Balancia's own — nothing to install and no key to copy. Ask who owes

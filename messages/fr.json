@@ -169,6 +169,10 @@
       "signUp": "S’inscrire avec Apple",
       "continue": "Continuer avec Apple"
     },
+    "sso": {
+      "signIn": "Se connecter avec {provider}",
+      "signUp": "S’inscrire avec {provider}"
+    },
     "notices": {
       "emailVerified": "Ton adresse e-mail est confirmée. Connecte-toi pour continuer.",
       "emailChanged": "Ta nouvelle adresse e-mail est confirmée. Utilise-la pour te connecter désormais."
@@ -930,7 +934,7 @@
     "deviceCount": "{count, plural, one {# appareil} other {# appareils}}",
     "password": "Mot de passe",
     "passwordHelp": "Ton recours quand un appareil n’est pas à portée de main.",
-    "passwordNotSet": "Non défini. Ce compte se connecte avec une clé d’accès ou avec Apple.",
+    "passwordNotSet": "Non défini. Ce compte se connecte avec une clé d’accès ou un autre fournisseur.",
     "passwordSet": "En définir un",
     "passwordCurrent": "Mot de passe actuel",
     "passwordNew": "Nouveau mot de passe",
@@ -940,10 +944,11 @@
     "passwordWasSet": "Mot de passe défini",
     "passwordSaveFirst": "Définir le mot de passe",
     "appleTitle": "Se connecter avec Apple",
-    "appleLinked": "Associé",
-    "appleNotLinked": "Non associé",
-    "appleLink": "Associer",
-    "appleUnlink": "Dissocier",
+    "ssoTitle": "Se connecter avec {provider}",
+    "linked": "Associé",
+    "notLinked": "Non associé",
+    "link": "Associer",
+    "unlink": "Dissocier",
     "pushTitle": "Notifications sur cet appareil",
     "showAllGroups": "Afficher les {count} groupes",
     "showFewer": "Afficher moins",
@@ -3712,6 +3717,14 @@
     "appleNotLinked": "Aucun compte Apple n’est associé à ce compte.",
     "appleFailed": "Cela n’a pas fonctionné. Apple n’a pas pu confirmer la connexion.",
     "appleExpired": "Cette connexion a pris trop de temps, ou a été lancée dans un autre navigateur. Réessaie.",
+    "oidcNoEmail": "Ton fournisseur de connexion n’a communiqué aucune adresse e-mail : il n’y a pas de quoi créer un compte.",
+    "oidcEmailTaken": "Un compte utilise déjà cette adresse e-mail. Connecte-toi comme d’habitude, puis associe l’authentification unique depuis la page sécurité.",
+    "oidcLinkedElsewhere": "Ce compte d’authentification unique est déjà associé à un autre compte Balancia.",
+    "oidcAlreadyLinked": "Ce compte a déjà un compte d’authentification unique associé. Dissocie-le d’abord.",
+    "oidcOnlyCredential": "L’authentification unique est ton seul moyen de te connecter à ce compte. Définis d’abord un mot de passe ou ajoute une clé d’accès.",
+    "oidcNotLinked": "Aucun compte d’authentification unique n’est associé à ce compte.",
+    "oidcFailed": "Cela n’a pas fonctionné. Ton fournisseur de connexion n’a pas pu confirmer ton identité.",
+    "oidcExpired": "Cette connexion a pris trop de temps, ou a été lancée dans un autre navigateur. Réessaie.",
     "unknownFormat": "Ce format de date ou de nombre n’est pas proposé par Balancia.",
     "adminRequired": "Seul un administrateur de l’instance peut modifier ce paramètre.",
     "telemetryLocked": "La télémétrie est désactivée dans la configuration de ce déploiement.",
@@ -4743,6 +4756,14 @@
     "unlinkCancel": "Garder la connexion avec Apple",
     "unlinkedToast": "Ton compte Apple n’est plus associé.",
     "unlinkFailed": "Ce compte Apple n’a pas pu être dissocié."
+  },
+  "ssoAccount": {
+    "linkedToast": "Ton compte d’authentification unique est associé.",
+    "unlinkTitle": "Dissocier l’authentification unique ?",
+    "unlinkBody": "Tu ne pourras plus te connecter avec {provider}. Ton mot de passe et tes clés d’accès continuent de fonctionner.",
+    "unlinkCancel": "Garder l’authentification unique",
+    "unlinkedToast": "L’authentification unique n’est plus associée.",
+    "unlinkFailed": "L’authentification unique n’a pas pu être dissociée."
   },
   "adminTelemetry": {
     "switchesTitle": "Aider à améliorer Balancia",

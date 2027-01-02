@@ -17,6 +17,14 @@ import {
   type PendingAppleSignIn,
 } from "./apple-state";
 import {
+  OIDC_STATE_COOKIE_NAME,
+  OIDC_STATE_COOKIE_PATH,
+  OIDC_STATE_TTL_SECONDS,
+  decodePendingOidcSignIn,
+  encodePendingOidcSignIn,
+  type PendingOidcSignIn,
+} from "./oidc-state";
+import {
   MAILED_LINK_COOKIE_NAME,
   MAILED_LINK_COOKIE_TTL_SECONDS,
   type AskingPage,
@@ -360,4 +368,42 @@ export async function clearPendingAppleSignInCookie(): Promise<void> {
     path: APPLE_STATE_COOKIE_PATH,
     maxAge: 0,
   });
+}
+
+/**
+ * The in-flight single sign-on.
+ *
+ * Lax, unlike Apple's above: the provider redirects the browser back, and a
+ * Lax cookie is sent on a top-level GET. Scoped to the two endpoints, ten
+ * minutes long, deleted on first read, and signed; see `oidc-state.ts`.
+ */
+async function writeOidcCookie(value: string, maxAge: number): Promise<void> {
+  const cookieStore = await cookies();
+  cookieStore.set(OIDC_STATE_COOKIE_NAME, value, {
+    httpOnly: true,
+    secure: getEnv().appOrigin.startsWith("https://"),
+    sameSite: "lax",
+    path: OIDC_STATE_COOKIE_PATH,
+    maxAge,
+  });
+}
+
+export async function setPendingOidcSignInCookie(
+  pending: PendingOidcSignIn,
+): Promise<void> {
+  await writeOidcCookie(
+    encodePendingOidcSignIn(pending),
+    OIDC_STATE_TTL_SECONDS,
+  );
+}
+
+export async function readPendingOidcSignInCookie(): Promise<PendingOidcSignIn | null> {
+  const cookieStore = await cookies();
+  return decodePendingOidcSignIn(
+    cookieStore.get(OIDC_STATE_COOKIE_NAME)?.value,
+  );
+}
+
+export async function clearPendingOidcSignInCookie(): Promise<void> {
+  await writeOidcCookie("", 0);
 }

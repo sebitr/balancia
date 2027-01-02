@@ -363,6 +363,68 @@ describe("environment validation", () => {
     });
   });
 
+  describe("single sign-on", () => {
+    const oidc = {
+      ...base,
+      OIDC_ISSUER: "https://auth.example.com/application/o/balancia/",
+      OIDC_CLIENT_ID: "balancia",
+      OIDC_CLIENT_SECRET: "a-client-secret",
+    };
+    const parse = (source: Record<string, string>) =>
+      parseEnv(source as unknown as NodeJS.ProcessEnv);
+
+    it("is off unless configured", () => {
+      expect(parse(base).oidcProviderName).toBeNull();
+      expect(
+        parse({ ...base, OIDC_PROVIDER_NAME: "Authentik" }).oidcProviderName,
+      ).toBeNull();
+    });
+
+    it("is on with the three settings, and has a name for the button", () => {
+      expect(parse(oidc).oidcProviderName).toBe("SSO");
+      expect(
+        parse({ ...oidc, OIDC_PROVIDER_NAME: "Authentik" }).oidcProviderName,
+      ).toBe("Authentik");
+    });
+
+    it.each(["OIDC_ISSUER", "OIDC_CLIENT_ID", "OIDC_CLIENT_SECRET"])(
+      "names %s when the other two are set without it",
+      (key) => {
+        expect(() => parse({ ...oidc, [key]: "" })).toThrow(
+          new RegExp(`${key} is required`),
+        );
+      },
+    );
+
+    it("refuses an issuer reached over plain HTTP", () => {
+      expect(() =>
+        parse({ ...oidc, OIDC_ISSUER: "http://auth.example.com" }),
+      ).toThrow(/OIDC_ISSUER/);
+    });
+
+    it("allows one on this machine, for development", () => {
+      expect(
+        parse({ ...oidc, OIDC_ISSUER: "http://localhost:9000/realms/x" })
+          .oidcProviderName,
+      ).toBe("SSO");
+    });
+
+    it.each([
+      "auth.example.com",
+      "https://auth.example.com/?tenant=1",
+      "https://auth.example.com/#x",
+      "https://user:pass@auth.example.com/",
+    ])("refuses %s as an issuer", (issuer) => {
+      expect(() => parse({ ...oidc, OIDC_ISSUER: issuer })).toThrow(
+        /OIDC_ISSUER/,
+      );
+    });
+
+    it("stays off on a demo", () => {
+      expect(parse({ ...oidc, DEMO_MODE: "true" }).oidcProviderName).toBeNull();
+    });
+  });
+
   describe("exchange rates", () => {
     it("defaults to the v2 root", () => {
       const env = parseEnv({ ...base } as unknown as NodeJS.ProcessEnv);
@@ -987,6 +1049,7 @@ function sourceMentioningEnv(): string {
  * effect, however thoroughly it was parsed.
  */
 const READ_AS_DERIVED_FIELD: Readonly<Record<string, string>> = {
+  OIDC_PROVIDER_NAME: "oidcProviderName",
   WEBAUTHN_RP_ID: "webAuthnRpId",
   // Read through accessors rather than off the parsed object, so that
   // `proxy.ts` can ask on every request without the whole schema having to

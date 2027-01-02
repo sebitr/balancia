@@ -7,7 +7,7 @@ import { trackRoute } from "@/lib/metrics/http";
  *
  * The web's sign-in page knows these at render time — `smtpEnabled` decides
  * whether "Email me a sign-in code" is drawn at all, `appleSignInEnabled`
- * whether the Apple button is — and hides what cannot work rather than
+ * whether the Apple button and the single sign-on one are — and hides what cannot work rather than
  * offering a button that fails. A native client has no render time on the
  * server, and the instance it is pointed at may be anybody's, so it asks
  * here before laying out its screen.
@@ -34,6 +34,8 @@ async function handleGet() {
     code: env.smtpEnabled && !env.DEMO_MODE,
     passkey: true,
     apple: env.appleSignInEnabled,
+    // Reached through `browser`: there is no native way to do it.
+    oidc: env.oidcProviderName !== null,
     // The demo is entered by its own button, which goes to the dashboard.
     browser: !env.DEMO_MODE,
   });

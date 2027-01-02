@@ -115,7 +115,7 @@ resolve_paths() {
 # a list as well as in the code so the prompts can say "3 of 7" — a wizard that
 # will not say how long it is stays longer than it should. One name per
 # question block; adding a block means adding a name.
-question_keys='APP_URL ALLOW_REGISTRATION DEMO_URL EXCHANGE_RATE_PROVIDER RECEIPT_SCANNING SEMANTIC_CATEGORIZATION PUSH_VAPID_PUBLIC_KEY SMTP_HOST TELEMETRY_MODE METRICS_ENABLED AGENT_ACCESS BACKUP_ALLOW_PRIVATE_ENDPOINTS'
+question_keys='APP_URL ALLOW_REGISTRATION DEMO_URL EXCHANGE_RATE_PROVIDER RECEIPT_SCANNING SEMANTIC_CATEGORIZATION PUSH_VAPID_PUBLIC_KEY SMTP_HOST OIDC_ISSUER TELEMETRY_MODE METRICS_ENABLED AGENT_ACCESS BACKUP_ALLOW_PRIVATE_ENDPOINTS'
 
 # ── Presentation ────────────────────────────────────────────────────────────
 
@@ -1568,6 +1568,53 @@ TEXT
     fi
   fi
 
+  # ── Single sign-on ────────────────────────────────────────────────────────
+  if ! has_value OIDC_ISSUER; then
+    question 'Single sign-on'
+    prose <<'TEXT'
+If you run an identity provider, such as Authentik or Keycloak, people
+can sign in to Balancia through it. Passwords and passkeys keep
+working beside it. Register Balancia there first, with this redirect
+URI, and have the issuer URL, client ID and client secret to hand:
+TEXT
+    printf '%s%s/api/auth/oidc/callback\n\n' "$pad" "$(value_of APP_URL)"
+    if ask_yes_no 'Configure single sign-on?' n; then
+      printf '\n'
+      # src/lib/env.ts refuses plain HTTP except on this machine, and a partly
+      # configured provider altogether; either would stop the app booting.
+      while :; do
+        ask_line 'Issuer URL, blank to leave it off' ''
+        oidc_issuer=$reply
+        case $oidc_issuer in
+          '' | https://* | http://localhost* | http://127.0.0.1*) break ;;
+          *) oops 'The issuer URL starts with https://.' ;;
+        esac
+      done
+      oidc_client_id=''
+      oidc_client_secret=''
+      if [ -n "$oidc_issuer" ]; then
+        ask_line 'Client ID' ''
+        oidc_client_id=$reply
+        ask_secret 'Client secret'
+        oidc_client_secret=$reply
+      fi
+      if [ -z "$oidc_client_id" ] || [ -z "$oidc_client_secret" ]; then
+        oops 'All three are needed — leaving it off. Run this again to set it up.'
+      else
+        ask_line 'Name on the sign-in button' 'SSO'
+        oidc_name=$reply
+        write_setting OIDC_ISSUER "$oidc_issuer" \
+          'Single sign-on through your OpenID Connect provider. Blank turns it off.'
+        write_setting OIDC_CLIENT_ID "$oidc_client_id" 'The client registered there.'
+        write_setting OIDC_CLIENT_SECRET "$oidc_client_secret" 'A secret.'
+        write_setting OIDC_PROVIDER_NAME "$oidc_name" 'What the button calls it.'
+      fi
+    else
+      write_setting OIDC_ISSUER '' \
+        'No single sign-on. Set the issuer, client ID and secret to turn it on.'
+    fi
+  fi
+
   # ── Telemetry ─────────────────────────────────────────────────────────────
   #
   # Two answers from one question: whether telemetry is permitted at all, and
@@ -1738,6 +1785,29 @@ to infer with. Without the files categorization uses its built-in rules.
 TEXT
     if ask_yes_no 'Install it now, ~150 MB?' y; then
       install_models fetch-semantic-model 'categorization' "$semantic_sentinel"
+    fi
+  fi
+
+  # Part of a single sign-on configuration stops the app at boot, naming what
+  # is missing only in its logs.
+  oidc_set=0
+  for _key in OIDC_ISSUER OIDC_CLIENT_ID OIDC_CLIENT_SECRET; do
+    [ -z "$(value_of "$_key")" ] || oidc_set=$((oidc_set + 1))
+  done
+  if [ "$oidc_set" -gt 0 ] && [ "$oidc_set" -lt 3 ]; then
+    heading 'Single sign-on is only partly configured'
+    prose <<'TEXT'
+OIDC_ISSUER, OIDC_CLIENT_ID and OIDC_CLIENT_SECRET are set together or
+not at all, and Balancia will not start with some of them.
+
+TEXT
+    if ask_yes_no 'Turn single sign-on off?' n; then
+      for _key in OIDC_ISSUER OIDC_CLIENT_ID OIDC_CLIENT_SECRET; do
+        write_setting "$_key" '' 'Single sign-on off. Supersedes the line above.'
+      done
+    else
+      note_pending 'Fill in the rest of OIDC_ISSUER, OIDC_CLIENT_ID and
+OIDC_CLIENT_SECRET in .env before starting Balancia.'
     fi
   fi
 
@@ -2233,6 +2303,11 @@ summary() {
     row 'Outgoing email' "$(value_of SMTP_HOST)"
   else
     row 'Outgoing email' 'off'
+  fi
+  if [ -n "$(value_of OIDC_ISSUER)" ]; then
+    row 'Single sign-on' "$(value_of OIDC_ISSUER)"
+  else
+    row 'Single sign-on' 'off'
   fi
   row 'Background jobs' "$(worker_summary)"
   row 'Telemetry' "$(telemetry_summary)"

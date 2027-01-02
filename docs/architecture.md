@@ -139,6 +139,8 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
 | 32  | A passkey is created silently after a password sign-in, but never for somebody who removed one | Conditional creation is the only thing that moves passkey adoption without a screen asking people to consider their authentication strategy on the way to splitting a dinner bill, and the password manager announces the save in its own words, so nothing here does. The exception is the whole design: firing on every sign-in meant somebody who went to settings and removed a passkey got another minted seconds after their next password, invisibly. Removing one stamps the account and the unasked-for ceremony stops for good — no expiry, because "no" said once is said. The button still works; pressing it is a fresh decision.                                                                                                                                                                                           |
 | 33  | Earlier versions are kept on the server, readable by it, and called nothing like a backup      | The cloud backup protects a group from the server; most mistakes are a person's, and the server is where the group already is. A version is the export with addresses removed, written only when its hash moves, on the group's own night, and pruned to 30 days and 12 months — no yearly tier, because a readable copy of every group kept for good is not a default anyone can defend. A copy is the cloud restore's restorer, never a second one, and asks the members still in the group rather than linking them: the version keeps no account ids, and a person says yes for themselves.                                                                                                                                                                                                                                          |
 | 34  | Open pages hear of changes over `LISTEN`/`NOTIFY` and server-sent events, and are offered them | The notice is sent by the statement that writes the activity row, so it leaves on commit or not at all, and PostgreSQL is already there: no Redis, no socket server. For what was saved, what travels is a count, never a name or an amount, and the page moves only when its reader says so. An entry somebody is still writing is a row that expires in a minute, read for each listener after the same checks. See [live-updates.md](live-updates.md).                                                                                                                                                                                                                                                                                                                                                                                |
+| 35  | Single sign-on is OpenID Connect on `node:crypto`, in a file of its own                        | One grant (authorization code with PKCE) and one signed token to check against a published key set, as in decision 19. The algorithm comes from a fixed list of RSA and elliptic-curve ones and the key has to match it, so neither `none` nor an HMAC can be nominated by a token. Apple's file is left alone: its endpoints, algorithm and client authentication are all fixed, and the provider's here are discovered.                                                                                                                                                                                                                                                                                                                                                                                                                |
+| 36  | A single sign-on identity follows Apple's linking rule, with one refusal more                  | Both go through `signInWithIdentity`: an identity is its provider, issuer and subject, and claims an existing account by address only when both sides verified it. An account that already has a subject at this issuer is not claimed by another one: a directory can hand a departed person's address to somebody new.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ## Domain model (overview)
 
@@ -164,8 +166,8 @@ do not both subscribe. See [environment.md](environment.md#background-jobs).
   address on the token rather than on the account, so an unconfirmed request
   leaves nothing behind) and
   `oauth_identities` (an external provider's stable subject, unique per
-  provider, so an account can have a password, passkeys, an Apple link, or any
-  combination).
+  provider, so an account can have a password, passkeys, an Apple link, a single
+  sign-on link, or any combination).
   `payout_methods` (per account, or per guest place while no account is on it;
   ordered, one row per method) says how somebody wants to be paid back; it is read only for people the reader owes money to —
   a guest on an invitation link included, since a group has to be able to pay
@@ -410,8 +412,8 @@ the worker always asks.
   the new address is confirmed: at once in a browser signed in to that account,
   and by a button in any other. Both end everything a borrowed session can have
   left behind — sessions, API keys, assistants, mailed links, push devices —
-  and hold cloud backups for the owner to confirm; they keep passkeys and the
-  Apple link. That list is one function, `endBorrowedAccess` in
+  and hold cloud backups for the owner to confirm; they keep passkeys and
+  linked outside accounts. That list is one function, `endBorrowedAccess` in
   `modules/auth/address-proof.ts`, and anything new that outlives a session
   belongs in it. Neither is offered on an instance with no SMTP configured.
 - Email confirmation: the same kind of token. Opening the link verifies the
@@ -433,7 +435,7 @@ the worker always asks.
   change it makes, so a second press finds the work done and says so. The pages
   use the sign-in screens' shell without their page counter.
 - The first proof of an address — reset link, sign-in code or confirmation
-  link — removes every passkey, Apple link, API key, pending email change,
+  link — removes every passkey, linked outside account, API key, pending email change,
   session, cloud backup, push device and payout detail the account held before
   it (`modules/auth/address-proof.ts`). A
   passkey signup takes its address on trust, and without this whoever typed

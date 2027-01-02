@@ -224,7 +224,7 @@ export async function finishPasskeySignup(
        * What it does gate is what survives the inbox. Nothing here stops
        * somebody typing an address that is not theirs, and the real owner's
        * way in is recovery: a reset link or a sign-in code. The first time
-       * either proves the address, every passkey, Apple link, API key and
+       * either proves the address, every passkey, outside link, API key and
        * session made before it is removed — the one made just now included,
        * because nothing on the server can tell the owner's signup from a
        * squatter's. See `proveAddress`.

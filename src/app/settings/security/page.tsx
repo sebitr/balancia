@@ -7,7 +7,11 @@ import { ApiTokensCard } from "@/components/settings/api-tokens-card";
 import { FallbacksCard } from "@/components/settings/fallbacks-card";
 import { getEnv } from "@/lib/env";
 import { getCurrentUser } from "@/lib/security/actor";
-import { getLinkedAppleIdentity, hasPassword } from "@/modules/auth/service";
+import {
+  getLinkedAppleIdentity,
+  getLinkedOidcIdentity,
+  hasPassword,
+} from "@/modules/auth/service";
 import { listGroupsForUser } from "@/modules/groups/service";
 import { listApiTokens } from "@/modules/api-tokens/service";
 import { serializeApiToken } from "@/modules/api-tokens/serialize";
@@ -18,13 +22,16 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 /**
- * What the Apple round trip may redirect back with. An allowlist, for the same
+ * What the Apple or single sign-on round trip may redirect back with. An allowlist, for the same
  * reason as on the sign-in page: `?error=` is as easy to type as to be sent.
  */
-const APPLE_ERROR_CODES = new Set([
+const LINK_ERROR_CODES = new Set([
   "appleFailed",
   "appleAlreadyLinked",
   "appleLinkedElsewhere",
+  "oidcFailed",
+  "oidcAlreadyLinked",
+  "oidcLinkedElsewhere",
   "generic",
 ]);
 
@@ -37,19 +44,21 @@ export default async function SecuritySettingsPage({
   const env = getEnv();
   const t = await getTranslations("userSettings");
   const tApple = await getTranslations("appleAccount");
+  const tSso = await getTranslations("ssoAccount");
 
   const { error, linked: justLinked } = await searchParams;
   const code = typeof error === "string" ? error : undefined;
-  let appleError: string | null = null;
-  if (code && APPLE_ERROR_CODES.has(code)) {
+  let linkError: string | null = null;
+  if (code && LINK_ERROR_CODES.has(code)) {
     const tErrors = await getTranslations("serverErrors");
     const key = code as Parameters<typeof tErrors.has>[0];
-    appleError = tErrors.has(key) ? tErrors(key) : tErrors("generic");
+    linkError = tErrors.has(key) ? tErrors(key) : tErrors("generic");
   }
 
-  const [password, apple, apiTokens, userGroups] = await Promise.all([
+  const [password, apple, sso, apiTokens, userGroups] = await Promise.all([
     hasPassword(user.userId),
     env.appleSignInEnabled ? getLinkedAppleIdentity(user.userId) : null,
+    getLinkedOidcIdentity(user.userId),
     listApiTokens(user.userId),
     listGroupsForUser(user.userId),
   ]);
@@ -81,22 +90,28 @@ export default async function SecuritySettingsPage({
         </Alert>
       )}
 
-      {appleError && (
+      {linkError && (
         <Alert variant="destructive">
-          <AlertDescription>{appleError}</AlertDescription>
+          <AlertDescription>{linkError}</AlertDescription>
         </Alert>
       )}
 
-      {justLinked === "apple" && !appleError && (
+      {justLinked === "apple" && !linkError && (
         <Alert>
           <AlertDescription>{tApple("linkedToast")}</AlertDescription>
+        </Alert>
+      )}
+
+      {justLinked === "oidc" && !linkError && (
+        <Alert>
+          <AlertDescription>{tSso("linkedToast")}</AlertDescription>
         </Alert>
       )}
 
       <PasskeysCard
         relyingPartyId={env.webAuthnRpId}
         secureContext={secureContext}
-        hasOtherWayIn={password || apple !== null}
+        hasOtherWayIn={password || apple !== null || sso !== null}
       />
 
       {/* Beside the passkeys: both answer "what can get into this account",
@@ -113,6 +128,8 @@ export default async function SecuritySettingsPage({
         hasPassword={password}
         appleEnabled={env.appleSignInEnabled}
         appleLinked={apple !== null}
+        ssoName={env.oidcProviderName}
+        ssoLinked={sso !== null}
       />
     </SettingsScreen>
   );

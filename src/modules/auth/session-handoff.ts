@@ -24,7 +24,7 @@ import {
  * Offers the guest seats this browser is holding, if it holds any.
  *
  * Called from every way a session begins in a browser — sign-up and sign-in,
- * password, code, passkey and Apple, and the confirmation link opened in the
+ * password, code, passkey, Apple and single sign-on, and the confirmation link opened in the
  * browser that registered — because the session that makes a claim possible
  * arrives at different moments: an instance with SMTP configured issues none
  * until the address is verified, so for those the offer lands on the first

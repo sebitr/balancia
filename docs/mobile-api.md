@@ -116,7 +116,7 @@ answered_ below.
 | POST   | `/api/auth/session` | `{email, code}` — the six digits `POST /api/auth/code` mailed — → `{user}`, sets cookie. 401 on a wrong or expired code, 429 under `verifyCode`, keyed by address.                                            |
 | POST   | `/api/auth/session` | `{appCode, verifier}` — the end of [signing in through the browser](#signing-in-through-the-browser) — → `{user}`, sets cookie. 401 on a code that is spent, lapsed or not this client's, 429 under `signIn`. |
 | POST   | `/api/auth/code`    | `{email}` → `{ok: true}`, always, whether or not the address has an account. Mails a sign-in code under the `signInCode` bucket; 422 on an instance without SMTP.                                             |
-| GET    | `/api/auth/options` | Anonymous: `{password, code, passkey, apple, browser}` — which ways in this instance offers, so a client hides a button before offering one that cannot work.                                                 |
+| GET    | `/api/auth/options` | Anonymous: `{password, code, passkey, apple, oidc, browser}` — which ways in this instance offers, so a client hides a button before offering one that cannot work.                                           |
 | GET    | `/api/auth/session` | Who am I: `{user, guest}` — `guest` names the one group a guest cookie is pinned to; `user.accentColor` is an accent _name_ (see `docs/appearance.md`). 401 signed out, with `code: "signedOut"`.             |
 | DELETE | `/api/auth/session` | Revokes the session and clears the cookie. An optional `{pushEndpoint}` body also forgets that push subscription. Answers `Clear-Site-Data: "cache"`, which a browser acts on and a native client can ignore. |
 
@@ -153,7 +153,7 @@ reason.
 
 A code is also proof of the address. On an account whose address had never
 been proved — a passkey signup made somewhere else, say — the first code spent
-removes every passkey, Apple link, API key and session the account held until
+removes every passkey, linked outside account, API key and session the account held until
 then, and drops any password, so the session it opens is the only way in left
 standing. A client should not be surprised when a passkey it had stored for
 that account stops being recognised afterwards: `passkeyUnknown` is the signal
@@ -198,8 +198,8 @@ ends. The session the app gets is its own: signing out of the browser leaves
 it standing. `/sign-in/app` is a page rather than an API, and it asks every
 time, because another app on the phone could open it too.
 
-Password, passkey, mailed code and Sign in with Apple all come back to that
-page. Registering does not: it ends on the dashboard, and signing in is started
+Password, passkey, mailed code, Sign in with Apple and single sign-on all come
+back to that page. Registering does not: it ends on the dashboard, and signing in is started
 again from the app.
 
 ### Registering

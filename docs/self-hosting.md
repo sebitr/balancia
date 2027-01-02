@@ -363,6 +363,12 @@ APP_URL=https://balancia.example.com
 # On by default; see docs/ai-agents.md.
 # AGENT_ACCESS=false
 
+# Optional: single sign-on through your own provider. See the walkthrough below.
+# OIDC_ISSUER=https://auth.example.com/application/o/balancia/
+# OIDC_CLIENT_ID=
+# OIDC_CLIENT_SECRET=
+# OIDC_PROVIDER_NAME=Authentik
+
 # Optional: Sign in with Apple. See the walkthrough below.
 # APPLE_CLIENT_ID=com.example.balancia.web
 # APPLE_TEAM_ID=A1B2C3D4E5
@@ -542,6 +548,89 @@ address, because the app would have to name the address too and only names
 `balancia.app`. On any other instance the app offers **Sign in with your
 browser** instead, which opens this server's own sign-in page, where both work.
 There is nothing to configure.
+
+---
+
+## Single sign-on
+
+If you run an identity provider that speaks OpenID Connect, Balancia can sign
+people in through it. Balancia uses the authorization code flow with PKCE, as a
+confidential client. It is off until you set `OIDC_ISSUER`, `OIDC_CLIENT_ID`
+and `OIDC_CLIENT_SECRET`.
+
+Whatever the provider, register:
+
+- a **confidential** client, with the authorization code grant;
+- the redirect URI `https://balancia.example.com/api/auth/oidc/callback` —
+  your `APP_URL` followed by that path, exactly;
+- the scopes `openid`, `email` and `profile`;
+- tokens signed with an **RSA or elliptic-curve key** (`RS256` and the like).
+  `HS256` is refused.
+
+The provider has to be reachable over HTTPS from the browser and from the
+Balancia container, under the same address, with a certificate the container
+trusts. For a private certificate authority, mount its certificate into the
+container and point `NODE_EXTRA_CA_CERTS` at it in a `compose.override.yaml`;
+a line in `.env` alone does not reach the container.
+
+### Authentik
+
+1. **Applications → Providers → Create → OAuth2/OpenID Provider**. Client type
+   **Confidential**, and the redirect URI above with strict matching.
+2. Choose a **Signing Key**. Without one Authentik signs with `HS256`, which
+   Balancia refuses.
+3. Leave the subject mode at its default (the hashed user ID). Modes based on
+   the username or address let an account pass to whoever is given that name
+   next.
+4. **Applications → Create**, choose that provider, and bind the users or
+   groups who may use Balancia.
+5. Copy the values into `.env`:
+
+```bash
+OIDC_ISSUER=https://auth.example.com/application/o/balancia/
+OIDC_CLIENT_ID=…
+OIDC_CLIENT_SECRET=…
+OIDC_PROVIDER_NAME=Authentik
+```
+
+Since Authentik 2025.10 the default `email` scope mapping sends
+`email_verified: false`. Sign-in works, but nobody is linked to an existing
+account by address, and new accounts are unverified. If the addresses in your
+directory are ones you have verified, replace the mapping as Authentik's
+[email scope
+verification](https://docs.goauthentik.io/add-secure-apps/providers/oauth2/#email-scope-verification)
+page describes. Do not send `true` for addresses anybody can type in
+themselves: that hands them the Balancia account with that address.
+
+### Keycloak
+
+1. In your realm, **Clients → Create client**, type **OpenID Connect**. Turn
+   **Client authentication** on and keep **Standard flow**.
+2. Set **Valid redirect URIs** to the address above, with no wildcard.
+3. Copy the secret from the **Credentials** tab.
+
+```bash
+OIDC_ISSUER=https://keycloak.example.com/realms/home
+OIDC_CLIENT_ID=balancia
+OIDC_CLIENT_SECRET=…
+OIDC_PROVIDER_NAME=Keycloak
+```
+
+Keycloak marks an address verified only once the user has confirmed it (or an
+administrator has ticked **Email verified**).
+
+### Accounts
+
+Who gets an account, and when an existing one is linked, is set out in
+[environment.md](environment.md#single-sign-on-optional). The two things to
+decide: who your provider lets through to this client, and whether
+`ALLOW_REGISTRATION` stays on.
+
+If a sign-in fails, the page says only that it did. The reason is in the
+Balancia log.
+
+The iPhone app signs in through the browser against your server, so the button
+works there with nothing further to set up.
 
 ---
 
