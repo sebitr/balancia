@@ -463,6 +463,8 @@
       "percentageSumMismatch": "Die Prozentsätze müssen sich auf 100 summieren – derzeit ergeben sie insgesamt {received}",
       "shareNegative": "Anteile können nicht negativ sein",
       "sharesAllZero": "Mindestens ein Anteil muss größer als Null sein",
+      "adjustmentsExceedTotal": "Die Anpassungen übersteigen den Gesamtbetrag",
+      "adjustmentNegativeShare": "Durch eine Anpassung würde jemand weniger als nichts zahlen",
       "invalid": "Diese Aufteilung ist ungültig",
       "roundingNote": "Das geht nicht gleichmäßig auf. {count, plural, one {One person pays} other {# people pay}} {amount} mehr, damit die Teile zusammen genau die Gesamtsumme ergeben."
     },
@@ -916,7 +918,7 @@
       "forYou": "Für dich",
       "you": "Du",
       "paidByLine": "{who, select, you {Du hast bezahlt} withYou {{names} haben bezahlt} other {{count, plural, one {{names} hat bezahlt} other {{names} haben bezahlt}}}}",
-      "split_ways": "{scope, select, all {{method, select, equal {{count} gleich} shares {{count} nach Anteilen} percentage {{count} nach %} other {{count}, genaue Beträge}}} other {{method, select, equal {{count} von {total}} shares {{count} von {total}, nach Anteilen} percentage {{count} von {total}, nach %} other {{count} von {total}, genaue Beträge}}}}",
+      "split_ways": "{scope, select, all {{method, select, adjustment {{count}, angepasst} equal {{count} gleich} shares {{count} nach Anteilen} percentage {{count} nach %} other {{count}, genaue Beträge}}} other {{method, select, adjustment {{count} von {total}, angepasst} equal {{count} von {total}} shares {{count} von {total}, nach Anteilen} percentage {{count} von {total}, nach %} other {{count} von {total}, genaue Beträge}}}}",
       "receipts": "{count, plural, one {# Beleg} other {# Belege}}",
       "footer": "{shown} von {total, plural, one {# Eintrag} other {# Einträgen}} · sortiert nach {sort, select, oldest {Datum, älteste zuerst} largest {Betrag, höchster zuerst} other {Datum, neueste zuerst}}",
       "footerUncounted": "{shown, plural, one {# Eintrag} other {# Einträge}} · sortiert nach {sort, select, oldest {Datum, älteste zuerst} largest {Betrag, höchster zuerst} other {Datum, neueste zuerst}}",
@@ -3035,6 +3037,9 @@
     "splitExact": "Genaue Beträge",
     "splitPercentage": "Nach Prozentsatz",
     "splitShares": "Nach Anteilen",
+    "splitAdjustment": "Gleichmäßig, mit Anpassungen",
+    "adjustedMore": "{amount} mehr als ein gleicher Anteil",
+    "adjustedLess": "{amount} weniger als ein gleicher Anteil",
     "whatChanged": "Was sich dadurch geändert hat",
     "owedBefore": "Davor geschuldet: {amount}",
     "backBefore": "Davor zurückbekommen: {amount}",
@@ -3844,25 +3849,29 @@
         "equal": "Gleichmäßig",
         "shares": "Anteile",
         "exact": "Beträge",
-        "percentage": "Prozent"
+        "percentage": "Prozent",
+        "adjustment": "Anpassungen"
       },
       "hints": {
         "equal": "Gleichmäßig unter allen ausgewählten Personen aufteilen.",
         "shares": "Gib jeder Person ein Gewicht – 2 Anteile bedeuten den doppelten Betrag.",
         "exact": "Gib den genauen Betrag für jede Person ein.",
-        "percentage": "Die Prozentsätze müssen zusammen 100 ergeben."
+        "percentage": "Die Prozentsätze müssen zusammen 100 ergeben.",
+        "adjustment": "Gleichmäßig aufgeteilt, nachdem Einzelne mehr oder weniger zahlen."
       },
       "inputLabels": {
         "equal": "{you, select, yes {Dein Anteil} other {Anteil für {name}}}",
         "shares": "{you, select, yes {Deine Anteile} other {Anteile für {name}}}",
         "exact": "{you, select, yes {Dein genauer Betrag} other {Genauer Betrag für {name}}}",
-        "percentage": "{you, select, yes {Dein Prozentsatz} other {Prozentsatz für {name}}}"
+        "percentage": "{you, select, yes {Dein Prozentsatz} other {Prozentsatz für {name}}}",
+        "adjustment": "{you, select, yes {Deine Anpassung} other {Anpassung für {name}}}"
       },
       "summary": {
         "equalEach": "Gleichmäßig auf {count} aufgeteilt · je {amount}",
         "exactAmounts": "Nach genauen Beträgen aufgeteilt · {count} Personen",
         "percentages": "Nach Prozenten aufgeteilt · {count} Personen",
         "shares": "Nach Anteilen aufgeteilt · {count} Personen",
+        "adjustments": "Gleichmäßig mit Anpassungen · {count} Personen",
         "byItem": "Nach Artikeln aufgeteilt · {count} Personen",
         "justOne": "Alles für eine Person",
         "nobody": "Noch niemand ausgewählt",
@@ -3871,7 +3880,9 @@
         "exactOver": "Genaue Beträge · {amount} über dem Gesamtbetrag",
         "percentagesOff": "Prozente · zusammen {sum} %, nicht 100 %",
         "sharesZero": "Anteile · alle Anteile sind null",
-        "unreadable": "{method, select, exact {Genaue Beträge} percentage {Prozente} other {Anteile}} · ein Wert ist keine Zahl"
+        "adjustmentsOver": "Anpassungen · {amount} mehr als der Gesamtbetrag",
+        "adjustmentBelowZero": "{you, select, yes {Anpassungen · dein Anteil ist negativ} other {Anpassungen · Anteil von {name} ist negativ}}",
+        "unreadable": "{method, select, adjustment {Anpassungen} exact {Genaue Beträge} percentage {Prozente} other {Anteile}} · ein Wert ist keine Zahl"
       },
       "payerOption": "{you, select, yes {Von dir bezahlt} other {Von {name} bezahlt}}",
       "receiverOption": "{you, select, yes {Von dir erhalten} other {Von {name} erhalten}}",
@@ -3884,6 +3895,8 @@
         "percentagesOff": "Die Prozente ergeben zusammen {sum} %, nicht 100 %.",
         "roundedUp": "{you, select, yes {{count, plural, =0 {Du zahlst} one {Du und {names} zahlen} other {Du und {names} zahlen}}} other {{count, plural, one {{names} zahlt} other {{names} zahlen}}}} noch {amount}, damit die Summe {total} ergibt.",
         "sharesAllZero": "Gib mindestens einer Person einen Anteil.",
+        "adjustmentsOver": "Die Anpassungen übersteigen den Gesamtbetrag um {amount}.",
+        "adjustmentBelowZero": "{you, select, yes {Dein Anteil wäre kleiner als null.} other {Der Anteil von {name} wäre kleiner als null.}}",
         "unreadable": "Einer dieser Werte ist keine Zahl, die für die Aufteilung verwendet werden kann."
       },
       "everyone": "Alle",
@@ -3893,7 +3906,8 @@
         "equal": "Gleichmäßig",
         "shares": "Anteile",
         "exact": "Beträge",
-        "percentage": "Prozent"
+        "percentage": "Prozent",
+        "adjustment": "+/−"
       },
       "alwaysTitle": "Immer so aufteilen",
       "alwaysHint": "Als Standard für diese Gruppe speichern",
@@ -3906,6 +3920,7 @@
       "giveRemaining": "{you, select, yes {Die verbleibenden {amount} dir zuweisen} other {Die verbleibenden {amount} {name} zuweisen}}",
       "shareFewer": "{you, select, yes {Ein Anteil weniger für dich} other {Ein Anteil weniger für {name}}}",
       "shareMore": "{you, select, yes {Ein Anteil mehr für dich} other {Ein Anteil mehr für {name}}}",
+      "payLess": "{you, select, yes {Du zahlst weniger} other {{name} zahlt weniger}}",
       "payerShort": "Noch {amount} einem Zahlenden zuzuweisen.",
       "payerOver": "Es wurden {amount} mehr als der Gesamtbetrag bezahlt.",
       "payerNobody": "Gib an, wie viel mindestens eine Person bezahlt hat."
@@ -5671,7 +5686,7 @@
     "failed": "Diese Zusammenführung hat nicht geklappt. Lade die Seite neu, um zu sehen, wo sie steht.",
     "undoUntil": "Rückgängig bis {date}",
     "undone": "Rückgängig gemacht",
-    "split": "{method, select, equal {gleichmäßig aufgeteilt} exact {nach Beträgen aufgeteilt} percentage {nach Prozenten aufgeteilt} shares {nach Anteilen aufgeteilt} other {aufgeteilt}}",
+    "split": "{method, select, adjustment {gleichmäßig mit Anpassungen aufgeteilt} equal {gleichmäßig aufgeteilt} exact {nach Beträgen aufgeteilt} percentage {nach Prozenten aufgeteilt} shares {nach Anteilen aufgeteilt} other {aufgeteilt}}",
     "shareMoves": "Der Anteil von {from} geht an {to}.",
     "paidAmount": "{from} hat {to} {amount} gezahlt"
   }

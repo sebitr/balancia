@@ -407,6 +407,7 @@ describe("rule 2: an untouched edit after a merge changes nobody's share", () =>
     exact: ["300", "201", "250", "250"],
     percentage: ["25", "25", "25", "25"],
     shares: ["1", "2", "3", "1"],
+    adjustment: ["300", "50", "-100", "0"],
   };
 
   for (const method of splitMethodEnum.enumValues) {

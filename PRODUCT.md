@@ -67,8 +67,8 @@ by the owner:
 
 ## Capabilities and Constraints
 
-- Splits: equal, exact amounts, percentages and weighted shares; several payers
-  on one expense; expenses and income; recurring entries in the group's
+- Splits: equal, exact amounts, percentages, weighted shares and equal with
+  adjustments; several payers on one expense; expenses and income; recurring entries in the group's
   timezone.
 - Multi-currency groups either balance each currency separately or convert into
   one base currency at a rate frozen when the expense is recorded. A total is

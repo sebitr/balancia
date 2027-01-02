@@ -106,3 +106,38 @@ function shareOf(raw: string | undefined): Decimal {
     return new Decimal(0);
   }
 }
+
+/**
+ * An adjustment's field, as its two halves.
+ *
+ * One typed string is kept per person, "-2.50" for paying less, but the sheet
+ * draws the sign as a button of its own: the decimal keypad a phone raises for
+ * the figure has no minus key on it.
+ */
+export function readAdjustment(value: string | undefined): {
+  less: boolean;
+  figure: string;
+} {
+  const text = (value ?? "").trim();
+  return {
+    less: /^[-\u2212]/.test(text),
+    figure: text.replace(/^[-+\u2212]/, ""),
+  };
+}
+
+export function writeAdjustment(less: boolean, figure: string): string {
+  return less ? `-${figure}` : figure;
+}
+
+/** What the field holds after typing: a sign typed into it wins. */
+export function typeAdjustment(
+  before: string | undefined,
+  typed: string,
+): string {
+  const next = readAdjustment(typed);
+  const signed = /^[-+\u2212]/.test(typed.trim());
+  return writeAdjustment(
+    signed ? next.less : readAdjustment(before).less,
+    next.figure,
+  );
+}

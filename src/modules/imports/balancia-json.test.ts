@@ -100,6 +100,15 @@ describe("Balancia backup adapter", () => {
     expect(balanciaJsonAdapter.detect("not json", "other.json")).toBe(false);
   });
 
+  it("reads an adjusted split as the amounts it came to", () => {
+    const file = edited((data) => {
+      Object.assign(data.expenses[0]!, { splitMethod: "adjustment" });
+    });
+    const first = balanciaJsonAdapter.parse(file).rows[0]!.row as StagedExpense;
+
+    expect(first).toEqual(expenses[0]);
+  });
+
   it("is not mistaken for a Splitwise backup", () => {
     expect(splitwiseJsonAdapter.detect(backup, "backup.json")).toBe(false);
   });

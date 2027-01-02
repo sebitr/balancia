@@ -6,6 +6,8 @@ import { describe, expect, it, vi } from "vitest";
 import { getDb } from "@/lib/db/client";
 import {
   attachments,
+  expenseShares,
+  expenses,
   groupMembers,
   participants,
   rateLimits,
@@ -862,5 +864,108 @@ describe("completing a group's name in a prompt", () => {
     const pinned = await key(w.ada, { groupId: w.lisbon.groupId });
     expect((await complete(pinned.token, "")).values).toEqual(["Lisbon trip"]);
     expect((await complete(pinned.token, "Fl")).values).toEqual([]);
+  });
+});
+
+/* ------------------------- splits with adjustments ------------------------ */
+
+describe("a split with adjustments, through an assistant", () => {
+  /** €60.00 between Ada and Marta, Ada paying €5.00 more: 32.50 and 27.50. */
+  const adjusted = {
+    customSplit: {
+      method: "adjustment",
+      entries: [
+        { who: "Ada", value: "5" },
+        { who: "Marta", value: "0" },
+      ],
+    },
+  };
+
+  async function stored(expenseId: string) {
+    const [row] = await getDb()
+      .select({ method: expenses.splitMethod, input: expenses.splitInput })
+      .from(expenses)
+      .where(eq(expenses.id, expenseId));
+    const shares = await getDb()
+      .select({ amount: expenseShares.amount })
+      .from(expenseShares)
+      .where(eq(expenseShares.expenseId, expenseId));
+    return {
+      method: row!.method,
+      values: (row!.input as { entries: { value?: string }[] }).entries.map(
+        (entry) => entry.value,
+      ),
+      shares: shares.map((share) => share.amount).sort(),
+    };
+  }
+
+  it("takes signed amounts in major units and keeps them on a new total", async () => {
+    const w = await world();
+    const id = await expense(
+      w.adaToken,
+      w.lisbon.groupId,
+      "Dinner",
+      "60",
+      adjusted,
+    );
+    expect(await stored(id)).toEqual({
+      method: "adjustment",
+      values: ["500", "0"],
+      shares: [2750n, 3250n],
+    });
+
+    const changed = await tool(w.adaToken, "balancia_update_expense", {
+      group: w.lisbon.groupId,
+      expenseId: id,
+      amount: "70",
+    });
+    expect(changed.failed, changed.text).toBe(false);
+    expect(await stored(id)).toEqual({
+      method: "adjustment",
+      values: ["500", "0"],
+      shares: [3250n, 3750n],
+    });
+  });
+
+  it("does not read the stored figures as another currency", async () => {
+    const w = await world();
+    const id = await expense(
+      w.adaToken,
+      w.lisbon.groupId,
+      "Dinner",
+      "60",
+      adjusted,
+    );
+
+    const changed = await tool(w.adaToken, "balancia_update_expense", {
+      group: w.lisbon.groupId,
+      expenseId: id,
+      amount: "9000",
+      currency: "JPY",
+      exchangeRate: "0.006",
+    });
+    expect(changed.failed).toBe(true);
+    expect(changed.text).toContain("adjustments");
+    expect((await stored(id)).shares).toEqual([2750n, 3250n]);
+  });
+
+  it("refuses one that would leave somebody paying less than nothing", async () => {
+    const w = await world();
+    const refused = await tool(w.adaToken, "balancia_add_expense", {
+      group: w.lisbon.groupId,
+      description: "Dinner",
+      amount: "10",
+      currency: "EUR",
+      customSplit: {
+        method: "adjustment",
+        entries: [
+          { who: "Ada", value: "0" },
+          { who: "Marta", value: "-15" },
+        ],
+      },
+    });
+    expect(refused.failed).toBe(true);
+    expect(refused.text).toContain("less than nothing");
+    expect(refused.text).toContain("Marta");
   });
 });

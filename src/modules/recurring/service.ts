@@ -74,6 +74,7 @@ import {
   splitEntrySchema,
 } from "@/modules/expenses/schemas";
 import { SPLIT_METHODS, type SplitInput } from "@/modules/expenses/split";
+import { withAdjustmentsKept } from "@/modules/expenses/split-compat";
 import {
   RECURRENCE_FREQUENCIES,
   RecurrenceError,
@@ -715,8 +716,13 @@ export interface RecurringUpdate {
 export async function updateRecurringExpense(
   access: GroupAccess,
   templateId: string,
-  input: RecurringInput,
-  options: { db?: Database; now?: Date } = {},
+  sent: RecurringInput,
+  options: {
+    db?: Database;
+    now?: Date;
+    /** As on `updateExpense`: see `split-compat.ts`. */
+    keepAdjustments?: boolean;
+  } = {},
 ): Promise<RecurringUpdate> {
   requirePermission(access, "manageRecurring");
   const db = options.db ?? getDb();
@@ -726,9 +732,9 @@ export async function updateRecurringExpense(
   const rateSource = await classifyRateSource({
     mode: access.group.currencyMode,
     baseCurrency: access.group.baseCurrency,
-    currency: input.currency,
-    rate: input.exchangeRate,
-    on: input.startDate,
+    currency: sent.currency,
+    rate: sent.exchangeRate,
+    on: sent.startDate,
   });
 
   return db.transaction(async (tx) => {
@@ -737,6 +743,10 @@ export async function updateRecurringExpense(
         id: recurringExpenses.id,
         timezone: recurringExpenses.timezone,
         pausedAt: recurringExpenses.pausedAt,
+        amount: recurringExpenses.amount,
+        currency: recurringExpenses.currency,
+        splitMethod: recurringExpenses.splitMethod,
+        splitInput: recurringExpenses.splitInput,
       })
       .from(recurringExpenses)
       .where(
@@ -756,6 +766,15 @@ export async function updateRecurringExpense(
         "notInGroup",
       );
     }
+
+    const input = options.keepAdjustments
+      ? withAdjustmentsKept(sent, {
+          method: template.splitMethod,
+          amount: template.amount,
+          currency: template.currency,
+          entries: template.splitInput as SplitInput["entries"],
+        })
+      : sent;
 
     // The checks creation runs, for the reason it runs them: a rule the
     // worker cannot turn into an entry fails there, every hour, unseen.

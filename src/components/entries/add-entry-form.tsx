@@ -1909,6 +1909,10 @@ export function AddEntryForm({
       );
     } else if (next === "percentage") {
       setValues(suggestPercentages(effectiveIncluded));
+    } else if (next === "adjustment") {
+      // Nothing to start from: every field empty is an equal split, and the
+      // ones left from shares would read as a unit of money each.
+      setValues({});
     } else if (next === "shares") {
       setValues(Object.fromEntries(effectiveIncluded.map((id) => [id, "1"])));
     }

@@ -19,7 +19,8 @@ import { bucketCount, type CountBucket } from "./buckets";
 export type CurrencyMode = "separate" | "converted";
 
 /** The split methods the expense form offers. */
-export type SplitMethod = "equal" | "exact" | "percentage" | "shares";
+export type SplitMethod =
+  "equal" | "exact" | "percentage" | "shares" | "adjustment";
 
 /** Spending or money received on the group's behalf. */
 export type EntryDirection = "out" | "in";

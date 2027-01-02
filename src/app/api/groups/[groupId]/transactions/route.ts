@@ -6,7 +6,9 @@ import { authorizeGroup } from "@/lib/security/authorization";
 import {
   countTransactions,
   loadTransactionPage,
+  type TransactionPage,
 } from "@/modules/expenses/transactions";
+import { knowsAdjustments, methodFor } from "@/modules/expenses/split-compat";
 import { parseTransactionFilter } from "@/modules/expenses/transaction-filter";
 import { logger } from "@/lib/logger";
 import { trackRoute } from "@/lib/metrics/http";
@@ -84,7 +86,10 @@ async function handleGet(
 
     const body = params.has("count")
       ? { count: await countTransactions(access, { filter }) }
-      : await loadTransactionPage(access, { cursor, limit, filter });
+      : pageFor(
+          await loadTransactionPage(access, { cursor, limit, filter }),
+          knowsAdjustments(request),
+        );
 
     return NextResponse.json(body, {
       headers: { "Cache-Control": "private, no-store" },
@@ -117,6 +122,24 @@ async function handleGet(
     logger.error({ err: error, groupId }, "Transactions page failed");
     return NextResponse.json({ error: "Unavailable." }, { status: 500 });
   }
+}
+
+/** The page, worded for a client that may not know every split method. */
+function pageFor(page: TransactionPage, adjustments: boolean): TransactionPage {
+  return {
+    ...page,
+    rows: page.rows.map((row) =>
+      row.split
+        ? {
+            ...row,
+            split: {
+              ...row.split,
+              method: methodFor(row.split.method, adjustments),
+            },
+          }
+        : row,
+    ),
+  };
 }
 
 /**

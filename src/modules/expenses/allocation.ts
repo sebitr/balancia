@@ -48,7 +48,9 @@ export type AllocationErrorCode =
   | "percentageNegative"
   | "percentageSumMismatch"
   | "shareNegative"
-  | "sharesAllZero";
+  | "sharesAllZero"
+  | "adjustmentsExceedTotal"
+  | "adjustmentNegativeShare";
 
 export class AllocationError extends Error {
   readonly code: AllocationErrorCode;

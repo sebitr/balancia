@@ -538,6 +538,41 @@ An entry whose type was changed was replaced, not deleted: its deletion carries
 with **409** and `code: "entryReplaced"`. A client can leave its Undo out for
 such a line. Changing the type back is on the web's Activity screen only.
 
+### Splits with adjustments
+
+`splitMethod` may be `adjustment`: split equally, except that some people pay a
+fixed amount more or less. Each of `splitEntries` then carries a signed string of
+minor units (`"500"`, `"-200"`, and `"0"` or nothing for an equal part). The
+adjustments come off the total, the rest is split equally, and each is added
+back ([financial-correctness.md](financial-correctness.md#equally-with-adjustments)).
+Adjustments that add up to more than the total, or that leave somebody under
+zero, are a 422.
+
+A client that knows the method says so on every request:
+
+```
+Balancia-Split-Methods: adjustment
+```
+
+**Without that header** the server assumes a client written before the method,
+such as the published iPhone app, and never names it:
+
+- The expense list and read, a recurring template's read, `split.method` on
+  `/transactions`, a merge preview's `sharedExpenses` and an activity line's
+  `metadata.splitMethod` all say `exact`. `splitInput` and `splitEntries` carry
+  the amounts the adjustments came to, in the stored order.
+- An expense `PATCH` or a template `PUT` that sends those amounts back as
+  `exact`, with the same total and currency, **keeps the stored adjustments**.
+  So an older client can rename, re-date or recategorise such an entry without
+  flattening its split. A part of zero may be left out.
+- Any other split in that write — a figure changed, somebody added or removed, a
+  new total, another method — is what the person asked for, and replaces the
+  adjustments.
+
+Creating needs no header: a client that sends `adjustment` knows it. One place
+is not translated: the `entries` events of the live stream, which describe a
+form somebody is still filling in, carry the method as it is.
+
 ### Comments
 
 What the group writes to each other about one expense or income

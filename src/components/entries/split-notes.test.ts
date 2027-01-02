@@ -308,3 +308,45 @@ describe("describeSplit", () => {
     });
   });
 });
+
+describe("a split with adjustments", () => {
+  const adjusted = (over: Partial<Parameters<typeof describeSplit>[0]>) =>
+    note({ method: "adjustment", totalMinor: 3000n, ...over });
+
+  it("says how far the adjustments go past the total", () => {
+    expect(plain(adjusted({ values: { a: "25", b: "7.50" } }))).toMatchObject({
+      key: "adjustmentsOver",
+      params: { amount: "CHF 2.50" },
+      tone: "error",
+    });
+  });
+
+  it("says whose share would be below zero", () => {
+    expect(adjusted({ values: { b: "-40" } })).toEqual({
+      key: "adjustmentBelowZero",
+      params: { you: "no", name: "Hervé" },
+      tone: "error",
+    });
+    expect(adjusted({ values: { b: "-40" }, selfId: "b" })?.params?.you).toBe(
+      "yes",
+    );
+  });
+
+  it("reads a field holding only a sign as no adjustment", () => {
+    expect(adjusted({ values: { a: "-", b: "" } })).toBeNull();
+  });
+
+  it("names who pays a cent more than somebody adjusted the same", () => {
+    // 10.00 with 1.00 more for Cyril: 9.00 splits evenly; 10.01 does not.
+    expect(adjusted({ totalMinor: 1001n, values: { c: "1" } })).toMatchObject({
+      key: "roundedUp",
+      params: { names: "Seb" },
+    });
+    expect(adjusted({ totalMinor: 1000n, values: { c: "1" } })).toBeNull();
+  });
+
+  it("cannot read a value that is not a number", () => {
+    expect(keyOf(adjusted({ values: { a: "five" } }))).toBe("unreadable");
+    expect(keyOf(adjusted({ values: { a: "--5" } }))).toBe("unreadable");
+  });
+});

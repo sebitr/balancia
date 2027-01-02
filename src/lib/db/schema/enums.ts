@@ -20,6 +20,7 @@ export const splitMethodEnum = pgEnum("split_method", [
   "exact",
   "percentage",
   "shares",
+  "adjustment",
 ]);
 
 export const exchangeRateSourceEnum = pgEnum("exchange_rate_source", [

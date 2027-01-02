@@ -121,3 +121,32 @@ describe("whether a split is worth offering to remember", () => {
     ).toBe(false);
   });
 });
+
+describe("a saved split with adjustments", () => {
+  const saved = (includedIds: string[], values: Record<string, string>) => ({
+    method: "adjustment",
+    includedIds,
+    values,
+  });
+
+  it("needs a value only for the people adjusted", () => {
+    expect(groupSplitDefault(saved(MEMBERS, { seb: "5" }), MEMBERS)).toEqual(
+      saved(MEMBERS, { seb: "5" }),
+    );
+  });
+
+  it("survives somebody unadjusted leaving", () => {
+    expect(
+      groupSplitDefault(saved(MEMBERS, { seb: "5", cyril: "-" }), [
+        "seb",
+        "herve",
+      ]),
+    ).toEqual(saved(["seb", "herve"], { seb: "5" }));
+  });
+
+  it("is dropped when somebody adjusted has left", () => {
+    expect(
+      groupSplitDefault(saved(MEMBERS, { cyril: "-2" }), ["seb", "herve"]),
+    ).toBeNull();
+  });
+});

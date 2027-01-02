@@ -42,6 +42,8 @@ export type SplitMessageKey =
   | "percentageSumMismatch"
   | "shareNegative"
   | "sharesAllZero"
+  | "adjustmentsExceedTotal"
+  | "adjustmentNegativeShare"
   | "invalid";
 
 export interface SplitMessage {
@@ -103,6 +105,23 @@ export function readSplitValue(raw: string | undefined): string {
   return text.endsWith(".") ? text.slice(0, -1) : text;
 }
 
+/**
+ * An adjustment as typed: "5", "+5" or "-5". Nothing, or a sign on its own —
+ * what the field holds while only the − has been pressed — is no adjustment.
+ */
+export function parseAdjustmentToMinor(
+  input: string,
+  currency: string,
+): ParseResult {
+  const text = readSplitValue(input);
+  const negative = /^[-\u2212]/.test(text);
+  const magnitude = text.replace(/^[-+\u2212]/, "").trim();
+  if (magnitude === "") return { ok: true, value: 0n };
+  const parsed = parseAmountToMinor(magnitude, currency);
+  if (!parsed.ok) return parsed;
+  return { ok: true, value: negative ? -parsed.value : parsed.value };
+}
+
 /** Renders stored minor units back into an editable major-unit string. */
 export function formatMinorUnits(minorUnits: string, currency: string): string {
   try {
@@ -116,10 +135,11 @@ export function formatMinorUnits(minorUnits: string, currency: string): string {
  * The inverse of what the form submits: stored split values, back into the
  * text their fields hold.
  *
- * Only exact splits need turning: they are stored in minor units, while shares
- * and percentages are stored as the decimal strings that were typed and an
- * equal split stores no values at all. Reopening 83333 as an exact amount
- * would read as 83 333, a hundred times the 833.33 that was entered.
+ * Only exact splits and adjustments need turning: they are stored in minor
+ * units, while shares and percentages are stored as the decimal strings that
+ * were typed and an equal split stores no values at all. Reopening 83333 as an
+ * exact amount would read as 83 333, a hundred times the 833.33 that was
+ * entered. An adjustment of nothing reopens as the empty field it was.
  */
 export function splitValuesToText(
   method: SplitMethod,
@@ -128,12 +148,13 @@ export function splitValuesToText(
 ): Record<string, string> {
   return Object.fromEntries(
     entries.flatMap((entry) =>
-      entry.value === undefined
+      entry.value === undefined ||
+      (method === "adjustment" && entry.value === "0")
         ? []
         : [
             [
               entry.participantId,
-              method === "exact"
+              method === "exact" || method === "adjustment"
                 ? formatMinorUnits(entry.value, currency)
                 : entry.value,
             ],
@@ -182,6 +203,8 @@ const ALLOCATION_MESSAGE_KEYS = {
   percentageSumMismatch: "percentageSumMismatch",
   shareNegative: "shareNegative",
   sharesAllZero: "sharesAllZero",
+  adjustmentsExceedTotal: "adjustmentsExceedTotal",
+  adjustmentNegativeShare: "adjustmentNegativeShare",
   // The preview never checks payers, and offers each person once; these come
   // from the APIs only, and would be a bug here.
   participantDuplicate: "invalid",
@@ -198,8 +221,9 @@ const ALLOCATION_MESSAGE_KEYS = {
  * One function for the preview and for the payload, so that what the sheet
  * shows and what a save sends cannot read a field two ways — they did, and a
  * cleared share was nothing to the preview and a missing value to the server.
- * An empty field is nothing: no amount on an exact split, no weight on the
- * others. A value that is not a number is passed on and refused by name.
+ * An empty field is nothing: no amount on an exact split, no adjustment, no
+ * weight on the others. A value that is not a number is passed on and refused
+ * by name.
  */
 export function splitEntriesFor(input: {
   method: SplitMethod;
@@ -210,6 +234,16 @@ export function splitEntriesFor(input: {
   const { method, participantIds, values, currency } = input;
   return participantIds.map((participantId) => {
     if (method === "equal") return { participantId };
+    if (method === "adjustment") {
+      const parsed = parseAdjustmentToMinor(
+        values[participantId] ?? "",
+        currency,
+      );
+      return {
+        participantId,
+        value: parsed.ok ? parsed.value.toString() : "",
+      };
+    }
     const text = readSplitValue(values[participantId]);
     if (method === "exact") {
       const parsed = parseAmountToMinor(text === "" ? "0" : text, currency);

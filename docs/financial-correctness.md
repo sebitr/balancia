@@ -42,6 +42,23 @@ Balancia uses a deterministic largest-remainder allocation:
 The interface tells the user when one or more people receive the rounding unit.
 It never hides the adjustment.
 
+### Equally, with adjustments
+
+"Equally, but Ana pays 5 more" keeps the adjustment, not the amounts it came to:
+a signed number of minor units per person. The adjustments come off the total,
+what is left is split equally by the allocation above, and each person's own
+adjustment is added back. €30.00 with €5.00 more for Ana leaves €25.00 in three,
+so she pays €13.34 and the others €8.33.
+
+Two splits are refused: adjustments that add up to more than the total, which
+leave nothing to share, and any that would leave a person paying less than
+nothing. So every part stays between zero and the total, and large adjustments
+of opposite signs cannot move more money than the expense holds. A part of
+exactly zero is allowed.
+
+Adjustments do not follow the total as it changes: a recurring expense or an
+edit with a new amount keeps them and shares out the new remainder.
+
 The proportional shares are worked in whole numbers: every weight is scaled by
 the same power of ten, and each share is a `bigint` quotient and remainder.
 Nothing is rounded before the floor is taken, and two people owed the same

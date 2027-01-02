@@ -1,3 +1,4 @@
+import type { SplitMethod } from "@/modules/expenses/split";
 import { toneFor } from "@/components/money/balance-tone";
 import { minorUnitsPerMajor } from "@/modules/currencies/iso-4217";
 import { MAX_MINOR_UNITS } from "@/modules/currencies/money";
@@ -127,7 +128,7 @@ export interface RowView {
    * people, and `method` below is how.
    */
   readonly split: {
-    readonly method: "equal" | "exact" | "percentage" | "shares";
+    readonly method: SplitMethod;
     /** Participant ids, each once. */
     readonly sharers: readonly string[];
   } | null;

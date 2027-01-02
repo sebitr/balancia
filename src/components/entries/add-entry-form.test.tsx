@@ -871,6 +871,37 @@ describe("the split sheet", () => {
     expect(rowFor("You").queryByText(/CHF/)).not.toBeInTheDocument();
   });
 
+  it("saves what some pay more or less, and nothing from the shares before", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.type(
+      screen.getByRole("textbox", { name: "Description" }),
+      "Dinner",
+    );
+    await enterAmount(user, "30.00");
+    await openSplit(user);
+
+    const split = sheet("Payment and split");
+    // A share of 1 each must not arrive as one franc more each.
+    await user.click(split.getByRole("button", { name: "Shares" }));
+    await user.click(split.getByRole("button", { name: "Adjustments" }));
+    expect(split.getByLabelText("Your adjustment")).toHaveValue("");
+    await user.type(split.getByLabelText("Your adjustment"), "5");
+    await user.click(split.getByRole("button", { name: "Done" }));
+    expect(
+      screen.getByText("Split equally with adjustments · 3 people"),
+    ).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Add expense" }));
+
+    const [, sent] = createExpense.mock.calls.at(-1)!;
+    expect(sent).toMatchObject({ splitMethod: "adjustment", amount: "3000" });
+    expect(
+      (sent as { splitEntries: { value?: string }[] }).splitEntries
+        .map((entry) => entry.value)
+        .sort(),
+    ).toEqual(["0", "0", "500"]);
+  });
+
   it("keeps split rows the same height in every method", async () => {
     const user = userEvent.setup();
     renderForm();
@@ -878,7 +909,13 @@ describe("the split sheet", () => {
     await openSplit(user);
 
     const split = sheet("Payment and split");
-    for (const method of ["Equally", "Shares", "Exact", "Percent"]) {
+    for (const method of [
+      "Equally",
+      "Shares",
+      "Exact",
+      "Percent",
+      "Adjustments",
+    ]) {
       await user.click(split.getByRole("button", { name: method }));
       for (const row of split.getAllByRole("listitem")) {
         expect(row).toHaveClass("h-15");

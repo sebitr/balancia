@@ -76,9 +76,13 @@ function contributionsOf(payers: readonly Contribution[]): string {
     .join("|");
 }
 
-function valuesOf(entries: readonly SplitEntry[]): string {
+function valuesOf(entries: readonly SplitEntry[], method: string): string {
   return entries
-    .map((entry) => `${entry.participantId}:${entry.value ?? ""}`)
+    .map((entry) => {
+      const value = entry.value ?? "";
+      // No adjustment and an adjustment of nothing are the same request.
+      return `${entry.participantId}:${method === "adjustment" && value === "0" ? "" : value}`;
+    })
     .sort()
     .join("|");
 }
@@ -116,9 +120,9 @@ export function changedFields(
     changed.push("payers");
   }
 
-  // The split. An equal split is only its members; percentages and shares are
-  // their own values and do not follow the total; exact amounts must add up to
-  // it, so they move whenever it does.
+  // The split. An equal split is only its members; percentages, shares and
+  // adjustments are their own values and do not follow the total; exact
+  // amounts must add up to it, so they move whenever it does.
   const valuesMeanSomething =
     before.splitMethod !== "equal" &&
     !(before.splitMethod === "exact" && figureMoved);
@@ -126,7 +130,8 @@ export function changedFields(
     before.splitMethod !== after.splitMethod ||
     peopleIn(before.splitEntries) !== peopleIn(after.splitEntries) ||
     (valuesMeanSomething &&
-      valuesOf(before.splitEntries) !== valuesOf(after.splitEntries))
+      valuesOf(before.splitEntries, before.splitMethod) !==
+        valuesOf(after.splitEntries, after.splitMethod))
   ) {
     changed.push("split");
   }

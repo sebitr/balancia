@@ -35,6 +35,7 @@ import {
 } from "@/modules/currencies/money";
 import type { ExpenseSummary } from "@/modules/expenses/service";
 import type { SplitInput } from "@/modules/expenses/split";
+import { asExactSplit, methodFor } from "@/modules/expenses/split-compat";
 import type { SettlementSummary } from "@/modules/settlements/service";
 import type { ParticipantSummary } from "@/modules/groups/service";
 import type { GroupOverview } from "@/modules/groups/overview";
@@ -582,7 +583,7 @@ export function serializeParticipant(
   };
 }
 
-export function serializeActivity(entry: ActivityEntry) {
+export function serializeActivity(entry: ActivityEntry, adjustments = false) {
   return {
     id: entry.id,
     action: entry.action,
@@ -590,7 +591,10 @@ export function serializeActivity(entry: ActivityEntry) {
     // The copy's own id, on the group it was made from: another group, which
     // most of the people reading this one were never in.
     entityId: entry.action === "group.copied" ? null : entry.entityId,
-    metadata: entry.metadata,
+    metadata:
+      !adjustments && entry.metadata?.splitMethod === "adjustment"
+        ? { ...entry.metadata, splitMethod: "exact" }
+        : entry.metadata,
     actorLabel: entry.actorLabel,
     actorType: entry.actorType,
     actorParticipantId: entry.actorParticipantId,
@@ -631,7 +635,15 @@ export function serializeRecurring(template: RecurringSummary) {
  * it stands, plus where an edit may start. `startDate` is the date the rule
  * runs from now — after an edit, the day that edit started it again.
  */
-export function serializeRecurringDetail(template: RecurringDetail) {
+export function serializeRecurringDetail(
+  template: RecurringDetail,
+  adjustments: boolean,
+) {
+  const split = {
+    method: template.splitMethod,
+    entries: template.splitEntries,
+  };
+  const told = adjustments ? split : asExactSplit(split, template.amount);
   return {
     id: template.id,
     direction: template.direction,
@@ -643,8 +655,8 @@ export function serializeRecurringDetail(template: RecurringDetail) {
     currency: template.currency,
     exchangeRate: template.exchangeRate,
     payers: template.payers,
-    splitMethod: template.splitMethod,
-    splitEntries: template.splitEntries,
+    splitMethod: told.method,
+    splitEntries: told.entries,
     frequency: template.frequency,
     interval: template.interval,
     weekday: template.weekday,
@@ -678,7 +690,14 @@ export function serializeNotification(entry: NotificationEntry) {
   };
 }
 
-export function serializeExpense(expense: ExpenseSummary) {
+/**
+ * `adjustments` is whether this client knows that method; one that does not is
+ * told of an exact split, here and in `serializeSplitInput`.
+ */
+export function serializeExpense(
+  expense: ExpenseSummary,
+  adjustments: boolean,
+) {
   return {
     id: expense.id,
     direction: expense.direction,
@@ -691,7 +710,7 @@ export function serializeExpense(expense: ExpenseSummary) {
     convertedAmount: minorOrNull(expense.convertedAmount),
     convertedCurrency: expense.convertedCurrency,
     exchangeRate: expense.exchangeRate,
-    splitMethod: expense.splitMethod,
+    splitMethod: methodFor(expense.splitMethod, adjustments),
     expenseDate: expense.expenseDate,
     createdAt: expense.createdAt.toISOString(),
     attachmentCount: expense.attachmentCount,
@@ -712,11 +731,16 @@ export function serializeExpense(expense: ExpenseSummary) {
 }
 
 /** The raw split inputs, so an edit screen reopens at what was typed. */
-export function serializeSplitInput(splitInput: SplitInput | null) {
+export function serializeSplitInput(
+  splitInput: SplitInput | null,
+  total: bigint,
+  adjustments: boolean,
+) {
   if (!splitInput) return null;
+  const told = adjustments ? splitInput : asExactSplit(splitInput, total);
   return {
-    method: splitInput.method,
-    entries: splitInput.entries.map((entry) => ({
+    method: told.method,
+    entries: told.entries.map((entry) => ({
       participantId: entry.participantId,
       value: entry.value ?? null,
     })),

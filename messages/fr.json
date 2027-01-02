@@ -513,6 +513,8 @@
       "percentageSumMismatch": "Les pourcentages doivent totaliser 100 — ils totalisent actuellement {received}",
       "shareNegative": "Les parts ne peuvent pas être négatives",
       "sharesAllZero": "Au moins une part doit être supérieure à zéro",
+      "adjustmentsExceedTotal": "Les ajustements dépassent le total",
+      "adjustmentNegativeShare": "Avec cet ajustement, quelqu’un paierait moins que rien",
       "invalid": "Ce partage n’est pas valide"
     }
   },
@@ -804,7 +806,7 @@
       "forYou": "Pour toi",
       "you": "Toi",
       "paidByLine": "{who, select, you {Tu as payé} withYou {{names} avez payé} other {{count, plural, one {{names} a payé} other {{names} ont payé}}}}",
-      "split_ways": "{scope, select, all {{method, select, equal {{count} à égalité} shares {{count}, par parts} percentage {{count}, en %} other {{count}, montants exacts}}} other {{method, select, equal {{count} sur {total}} shares {{count} sur {total}, par parts} percentage {{count} sur {total}, en %} other {{count} sur {total}, montants exacts}}}}",
+      "split_ways": "{scope, select, all {{method, select, adjustment {{count}, avec ajustements} equal {{count} à égalité} shares {{count}, par parts} percentage {{count}, en %} other {{count}, montants exacts}}} other {{method, select, adjustment {{count} sur {total}, avec ajustements} equal {{count} sur {total}} shares {{count} sur {total}, par parts} percentage {{count} sur {total}, en %} other {{count} sur {total}, montants exacts}}}}",
       "receipts": "{count, plural, one {# reçu} other {# reçus}}",
       "footer": "{shown, plural, one {# transaction affichée} other {# transactions affichées}} sur {total} · {sort, select, oldest {triées par date, plus anciennes d’abord} largest {triées par montant, plus élevées d’abord} other {triées par date, plus récentes d’abord}}",
       "footerUncounted": "{shown, plural, one {# transaction affichée} other {# transactions affichées}} · {sort, select, oldest {triées par date, plus anciennes d’abord} largest {triées par montant, plus élevées d’abord} other {triées par date, plus récentes d’abord}}",
@@ -3465,6 +3467,9 @@
     "splitExact": "Montants exacts",
     "splitPercentage": "Par pourcentage",
     "splitShares": "Par parts",
+    "splitAdjustment": "À parts égales, avec ajustements",
+    "adjustedMore": "{amount} de plus qu’une part égale",
+    "adjustedLess": "{amount} de moins qu’une part égale",
     "whatChanged": "Ce que ça a changé",
     "owedBefore": "Devait {amount} avant",
     "backBefore": "Récupérait {amount} avant",
@@ -4254,25 +4259,29 @@
         "equal": "À parts égales",
         "shares": "Parts",
         "exact": "Exact",
-        "percentage": "Pourcentage"
+        "percentage": "Pourcentage",
+        "adjustment": "Ajustements"
       },
       "methodTabs": {
         "equal": "Égal",
         "shares": "Parts",
         "exact": "Exact",
-        "percentage": "%"
+        "percentage": "%",
+        "adjustment": "+/−"
       },
       "hints": {
         "equal": "Réparti à parts égales entre les personnes sélectionnées.",
         "shares": "Donne un poids à chacun — 2 parts paient le double.",
         "exact": "Saisis le montant exact de chaque personne.",
-        "percentage": "Les pourcentages doivent totaliser 100."
+        "percentage": "Les pourcentages doivent totaliser 100.",
+        "adjustment": "Réparti à parts égales, après ce que certains paient en plus ou en moins."
       },
       "inputLabels": {
         "equal": "{you, select, yes {Ta part} other {Part pour {name}}}",
         "shares": "{you, select, yes {Tes parts} other {Parts pour {name}}}",
         "exact": "{you, select, yes {Ton montant exact} other {Montant exact pour {name}}}",
-        "percentage": "{you, select, yes {Ton pourcentage} other {Pourcentage pour {name}}}"
+        "percentage": "{you, select, yes {Ton pourcentage} other {Pourcentage pour {name}}}",
+        "adjustment": "{you, select, yes {Ton ajustement} other {Ajustement pour {name}}}"
       },
       "summary": {
         "equalEach": "Partagé à parts égales entre {count} · {amount} chacun",
@@ -4280,6 +4289,7 @@
         "exactAmounts": "Montants exacts · {count} personnes",
         "percentages": "Par pourcentage · {count} personnes",
         "shares": "Par parts · {count} personnes",
+        "adjustments": "À parts égales avec ajustements · {count} personnes",
         "byItem": "Par article · {count} personnes",
         "justOne": "Tout pour une seule personne",
         "nobody": "Aucune personne sélectionnée",
@@ -4287,7 +4297,9 @@
         "exactOver": "Montants exacts · {amount} de trop par rapport au total",
         "percentagesOff": "Pourcentages · {sum} % au total, pas 100 %",
         "sharesZero": "Parts · toutes les parts sont à zéro",
-        "unreadable": "{method, select, exact {Montants exacts} percentage {Pourcentages} other {Parts}} · une valeur n’est pas un nombre"
+        "adjustmentsOver": "Ajustements · {amount} de plus que le total",
+        "adjustmentBelowZero": "{you, select, yes {Ajustements · ta part est négative} other {Ajustements · {name} : part négative}}",
+        "unreadable": "{method, select, adjustment {Ajustements} exact {Montants exacts} percentage {Pourcentages} other {Parts}} · une valeur n’est pas un nombre"
       },
       "payerOption": "{you, select, yes {Payé par toi} other {Payé par {name}}}",
       "receiverOption": "{you, select, yes {Reçu par toi} other {Reçu par {name}}}",
@@ -4299,6 +4311,8 @@
         "overTheTotal": "{amount} de trop par rapport au total.",
         "percentagesOff": "Les pourcentages font {sum} %, pas 100 %.",
         "sharesAllZero": "Donne au moins une part à quelqu’un.",
+        "adjustmentsOver": "Les ajustements dépassent le total de {amount}.",
+        "adjustmentBelowZero": "{you, select, yes {Ta part serait inférieure à zéro.} other {{name} : sa part serait inférieure à zéro.}}",
         "unreadable": "Une de ces valeurs n’est pas un nombre utilisable."
       },
       "alwaysTitle": "Toujours partager ainsi",
@@ -4312,6 +4326,7 @@
       "giveRemaining": "{you, select, yes {Te donner les {amount} restants} other {Donner les {amount} restants à {name}}}",
       "shareFewer": "{you, select, yes {Une part de moins pour toi} other {Une part de moins pour {name}}}",
       "shareMore": "{you, select, yes {Une part de plus pour toi} other {Une part de plus pour {name}}}",
+      "payLess": "{you, select, yes {Tu paies moins} other {{name} paie moins}}",
       "payerShort": "Il reste {amount} à attribuer à un payeur.",
       "payerOver": "Le total est dépassé de {amount}.",
       "payerNobody": "Indique combien au moins une personne a payé."
@@ -5331,7 +5346,7 @@
     "failed": "Cette fusion n’a pas pu être faite. Recharge la page pour voir où elle en est.",
     "undoUntil": "Annulable jusqu’au {date}",
     "undone": "Annulée",
-    "split": "{method, select, equal {répartie à parts égales} exact {répartie par montants} percentage {répartie en pourcentages} shares {répartie par parts} other {répartie}}",
+    "split": "{method, select, adjustment {répartie à parts égales avec ajustements} equal {répartie à parts égales} exact {répartie par montants} percentage {répartie en pourcentages} shares {répartie par parts} other {répartie}}",
     "shareMoves": "La part portée par {from} passe à {to}.",
     "paidAmount": "{from} a payé {amount} à {to}"
   }

@@ -335,3 +335,90 @@ describe("suggestions", () => {
     expect(values.a).toBe("33.34");
   });
 });
+
+describe("adjustment values", () => {
+  const ids = ["a", "b", "c"];
+
+  it("sends signed minor units, and zero for an empty field", () => {
+    expect(
+      splitEntriesFor({
+        method: "adjustment",
+        participantIds: ids,
+        values: { a: "5,50", b: "-2" },
+        currency: "EUR",
+      }),
+    ).toEqual([
+      { participantId: "a", value: "550" },
+      { participantId: "b", value: "-200" },
+      { participantId: "c", value: "0" },
+    ]);
+  });
+
+  it("follows the currency's decimals", () => {
+    const values = { a: "-100", b: "+1.250" };
+    expect(
+      splitEntriesFor({
+        method: "adjustment",
+        participantIds: ["a"],
+        values,
+        currency: "JPY",
+      }),
+    ).toEqual([{ participantId: "a", value: "-100" }]);
+    expect(
+      splitEntriesFor({
+        method: "adjustment",
+        participantIds: ["b"],
+        values,
+        currency: "KWD",
+      }),
+    ).toEqual([{ participantId: "b", value: "1250" }]);
+  });
+
+  it("previews the shares, and names the refusals", () => {
+    const preview = previewSplit({
+      totalMinor: 3000n,
+      currency: "EUR",
+      method: "adjustment",
+      participantIds: ids,
+      values: { a: "5" },
+    });
+    expect(preview.ok && preview.allocations.map((one) => one.amount)).toEqual([
+      1334n,
+      833n,
+      833n,
+    ]);
+    expect(
+      previewSplit({
+        totalMinor: 300n,
+        currency: "EUR",
+        method: "adjustment",
+        participantIds: ids,
+        values: { a: "5" },
+      }).error?.key,
+    ).toBe("adjustmentsExceedTotal");
+    expect(
+      previewSplit({
+        totalMinor: 300n,
+        currency: "EUR",
+        method: "adjustment",
+        participantIds: ids,
+        values: { a: "-5" },
+      }).error?.key,
+    ).toBe("adjustmentNegativeShare");
+  });
+
+  it("reopens stored adjustments as typed, leaving the untouched empty", () => {
+    expect(
+      splitValuesToText(
+        "adjustment",
+        [
+          { participantId: "a", value: "500" },
+          { participantId: "b", value: "-200" },
+          { participantId: "c", value: "0" },
+          { participantId: "d" },
+        ],
+        "EUR",
+      ),
+    ).toEqual({ a: "5.00", b: "-2.00" });
+  });
+});

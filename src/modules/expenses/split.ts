@@ -24,6 +24,7 @@ export const SPLIT_METHODS = [
   "exact",
   "percentage",
   "shares",
+  "adjustment",
 ] as const;
 export type SplitMethod = (typeof SPLIT_METHODS)[number];
 
@@ -36,6 +37,8 @@ export interface SplitInputEntry {
    *  - exact:      minor units for this participant
    *  - percentage: percentage points as a decimal string, e.g. "33.33"
    *  - shares:     weight as a decimal string, e.g. "2"
+   *  - adjustment: minor units this participant pays more (or, negative, less)
+   *                than an equal part of the rest; absent means none
    */
   readonly value?: string;
 }
@@ -147,6 +150,55 @@ function parseMinorUnits(value: string | undefined, label: string): bigint {
 }
 
 /**
+ * "Equally, but Ana pays 5 more": the adjustments come off the total, what is
+ * left is split equally, and each person's adjustment is added back.
+ *
+ * Both refusals keep every part between nothing and the total. Without them a
+ * pair of large adjustments of opposite signs would add up to the total while
+ * leaving one person owing far more than was spent.
+ */
+function resolveAdjustment(
+  total: bigint,
+  entries: readonly SplitInputEntry[],
+): SplitResult {
+  const adjustments = entries.map((entry, index) =>
+    entry.value === undefined
+      ? 0n
+      : parseMinorUnits(entry.value, `Adjustment for participant ${index + 1}`),
+  );
+  const adjusted = adjustments.reduce((sum, value) => sum + value, 0n);
+  const rest = total - adjusted;
+  if (rest < 0n) {
+    throw new AllocationError(
+      "The adjustments add up to more than the total",
+      "adjustmentsExceedTotal",
+      { over: (-rest).toString() },
+    );
+  }
+  const weights = entries.map(() => new Decimal(1));
+  const equalParts = allocateByWeights(rest, weights);
+  const allocations = pairWithAmounts(entries, equalParts).map(
+    (part, index) => ({
+      participantId: part.participantId,
+      amount: part.amount + (adjustments[index] ?? 0n),
+    }),
+  );
+  const short = allocations.find((part) => part.amount < 0n);
+  if (short) {
+    throw new AllocationError(
+      "An adjustment leaves somebody paying less than nothing",
+      "adjustmentNegativeShare",
+      { participantId: short.participantId },
+    );
+  }
+  return {
+    method: "adjustment",
+    allocations,
+    rounding: describeRounding(rest, weights, equalParts),
+  };
+}
+
+/**
  * Normalizes any split method into final per-participant allocations that sum
  * exactly to `total`.
  *
@@ -213,6 +265,9 @@ export function resolveSplit(total: bigint, input: SplitInput): SplitResult {
         rounding: describeRounding(total, shares, amounts),
       };
     }
+
+    case "adjustment":
+      return resolveAdjustment(total, entries);
 
     default: {
       const exhaustive: never = method;

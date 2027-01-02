@@ -466,3 +466,74 @@ describe("the split at width", () => {
     expect(cells(second).at(-1)).toBe("Doit 30,00 €");
   });
 });
+
+/*
+ * "Equally, but Bob pays 5 more": the shares alone do not say why they differ,
+ * so the row of anybody adjusted says by how much.
+ */
+describe("a split with adjustments", () => {
+  const adjusted = {
+    method: "adjustment" as const,
+    entries: [
+      { participantId: "ada", value: "-200" },
+      { participantId: "bob", value: "500" },
+      { participantId: "chloe", value: "0" },
+    ],
+  };
+  const entry: EntryParties = {
+    ...DINNER,
+    shares: [
+      party("ada", 2700n, "Ada"),
+      party("bob", 3400n, "Bob"),
+      party("chloe", 2900n, "Chloé"),
+    ],
+  };
+
+  it("says on each adjusted row how it differs from an equal part", async () => {
+    renderWithIntl(
+      await SplitCard({
+        entry,
+        participantId: "ada",
+        currency: "EUR",
+        locale: "en",
+        splitInput: adjusted,
+      }),
+    );
+
+    const [ada, bob, chloe] = screen.getAllByRole("listitem");
+    expect(ada).toHaveTextContent("€2.00 less than an equal part");
+    expect(bob).toHaveTextContent("€5.00 more than an equal part");
+    expect(chloe).not.toHaveTextContent("equal part");
+  });
+
+  it("says it in the table as well", async () => {
+    renderWithIntl(
+      await SplitTable({
+        entry,
+        participantId: "ada",
+        currency: "EUR",
+        locale: "en",
+        label: "Split between",
+        splitInput: adjusted,
+      }),
+    );
+
+    expect(
+      screen.getByText("€5.00 more than an equal part"),
+    ).toBeInTheDocument();
+  });
+
+  it("adds nothing to any other kind of split", async () => {
+    renderWithIntl(
+      await SplitCard({
+        entry,
+        participantId: "ada",
+        currency: "EUR",
+        locale: "en",
+        splitInput: { method: "exact", entries: adjusted.entries },
+      }),
+    );
+
+    expect(screen.queryByText(/equal part/)).not.toBeInTheDocument();
+  });
+});

@@ -513,6 +513,8 @@
       "percentageSumMismatch": "Percentages must add up to 100 — they currently total {received}",
       "shareNegative": "Shares cannot be negative",
       "sharesAllZero": "At least one share must be greater than zero",
+      "adjustmentsExceedTotal": "The adjustments add up to more than the total",
+      "adjustmentNegativeShare": "An adjustment leaves somebody paying less than nothing",
       "invalid": "That split is not valid"
     }
   },
@@ -804,7 +806,7 @@
       "forYou": "For you",
       "you": "You",
       "paidByLine": "{who, select, you {You paid} withYou {{names} paid} other {{count, plural, one {{names} paid} other {{names} paid}}}}",
-      "split_ways": "{scope, select, all {{method, select, equal {{count} equally} shares {{count}, by shares} percentage {{count}, by %} other {{count}, exact}}} other {{method, select, equal {{count} of {total}} shares {{count} of {total}, by shares} percentage {{count} of {total}, by %} other {{count} of {total}, exact}}}}",
+      "split_ways": "{scope, select, all {{method, select, adjustment {{count}, adjusted} equal {{count} equally} shares {{count}, by shares} percentage {{count}, by %} other {{count}, exact}}} other {{method, select, adjustment {{count} of {total}, adjusted} equal {{count} of {total}} shares {{count} of {total}, by shares} percentage {{count} of {total}, by %} other {{count} of {total}, exact}}}}",
       "receipts": "{count, plural, one {# receipt} other {# receipts}}",
       "footer": "Showing {shown} of {total, plural, one {# transaction} other {# transactions}} · {sort, select, oldest {sorted by date, oldest first} largest {sorted by amount, largest first} other {sorted by date, newest first}}",
       "footerUncounted": "Showing {shown, plural, one {# transaction} other {# transactions}} · {sort, select, oldest {sorted by date, oldest first} largest {sorted by amount, largest first} other {sorted by date, newest first}}",
@@ -3465,6 +3467,9 @@
     "splitExact": "Exact amounts",
     "splitPercentage": "By percentage",
     "splitShares": "By shares",
+    "splitAdjustment": "Equal, with adjustments",
+    "adjustedMore": "{amount} more than an equal part",
+    "adjustedLess": "{amount} less than an equal part",
     "whatChanged": "What this changed",
     "owedBefore": "Owed {amount} before this",
     "backBefore": "Got back {amount} before this",
@@ -4254,25 +4259,29 @@
         "equal": "Equally",
         "shares": "Shares",
         "exact": "Exact",
-        "percentage": "Percent"
+        "percentage": "Percent",
+        "adjustment": "Adjustments"
       },
       "methodTabs": {
         "equal": "Equally",
         "shares": "Shares",
         "exact": "Exact",
-        "percentage": "Percent"
+        "percentage": "Percent",
+        "adjustment": "+/−"
       },
       "hints": {
         "equal": "Split evenly between everyone selected.",
         "shares": "Give each person a weight — 2 shares pay double.",
         "exact": "Enter each person's exact amount.",
-        "percentage": "Percentages must add up to 100."
+        "percentage": "Percentages must add up to 100.",
+        "adjustment": "Split equally, after what some people pay more or less."
       },
       "inputLabels": {
         "equal": "{you, select, yes {Your share} other {Share for {name}}}",
         "shares": "{you, select, yes {Your shares} other {Shares for {name}}}",
         "exact": "{you, select, yes {Your exact amount} other {Exact amount for {name}}}",
-        "percentage": "{you, select, yes {Your percentage} other {Percentage for {name}}}"
+        "percentage": "{you, select, yes {Your percentage} other {Percentage for {name}}}",
+        "adjustment": "{you, select, yes {Your adjustment} other {Adjustment for {name}}}"
       },
       "summary": {
         "equalEach": "Split equally between {count} · {amount} each",
@@ -4280,6 +4289,7 @@
         "exactAmounts": "Split by exact amounts · {count} people",
         "percentages": "Split by percentage · {count} people",
         "shares": "Split by shares · {count} people",
+        "adjustments": "Split equally with adjustments · {count} people",
         "byItem": "Split by item · {count} people",
         "justOne": "All of it to one person",
         "nobody": "Nobody selected yet",
@@ -4287,7 +4297,9 @@
         "exactOver": "Exact amounts · {amount} over the total",
         "percentagesOff": "Percentages · add up to {sum}%, not 100%",
         "sharesZero": "Shares · every share is zero",
-        "unreadable": "{method, select, exact {Exact amounts} percentage {Percentages} other {Shares}} · one value is not a number"
+        "adjustmentsOver": "Adjustments · {amount} more than the total",
+        "adjustmentBelowZero": "{you, select, yes {Adjustments · your share is below zero} other {Adjustments · {name}’s share is below zero}}",
+        "unreadable": "{method, select, adjustment {Adjustments} exact {Exact amounts} percentage {Percentages} other {Shares}} · one value is not a number"
       },
       "payerOption": "{you, select, yes {Paid by you} other {Paid by {name}}}",
       "receiverOption": "{you, select, yes {Received by you} other {Received by {name}}}",
@@ -4299,6 +4311,8 @@
         "overTheTotal": "{amount} over the total.",
         "percentagesOff": "Percentages add up to {sum}%, not 100%.",
         "sharesAllZero": "Give at least one person a share.",
+        "adjustmentsOver": "The adjustments come to {amount} more than the total.",
+        "adjustmentBelowZero": "{you, select, yes {Your share would be less than nothing.} other {{name}’s share would be less than nothing.}}",
         "unreadable": "One of these is not a number the split can use."
       },
       "alwaysTitle": "Always split like this",
@@ -4312,6 +4326,7 @@
       "giveRemaining": "{you, select, yes {Give yourself the remaining {amount}} other {Give the remaining {amount} to {name}}}",
       "shareFewer": "{you, select, yes {One share fewer for you} other {One share fewer for {name}}}",
       "shareMore": "{you, select, yes {One more share for you} other {One more share for {name}}}",
+      "payLess": "{you, select, yes {You pay less} other {{name} pays less}}",
       "payerShort": "{amount} still to assign to a payer.",
       "payerOver": "{amount} more than the total was paid.",
       "payerNobody": "Say how much at least one person paid."
@@ -5331,7 +5346,7 @@
     "failed": "That merge could not be done. Reload the page to see where it stands.",
     "undoUntil": "Undo possible until {date}",
     "undone": "Undone",
-    "split": "{method, select, equal {split equally} exact {split by amounts} percentage {split by percentages} shares {split by shares} other {split}}",
+    "split": "{method, select, adjustment {split equally with adjustments} equal {split equally} exact {split by amounts} percentage {split by percentages} shares {split by shares} other {split}}",
     "shareMoves": "{from}'s share moves to {to}.",
     "paidAmount": "{from} paid {to} {amount}"
   }

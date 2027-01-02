@@ -105,10 +105,10 @@ it, banner and all, rather than drawn for the occasion.
 
 ## Why people choose Balancia
 
-| Fair by design                                                                       | Your data stays yours                                                                  | Easy for the whole group                                                       |
-| ------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| Equal, exact, percentage and share-based splits always add up to the original total. | Self-host with Docker Compose. No third-party service is required at runtime.          | Invite guests with a revocable link. They can participate without registering. |
-| Record several payers on one bill and settle each currency precisely.                | Leave anytime: export every group as JSON, CSV or Excel. Download receipts separately. | Import an existing Splitwise CSV export or JSON backup with a preview first.   |
+| Fair by design                                                                        | Your data stays yours                                                                  | Easy for the whole group                                                       |
+| ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Equal, exact, percentage, share-based and adjusted splits always add up to the total. | Self-host with Docker Compose. No third-party service is required at runtime.          | Invite guests with a revocable link. They can participate without registering. |
+| Record several payers on one bill and settle each currency precisely.                 | Leave anytime: export every group as JSON, CSV or Excel. Download receipts separately. | Import an existing Splitwise CSV export or JSON backup with a preview first.   |
 
 ### A good fit for
 
@@ -134,8 +134,9 @@ See the [full project status](./docs/implementation-status.md),
 ## Features
 
 - **Splits that always add up.** Divide an expense equally, by exact amounts,
-  by percentage or by weighted shares. Money is stored as integer minor units,
-  so rounding never creates or loses value.
+  by percentage, by weighted shares, or equally with some people paying a fixed
+  amount more or less. Money is stored as integer minor units, so rounding never
+  creates or loses value.
 - **Several payers on one expense.** Record the bill once even when two or more
   people paid it.
 - **Multi-currency groups.** Balance currencies separately or convert into one

@@ -1,6 +1,7 @@
 import Decimal from "decimal.js";
 import { formatMoney, money } from "@/modules/currencies/money";
 import {
+  parseAdjustmentToMinor,
   parseAmountToMinor,
   previewSplit,
   readSplitValue,
@@ -41,6 +42,8 @@ export type SplitNoteKey =
   | "overTheTotal"
   | "percentagesOff"
   | "sharesAllZero"
+  | "adjustmentsOver"
+  | "adjustmentBelowZero"
   | "unreadable";
 
 export interface SplitNote {
@@ -149,6 +152,22 @@ export function describeSplit(input: {
       case "sharesAllZero":
         return { key: "sharesAllZero", tone: "error" };
 
+      case "adjustmentsExceedTotal":
+        return {
+          key: "adjustmentsOver",
+          params: { amount: format(BigInt(preview.error.params?.over ?? 0)) },
+          tone: "error",
+        };
+
+      case "adjustmentNegativeShare": {
+        const id = String(preview.error.params?.participantId ?? "");
+        return {
+          key: "adjustmentBelowZero",
+          params: { you: id === selfId ? "yes" : "no", name: nameOf(id) },
+          tone: "error",
+        };
+      }
+
       // A letter, a minus sign, a fourth decimal: something in a field the
       // split cannot read as a number. Rare from a phone's decimal keyboard,
       // but a save would refuse it, so the row has to say so too.
@@ -161,10 +180,15 @@ export function describeSplit(input: {
     ? null
     : roundedUp({
         allocations: preview.allocations,
-        weightOf: (id) =>
-          method === "equal"
-            ? "1"
-            : new Decimal(readSplitValue(values[id]) || "0").toString(),
+        weightOf: (id) => {
+          if (method === "equal") return "1";
+          // Two people adjusted by the same amount asked for the same thing.
+          if (method === "adjustment") {
+            const parsed = parseAdjustmentToMinor(values[id] ?? "", currency);
+            return parsed.ok ? parsed.value.toString() : "";
+          }
+          return new Decimal(readSplitValue(values[id]) || "0").toString();
+        },
         participantIds,
         nameOf,
         selfId,

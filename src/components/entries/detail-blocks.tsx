@@ -480,12 +480,15 @@ export function SplitRow({
   minorUnits,
   currency,
   figureLabel,
+  note,
   outcome,
 }: {
   name: string;
   /** What the row calls them, when that is not their name: "You". */
   label?: string;
   tone: PersonTone;
+  /** Why the figure is what it is, where that needs saying. */
+  note?: string | null;
   minorUnits: string;
   currency: string;
   /** Read before the figure, which on its own does not say what it is. */
@@ -504,6 +507,7 @@ export function SplitRow({
             <Amount minorUnits={minorUnits} currency={currency} />
           </span>
         </span>
+        {note && <span className="text-xs text-muted-foreground">{note}</span>}
         {outcome && (
           <span className={cn("text-xs font-medium", TONE[outcome.tone].ink)}>
             {outcome.text}
@@ -597,12 +601,15 @@ export function SplitTableRow({
   share,
   paid,
   currency,
+  note,
   outcome,
 }: {
   name: string;
   /** What the row calls them, when that is not their name: "You". */
   label?: string;
   tone: PersonTone;
+  /** Why the share is what it is, where that needs saying. */
+  note?: string | null;
   /** Minor units, or null for somebody who paid and had no share. */
   share: string | null;
   /** Minor units, or null for somebody who paid nothing. */
@@ -622,7 +629,14 @@ export function SplitTableRow({
       >
         <span className="flex min-w-0 items-center gap-2.5">
           <PersonAvatar name={name} tone={tone} />
-          <span className="min-w-0 truncate">{label}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className="truncate">{label}</span>
+            {note && (
+              <span className="truncate text-xs font-normal text-muted-foreground">
+                {note}
+              </span>
+            )}
+          </span>
         </span>
       </th>
       <td className={cn(CELL, "text-right")}>

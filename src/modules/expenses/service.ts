@@ -52,7 +52,9 @@ import {
   resolveSplit,
   validatePayerContributions,
   type SplitInput,
+  type SplitMethod,
 } from "./split";
+import { withAdjustmentsKept } from "./split-compat";
 import type { ExpenseInput } from "./schemas";
 import { EntryReplacedError, replacementOf } from "./entry-replaced";
 import {
@@ -88,7 +90,7 @@ export interface ExpenseSummary {
   readonly convertedAmount: bigint | null;
   readonly convertedCurrency: string | null;
   readonly exchangeRate: string | null;
-  readonly splitMethod: "equal" | "exact" | "percentage" | "shares";
+  readonly splitMethod: SplitMethod;
   readonly expenseDate: string;
   readonly createdAt: Date;
   readonly payers: readonly {
@@ -565,8 +567,17 @@ export async function createExpense(
 export async function updateExpense(
   access: GroupAccess,
   expenseId: string,
-  input: ExpenseInput,
-  options: { db?: Database; now?: Date; expectedVersion?: string } = {},
+  sent: ExpenseInput,
+  options: {
+    db?: Database;
+    now?: Date;
+    expectedVersion?: string;
+    /**
+     * For a client that cannot say "with adjustments": an exact split on the
+     * stored figures leaves the stored split alone. See `split-compat.ts`.
+     */
+    keepAdjustments?: boolean;
+  } = {},
 ): Promise<string> {
   requirePermission(access, "editAnyExpense");
   const db = options.db ?? getDb();
@@ -574,10 +585,13 @@ export async function updateExpense(
   const rateSource = await classifyRateSource({
     mode: access.group.currencyMode,
     baseCurrency: access.group.baseCurrency,
-    currency: input.currency,
-    rate: input.exchangeRate,
-    on: input.expenseDate,
+    currency: sent.currency,
+    rate: sent.exchangeRate,
+    on: sent.expenseDate,
   });
+
+  // What was written, which is not always what was sent: see `keepAdjustments`.
+  let { splitMethod } = sent;
 
   const { notificationIds, version } = await db.transaction(async (tx) => {
     const [existing] = await tx
@@ -610,6 +624,16 @@ export async function updateExpense(
         "notInGroup",
       );
     }
+
+    // Decided here, against the row this edit replaces.
+    const input = options.keepAdjustments
+      ? withAdjustmentsKept(sent, {
+          method: existing.splitMethod,
+          amount: existing.amount,
+          currency: existing.currency,
+          entries: (existing.splitInput as SplitInput | null)?.entries ?? null,
+        })
+      : sent;
 
     // What the edit is about to overwrite, read now because the allocations
     // are replaced wholesale below; the log says which parts of it moved.
@@ -802,6 +826,7 @@ export async function updateExpense(
         ...prepared.shares.map((share) => share.participantId),
       ],
     });
+    splitMethod = input.splitMethod;
     return { notificationIds, version: written.version };
   });
 
@@ -810,7 +835,7 @@ export async function updateExpense(
   // Only which method the edit ended on: an edit that moved an amount, a date
   // or a payer is indistinguishable here from one that fixed a typo, and that
   // is the intended resolution.
-  await telemetry.expenseUpdated({ splitMethod: input.splitMethod });
+  await telemetry.expenseUpdated({ splitMethod });
 
   return version;
 }
