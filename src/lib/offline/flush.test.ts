@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { QueuedEntry } from "./outbox";
+import type {
+  QueuedEdit,
+  QueuedEntry,
+  QueuedExpense,
+  QueuedRepayment,
+} from "./outbox";
 import type { DeviceActor, EntryOwner } from "./owner";
 
 /**
@@ -18,8 +23,14 @@ const removeQueued = vi.fn<(clientKey: string) => Promise<void>>();
 const recordAttempt =
   vi.fn<(entry: QueuedEntry, update: unknown) => Promise<void>>();
 
+/** What the store holds when the flush looks again before sending. */
+const getQueued = vi.fn<(clientKey: string) => Promise<QueuedEntry | null>>();
+const markSent = vi.fn<(entry: QueuedEntry, now: number) => Promise<void>>();
+
 vi.mock("./outbox", () => ({
   listQueued: () => listQueued(),
+  getQueued: (key: string) => getQueued(key),
+  markSent: (entry: QueuedEntry, now: number) => markSent(entry, now),
   removeQueued: (key: string) => removeQueued(key),
   recordAttempt: (entry: QueuedEntry, update: unknown) =>
     recordAttempt(entry, update),
@@ -46,7 +57,7 @@ const BEN: DeviceActor = {
 
 const BY_ADA: EntryOwner = { kind: "user", userId: ADA.userId! };
 
-function entry(overrides: Partial<QueuedEntry> = {}): QueuedEntry {
+function entry(overrides: Partial<QueuedExpense> = {}): QueuedExpense {
   return {
     clientKey: "11111111-1111-4111-8111-111111111111",
     groupId: LISBON,
@@ -60,7 +71,7 @@ function entry(overrides: Partial<QueuedEntry> = {}): QueuedEntry {
       payers: [{ participantId: "p1", amount: "640" }],
       splitMethod: "equal",
       splitEntries: [{ participantId: "p1" }],
-    } as QueuedEntry["payload"],
+    } as QueuedExpense["payload"],
     queuedAt: 1_000,
     attempts: 0,
     lastAttemptAt: null,
@@ -86,6 +97,13 @@ beforeEach(() => {
   listQueued.mockReset();
   removeQueued.mockReset();
   recordAttempt.mockReset();
+  getQueued.mockReset();
+  markSent.mockReset();
+  // The store answers with whatever was last listed.
+  getQueued.mockImplementation(async (key) => {
+    const listed = await listQueued.mock.results.at(-1)?.value;
+    return (listed as QueuedEntry[]).find((e) => e.clientKey === key) ?? null;
+  });
   removeQueued.mockResolvedValue(undefined);
   recordAttempt.mockResolvedValue(undefined);
 });
@@ -465,5 +483,164 @@ describe("flushOutbox, for whoever is signed in", () => {
 
     expect(fetchMock).not.toHaveBeenCalled();
     expect(removeQueued).not.toHaveBeenCalled();
+  });
+});
+
+const EDIT_KEY = "dddddddd-0000-4000-8000-000000000001";
+
+function edit(overrides: Partial<QueuedEdit> = {}): QueuedEdit {
+  return {
+    ...entry(),
+    clientKey: EDIT_KEY,
+    kind: "edit",
+    expenseId: "eeeeeeee-0000-4000-8000-000000000001",
+    baseVersion: "2026-08-29 10:00:00.000001+00",
+    supersedes: [],
+    ...overrides,
+  };
+}
+
+function repayment(overrides: Partial<QueuedRepayment> = {}): QueuedRepayment {
+  return {
+    ...entry(),
+    clientKey: "ffffffff-0000-4000-8000-000000000001",
+    kind: "repayment",
+    payload: {
+      fromParticipantId: "p2",
+      toParticipantId: "p1",
+      amount: "640",
+      currency: "EUR",
+      exchangeRate: "",
+      settledOn: "2026-08-29",
+    } as QueuedRepayment["payload"],
+    ...overrides,
+  };
+}
+
+function answer(status: number, body: unknown) {
+  const fetchMock = vi.fn().mockResolvedValue(Response.json(body, { status }));
+  vi.stubGlobal("fetch", fetchMock);
+  return fetchMock;
+}
+
+describe("flushOutbox, for a queued edit", () => {
+  it("patches the entry with the version it was made from and its key", async () => {
+    listQueued.mockResolvedValue([edit({ supersedes: ["k1", "k2"] })]);
+    const fetchMock = answer(200, { ok: true, version: "v2" });
+
+    const summary = await flushOutbox({ actor: ADA, now: 10_000 });
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe(
+      `/api/groups/${LISBON}/expenses/eeeeeeee-0000-4000-8000-000000000001`,
+    );
+    expect(init).toMatchObject({
+      method: "PATCH",
+      redirect: "error",
+      headers: {
+        "Idempotency-Key": EDIT_KEY,
+        "If-Match": '"2026-08-29 10:00:00.000001+00"',
+        "Balancia-Supersedes": "k1, k2",
+      },
+    });
+    expect(summary.written).toBe(1);
+    expect(removeQueued).toHaveBeenCalledWith(EDIT_KEY);
+  });
+
+  it("keeps an edit somebody else's change got ahead of", async () => {
+    listQueued.mockResolvedValue([edit()]);
+    answer(409, { code: "editConflict" });
+
+    await flushOutbox({ actor: ADA, now: 10_000 });
+
+    expect(removeQueued).not.toHaveBeenCalled();
+    expect(recordAttempt).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({ status: "blocked", blockedFor: "conflict" }),
+    );
+  });
+});
+
+describe("flushOutbox, for a queued repayment", () => {
+  it("posts it under its key and asks not to be paid twice", async () => {
+    listQueued.mockResolvedValue([repayment()]);
+    const fetchMock = answer(201, { settlementId: "s1" });
+
+    const summary = await flushOutbox({ actor: ADA, now: 10_000 });
+
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe(`/api/groups/${LISBON}/settlements`);
+    expect((init as RequestInit).headers).toMatchObject({
+      "Idempotency-Key": "ffffffff-0000-4000-8000-000000000001",
+      "Balancia-Refuse-Duplicate": "true",
+    });
+    expect(summary.written).toBe(1);
+  });
+
+  it("stops asking once the person has said to record it anyway", async () => {
+    listQueued.mockResolvedValue([repayment({ allowDuplicate: true })]);
+    const fetchMock = answer(201, { settlementId: "s1" });
+
+    await flushOutbox({ actor: ADA, now: 10_000 });
+
+    expect(
+      (fetchMock.mock.calls[0]![1] as RequestInit).headers,
+    ).not.toHaveProperty("Balancia-Refuse-Duplicate");
+  });
+});
+
+describe("flushOutbox, and the queue changing under it", () => {
+  it("does not send what was dropped after the list was read", async () => {
+    listQueued.mockResolvedValue([entry()]);
+    getQueued.mockResolvedValue(null);
+    const fetchMock = answers(201);
+
+    const summary = await flushOutbox({ actor: ADA, now: 10_000 });
+
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(summary).toEqual({ written: 0, retrying: 0, blocked: 0 });
+  });
+
+  it("notes that a change has gone out before it goes", async () => {
+    // So that dropping it afterwards can say the server may already have it.
+    listQueued.mockResolvedValue([entry()]);
+    const order: string[] = [];
+    markSent.mockImplementation(async () => {
+      order.push("marked");
+    });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        order.push("sent");
+        return Response.json({ expenseId: "e1" }, { status: 201 });
+      }),
+    );
+
+    await flushOutbox({ actor: ADA, now: 10_000 });
+
+    expect(order).toEqual(["marked", "sent"]);
+  });
+
+  it("goes round again when asked to while already sending", async () => {
+    // A change queued, or released by the person, while a flush is waiting for
+    // an answer would otherwise wait for the next reconnect.
+    listQueued
+      .mockResolvedValueOnce([entry({ clientKey: "a" })])
+      .mockResolvedValueOnce([entry({ clientKey: "b" })])
+      .mockResolvedValue([]);
+    let second: Promise<unknown> | undefined;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => {
+        second ??= flushOutbox({ actor: ADA, now: 10_000 });
+        return Response.json({ expenseId: "e1" }, { status: 201 });
+      }),
+    );
+
+    const summary = await flushOutbox({ actor: ADA, now: 10_000 });
+    await second;
+
+    expect(removeQueued.mock.calls.map(([key]) => key)).toEqual(["a", "b"]);
+    expect(summary.written).toBe(2);
   });
 });

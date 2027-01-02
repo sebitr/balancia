@@ -4,12 +4,19 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const store = vi.hoisted(() => ({
   snapshots: [] as { groupId: string; userId?: string | null }[],
+  copies: [] as { expenseId: string; userId?: string | null }[],
 }));
 vi.mock("./idb", () => ({
   SNAPSHOT_STORE: "group-snapshots",
-  idbGetAll: async () => [...store.snapshots],
-  idbDelete: async (_: string, key: string) => {
-    store.snapshots = store.snapshots.filter((s) => s.groupId !== key);
+  ENTRY_COPY_STORE: "entry-copies",
+  idbGetAll: async (name: string) =>
+    name === "entry-copies" ? [...store.copies] : [...store.snapshots],
+  idbDelete: async (name: string, key: string) => {
+    if (name === "entry-copies") {
+      store.copies = store.copies.filter((c) => c.expenseId !== key);
+    } else {
+      store.snapshots = store.snapshots.filter((s) => s.groupId !== key);
+    }
   },
 }));
 
@@ -26,6 +33,10 @@ beforeEach(() => {
     { groupId: "bens", userId: "ben" },
     { groupId: "a-guests", userId: null },
     { groupId: "from-before-owners" },
+  ];
+  store.copies = [
+    { expenseId: "adas-dinner", userId: "ada" },
+    { expenseId: "bens-taxi", userId: "ben" },
   ];
   vi.stubGlobal("caches", { delete: deleteCache });
   vi.stubGlobal("localStorage", {
@@ -47,6 +58,11 @@ describe("handOver", () => {
 
     expect(deleteCache).toHaveBeenCalledExactlyOnceWith("balancia-pages");
     expect(groups()).toEqual([]);
+  });
+
+  it("clears the opened expenses the last account left", async () => {
+    await handOver("ben");
+    expect(store.copies.map((c) => c.expenseId)).toEqual(["bens-taxi"]);
   });
 
   it("keeps the arriving account's own groups", async () => {

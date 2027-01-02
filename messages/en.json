@@ -898,7 +898,7 @@
     "signOutTitle": "Sign out of Balancia?",
     "signOutBody": "Your groups stay exactly as they are. You will need your passkey or password to come back.",
     "signOutBodyDemo": "This demo ends when you sign out. Create an account to keep a group.",
-    "signOutUnsent": "{count, plural, one {# entry on this device has not synced yet, and signing out deletes it. Stay signed in and it syncs the next time you are online.} other {# entries on this device have not synced yet, and signing out deletes them. Stay signed in and they sync the next time you are online.}}",
+    "signOutUnsent": "{count, plural, one {# change on this device has not synced yet, and signing out deletes it. Stay signed in and it syncs the next time you are online.} other {# changes on this device have not synced yet, and signing out deletes them. Stay signed in and they sync the next time you are online.}}",
     "signOutCancel": "Stay signed in",
     "signOutFailed": "Signing out did not work, so you are still signed in. Try again in a moment.",
     "photoAdd": "Add a photo",
@@ -2000,7 +2000,7 @@
         },
         "offline": {
           "question": "Does it work offline?",
-          "balancia": "Partly. Expenses and income can be recorded with no network and are sent on reconnect; editing and repayments need a connection.",
+          "balancia": "Partly. Expenses, income and repayments can be recorded, and an expense opened on the device can be edited, with no network; they are sent on reconnect.",
           "other": "Check the current Splitwise apps for their offline behaviour."
         }
       },
@@ -2127,7 +2127,7 @@
         },
         "offline": {
           "question": "Does it work offline?",
-          "balancia": "Partly. Expenses and income can be recorded with no network and are sent on reconnect; editing and repayments need a connection.",
+          "balancia": "Partly. Expenses, income and repayments can be recorded, and an expense opened on the device can be edited, with no network; they are sent on reconnect.",
           "other": "Yes. tricount advertises adding expenses without signal and syncing later."
         },
         "money": {
@@ -2140,7 +2140,7 @@
         "both": {
           "title": "What both do well",
           "body1": "Both cover the everyday workflow: add the people, record the spending, divide it unevenly when that is fairer, see the balances, record repayments, cope with a second currency and keep a photo of the receipt. Either is a sound choice for a trip, a shared flat, a couple or an event.",
-          "body2": "tricount has the stronger phone-native experience, and its offline support reaches further than Balancia's, which stops at adding expenses and income. Balancia is the stronger fit when a group wants software it can deploy and inspect, a financial model it can audit, and a complete export in formats other tools read."
+          "body2": "tricount has the stronger phone-native experience. Balancia's offline support works from what has already been opened on the device, and leaves the rest of the app to a connection. Balancia is the stronger fit when a group wants software it can deploy and inspect, a financial model it can audit, and a complete export in formats other tools read."
         },
         "leave": {
           "title": "Leaving with your data",
@@ -2207,24 +2207,60 @@
     "metaTitle": "Offline",
     "title": "You are offline",
     "body": "Balancia cannot reach your server, so balances and history are unavailable until it can.",
-    "note": "Expenses you add now are kept on this device and sent as soon as you are back online.",
+    "note": "What you add or change now is kept on this device and sent as soon as you are back online.",
     "retry": "Try again",
-    "groupsTitle": "Add an expense to",
-    "noGroups": "No group is available offline on this device yet. Open a group's add screen once while connected, and it will be here next time."
+    "groupsTitle": "Add or change an expense",
+    "noGroups": "No group is available offline on this device yet. Open a group's add screen once while connected, and it will be here next time.",
+    "openedHere": "Expenses opened on this device"
   },
   "outbox": {
-    "stripWaiting": "{count, plural, one {# entry waiting to sync} other {# entries waiting to sync}}",
-    "stripSyncing": "{count, plural, one {Syncing # entry…} other {Syncing # entries…}}",
-    "stripBlocked": "{count, plural, one {# entry could not be saved} other {# entries could not be saved}}",
+    "stripWaiting": "{count, plural, one {# change waiting to sync} other {# changes waiting to sync}}",
+    "stripSyncing": "{count, plural, one {Syncing # change…} other {Syncing # changes…}}",
+    "stripBlocked": "{count, plural, one {# change could not be saved} other {# changes could not be saved}}",
     "sheetTitle": "Waiting to sync",
-    "sheetBody": "These are kept on this device until your server can be reached. They are not in the group's balances yet.",
-    "synced": "{count, plural, one {# entry synced} other {# entries synced}}",
-    "blockedNoAccess": "This group is no longer available to you, so this entry cannot be saved.",
-    "blockedArchived": "This group has been archived, so this entry cannot be saved.",
-    "blockedRefused": "Your server refused this entry. Somebody on it may have been removed from the group.",
+    "sheetBody": "These are kept on this device until your server can be reached. The group does not show them yet.",
+    "synced": "{count, plural, one {# change synced} other {# changes synced}}",
+    "blockedNoAccess": "This group is no longer available to you, so this cannot be saved.",
+    "blockedArchived": "This group has been archived, so this cannot be saved.",
+    "blockedRefused": "Your server refused this. Somebody on it may have been removed from the group.",
     "discard": "Discard",
     "notSavedTitle": "Nothing saved for this group yet",
-    "notSavedBody": "Open this group's add screen once while you have a connection, and it will work offline from then on."
+    "notSavedBody": "Open this group's add screen once while you have a connection, and it will work offline from then on.",
+    "fields": {
+      "kind": "Kind",
+      "description": "Description",
+      "amount": "Amount",
+      "date": "Date",
+      "category": "Category",
+      "notes": "Notes",
+      "rate": "Exchange rate",
+      "paidBy": "Paid by",
+      "split": "Split between"
+    },
+    "kindExpense": "New expense",
+    "kindIncome": "New income",
+    "kindEdit": "Change to an expense",
+    "kindRepayment": "Repayment",
+    "repaymentTitle": "{from} paid {to} back",
+    "blockedConflict": "Somebody else changed this expense, so your change was not applied.",
+    "blockedGone": "This expense has been deleted, so your change was not applied.",
+    "blockedDuplicate": "A repayment of this amount between these two is already recorded around this date. It may be the same payment.",
+    "discardAsk": "Discard this? It has not reached your server, and this is the only copy.",
+    "discardAskSent": "It may already have reached your server. Discarding only stops this device sending it.",
+    "discardKeep": "Keep it",
+    "discardConfirm": "Yes, discard",
+    "recordAnyway": "Record it too",
+    "useMine": "Use mine",
+    "keepTheirs": "Keep theirs",
+    "compareOffline": "Connect to compare it with what is there now.",
+    "comparing": "Reading what is there now…",
+    "compareFailed": "What is there now could not be read. Try again later.",
+    "onServer": "Now in the group",
+    "yours": "Yours",
+    "noDifference": "None of the fields differ. A file or a person on it may have changed.",
+    "notOpenedTitle": "This expense is not on this device",
+    "notOpenedBody": "Open it once while you have a connection, and you can change it offline from then on.",
+    "compareGone": "This expense can no longer be found. It may have been deleted."
   },
   "share": {
     "metaTitle": "Add to a group",
@@ -4419,7 +4455,8 @@
       "usePair": "Use this pair",
       "noBalance": "no balance",
       "full": "Full {amount}",
-      "partOfIt": "Part of it"
+      "partOfIt": "Part of it",
+      "balancesUnknown": "Balances are not available offline. Enter the amount that changed hands."
     },
     "actions": {
       "addExpense": "Add expense",
@@ -4457,7 +4494,9 @@
       "saveFailed": "That could not be saved. Try again.",
       "restoreFailed": "That entry could not be put back. Try again.",
       "undoRecordFailed": "The repayment is still recorded. Delete it from Transactions.",
-      "noAnswer": "No answer from the server. Check your connection and save again."
+      "noAnswer": "No answer from the server. Check your connection and save again.",
+      "rateNeededOffline": "Type the exchange rate. Balancia cannot look one up offline.",
+      "notKept": "This device could not keep this change. Nothing was saved: connect and save again."
     },
     "sheetTitles": {
       "split": "Payment and split",

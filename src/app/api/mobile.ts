@@ -25,6 +25,7 @@ import { OpenBalanceError } from "@/modules/balances/open-balance";
 import { EditConflictError } from "@/modules/expenses/edit-conflict";
 import { EntryReplacedError } from "@/modules/expenses/entry-replaced";
 import { AuthError } from "@/modules/auth/service";
+import { DuplicateRepaymentError } from "@/modules/settlements/service";
 import { MergeError } from "@/modules/groups/merge";
 import { JoinError } from "@/modules/join/service";
 import { CurrencyConfigurationError } from "@/modules/currencies/conversion";
@@ -288,6 +289,11 @@ export function mobileApiError(
   if (error instanceof EditConflictError) {
     return noStore({ error: error.message, code: error.code }, { status: 409 });
   }
+  // A queued repayment that looks already recorded: ask again without the
+  // header to record it anyway.
+  if (error instanceof DuplicateRepaymentError) {
+    return noStore({ error: error.message, code: error.code }, { status: 409 });
+  }
   // A restore of something that was replaced: both would count.
   if (error instanceof EntryReplacedError) {
     return noStore({ error: error.message, code: error.code }, { status: 409 });
@@ -458,6 +464,32 @@ export function isUuid(value: string): boolean {
 export function idempotencyKey(request: Request): string | undefined {
   const header = request.headers.get("Idempotency-Key")?.trim();
   return isIdempotencyKey(header) ? header : undefined;
+}
+
+/** As many replaced edits as one queued edit may name. */
+const SUPERSEDES_LIMIT = 20;
+
+/**
+ * The keys of the queued edits this one replaces, off `Balancia-Supersedes`:
+ * a comma-separated list, anything that is not a key left out. See
+ * `updateExpense`.
+ */
+export function supersededKeys(request: Request): string[] {
+  const header = request.headers.get("Balancia-Supersedes") ?? "";
+  return header
+    .split(",")
+    .map((key) => key.trim())
+    .filter((key) => isIdempotencyKey(key))
+    .slice(-SUPERSEDES_LIMIT);
+}
+
+/**
+ * Whether a repayment should be held back if one like it is already recorded —
+ * what an offline queue asks, since its author could not see the group. See
+ * `DuplicateRepaymentError`.
+ */
+export function refusesDuplicate(request: Request): boolean {
+  return request.headers.get("Balancia-Refuse-Duplicate") === "true";
 }
 
 /**

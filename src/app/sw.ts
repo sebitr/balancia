@@ -29,10 +29,10 @@ import { isSignedOutPage } from "@/lib/pwa/signed-out-pages";
  *    response is a security problem, not a performance win.
  *  - Mutations (anything not GET) are never cached or replayed by the worker,
  *    and there is no Background Sync. Offline entry does exist, but it is the
- *    page's: new expenses are queued in IndexedDB and sent by the page once it
- *    is back online, as the person who typed them (`src/lib/offline/`,
- *    `docs/offline.md`). Nothing already on the server is edited offline,
- *    which is the conflict a queue of creates never has.
+ *    page's: new expenses, edits and repayments are queued in IndexedDB and
+ *    sent by the page once it is back online, as the person who typed them
+ *    (`src/lib/offline/`, `docs/offline.md`). An edit carries the version it
+ *    started from, and the server refuses it if that has moved.
  *  - Anything not matched falls through to the network, with an offline shell
  *    for navigations.
  */

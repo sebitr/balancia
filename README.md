@@ -122,9 +122,9 @@ it, banner and all, rather than drawn for the occasion.
 
 - Balancia is young software maintained by a small open-source project.
 - It is an installable web app (PWA), not an App Store or Play Store download.
-- Expenses and income can be added offline and are sent when you reconnect;
-  editing an entry and recording a repayment still need a connection. See
-  [offline entry](./docs/offline.md).
+- Expenses, income and repayments can be recorded offline, and an expense you
+  have opened can be edited; all are sent when you reconnect. The rest needs a
+  connection. See [offline entry](./docs/offline.md).
 - Self-hosters are responsible for HTTPS, updates, monitoring and backups.
 
 See the [full project status](./docs/implementation-status.md),

@@ -13,6 +13,7 @@ import {
   mobileApiError,
   noStore,
   readJsonBody,
+  refusesDuplicate,
   serializeSettlement,
 } from "@/app/api/mobile";
 import { trackRoute } from "@/lib/metrics/http";
@@ -20,7 +21,9 @@ import { trackRoute } from "@/lib/metrics/http";
 /**
  * A group's repayments, and the write that records one. The POST body is
  * `settlementInputSchema` verbatim, shared with the web form's action, and
- * it takes an `Idempotency-Key` on the same terms as the expenses route.
+ * it takes an `Idempotency-Key` on the same terms as the expenses route. With
+ * `Balancia-Refuse-Duplicate: true` a repayment that looks already recorded
+ * answers 409 `possibleDuplicate` instead — what the offline queue sends.
  */
 
 const limitSchema = z.coerce.number().int().min(1).max(500).catch(100);
@@ -104,6 +107,7 @@ async function handlePost(
     });
     const settlementId = await createSettlement(access, parsed.data, {
       clientKey: idempotencyKey(request),
+      refuseDuplicate: refusesDuplicate(request),
     });
     return noStore({ settlementId }, { status: 201 });
   } catch (error) {

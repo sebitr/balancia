@@ -1,4 +1,5 @@
 import { forgetPages } from "./forget";
+import { listCopies, removeCopy } from "./entry-copies";
 import { SNAPSHOT_STORE, idbDelete } from "./idb";
 import { listSnapshots } from "./snapshot";
 
@@ -18,6 +19,8 @@ import { listSnapshots } from "./snapshot";
  *  - **The group snapshots**, which the offline screen lists. It offered the
  *    last person's groups, names and all, and an entry typed there was queued
  *    as theirs.
+ *  - **The opened expenses**, listed on the same screen with their
+ *    descriptions and amounts.
  *
  * The outbox and the drafts stay. They say whose they are, nobody else is
  * shown them, and they wait for their author, who may well be back.
@@ -53,6 +56,10 @@ export async function handOver(userId: string | null): Promise<void> {
     if ((snapshot.userId ?? null) !== userId) {
       await idbDelete(SNAPSHOT_STORE, snapshot.groupId);
     }
+  }
+
+  for (const copy of await listCopies()) {
+    if (copy.userId !== userId) await removeCopy(copy.expenseId);
   }
 
   try {

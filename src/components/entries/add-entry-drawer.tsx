@@ -179,8 +179,9 @@ export function AddEntryDrawer({
       }
       // After the navigation, not before it: what is now stale is the group
       // behind, and refreshing while still on `/expenses/new` would only
-      // refetch the drawer's own route.
-      if (exit.kind !== "dismiss") router.refresh();
+      // refetch the drawer's own route. With no network there is nothing to
+      // fetch — the entry is queued, and the flush refreshes once it lands.
+      if (exit.kind !== "dismiss" && navigator.onLine) router.refresh();
     };
 
     // An entry that is gone cannot wait for the animation.

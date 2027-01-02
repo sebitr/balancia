@@ -22,10 +22,12 @@ import {
   type SettledGroupView,
 } from "@/components/dashboard/settled-groups";
 import { InstallPrompt } from "@/components/pwa/install-prompt";
+import { AccountOutbox } from "@/components/offline/account-outbox";
 import { HomeViews } from "@/components/people/home-views";
 import { PeopleList } from "@/components/people/people-list";
 import { toPersonRow } from "@/components/people/person-view";
 import { NameNudge } from "@/components/dashboard/name-nudge";
+import { AreaMessages } from "@/i18n/area-messages";
 import { resolveFormatPreferences } from "@/i18n/preferences";
 import { getCurrentUser } from "@/lib/security/actor";
 import { readGuestOffer } from "@/modules/auth/cookies";
@@ -136,6 +138,14 @@ export default async function DashboardPage() {
   // The layout has already redirected when there is no user.
   if (!user) return null;
 
+  // What is still on this device, from any group: the one screen that is there
+  // for somebody removed from the group a change was queued in.
+  const outbox = (
+    <AreaMessages area="home">
+      <AccountOutbox userId={user.userId} />
+    </AreaMessages>
+  );
+
   /*
    * Signed in on a device that holds guest seats, or as an account whose
    * verified address was written on guest seats elsewhere: the checklist
@@ -202,6 +212,7 @@ export default async function DashboardPage() {
             it: 72px from the top, of which `Screen` gives 32. */}
         <div className="flex flex-col gap-4 lg:pt-10">
           <NameNudge userId={user.userId} name={user.name} />
+          {outbox}
           <FirstRun title={t("title")} subtitle={t("empty")} t={t} />
         </div>
         {createGroup}
@@ -296,6 +307,7 @@ export default async function DashboardPage() {
         <div className="contents xl:grid xl:grid-cols-[minmax(0,1fr)_21.25rem] xl:items-start xl:gap-8">
           <div className="contents xl:flex xl:min-w-0 xl:flex-col xl:gap-[26px]">
             <NameNudge userId={user.userId} name={user.name} />
+            {outbox}
 
             <PositionWidget
               net={

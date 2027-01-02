@@ -145,6 +145,14 @@ export const AREA_NAMESPACES = {
     "transactionDetail.gone",
     "transactionDetail.removeFile",
   ],
+  // Home's list of changes still on this device, each named as its group would
+  // name it. See `AccountOutbox`.
+  home: [
+    "addEntry.types",
+    "expenses.categories",
+    "expenses.subcategories",
+    "outbox",
+  ],
   // "Your groups on this device", a guest's one screen outside any group.
   guestDevice: ["guestDevice"],
   // "Bring your groups into your account", the checklist after a sign-in on
@@ -177,6 +185,7 @@ export const OFFLINE_NAMESPACES: readonly string[] = [
   // but is still the same component asking for its words.
   "knownPeople",
   "offline",
+  "outbox",
   "paymentMethods",
   "receiptScanner",
   "receipts",

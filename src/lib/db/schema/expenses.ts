@@ -334,13 +334,20 @@ export const entryClientKeys = pgTable(
       .references(() => groups.id, { onDelete: "cascade" }),
     clientKey: text("client_key").notNull(),
     /**
-     * `expense`, `settlement` or `recurring_expense` — which table `entityId` is in. The unique
-     * index below ignores it, so a key is spent on whichever kind it wrote
-     * first; the lookups read it, so a key is never answered with the other
-     * kind's id.
+     * `expense`, `settlement`, `recurring_expense` or `expense_edit` — what
+     * the key wrote, and so which table `entityId` is in. The unique index
+     * below ignores it, so a key is spent on whichever kind it wrote first;
+     * the lookups read it, so a key is never answered with the other kind's
+     * id.
      */
     entityType: text("entity_type").notNull(),
     entityId: uuid("entity_id").notNull(),
+    /**
+     * For `expense_edit`, the version the edit left the expense at — what a
+     * replay is answered with, and what lets a later edit from the same device
+     * say it follows this one (`updateExpense`). Null for the rest.
+     */
+    resultVersion: text("result_version"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

@@ -140,7 +140,15 @@ vi.mock("@/modules/recurring/actions", () => ({
   createRecurringAction: createRecurring,
   updateRecurringAction: updateRecurring,
 }));
-vi.mock("@/lib/offline/outbox", () => ({ enqueueEntry: enqueue }));
+vi.mock("@/lib/offline/outbox", () => ({
+  enqueueEntry: enqueue,
+  enqueueEdit: queueEdit,
+  enqueueRepayment: queueRepayment,
+}));
+const { queueEdit, queueRepayment } = vi.hoisted(() => ({
+  queueEdit: vi.fn<(change: unknown) => Promise<void>>(async () => {}),
+  queueRepayment: vi.fn<(change: unknown) => Promise<void>>(async () => {}),
+}));
 // jsdom has no IndexedDB, so the real ones would answer without doing
 // anything. What matters here is when they are asked, and in what order.
 const { saveDraft, discardDraft } = vi.hoisted(() => ({
@@ -221,6 +229,8 @@ function renderForm(
     restoreSettlement,
     upload,
     enqueue,
+    queueEdit,
+    queueRepayment,
     success,
     failure,
     push,
@@ -4532,12 +4542,10 @@ describe("with no network", () => {
     );
   });
 
-  it("does not queue an edit to an entry the server already has", async () => {
-    // Editing offline is the case this feature deliberately does not cover:
-    // the row may have been changed or deleted by somebody else meanwhile, and
-    // replaying a stale copy over it would be exactly the conflict a
-    // create-only queue does not have. So an edit still goes to the server,
-    // and its failure surfaces rather than being swallowed into a queue.
+  it("does not queue an edit of an entry whose version it does not know", async () => {
+    // Without the version there is nothing for the server to refuse a stale
+    // copy by, and replayed later it would land over whatever happened since.
+    // So it goes to the server now, and its failure surfaces.
     const user = userEvent.setup();
     renderForm({
       editing: {
@@ -4564,8 +4572,183 @@ describe("with no network", () => {
 
     await user.click(screen.getByRole("button", { name: "Save changes" }));
 
-    expect(enqueue).not.toHaveBeenCalled();
+    expect(queueEdit).not.toHaveBeenCalled();
     expect(updateExpense).toHaveBeenCalled();
+  });
+});
+
+describe("editing with no network", () => {
+  const migros = {
+    kind: "expense" as const,
+    id: "e1",
+    type: "expense" as const,
+    amountText: "84.60",
+    currency: "CHF",
+    exchangeRate: "",
+    date: "2026-08-12",
+    description: "Migros",
+    category: "groceries",
+    subcategory: "",
+    notes: "",
+    payerId: "herve",
+    settleTo: null,
+    includedIds: ["seb", "herve"],
+    splitMethod: "equal" as const,
+    splitValues: {},
+    paymentMethod: "",
+    version: "2026-08-12 10:00:00.000001+00",
+  };
+  const save = () => screen.getByRole("button", { name: "Save changes" });
+
+  it("keeps the change with the version it was made from", async () => {
+    const user = userEvent.setup();
+    renderForm({ editing: migros });
+    setOnline(false);
+
+    await enterAmount(user, "{Backspace>5/}90");
+    await user.click(save());
+
+    expect(updateExpense).not.toHaveBeenCalled();
+    expect(queueEdit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientKey: CLIENT_KEY,
+        expenseId: "e1",
+        baseVersion: "2026-08-12 10:00:00.000001+00",
+        payload: expect.objectContaining({
+          description: "Migros",
+          amount: "9000",
+        }),
+        people: expect.objectContaining({ herve: "Hervé" }),
+      }),
+    );
+    expect(success).toHaveBeenCalledWith(
+      "Saved on this device",
+      expect.anything(),
+    );
+    // A half-written new entry in this group is none of this edit's business.
+    expect(discardDraft).not.toHaveBeenCalled();
+  });
+
+  it("queues an edit that got no answer under the key it was sent with", async () => {
+    const user = userEvent.setup();
+    renderForm({ editing: migros });
+    updateExpense.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await user.click(save());
+
+    const sentKey = updateExpense.mock.calls[0]![4] as string;
+    expect(sentKey).toEqual(CLIENT_KEY);
+    expect(queueEdit).toHaveBeenCalledWith(
+      expect.objectContaining({ clientKey: sentKey }),
+    );
+  });
+
+  it("says which queued edit it was filled from", async () => {
+    const user = userEvent.setup();
+    renderForm({ editing: migros, fromDevice: { replaces: "earlier-key" } });
+    setOnline(false);
+
+    await user.click(save());
+
+    expect(queueEdit).toHaveBeenCalledWith(
+      expect.objectContaining({ replaces: "earlier-key" }),
+    );
+  });
+
+  it("offers no Delete on a copy from the device", async () => {
+    renderForm({ editing: migros, fromDevice: {} });
+
+    expect(
+      screen.queryByRole("button", { name: "Delete entry" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("asks for the rate now rather than queue a change that will be refused", async () => {
+    const user = userEvent.setup();
+    renderForm({ editing: { ...migros, currency: "EUR" } });
+    setOnline(false);
+
+    await user.click(save());
+
+    expect(queueEdit).not.toHaveBeenCalled();
+    expect(
+      await screen.findByText(/Type the exchange rate/),
+    ).toBeInTheDocument();
+  });
+
+  it("stays open when the device will not keep the change", async () => {
+    const user = userEvent.setup();
+    renderForm({ editing: migros });
+    setOnline(false);
+    queueEdit.mockRejectedValueOnce(new Error("full"));
+
+    await user.click(save());
+
+    expect(
+      await screen.findByText(/could not keep this change/),
+    ).toBeInTheDocument();
+    expect(success).not.toHaveBeenCalled();
+  });
+});
+
+describe("a repayment with no network", () => {
+  it("is kept on the device, with who paid whom", async () => {
+    const user = userEvent.setup();
+    renderForm({}, "/groups/g1/expenses/new");
+    setOnline(false);
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    await user.click(screen.getByRole("button", { name: "Record repayment" }));
+
+    expect(createSettlement).not.toHaveBeenCalled();
+    expect(queueRepayment).toHaveBeenCalledWith(
+      expect.objectContaining({
+        clientKey: CLIENT_KEY,
+        payload: expect.objectContaining({
+          fromParticipantId: "herve",
+          toParticipantId: "seb",
+          amount: "12840",
+        }),
+        people: expect.objectContaining({ herve: "Hervé", seb: "Seb" }),
+      }),
+    );
+  });
+
+  it("goes in the queue under the key the unanswered attempt used", async () => {
+    const user = userEvent.setup();
+    renderForm({}, "/groups/g1/expenses/new");
+    createSettlement.mockRejectedValue(new TypeError("Failed to fetch"));
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+    await user.click(screen.getByRole("button", { name: "Record repayment" }));
+
+    const sentKey = createSettlement.mock.calls[0]![2] as string;
+    expect(queueRepayment).toHaveBeenCalledWith(
+      expect.objectContaining({ clientKey: sentKey }),
+    );
+  });
+
+  it("claims nothing about balances it does not have", async () => {
+    const user = userEvent.setup();
+    renderForm(
+      { outstanding: [], balancesUnknown: true },
+      "/groups/g1/expenses/new",
+    );
+    setOnline(false);
+
+    await user.click(screen.getByRole("tab", { name: "Repayment" }));
+
+    expect(
+      screen.getByText(/Balances are not available offline/),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/Everyone is settled up/),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("radiogroup", { name: "From" }),
+    ).toBeInTheDocument();
+    // Nobody is picked for them, so the form says that is what is missing.
+    expect(screen.getByText("Pick who is paying whom.")).toBeInTheDocument();
   });
 });
 

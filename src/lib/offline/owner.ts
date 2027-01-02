@@ -109,3 +109,24 @@ export function snapshotActor(snapshot: {
     participantId: snapshot.selfId,
   };
 }
+
+/**
+ * Whether a copy of an expense is this actor's to open.
+ *
+ * An account's own, or for a guest the one their seat made: a device can hold
+ * two links to one group, and what one seat was shown is not the other's.
+ */
+export function isCopyFor(
+  copy: {
+    readonly userId: string | null;
+    readonly groupId: string;
+    readonly selfId: string;
+  },
+  actor: DeviceActor,
+): boolean {
+  if (copy.userId !== actor.userId) return false;
+  return (
+    actor.userId !== null ||
+    (copy.groupId === actor.groupId && copy.selfId === actor.participantId)
+  );
+}

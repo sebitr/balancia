@@ -152,12 +152,12 @@ it matters — inside the Next.js build.
 
 These are deliberate omissions for this version, not oversights:
 
-- **Offline entry covers adding, not editing or settling.** Expenses and income
-  can be recorded with no network and are sent on reconnect; see
-  `docs/offline.md`. Editing an existing entry and recording a repayment both
-  still need a server — the first because a stale copy replayed over a row
-  somebody else has changed is the one real conflict here, the second because a
-  repayment is priced from balances no device can compute on its own.
+- **Offline work is narrower than online.** Expenses and income can be added,
+  an expense or income edited, and a repayment recorded with no network, all
+  sent on reconnect; see `docs/offline.md`. An edit needs the expense's detail
+  screen to have been opened on that device. Editing a repayment, changing an
+  expense into one, deleting, comments, receipts and recurring rules still need
+  a server, and a repayment recorded offline is typed without balances.
 - **A group is only available offline once its add screen has been opened on
   that device.** That is when the snapshot the offline form renders from is
   written. Loading the roster on every group navigation, so that a group never

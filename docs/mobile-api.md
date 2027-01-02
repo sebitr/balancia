@@ -1067,12 +1067,18 @@ the debtor left in credit.
   answering with an id of the wrong kind — mint a fresh key per entry,
   whatever kind it is.
 
-Only these three creates take a key. The browser's own offline queue uses the
-expenses route rather than the Server Action the form calls when it is online,
+Of the writes that create something, only these three take a key; so does the
+expense PATCH, described below. The browser's own offline queue uses these
+routes rather than the Server Actions the form calls when it is online,
 because an action is addressed by an id that changes on every build and a
-queued entry has to survive a deploy — see [offline entry](offline.md).
-Repayments are not queued offline, but the web form sends its key to the
-action all the same.
+queued change has to survive a deploy — see [offline entry](offline.md).
+
+A client that queued a repayment while it could not see the group can also send
+**`Balancia-Refuse-Duplicate: true`** with it. If the group already has a
+repayment of the same amount and currency between the same two people, dated
+within a day of this one, nothing is written and the answer is **409** with the
+code `possibleDuplicate`. Ask the person; send it again without the header if
+it is a second payment.
 
 ### Editing without overwriting somebody else
 

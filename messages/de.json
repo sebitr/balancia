@@ -1055,7 +1055,7 @@
     "assistantCount": "{count, plural, =0 {Keine verbunden} one {# verbunden} other {# verbunden}}",
     "dateFormatName": "{format, select, dmy {TT/MM/JJJJ} mdy {MM/TT/JJJJ} ymd {JJJJ-MM-TT} other {Automatisch}}",
     "payouts": "Rückzahlungen erhalten",
-    "signOutUnsent": "{count, plural, one {# Eintrag auf diesem Gerät wurde noch nicht synchronisiert und wird beim Abmelden gelöscht. Bleib angemeldet, dann wird er synchronisiert, sobald du wieder online bist.} other {# Einträge auf diesem Gerät wurden noch nicht synchronisiert und werden beim Abmelden gelöscht. Bleib angemeldet, dann werden sie synchronisiert, sobald du wieder online bist.}}",
+    "signOutUnsent": "{count, plural, one {# Änderung auf diesem Gerät wurde noch nicht synchronisiert und wird beim Abmelden gelöscht. Bleib angemeldet, dann wird sie synchronisiert, sobald du wieder online bist.} other {# Änderungen auf diesem Gerät wurden noch nicht synchronisiert und werden beim Abmelden gelöscht. Bleib angemeldet, dann werden sie synchronisiert, sobald du wieder online bist.}}",
     "signOutCancel": "Angemeldet bleiben",
     "signOutFailed": "Die Abmeldung hat nicht geklappt, du bist also noch angemeldet. Versuch es gleich noch einmal.",
     "deletePermanently": "Mein Konto dauerhaft löschen",
@@ -2051,10 +2051,11 @@
     "metaTitle": "Offline",
     "title": "Du bist offline",
     "body": "Balancia erreicht deinen Server nicht. Sobald die Verbindung wieder da ist, siehst du wieder, was offen ist und was bisher passiert ist.",
-    "note": "Ausgaben, die du jetzt hinzufügst, werden auf diesem Gerät gespeichert und gesendet, sobald du wieder online bist.",
+    "note": "Was du jetzt hinzufügst oder änderst, wird auf diesem Gerät gespeichert und gesendet, sobald du wieder online bist.",
     "retry": "Erneut versuchen",
-    "groupsTitle": "Ausgabe hinzufügen zu",
-    "noGroups": "Auf diesem Gerät ist noch keine Gruppe offline verfügbar. Öffne bei bestehender Verbindung einmal den Bildschirm zum Hinzufügen einer Ausgabe. Beim nächsten Mal ist die Gruppe hier verfügbar."
+    "groupsTitle": "Ausgabe hinzufügen oder ändern",
+    "noGroups": "Auf diesem Gerät ist noch keine Gruppe offline verfügbar. Öffne bei bestehender Verbindung einmal den Bildschirm zum Hinzufügen einer Ausgabe. Beim nächsten Mal ist die Gruppe hier verfügbar.",
+    "openedHere": "Auf diesem Gerät geöffnete Ausgaben"
   },
   "joinError": {
     "metaTitle": "Einladungslink",
@@ -4049,7 +4050,8 @@
       "usePair": "Dieses Paar verwenden",
       "noBalance": "Nichts offen",
       "full": "Vollständig: {amount}",
-      "partOfIt": "Teilbetrag"
+      "partOfIt": "Teilbetrag",
+      "balancesUnknown": "Offene Beträge sind offline nicht verfügbar. Gib ein, wie viel gezahlt wurde."
     },
     "actions": {
       "addExpense": "Ausgabe hinzufügen",
@@ -4088,7 +4090,9 @@
       "saveFailed": "Das konnte nicht gespeichert werden. Versuch es noch einmal.",
       "restoreFailed": "Der Eintrag konnte nicht wiederhergestellt werden. Versuch es noch einmal.",
       "undoRecordFailed": "Die Rückzahlung ist weiterhin erfasst. Du kannst sie unter „Einträge“ löschen.",
-      "noAnswer": "Der Server hat nicht geantwortet. Prüfe deine Verbindung und speichere erneut."
+      "noAnswer": "Der Server hat nicht geantwortet. Prüfe deine Verbindung und speichere erneut.",
+      "rateNeededOffline": "Gib den Wechselkurs ein. Offline kann Balancia ihn nicht nachschlagen.",
+      "notKept": "Dieses Gerät konnte die Änderung nicht speichern. Es wurde nichts gesichert: Stelle eine Verbindung her und speichere erneut."
     },
     "sheetTitles": {
       "split": "Zahlung und Aufteilung",
@@ -4355,7 +4359,7 @@
         },
         "offline": {
           "question": "Funktioniert die App offline?",
-          "balancia": "Teilweise. Ausgaben und Einnahmen lassen sich ohne Netzwerkverbindung erfassen und werden beim Wiederverbinden gesendet; zum Bearbeiten und Erfassen von Rückzahlungen ist eine Verbindung erforderlich.",
+          "balancia": "Teilweise. Ohne Netzwerkverbindung lassen sich Ausgaben, Einnahmen und Rückzahlungen erfassen und eine auf dem Gerät geöffnete Ausgabe bearbeiten; gesendet wird beim Wiederverbinden.",
           "other": "Informationen zum Offline-Verhalten findest du in den aktuellen Splitwise-Apps."
         }
       },
@@ -4482,7 +4486,7 @@
         },
         "offline": {
           "question": "Funktioniert die App offline?",
-          "balancia": "Teilweise. Ausgaben und Einnahmen lassen sich ohne Netzwerkverbindung erfassen und werden beim Wiederverbinden gesendet; zum Bearbeiten und Erfassen von Rückzahlungen ist eine Verbindung erforderlich.",
+          "balancia": "Teilweise. Ohne Netzwerkverbindung lassen sich Ausgaben, Einnahmen und Rückzahlungen erfassen und eine auf dem Gerät geöffnete Ausgabe bearbeiten; gesendet wird beim Wiederverbinden.",
           "other": "Ja. tricount wirbt damit, Ausgaben ohne Empfang hinzufügen und später synchronisieren zu können."
         },
         "money": {
@@ -4495,7 +4499,7 @@
         "both": {
           "title": "Was beide gut können",
           "body1": "Mit beiden Apps kannst du Personen hinzufügen, Ausgaben erfassen und bei Bedarf ungleich aufteilen. Du siehst, wer wem Geld schuldet, kannst Rückzahlungen eintragen, eine zweite Währung nutzen und Belegfotos speichern. Beide Apps eignen sich für Reisen, WGs, Paare und Veranstaltungen.",
-          "body2": "tricount bietet ein besseres natives Smartphone-Erlebnis und umfangreichere Offline-Unterstützung als Balancia, wo offline nur Ausgaben und Einnahmen hinzugefügt werden können. Balancia eignet sich besser für Gruppen, die die Software selbst bereitstellen und prüfen, das Finanzmodell nachvollziehen und einen vollständigen Export in gängigen Formaten erhalten möchten."
+          "body2": "tricount bietet ein besseres natives Smartphone-Erlebnis. Balancias Offline-Funktionen arbeiten mit dem, was auf dem Gerät bereits geöffnet wurde; der Rest der App braucht eine Verbindung. Balancia eignet sich besser für Gruppen, die die Software selbst bereitstellen und prüfen, das Finanzmodell nachvollziehen und einen vollständigen Export in gängigen Formaten erhalten möchten."
         },
         "leave": {
           "title": "Deine Daten mitnehmen",
@@ -4548,18 +4552,53 @@
     }
   },
   "outbox": {
-    "stripWaiting": "{count, plural, one {# Eintrag wartet auf Synchronisierung} other {# Einträge warten auf Synchronisierung}}",
-    "stripSyncing": "{count, plural, one {# Eintrag wird synchronisiert …} other {# Einträge werden synchronisiert …}}",
-    "stripBlocked": "{count, plural, one {# Eintrag konnte nicht gespeichert werden} other {# Einträge konnten nicht gespeichert werden}}",
+    "stripWaiting": "{count, plural, one {# Änderung wartet auf Synchronisierung} other {# Änderungen warten auf Synchronisierung}}",
+    "stripSyncing": "{count, plural, one {# Änderung wird synchronisiert …} other {# Änderungen werden synchronisiert …}}",
+    "stripBlocked": "{count, plural, one {# Änderung konnte nicht gespeichert werden} other {# Änderungen konnten nicht gespeichert werden}}",
     "sheetTitle": "Wartet auf Synchronisierung",
-    "sheetBody": "Diese Einträge bleiben auf deinem Gerät, bis dein Server wieder erreichbar ist. Solange werden sie bei der Berechnung der offenen Beträge nicht berücksichtigt.",
-    "synced": "{count, plural, one {# Eintrag synchronisiert} other {# Einträge synchronisiert}}",
-    "blockedNoAccess": "Diese Gruppe ist für dich nicht mehr verfügbar. Der Eintrag kann daher nicht gespeichert werden.",
-    "blockedArchived": "Diese Gruppe wurde archiviert. Der Eintrag kann daher nicht gespeichert werden.",
-    "blockedRefused": "Dein Server hat diesen Eintrag abgelehnt. Möglicherweise wurde jemand aus der Gruppe entfernt.",
+    "sheetBody": "Sie bleiben auf deinem Gerät, bis dein Server wieder erreichbar ist. In der Gruppe sind sie noch nicht zu sehen.",
+    "synced": "{count, plural, one {# Änderung synchronisiert} other {# Änderungen synchronisiert}}",
+    "blockedNoAccess": "Diese Gruppe ist für dich nicht mehr verfügbar. Das kann daher nicht gespeichert werden.",
+    "blockedArchived": "Diese Gruppe wurde archiviert. Das kann daher nicht gespeichert werden.",
+    "blockedRefused": "Dein Server hat das abgelehnt. Möglicherweise wurde jemand aus der Gruppe entfernt.",
     "discard": "Verwerfen",
     "notSavedTitle": "Für diese Gruppe wurde noch nichts gespeichert",
-    "notSavedBody": "Öffne bei bestehender Verbindung einmal den Bildschirm zum Hinzufügen einer Ausgabe. Danach funktioniert es auch offline."
+    "notSavedBody": "Öffne bei bestehender Verbindung einmal den Bildschirm zum Hinzufügen einer Ausgabe. Danach funktioniert es auch offline.",
+    "fields": {
+      "kind": "Art",
+      "description": "Beschreibung",
+      "amount": "Betrag",
+      "date": "Datum",
+      "category": "Kategorie",
+      "notes": "Notizen",
+      "rate": "Wechselkurs",
+      "paidBy": "Bezahlt von",
+      "split": "Aufgeteilt auf"
+    },
+    "kindExpense": "Neue Ausgabe",
+    "kindIncome": "Neue Einnahme",
+    "kindEdit": "Änderung an einer Ausgabe",
+    "kindRepayment": "Rückzahlung",
+    "repaymentTitle": "{from} hat {to} zurückgezahlt",
+    "blockedConflict": "Jemand anderes hat diese Ausgabe geändert. Deine Änderung wurde nicht übernommen.",
+    "blockedGone": "Diese Ausgabe wurde gelöscht. Deine Änderung wurde nicht übernommen.",
+    "blockedDuplicate": "Eine Rückzahlung über diesen Betrag zwischen diesen beiden ist um dieses Datum bereits erfasst. Vielleicht ist es dieselbe Zahlung.",
+    "discardAsk": "Verwerfen? Dein Server hat es nicht erhalten, und dies ist die einzige Kopie.",
+    "discardAskSent": "Vielleicht hat dein Server es schon erhalten. Verwerfen stoppt nur das Senden von diesem Gerät.",
+    "discardKeep": "Behalten",
+    "discardConfirm": "Ja, verwerfen",
+    "recordAnyway": "Trotzdem erfassen",
+    "useMine": "Meine verwenden",
+    "keepTheirs": "Andere behalten",
+    "compareOffline": "Stelle eine Verbindung her, um sie mit dem aktuellen Stand zu vergleichen.",
+    "comparing": "Aktueller Stand wird gelesen …",
+    "compareFailed": "Der aktuelle Stand konnte nicht gelesen werden. Versuche es später erneut.",
+    "onServer": "In der Gruppe",
+    "yours": "Deine",
+    "noDifference": "Keines der Felder weicht ab. Vielleicht hat sich eine Datei oder eine beteiligte Person geändert.",
+    "notOpenedTitle": "Diese Ausgabe ist nicht auf diesem Gerät",
+    "notOpenedBody": "Öffne sie einmal bei bestehender Verbindung. Danach kannst du sie auch offline ändern.",
+    "compareGone": "Diese Ausgabe ist nicht mehr zu finden. Vielleicht wurde sie gelöscht."
   },
   "share": {
     "metaTitle": "Zu einer Gruppe hinzufügen",

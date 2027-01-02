@@ -1,0 +1,1 @@
+ALTER TABLE "entry_client_keys" ADD COLUMN "result_version" text;

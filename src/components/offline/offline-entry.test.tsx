@@ -16,26 +16,29 @@ import { OfflineEntryProvider, useOfflineEntry } from "./offline-entry";
  * would evaluate it the moment this file imported the provider.
  */
 
-const { formEvaluated, formGate, loadSnapshot } = vi.hoisted(() => {
-  let open: () => void = () => {};
-  const gate = {
-    promise: Promise.resolve(),
-    /** Holds the form's module back until `release` is called. */
-    hold() {
-      this.promise = new Promise<void>((resolve) => {
-        open = resolve;
-      });
-    },
-    release() {
-      open();
-    },
-  };
-  return {
-    formEvaluated: vi.fn(),
-    formGate: gate,
-    loadSnapshot: vi.fn(),
-  };
-});
+const { formEvaluated, formGate, loadSnapshot, loadCopy, listQueued } =
+  vi.hoisted(() => {
+    let open: () => void = () => {};
+    const gate = {
+      promise: Promise.resolve(),
+      /** Holds the form's module back until `release` is called. */
+      hold() {
+        this.promise = new Promise<void>((resolve) => {
+          open = resolve;
+        });
+      },
+      release() {
+        open();
+      },
+    };
+    return {
+      formEvaluated: vi.fn(),
+      formGate: gate,
+      loadSnapshot: vi.fn(),
+      loadCopy: vi.fn(),
+      listQueued: vi.fn(),
+    };
+  });
 
 // The real form, evaluated through a counter. `importOriginal` is what keeps
 // it the real one: the test is that the drawer still renders the form after
@@ -47,6 +50,7 @@ vi.mock("@/components/entries/add-entry-form", async (importOriginal) => {
 });
 
 vi.mock("@/lib/offline/snapshot", () => ({ loadSnapshot }));
+vi.mock("@/lib/offline/entry-copies", () => ({ loadCopy }));
 
 // What the form reaches for on import and on mount, none of which this test
 // is about — the same stand-ins `add-entry-form.test.tsx` uses.
@@ -65,7 +69,10 @@ vi.mock("@/modules/expenses/actions", () => ({
 vi.mock("@/modules/recurring/actions", () => ({
   createRecurringAction: vi.fn(),
 }));
-vi.mock("@/lib/offline/outbox", () => ({ enqueueEntry: vi.fn() }));
+vi.mock("@/lib/offline/outbox", () => ({
+  enqueueEntry: vi.fn(),
+  listQueued,
+}));
 vi.mock("@/components/expenses/upload-receipt", () => ({
   uploadReceipt: vi.fn(),
 }));
@@ -98,19 +105,61 @@ const SNAPSHOT: GroupSnapshot = {
   capturedAt: 0,
 };
 
-/** What the bottom bar's Add does with no network. */
+const COPY = {
+  expenseId: "e1",
+  groupId: "g1",
+  groupName: "Lisbon",
+  userId: "u-seb",
+  selfId: "seb",
+  members: SNAPSHOT.members,
+  currencyMode: "separate" as const,
+  baseCurrency: null,
+  timezone: "Europe/Zurich",
+  entry: {
+    kind: "expense" as const,
+    id: "e1",
+    type: "expense" as const,
+    amountText: "84.60",
+    currency: "CHF",
+    exchangeRate: "",
+    date: "2026-08-12",
+    description: "Migros",
+    category: "",
+    subcategory: "",
+    notes: "",
+    payerId: "seb",
+    settleTo: null,
+    includedIds: ["seb", "herve"],
+    splitMethod: "equal" as const,
+    splitValues: {},
+    paymentMethod: "",
+    version: "v1",
+  },
+  capturedAt: 0,
+};
+
+/** What the bottom bar's Add, and an entry's Edit, do with no network. */
 function AddButton() {
   const entry = useOfflineEntry();
   return (
-    <button type="button" onClick={() => entry?.open()}>
-      Add offline
-    </button>
+    <>
+      <button type="button" onClick={() => entry?.open()}>
+        Add offline
+      </button>
+      <button type="button" onClick={() => entry?.edit("e1")}>
+        Edit offline
+      </button>
+    </>
   );
 }
 
-function renderGroup() {
+function renderGroup(userId: string | null = "u-seb", participantId = "seb") {
   return renderWithIntl(
-    <OfflineEntryProvider groupId="g1" userId="u-seb" participantId="seb">
+    <OfflineEntryProvider
+      groupId="g1"
+      userId={userId}
+      participantId={participantId}
+    >
       <AddButton />
     </OfflineEntryProvider>,
   );
@@ -119,6 +168,9 @@ function renderGroup() {
 describe("the offline drawer", () => {
   beforeEach(() => {
     loadSnapshot.mockReset();
+    loadCopy.mockReset();
+    listQueued.mockReset();
+    listQueued.mockResolvedValue([]);
     formGate.promise = Promise.resolve();
   });
 
@@ -142,7 +194,11 @@ describe("the offline drawer", () => {
     expect(
       await screen.findByRole("status", { name: "Loading…" }),
     ).toBeInTheDocument();
-    expect(formEvaluated).toHaveBeenCalledTimes(1);
+    // Waited for: the drawer imports the module that holds both offline forms,
+    // and the entry form is reached through it.
+    await vi.waitFor(() => expect(formEvaluated).toHaveBeenCalledTimes(1), {
+      timeout: 20_000,
+    });
     expect(loadSnapshot).toHaveBeenCalledWith("g1");
 
     formGate.release();
@@ -160,6 +216,89 @@ describe("the offline drawer", () => {
     ).toBeInTheDocument();
     expect(screen.queryByRole("status", { name: "Loading…" })).toBeNull();
   }, 30_000);
+
+  it("reopens an expense from the copy on the device", async () => {
+    const user = userEvent.setup();
+    loadCopy.mockResolvedValue(COPY);
+
+    renderGroup();
+    await user.click(screen.getByRole("button", { name: "Edit offline" }));
+
+    expect(await screen.findByLabelText("Description")).toHaveValue("Migros");
+    expect(
+      screen.queryByRole("button", { name: "Delete entry" }),
+    ).not.toBeInTheDocument();
+    // A repayment is a different table; changing kind needs the server.
+    expect(
+      screen.queryByRole("tab", { name: "Repayment" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("starts from the change still waiting, not from under it", async () => {
+    const user = userEvent.setup();
+    loadCopy.mockResolvedValue(COPY);
+    listQueued.mockResolvedValue([
+      {
+        kind: "edit",
+        clientKey: "k",
+        expenseId: "e1",
+        groupId: "g1",
+        owner: { kind: "user", userId: "u-seb" },
+        baseVersion: "v1",
+        payload: {
+          description: "Coop",
+          amount: "100",
+          currency: "CHF",
+          expenseDate: "2026-08-12",
+          payers: [{ participantId: "seb", amount: "100" }],
+          splitMethod: "equal",
+          splitEntries: [{ participantId: "seb" }],
+        },
+      },
+    ]);
+
+    renderGroup();
+    await user.click(screen.getByRole("button", { name: "Edit offline" }));
+
+    expect(await screen.findByLabelText("Description")).toHaveValue("Coop");
+  });
+
+  it("says so when the expense was never opened on this device", async () => {
+    const user = userEvent.setup();
+    loadCopy.mockResolvedValue(null);
+
+    renderGroup();
+    await user.click(screen.getByRole("button", { name: "Edit offline" }));
+
+    expect(
+      await screen.findByText("This expense is not on this device"),
+    ).toBeInTheDocument();
+  });
+
+  it("does not open one guest's copy for another seat", async () => {
+    const user = userEvent.setup();
+    loadCopy.mockResolvedValue({ ...COPY, userId: null });
+
+    renderGroup(null, "herve");
+    await user.click(screen.getByRole("button", { name: "Edit offline" }));
+
+    expect(
+      await screen.findByText("This expense is not on this device"),
+    ).toBeInTheDocument();
+  });
+
+  it("offers a repayment, saying nothing about balances", async () => {
+    const user = userEvent.setup();
+    loadSnapshot.mockResolvedValue(SNAPSHOT);
+
+    renderGroup();
+    await user.click(screen.getByRole("button", { name: "Add offline" }));
+    await user.click(await screen.findByRole("tab", { name: "Repayment" }));
+
+    expect(
+      screen.getByText(/Balances are not available offline/),
+    ).toBeInTheDocument();
+  });
 
   it("says what to do when this device has no copy of the group", async () => {
     const user = userEvent.setup();

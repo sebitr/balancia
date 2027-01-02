@@ -898,7 +898,7 @@
     "signOutTitle": "Se déconnecter de Balancia ?",
     "signOutBody": "Tes groupes restent exactement tels quels. Il te faudra ta clé d’accès ou ton mot de passe pour revenir.",
     "signOutBodyDemo": "Cette démo se termine quand tu te déconnectes. Crée un compte pour garder un groupe.",
-    "signOutUnsent": "{count, plural, one {# transaction de cet appareil n’a pas encore été synchronisée, et la déconnexion la supprime. Sans te déconnecter, elle partira dès que tu retrouveras une connexion.} other {# transactions de cet appareil n’ont pas encore été synchronisées, et la déconnexion les supprime. Sans te déconnecter, elles partiront dès que tu retrouveras une connexion.}}",
+    "signOutUnsent": "{count, plural, one {# changement de cet appareil n’a pas encore été synchronisé, et la déconnexion le supprime. Sans te déconnecter, il partira dès que tu retrouveras une connexion.} other {# changements de cet appareil n’ont pas encore été synchronisés, et la déconnexion les supprime. Sans te déconnecter, ils partiront dès que tu retrouveras une connexion.}}",
     "signOutCancel": "Rester sur ce compte",
     "signOutFailed": "La déconnexion n’a pas abouti, ta session est donc toujours ouverte. Réessaie dans un instant.",
     "photoAdd": "Ajouter une photo",
@@ -2000,7 +2000,7 @@
         },
         "offline": {
           "question": "Est-ce que ça fonctionne hors ligne ?",
-          "balancia": "En partie. Dépenses et revenus peuvent être saisis sans réseau et sont envoyés au retour de la connexion ; la modification et les remboursements demandent une connexion.",
+          "balancia": "En partie. Sans réseau, on peut saisir des dépenses, des revenus et des remboursements, et modifier une dépense déjà ouverte sur l’appareil ; le tout est envoyé au retour de la connexion.",
           "other": "À vérifier dans les applications Splitwise actuelles."
         }
       },
@@ -2127,7 +2127,7 @@
         },
         "offline": {
           "question": "Est-ce que ça fonctionne hors ligne ?",
-          "balancia": "En partie. Dépenses et revenus peuvent être saisis sans réseau et sont envoyés au retour de la connexion ; la modification et les remboursements demandent une connexion.",
+          "balancia": "En partie. Sans réseau, on peut saisir des dépenses, des revenus et des remboursements, et modifier une dépense déjà ouverte sur l’appareil ; le tout est envoyé au retour de la connexion.",
           "other": "Oui. Tricount met en avant l’ajout de dépenses sans réseau, synchronisées ensuite."
         },
         "money": {
@@ -2140,7 +2140,7 @@
         "both": {
           "title": "Ce que les deux font bien",
           "body1": "Les deux couvrent l’essentiel : ajouter les participants, saisir les dépenses, les répartir de façon inégale quand c’est plus juste, consulter les soldes, enregistrer les remboursements, gérer une seconde devise et garder la photo d’un reçu. L’un comme l’autre convient à un voyage, une colocation, un couple ou un événement.",
-          "body2": "Tricount offre la meilleure expérience mobile native, et son mode hors ligne va plus loin que celui de Balancia, qui se limite à l’ajout de dépenses et de revenus. Balancia convient mieux à un groupe qui veut un logiciel à déployer et à inspecter, un modèle financier vérifiable et un export complet dans des formats lisibles par d’autres outils."
+          "body2": "Tricount offre la meilleure expérience mobile native. Le mode hors ligne de Balancia part de ce qui a déjà été ouvert sur l’appareil, et le reste de l’application demande une connexion. Balancia convient mieux à un groupe qui veut un logiciel à déployer et à inspecter, un modèle financier vérifiable et un export complet dans des formats lisibles par d’autres outils."
         },
         "leave": {
           "title": "Repartir avec ses données",
@@ -2207,24 +2207,60 @@
     "metaTitle": "Hors ligne",
     "title": "Tu es hors ligne",
     "body": "Balancia ne parvient pas à joindre ton serveur : les soldes et l’historique sont indisponibles jusque-là.",
-    "note": "Les dépenses que tu ajoutes maintenant sont conservées sur cet appareil et envoyées dès le retour du réseau.",
+    "note": "Ce que tu ajoutes ou modifies maintenant est conservé sur cet appareil et envoyé dès le retour du réseau.",
     "retry": "Réessayer",
-    "groupsTitle": "Ajouter une dépense à",
-    "noGroups": "Aucun groupe n’est encore disponible hors ligne sur cet appareil. Ouvre une fois l’écran d’ajout d’un groupe avec une connexion, et il sera là la prochaine fois."
+    "groupsTitle": "Ajouter ou modifier une dépense",
+    "noGroups": "Aucun groupe n’est encore disponible hors ligne sur cet appareil. Ouvre une fois l’écran d’ajout d’un groupe avec une connexion, et il sera là la prochaine fois.",
+    "openedHere": "Dépenses ouvertes sur cet appareil"
   },
   "outbox": {
-    "stripWaiting": "{count, plural, one {# transaction en attente de synchronisation} other {# transactions en attente de synchronisation}}",
-    "stripSyncing": "{count, plural, one {Synchronisation de # transaction…} other {Synchronisation de # transactions…}}",
-    "stripBlocked": "{count, plural, one {# transaction n’a pas pu être enregistrée} other {# transactions n’ont pas pu être enregistrées}}",
+    "stripWaiting": "{count, plural, one {# changement en attente d’envoi} other {# changements en attente d’envoi}}",
+    "stripSyncing": "{count, plural, one {Envoi de # changement…} other {Envoi de # changements…}}",
+    "stripBlocked": "{count, plural, one {# changement n’a pas pu être enregistré} other {# changements n’ont pas pu être enregistrés}}",
     "sheetTitle": "En attente de synchronisation",
-    "sheetBody": "Ces transactions sont conservées sur cet appareil jusqu’à ce que ton serveur soit joignable. Elles ne figurent pas encore dans les soldes du groupe.",
-    "synced": "{count, plural, one {# transaction synchronisée} other {# transactions synchronisées}}",
-    "blockedNoAccess": "Ce groupe ne t’est plus accessible : cette transaction ne peut pas être enregistrée.",
-    "blockedArchived": "Ce groupe a été archivé : cette transaction ne peut pas être enregistrée.",
-    "blockedRefused": "Ton serveur a refusé cette transaction. Une des personnes concernées a peut-être été retirée du groupe.",
+    "sheetBody": "Ils sont conservés sur cet appareil jusqu’à ce que ton serveur soit joignable. Le groupe ne les affiche pas encore.",
+    "synced": "{count, plural, one {# changement synchronisé} other {# changements synchronisés}}",
+    "blockedNoAccess": "Ce groupe ne t’est plus accessible : ceci ne peut pas être enregistré.",
+    "blockedArchived": "Ce groupe a été archivé : ceci ne peut pas être enregistré.",
+    "blockedRefused": "Ton serveur a refusé ceci. Une des personnes concernées a peut-être été retirée du groupe.",
     "discard": "Supprimer",
     "notSavedTitle": "Rien n’est encore enregistré pour ce groupe",
-    "notSavedBody": "Ouvre une fois l’écran d’ajout de ce groupe avec une connexion : il fonctionnera ensuite hors ligne."
+    "notSavedBody": "Ouvre une fois l’écran d’ajout de ce groupe avec une connexion : il fonctionnera ensuite hors ligne.",
+    "fields": {
+      "kind": "Type",
+      "description": "Description",
+      "amount": "Montant",
+      "date": "Date",
+      "category": "Catégorie",
+      "notes": "Notes",
+      "rate": "Taux de change",
+      "paidBy": "Payé par",
+      "split": "Partagé entre"
+    },
+    "kindExpense": "Nouvelle dépense",
+    "kindIncome": "Nouveau revenu",
+    "kindEdit": "Modification d’une dépense",
+    "kindRepayment": "Remboursement",
+    "repaymentTitle": "{from} a remboursé {to}",
+    "blockedConflict": "Quelqu’un d’autre a modifié cette dépense : ta modification n’a pas été appliquée.",
+    "blockedGone": "Cette dépense a été supprimée : ta modification n’a pas été appliquée.",
+    "blockedDuplicate": "Un remboursement de ce montant entre ces deux personnes est déjà enregistré vers cette date. Il s’agit peut-être du même paiement.",
+    "discardAsk": "Supprimer ceci ? Ton serveur ne l’a pas reçu, et c’est la seule copie.",
+    "discardAskSent": "Ton serveur l’a peut-être déjà reçu. Supprimer empêche seulement cet appareil de l’envoyer.",
+    "discardKeep": "Conserver",
+    "discardConfirm": "Oui, supprimer",
+    "recordAnyway": "L’enregistrer aussi",
+    "useMine": "Garder la mienne",
+    "keepTheirs": "Garder l’autre",
+    "compareOffline": "Reconnecte-toi pour la comparer avec la version actuelle.",
+    "comparing": "Lecture de la version actuelle…",
+    "compareFailed": "Impossible de lire la version actuelle. Réessaie plus tard.",
+    "onServer": "Dans le groupe",
+    "yours": "La tienne",
+    "noDifference": "Aucun champ ne diffère. Un fichier ou une personne concernée a peut-être changé.",
+    "notOpenedTitle": "Cette dépense n’est pas sur cet appareil",
+    "notOpenedBody": "Ouvre-la une fois avec une connexion : tu pourras ensuite la modifier hors ligne.",
+    "compareGone": "Cette dépense est introuvable. Elle a peut-être été supprimée."
   },
   "share": {
     "metaTitle": "Ajouter à un groupe",
@@ -4419,7 +4455,8 @@
       "usePair": "Utiliser cette paire",
       "noBalance": "aucune dette",
       "full": "Tout : {amount}",
-      "partOfIt": "Une partie"
+      "partOfIt": "Une partie",
+      "balancesUnknown": "Les soldes ne sont pas disponibles hors ligne. Saisis la somme qui a changé de mains."
     },
     "actions": {
       "addExpense": "Ajouter la dépense",
@@ -4457,7 +4494,9 @@
       "saveFailed": "Impossible d’enregistrer. Réessaie.",
       "restoreFailed": "Impossible de rétablir cette transaction. Réessaie.",
       "undoRecordFailed": "Le remboursement est toujours enregistré. Supprime-le depuis Transactions.",
-      "noAnswer": "Le serveur n’a pas répondu. Vérifie ta connexion et enregistre à nouveau."
+      "noAnswer": "Le serveur n’a pas répondu. Vérifie ta connexion et enregistre à nouveau.",
+      "rateNeededOffline": "Saisis le taux de change. Balancia ne peut pas le chercher hors ligne.",
+      "notKept": "Cet appareil n’a pas pu conserver ce changement. Rien n’a été enregistré : reconnecte-toi et enregistre à nouveau."
     },
     "sheetTitles": {
       "split": "Paiement et partage",
