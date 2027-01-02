@@ -10,7 +10,7 @@
 import type { EntryDirection } from "@/modules/expenses/direction";
 
 export type ImportSourceFormat =
-  "splitwise_csv" | "splitwise_json" | "balancia_json";
+  "splitwise_csv" | "splitwise_json" | "spliit_json" | "balancia_json";
 
 export interface StagedParticipant {
   /** Name exactly as it appeared in the source. */
@@ -82,7 +82,7 @@ export type StagedRow = StagedExpense | StagedSettlement;
 
 /**
  * What a preview can say about a file, each a key under
- * `importWizard.warnings`. The three sources share them: a reader is told what
+ * `importWizard.warnings`. The sources share them: a reader is told what
  * is wrong with a line, not which reader of ours found it.
  */
 export const IMPORT_WARNING_CODES = [
@@ -107,6 +107,11 @@ export const IMPORT_WARNING_CODES = [
   "recurring",
   "receipts",
   "converted",
+  "precision",
+  "splitUnknown",
+  "spliitRounding",
+  "spliitConverted",
+  "spliitRecurring",
 ] as const;
 
 export type ImportWarningCode = (typeof IMPORT_WARNING_CODES)[number];

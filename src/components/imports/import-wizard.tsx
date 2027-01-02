@@ -33,7 +33,7 @@ const NOT_IN_FILE = "__none__";
  * Import wizard: upload → preview → map people → import → report.
  *
  * The same four steps whatever the file is — a Balancia backup goes through
- * the participant mapping exactly as a Splitwise export does, because a
+ * the participant mapping exactly as another app's export does, because a
  * restore into a group that already has people is a mapping question too.
  *
  * The preview step is where the user sees exactly what will happen, including
@@ -502,6 +502,16 @@ function ExportInstructions() {
         <section className="space-y-2">
           <h3 className="font-medium">{t("json")}</h3>
           <p className="text-muted-foreground">{t("jsonHow")}</p>
+        </section>
+
+        <section className="space-y-2">
+          <h3 className="font-medium">{t("spliit")}</h3>
+          <ol className="list-decimal space-y-1 pl-5 text-muted-foreground">
+            <li>{t("spliitOpen")}</li>
+            <li>{t.rich("spliitExport", { b })}</li>
+            <li>{t("spliitUpload")}</li>
+          </ol>
+          <p className="text-xs text-muted-foreground">{t("spliitNot")}</p>
         </section>
 
         <p className="text-xs text-muted-foreground">{t("safe")}</p>

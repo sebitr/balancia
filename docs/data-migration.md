@@ -442,6 +442,11 @@ past the limit cannot go through the import screen; one from a cloud backup can
 be restored as a new group, which reads up to 25 MiB (see _Restoring as a new
 group_ above).
 
+A Spliit export reaches the limit at roughly a thousand entries of a
+three-person group, and sooner where entries have been edited often, because it
+carries the group's activity history. The history is not imported, so it can be
+taken out first: `jq 'del(.activities)' export.json > smaller.json`.
+
 ### Currency handling
 
 Balancia never converts during an import. If a Splitwise group mixed
@@ -471,10 +476,67 @@ affects.
 
 ---
 
+## Importing from Spliit
+
+Balancia reads Spliit's **JSON export** of one group: open the group in Spliit,
+on its expenses, and choose _Export_ → _Export to JSON_. It goes through the
+same preview, people matching and duplicate check as every other file, into a
+Balancia group you made first.
+
+Spliit's **CSV export is refused**, with a message saying to use the JSON. The
+CSV gives the payer their own share rather than what they paid, so an expense
+somebody paid without being part of it names no payer at all.
+
+| Spliit                                 | Balancia                                            |
+| -------------------------------------- | --------------------------------------------------- |
+| Expense                                | Expense, with per-person shares as exact amounts    |
+| Reimbursement                          | Repayment; one to several people is one for each    |
+| Negative amount (income)               | Income                                              |
+| Title, notes, date                     | Description, notes, expense date                    |
+| Category                               | Matched to Balancia's, or kept as text              |
+| Group currency                         | Currency of every entry                             |
+| Expense entered in another currency    | The converted amount; the original goes in the note |
+| Participants, with or without expenses | Offered in the preview                              |
+| Repeating expense                      | The entries in the file; no schedule is set up      |
+| Receipts                               | **Not in the export**                               |
+| Activity history, group description    | **Not imported**                                    |
+
+**Each split is worked out again.** The file holds a split as weights (shares,
+percentages, amounts, or "evenly"), not what each person owes. Balancia divides
+each total as Spliit does, down to who gets the odd cent, so that the balances
+match. The split is stored as exact amounts, so the method's name is lost.
+
+An export made by a Spliit from before August 2026 does not identify each
+expense, which Spliit uses to choose who gets the odd cent. The preview says how
+many entries that touches; for each of them a balance can differ from Spliit's
+by the smallest unit of the currency.
+
+**The group needs a currency Balancia can name.** A Spliit group made before
+April 2025, or set to a custom currency, has only a symbol. `€` is read as euro,
+and a symbol that is itself a currency code (`CHF`) as that currency. Anything
+else, `$` among them, is refused: in the group's settings in Spliit, choose the
+main currency from the list, save, and export again.
+
+Amounts are never rounded. Spliit counts some currencies (forints and rupiah
+among them) without decimals, and those come across exactly; an entry with more
+decimals than Balancia keeps for its currency is skipped and listed in the
+preview.
+
+People who share a name are numbered (`Alex (2)`) rather than merged.
+
+The layout is read from Spliit's own export code
+(`src/app/groups/[groupId]/expenses/export/json/route.ts` in
+`spliit-app/spliit`) and the way a split is divided from its
+`src/lib/shares.ts`, as they stood on `main` at commit `f293974` (November
+2026). The tests use files built to that layout, not ones downloaded from a
+running Spliit.
+
+---
+
 ## Importing from something else
 
-There is no adapter for other services yet — the two that exist read Splitwise
-and Balancia's own export. The import layer is built as adapters
+There is no adapter for other services yet — the ones that exist read
+Splitwise, Spliit and Balancia's own export. The import layer is built as adapters
 (`src/modules/imports/`), each of which turns a file into the same staging
 model, so adding one is contained work:
 

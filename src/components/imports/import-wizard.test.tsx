@@ -115,6 +115,22 @@ describe("ImportWizard upload", () => {
   });
 });
 
+describe("ImportWizard's guide", () => {
+  it("says it reads a Spliit group, and which of Spliit's two exports", () => {
+    renderWithIntl(<ImportWizard groupId="group-1" />);
+    expect(
+      screen.getByText(/a Spliit group’s JSON export/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Spliit: one group, as JSON",
+        hidden: true,
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Export to JSON")).toBeInTheDocument();
+  });
+});
+
 describe("ImportWizard in another language", () => {
   it("explains where the file comes from in the reader's own", () => {
     renderWithIntl(<ImportWizard groupId="group-1" />, { locale: "fr" });

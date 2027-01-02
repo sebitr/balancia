@@ -1007,7 +1007,7 @@
     "exportFormat": "Format",
     "exportAction": "Export",
     "importTitle": "Bring expenses in",
-    "importHelp": "From a Splitwise export, in CSV or JSON, or a Balancia backup in JSON. You see what will be added before anything is saved.",
+    "importHelp": "From a Splitwise export in CSV or JSON, a Spliit export in JSON, or a Balancia backup in JSON. You see what will be added before anything is saved.",
     "importGroup": "Into this group",
     "importAction": "Start an import",
     "importedInto": "{count, plural, one {# expense} other {# expenses}} into {group}",
@@ -2965,7 +2965,7 @@
     "fileLabel": "Backup or export",
     "chooseFile": "Choose a file",
     "noFileChosen": "No file chosen",
-    "fileHelp": "A Balancia JSON export, a Splitwise group CSV, or a Splitwise JSON backup of one group, up to {limit} MB. The file is parsed on this server and never sent anywhere else.",
+    "fileHelp": "A Balancia JSON export, a Splitwise group CSV, a Splitwise JSON backup of one group, or a Spliit group’s JSON export, up to {limit} MB. The file is parsed on this server and never sent anywhere else.",
     "read": "Read the file",
     "readFailed": "That file could not be read.",
     "tooLarge": "That file is larger than {limit} MB, the most one import can read.",
@@ -3016,7 +3016,12 @@
       "shortened": "A text longer than {limit, number} characters is shortened.",
       "recurring": "{count, plural, one {# recurring expense is} other {# recurring expenses are}} not brought in. Set {count, plural, one {it} other {them}} up again in the group.",
       "receipts": "{count, plural, one {# receipt is} other {# receipts are}} not in the file, so the entries come without {count, plural, one {it} other {them}}.",
-      "converted": "{count, plural, one {# converted amount is} other {# converted amounts are}} left out. Every entry comes in the currency it was entered in."
+      "converted": "{count, plural, one {# converted amount is} other {# converted amounts are}} left out. Every entry comes in the currency it was entered in.",
+      "precision": "skipped, it has more decimals than {currency} allows.",
+      "splitUnknown": "skipped, it is split in a way Balancia does not know ({mode}).",
+      "spliitRounding": "{count, plural, one {# entry does} other {# entries do}} not divide evenly, and this file is too old to say who Spliit gave the remainder to. A balance may differ from Spliit’s by the smallest unit.",
+      "spliitConverted": "{count, plural, one {# entry was} other {# entries were}} entered in another currency. The amount comes in as Spliit converted it, with the original added to the note where the file gives it.",
+      "spliitRecurring": "{count, plural, one {# entry comes} other {# entries come}} from a repeating expense. What is in the file is imported, but nothing repeats: set the schedule up again in the group."
     },
     "guide": {
       "summary": "Where do I get the file?",
@@ -3031,6 +3036,11 @@
       "csvOne": "Repeat for each group: a CSV covers one Splitwise group, and each goes into its own Balancia group.",
       "json": "Splitwise: your whole account, as JSON",
       "jsonHow": "In Splitwise’s account settings, request a copy of your data. Splitwise emails you an archive. Upload the JSON file with your expenses. It records who paid and who owed on every expense, so uneven splits come across exactly.",
+      "spliit": "Spliit: one group, as JSON",
+      "spliitOpen": "Open the group in Spliit, on its expenses.",
+      "spliitExport": "Choose <b>Export</b>, then <b>Export to JSON</b>. The CSV is not read: it does not say who paid every expense.",
+      "spliitUpload": "Upload the downloaded file above.",
+      "spliitNot": "The group needs a currency picked from Spliit’s list. Receipts, repeating schedules and the activity history do not come across.",
       "safe": "Nothing is imported until you have seen the preview, and uploading the same file again never creates duplicates."
     }
   },
@@ -3042,7 +3052,7 @@
   "importPage": {
     "title": "Import data",
     "into": "Import into {group}",
-    "intro": "Restore a Balancia backup, or bring a Splitwise group across. You will see a preview before anything is written, and importing the same file twice never creates duplicates.",
+    "intro": "Restore a Balancia backup, or bring a group across from Splitwise or Spliit. You will see a preview before anything is written, and importing the same file twice never creates duplicates.",
     "previous": "Previous imports",
     "runSummary": "{imported} imported, {skipped} skipped",
     "runFailed": ", {failed} failed",
@@ -3782,7 +3792,7 @@
     "importEmpty": "That file is empty.",
     "importTooLarge": "That file is larger than {limit} MB, the most one import can read.",
     "importTooManyPeople": "That file names {count, number} people, and one import can read {limit, number}.",
-    "importUnrecognised": "That file was not recognised. Balancia reads its own JSON export, a Splitwise group’s CSV, or a Splitwise JSON backup.",
+    "importUnrecognised": "That file was not recognised. Balancia reads its own JSON export, a Splitwise group’s CSV, a Splitwise JSON backup, or a Spliit JSON export.",
     "importNotJson": "That file is not valid JSON. It may have been cut short: download it again.",
     "importNotCsv": "That file could not be read as CSV. If a spreadsheet saved it, export it again from Splitwise.",
     "importNotBalancia": "This JSON file is not a Balancia export.",
@@ -3790,7 +3800,11 @@
     "importNewerVersion": "This backup is from a newer version of Balancia: the file is version {found}, and this server reads version {supported}. Update Balancia, then import it again.",
     "importNothing": "There is nothing to import in that file.",
     "importColumnsMissing": "This does not look like a Splitwise export. It has no column for {missing}. The columns in it are: {found}.",
-    "importNoPeople": "No column in that file is a person. The columns in it are: {found}."
+    "importNoPeople": "No column in that file is a person. The columns in it are: {found}.",
+    "importNotSpliit": "This JSON file is not a Spliit export.",
+    "importSpliitCsv": "This is Spliit’s CSV export, which does not say who paid every expense. In Spliit, open the group, choose the JSON export, and import that file here.",
+    "importSpliitNoCurrency": "This Spliit group has only a currency symbol ({symbol}), which does not say which currency it is. In Spliit, open the group’s settings, choose the currency from the list, save, and export the JSON again.",
+    "importSpliitCurrency": "This Spliit group is in {currency}, which Balancia does not support."
   },
   "serverValidation": {
     "checkForm": "Check the form.",

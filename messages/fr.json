@@ -1007,7 +1007,7 @@
     "exportFormat": "Format",
     "exportAction": "Exporter",
     "importTitle": "Importer des dépenses",
-    "importHelp": "Depuis un export Splitwise, en CSV ou JSON, ou une sauvegarde Balancia en JSON. Tu vois ce qui sera ajouté avant que quoi que ce soit ne soit enregistré.",
+    "importHelp": "Depuis un export Splitwise en CSV ou JSON, un export Spliit en JSON, ou une sauvegarde Balancia en JSON. Tu vois ce qui sera ajouté avant que quoi que ce soit ne soit enregistré.",
     "importGroup": "Dans ce groupe",
     "importAction": "Démarrer un import",
     "importedInto": "{count, plural, one {# dépense} other {# dépenses}} dans {group}",
@@ -2965,7 +2965,7 @@
     "fileLabel": "Sauvegarde ou export",
     "chooseFile": "Choisir un fichier",
     "noFileChosen": "Aucun fichier choisi",
-    "fileHelp": "Un export JSON Balancia, un CSV de groupe Splitwise, ou une sauvegarde JSON Splitwise d’un seul groupe, jusqu’à {limit} Mo. Le fichier est analysé sur ce serveur et n’est jamais transmis ailleurs.",
+    "fileHelp": "Un export JSON Balancia, un CSV de groupe Splitwise, une sauvegarde JSON Splitwise d’un seul groupe, ou l’export JSON d’un groupe Spliit, jusqu’à {limit} Mo. Le fichier est analysé sur ce serveur et n’est jamais transmis ailleurs.",
     "read": "Lire le fichier",
     "readFailed": "Ce fichier n’a pas pu être lu.",
     "tooLarge": "Ce fichier dépasse {limit} Mo, le maximum qu’un import peut lire.",
@@ -3016,7 +3016,12 @@
       "shortened": "Un texte de plus de {limit, number} caractères est raccourci.",
       "recurring": "{count, plural, one {# dépense récurrente n’est pas reprise} other {# dépenses récurrentes ne sont pas reprises}}. Configure-{count, plural, one {la} other {les}} à nouveau dans le groupe.",
       "receipts": "{count, plural, one {# reçu n’est pas} other {# reçus ne sont pas}} dans le fichier : les transactions arrivent sans.",
-      "converted": "{count, plural, one {# montant converti est laissé} other {# montants convertis sont laissés}} de côté. Chaque transaction arrive dans la devise où elle a été saisie."
+      "converted": "{count, plural, one {# montant converti est laissé} other {# montants convertis sont laissés}} de côté. Chaque transaction arrive dans la devise où elle a été saisie.",
+      "precision": "ignorée, elle a plus de décimales que {currency} n’en permet.",
+      "splitUnknown": "ignorée, son mode de partage n’est pas connu de Balancia ({mode}).",
+      "spliitRounding": "{count, plural, one {# entrée ne se partage pas} other {# entrées ne se partagent pas}} exactement, et ce fichier est trop ancien pour dire à qui Spliit a attribué le reste. Un solde peut différer de celui de Spliit d’une unité minimale.",
+      "spliitConverted": "{count, plural, one {# entrée a été saisie} other {# entrées ont été saisies}} dans une autre devise. Le montant arrive tel que Spliit l’a converti, avec l’original ajouté à la note quand le fichier le donne.",
+      "spliitRecurring": "{count, plural, one {# entrée vient} other {# entrées viennent}} d’une dépense récurrente. Ce qui est dans le fichier est importé, mais rien ne se répétera : recrée la récurrence dans le groupe."
     },
     "guide": {
       "summary": "Où trouver le fichier ?",
@@ -3031,6 +3036,11 @@
       "csvOne": "Recommence pour chaque groupe : un CSV contient un seul groupe Splitwise, et chacun va dans son propre groupe Balancia.",
       "json": "Splitwise : tout ton compte, en JSON",
       "jsonHow": "Dans les paramètres de ton compte Splitwise, demande une copie de tes données. Splitwise t’envoie une archive par e-mail. Envoie ici le fichier JSON qui contient tes dépenses. Il indique qui a payé et qui devait quoi, donc les parts inégales sont reprises exactement.",
+      "spliit": "Spliit : un groupe, en JSON",
+      "spliitOpen": "Ouvre le groupe dans Spliit, sur ses dépenses.",
+      "spliitExport": "Choisis <b>Exporter</b>, puis l’export en <b>JSON</b>. Le CSV n’est pas lu : il ne dit pas qui a payé chaque dépense.",
+      "spliitUpload": "Envoie ci-dessus le fichier téléchargé.",
+      "spliitNot": "Le groupe doit avoir une devise choisie dans la liste de Spliit. Les reçus, les récurrences et l’historique d’activité ne sont pas repris.",
       "safe": "Rien n’est importé avant que tu aies vu l’aperçu, et envoyer deux fois le même fichier ne crée jamais de doublon."
     }
   },
@@ -3042,7 +3052,7 @@
   "importPage": {
     "title": "Importer des données",
     "into": "Importer dans {group}",
-    "intro": "Restaure une sauvegarde Balancia, ou reprends un groupe Splitwise. Tu verras un aperçu avant toute écriture, et importer deux fois le même fichier ne crée jamais de doublons.",
+    "intro": "Restaure une sauvegarde Balancia, ou reprends un groupe Splitwise ou Spliit. Tu verras un aperçu avant toute écriture, et importer deux fois le même fichier ne crée jamais de doublons.",
     "previous": "Imports précédents",
     "runSummary": "{imported} importées, {skipped} ignorées",
     "runFailed": ", {failed} en échec",
@@ -3782,7 +3792,7 @@
     "importEmpty": "Ce fichier est vide.",
     "importTooLarge": "Ce fichier dépasse {limit} Mo, le maximum pour un import.",
     "importTooManyPeople": "Ce fichier nomme {count, number} personnes, et un import peut en lire {limit, number}.",
-    "importUnrecognised": "Ce fichier n’a pas été reconnu. Balancia lit son propre export JSON, le CSV d’un groupe Splitwise ou une sauvegarde JSON de Splitwise.",
+    "importUnrecognised": "Ce fichier n’a pas été reconnu. Balancia lit son propre export JSON, le CSV d’un groupe Splitwise, une sauvegarde JSON Splitwise ou un export JSON de Spliit.",
     "importNotJson": "Ce fichier n’est pas un JSON valide. Il est peut-être incomplet : télécharge-le à nouveau.",
     "importNotCsv": "Ce fichier n’a pas pu être lu comme un CSV. S’il a été enregistré par un tableur, exporte-le à nouveau depuis Splitwise.",
     "importNotBalancia": "Ce fichier JSON n’est pas un export Balancia.",
@@ -3790,7 +3800,11 @@
     "importNewerVersion": "Cette sauvegarde vient d’une version plus récente de Balancia : le fichier est en version {found}, et ce serveur lit la version {supported}. Mets Balancia à jour, puis recommence l’import.",
     "importNothing": "Il n’y a rien à importer dans ce fichier.",
     "importColumnsMissing": "Ce fichier ne ressemble pas à un export Splitwise. Il lui manque une colonne pour {missing}. Ses colonnes sont : {found}.",
-    "importNoPeople": "Aucune colonne de ce fichier n’est une personne. Ses colonnes sont : {found}."
+    "importNoPeople": "Aucune colonne de ce fichier n’est une personne. Ses colonnes sont : {found}.",
+    "importNotSpliit": "Ce fichier JSON n’est pas un export de Spliit.",
+    "importSpliitCsv": "C’est l’export CSV de Spliit, qui ne dit pas qui a payé chaque dépense. Dans Spliit, ouvre le groupe, choisis l’export JSON et importe ce fichier ici.",
+    "importSpliitNoCurrency": "Ce groupe Spliit n’a qu’un symbole de devise ({symbol}), qui ne dit pas de quelle devise il s’agit. Dans Spliit, ouvre les paramètres du groupe, choisis la devise dans la liste, enregistre et exporte à nouveau le JSON.",
+    "importSpliitCurrency": "Ce groupe Spliit est en {currency}, une devise que Balancia ne prend pas en charge."
   },
   "serverValidation": {
     "checkForm": "Vérifie le formulaire.",
